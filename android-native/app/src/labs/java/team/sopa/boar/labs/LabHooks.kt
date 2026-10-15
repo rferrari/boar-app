@@ -118,6 +118,9 @@ object LabHooks {
         team.sopa.boar.plugins.UserData.pluginsKeepAnswers = { true }
     }
 
+    /** Every lab's models that may ship inside the offline APK, on or off: the lab finds its model when switched on. */
+    fun bundledAssets(): List<team.sopa.boar.engine.models.CatalogAsset> = LabRegistry.ALL.flatMap { it.bundledAssets }
+
     /** route to label key; empty while Labs is off. */
     // The menu item, the list and the tiles in every profile (adam, 23 Nov: "plugins for all before 2.0"; t9 1725).
     fun drawerItems(): List<Pair<String, String>> = if (LabPrefs.labsOn) listOf("labs" to "native.labs.drawer") else emptyList()
