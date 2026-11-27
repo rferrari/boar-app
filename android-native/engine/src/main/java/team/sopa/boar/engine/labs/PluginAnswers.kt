@@ -62,8 +62,10 @@ object PluginAnswers {
     private val DIRECTION = Regex(
         "\\b(which way is|which way'?s|where is|where'?s|what'?s|whats|what direction (is|am i)|which direction (is|am i)|point me|find) (to )?(the )?(north|south|east|west)$HEADING_END|" +
             "\\bwhich (way|direction) am i (facing|heading|pointing)\\b|\\bmy heading\\b|\\bcompass (heading|reading|direction)\\b|" +
-            "\\b(onde fica|onde [eé]|para onde fica|para que lado fica|qual dire[cç][aã]o [eé]) o (norte|sul|leste|oeste)$HEADING_END|" +
-            "\\bpara (onde|que lado|que dire[cç][aã]o) estou (virado|apontando|olhando)\\b",
+            // Spoken Portuguese too: "pra", "qual lado", "de que lado" (BOAR-84, the iPhone test of 26 Nov).
+            "\\b(onde fica|onde [eé]|(?:para|pra) onde fica|(?:(?:para|pra|de) )?(?:que|qual) lado fica|qual dire[cç][aã]o [eé]) o (norte|sul|leste|oeste)$HEADING_END|" +
+            "\\bqual [eé] o lado do (norte|sul|leste|oeste)$HEADING_END|" +
+            "\\b(?:para|pra) (onde|que lado|qual lado|que dire[cç][aã]o|qual dire[cç][aã]o) estou (virado|apontando|olhando)\\b",
         RegexOption.IGNORE_CASE,
     )
 
