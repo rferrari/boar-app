@@ -85,4 +85,6 @@
     <string name="native_labs_image_cropSave" formatted="false">Salvar cópia</string>
     <string name="native_labs_image_cropFailed" formatted="false">Não deu para salvar o recorte.</string>
     <string name="native_labs_image_deleteOneConfirm" formatted="false">Apagar este desenho? Não dá para desfazer.</string>
+    <string name="native_labs_image_queueNote" formatted="false">Desenhados a seguir, em ordem</string>
+    <string name="native_labs_image_clearQueue" formatted="false">Limpar a fila</string>
 </resources>

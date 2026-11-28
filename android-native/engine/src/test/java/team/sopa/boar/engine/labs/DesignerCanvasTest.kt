@@ -92,9 +92,10 @@ class DesignerCanvasTest {
         val screen = src("ImageLabScreen.kt")
         val canvas = screen.substringAfter("fun DesignerCanvasScreen(").substringBefore("\n}\n")
         assertTrue(canvas.contains("team.sopa.boar.ui.chat.PromptBar(subject, { subject = it }, answering = busy,"))
-        assertTrue(canvas.contains("onSend = { vm.generate(subject); keyboard?.hide(); focus.clearFocus() }, onStop = { vm.cancel() }, voiceEnabled = voiceEnabled"))
+        // While it draws, Send queues the words (adam, 27 Nov); Stop when nothing is typed.
+        assertTrue(canvas.contains("onSend = { if (busy) { vm.enqueue(subject); subject = \"\" } else vm.generate(subject); keyboard?.hide(); focus.clearFocus() }, onStop = { vm.cancel() }, voiceEnabled = voiceEnabled"))
         // The chat's own send icon, not a pencil (adam, 26 Nov); it still says Draw to TalkBack.
-        assertTrue(canvas.contains("sendLabel = t(\"native.labs.image.generate\"), queues = false, enabled = ready") && !canvas.contains("sendIcon ="))
+        assertTrue(canvas.contains("sendLabel = t(\"native.labs.image.generate\"), queues = true, enabled = ready") && !canvas.contains("sendIcon ="))
         assertTrue(canvas.contains("placeholder = t(\"native.labs.image.placeholder\")") && canvas.contains("settings.voiceInputEnabled"))
         // Its own copy is gone: one bar for both.
         assertTrue(!screen.contains("private fun PromptBar(") && !screen.contains("BasicTextField("))
@@ -159,7 +160,7 @@ class DesignerCanvasTest {
     @Test fun `the page is a full canvas, its settings in a sheet, Back stops a drawing`() {
         val screen = src("ImageLabScreen.kt")
         assertTrue(screen.contains("override val fullPage = true"))
-        assertTrue(screen.contains("if (state.phase != null) androidx.activity.compose.BackHandler { vm.cancel() }"))
+        assertTrue(screen.contains("if (state.phase != null) androidx.activity.compose.BackHandler { vm.clearQueue(); vm.cancel() }"))
         val canvas = screen.substringAfter("fun DesignerCanvasScreen(").substringBefore("\n}\n")
         assertTrue(!canvas.contains("removeModel") && canvas.contains("SettingsSheet(state, vm)"))
         val settings = screen.substringAfter("private fun SettingsSheet(").substringBefore("\n}\n")
