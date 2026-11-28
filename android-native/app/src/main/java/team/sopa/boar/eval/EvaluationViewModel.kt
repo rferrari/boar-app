@@ -65,6 +65,8 @@ data class EvaluationState(
     val saved: List<RunMeta> = emptyList(),
     /** The saved run shown, when one was opened from the list. */
     val opened: RunMeta? = null,
+    /** A new evaluation's wizard while it is open (2.2.0, BOAR-97); its [plan] and [estimate] above follow it. */
+    val wizard: team.sopa.boar.engine.eval.EvalWizard? = null,
 )
 
 /**
@@ -120,6 +122,42 @@ class EvaluationViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** New evaluation: the wizard over the installed models, the phone's recommended one ticked (as setup picks it). */
+    fun newEvaluation() {
+        if (_state.value.running) return
+        safeScope.launch(Dispatchers.IO) {
+            val ram = runCatching { android.app.ActivityManager.MemoryInfo().also { getApplication<Application>().getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(it) }.totalMem }.getOrDefault(0L)
+            val rec = team.sopa.boar.engine.models.SetupModel.recommended(services.catalog.answerModels, ram)?.id
+            _state.update { it.copy(wizard = team.sopa.boar.engine.eval.EvalWizard.start(installed, rec), level = null, opened = null) }
+            replanWizard()
+        }
+    }
+
+    /** One change to the wizard; a change to null (Back on Models) closes it. */
+    fun wizard(change: (team.sopa.boar.engine.eval.EvalWizard) -> team.sopa.boar.engine.eval.EvalWizard?) {
+        val before = _state.value.wizard ?: return
+        if (_state.value.running) return
+        val after = change(before)
+        _state.update { it.copy(wizard = after, plan = if (after == null) null else it.plan, estimate = if (after == null) null else it.estimate) }
+        if (after != null && (after.models != before.models || after.depth != before.depth || after.topics != before.topics)) replanWizard()
+    }
+
+    /** The wizard's plan and expected time: the last run at the same level on this phone, else typical timings. */
+    private fun replanWizard() {
+        safeScope.launch(Dispatchers.IO) {
+            val w = _state.value.wizard ?: return@launch
+            val sets = sets ?: return@launch
+            val planned = w.plan(installed, topicsById, sets)
+            val plan = (planned as? BenchPresets.Planned.Ok)?.plan
+            val last = runner.store.lastOfLevel(w.depth.level.id)?.let { runner.store.rows(it.runId) }
+            // A later change replans again: a plan for a choice no longer on screen is dropped.
+            _state.update { val now = it.wizard
+                if (now == null || now.models != w.models || now.depth != w.depth || now.topics != w.topics) it
+                else it.copy(plan = plan, estimate = plan?.let { p -> BenchPresets.estimate(p, last) },
+                    error = (planned as? BenchPresets.Planned.Err)?.error?.takeIf { w.models.isNotEmpty() }) }
+        }
+    }
+
     fun refreshSaved() {
         safeScope.launch(Dispatchers.IO) {
             val list = runCatching { runner.store.list(active = runner.activeRunId) }.getOrDefault(emptyList())
@@ -129,8 +167,9 @@ class EvaluationViewModel(app: Application) : AndroidViewModel(app) {
 
     fun run() {
         val s = _state.value
-        val plan = if (s.level != null) s.plan else null
-        if (s.level != null && plan == null) return
+        val planned = s.level != null || s.wizard != null
+        val plan = if (planned) s.plan else null
+        if (planned && plan == null) return
         val chosen: List<EvalConfig> = plan?.models?.map { EvalConfig.Model(it.id, it.label) } ?: s.configs.orEmpty().filter { it.id in s.selected }
         if (s.running || chosen.isEmpty()) return
         val total = plan?.answers ?: (s.queries.size * chosen.size)
