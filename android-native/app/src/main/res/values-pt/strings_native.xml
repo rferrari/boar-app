@@ -99,7 +99,7 @@
     <string name="native_about_measure_receipt" formatted="false">Cada resposta registra como rodou</string>
     <string name="native_about_measure_receiptNote" formatted="false">O modelo, o tempo até a primeira palavra, tokens por segundo, memória e fontes.</string>
     <string name="native_about_measure_eval" formatted="false">Meça o seu celular</string>
-    <string name="native_about_measure_evalNote" formatted="false">Configurações, Ajustes avançados, Avaliação (perfil Pro).</string>
+    <string name="native_about_measure_evalNote" formatted="false">Catálogo de Modelos, Avaliação (para desenvolvedores).</string>
     <string name="native_about_measure_budget" formatted="false">Conferido antes de carregar</string>
     <string name="native_about_measure_budgetNote" formatted="false">O BOAR confere cada modelo com a memória do seu celular. Os downloads ficam dentro de um limite de 50 GB de armazenamento; no Pro dá para mudar isso nas configurações dos plugins.</string>
     <string name="native_about_sourceTitle" formatted="false">Código-fonte</string>
@@ -305,7 +305,7 @@
     <string name="native_rule_PIN" formatted="false">Tranque o BOAR com um PIN.</string>
     <string name="native_rule_PIN_DARK" formatted="false">Com PIN, aberto em modo avião.</string>
     <string name="native_rule_THEME" formatted="false">Troque as cores.</string>
-    <string name="native_rule_TWEAKS" formatted="false">Mexa no motor nos Ajustes avançados.</string>
+    <string name="native_rule_TWEAKS" formatted="false">Mexa no motor em Avaliação › Ajustes do aparelho.</string>
     <string name="native_rule_SOURCE_BUILD" formatted="false">Não confie no APK. Compile o BOAR com as próprias mãos.</string>
     <string name="native_rule_DEGOOGLED" formatted="false">Rodando no GrapheneOS ou num AOSP sem Google (sem Play Services).</string>
     <string name="native_rule_DAYS_3" formatted="false">Use o BOAR em 3 dias diferentes.</string>
@@ -400,7 +400,7 @@
     <!-- The native default is Detailed: no "Default for mobile" here (the Expo app's default is Succinct). -->
     <string name="native_personalities_succinct_description" formatted="false">Mais rápido. 2 ou 3 frases curtas, sem introdução.</string>
     <string name="native_settings_resetTitle" formatted="false">Redefinir configurações</string>
-    <string name="native_settings_resetDesc" formatted="false">Tema, estilo de resposta, Pesquisa Profunda, Ajustes avançados e opções de exibição voltam ao padrão. Seus modelos, conversas, PIN e idioma ficam.</string>
+    <string name="native_settings_resetDesc" formatted="false">Tema, estilo de resposta, Pesquisa Profunda, a configuração do motor e as opções de exibição voltam ao padrão. Seus modelos, conversas, PIN e idioma ficam.</string>
     <string name="native_settings_resetButton" formatted="false">Redefinir configurações</string>
     <string name="native_settings_resetConfirmTitle" formatted="false">Redefinir todas as configurações?</string>
     <string name="native_settings_resetConfirmBody" formatted="false">As configurações voltam ao padrão e a configuração inicial abre de novo. Modelos e pacotes baixados, suas conversas, seu PIN e seu idioma são mantidos.</string>

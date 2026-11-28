@@ -99,7 +99,7 @@
     <string name="native_about_measure_receipt" formatted="false">Every answer records how it ran</string>
     <string name="native_about_measure_receiptNote" formatted="false">The model, time to the first word, tokens per second, memory and sources.</string>
     <string name="native_about_measure_eval" formatted="false">Measure your own phone</string>
-    <string name="native_about_measure_evalNote" formatted="false">Settings, Advanced tweaks, Evaluation (Pro profile).</string>
+    <string name="native_about_measure_evalNote" formatted="false">Model Catalog, Evaluation (for builders).</string>
     <string name="native_about_measure_budget" formatted="false">Checked before it loads</string>
     <string name="native_about_measure_budgetNote" formatted="false">BOAR checks each model against your phone\'s memory. Downloads stay within a 50 GB storage budget; in Pro you can change it in the plugin settings.</string>
     <string name="native_about_sourceTitle" formatted="false">Source code</string>
@@ -305,7 +305,7 @@
     <string name="native_rule_PIN" formatted="false">Lock BOAR with a PIN.</string>
     <string name="native_rule_PIN_DARK" formatted="false">Locked with a PIN, and opened in airplane mode.</string>
     <string name="native_rule_THEME" formatted="false">Change the colors.</string>
-    <string name="native_rule_TWEAKS" formatted="false">Tinker with the engine in Advanced tweaks.</string>
+    <string name="native_rule_TWEAKS" formatted="false">Tinker with the engine in Evaluation › Device setup.</string>
     <string name="native_rule_SOURCE_BUILD" formatted="false">Don\'t trust the APK. Build the boar with your own hands.</string>
     <string name="native_rule_DEGOOGLED" formatted="false">Detected running on GrapheneOS or deGoogled AOSP (no Play Services).</string>
     <string name="native_rule_DAYS_3" formatted="false">Use BOAR on 3 different days.</string>
@@ -400,7 +400,7 @@
     <!-- The native default is Detailed: no "Default for mobile" here (the Expo app's default is Succinct). -->
     <string name="native_personalities_succinct_description" formatted="false">Fastest. 2 or 3 short sentences, no preamble.</string>
     <string name="native_settings_resetTitle" formatted="false">Reset settings</string>
-    <string name="native_settings_resetDesc" formatted="false">Theme, answer style, Deep Research, Advanced tweaks and display options back to their defaults. Your models, chats, PIN and language stay.</string>
+    <string name="native_settings_resetDesc" formatted="false">Theme, answer style, Deep Research, the engine setup and display options back to their defaults. Your models, chats, PIN and language stay.</string>
     <string name="native_settings_resetButton" formatted="false">Reset settings</string>
     <string name="native_settings_resetConfirmTitle" formatted="false">Reset all settings?</string>
     <string name="native_settings_resetConfirmBody" formatted="false">Settings go back to their defaults and setup opens again. Downloaded models and packs, your chats, your PIN and your language are kept.</string>
