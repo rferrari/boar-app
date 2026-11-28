@@ -73,6 +73,8 @@ data class EvaluationState(
     val depthPlans: Map<team.sopa.boar.engine.eval.BenchDepth, Pair<Int, BenchPresets.Estimate>> = emptyMap(),
     /** A run made from the wizard can run again as it was. */
     val canRunAgain: Boolean = false,
+    /** Each saved run's score (passed/checked) and trend against the run before it, for the entry's list (adam, Nov 28). */
+    val savedScores: Map<String, Scorecard.RunScore> = emptyMap(),
 )
 
 /** One model card in the wizard: its size on disk, and setup's "recommended" and "too heavy for this phone". */
@@ -193,7 +195,23 @@ class EvaluationViewModel(app: Application) : AndroidViewModel(app) {
         safeScope.launch(Dispatchers.IO) {
             val list = runCatching { runner.store.list(active = runner.activeRunId) }.getOrDefault(emptyList())
             _state.update { it.copy(saved = list) }
+            // Then each run's score, read once per run and its row count (a finished run doesn't change).
+            val scores = list.filter { it.state != RunMeta.STATE_RUNNING }.mapNotNull { run ->
+                runCatching { run.runId to scoreOf(run, list) }.getOrNull()
+            }.toMap()
+            _state.update { it.copy(savedScores = scores) }
         }
+    }
+
+    private val scoreCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Int, Scorecard.RunScore>>()
+
+    private fun scoreOf(run: RunMeta, all: List<RunMeta>): Scorecard.RunScore {
+        scoreCache[run.runId]?.takeIf { it.first == run.rows }?.let { return it.second }
+        val rows = runner.store.rows(run.runId)
+        val prev = runner.store.previous(run, all)?.let { p -> Scorecard.of(runner.store.rows(p.runId), topicsById) }
+        val score = Scorecard.runScore(Scorecard.of(rows, topicsById), prev)
+        scoreCache[run.runId] = run.rows to score
+        return score
     }
 
     fun run() {

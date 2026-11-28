@@ -57,7 +57,7 @@ internal fun EvalHome(state: EvaluationState, vm: EvaluationViewModel, onClose: 
             }
             if (state.saved.isEmpty()) item { Note(t("native.eval.saved.empty")) }
             items(state.saved, key = { "saved/" + it.runId }) { run ->
-                SavedRunRow(run, current = false, enabled = !state.running) { vm.open(run.runId) }
+                SavedRunRow(run, current = false, enabled = !state.running, score = state.savedScores[run.runId]) { vm.open(run.runId) }
             }
         }
     }

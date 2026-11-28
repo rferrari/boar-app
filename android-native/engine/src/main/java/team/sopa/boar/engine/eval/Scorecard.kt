@@ -179,6 +179,21 @@ object Scorecard {
         return Card(lines, models, results)
     }
 
+    /** A whole run's score: its topics' passed over checked, and the trend against [previous] (a saved run's row, 2.2.0). */
+    data class RunScore(val passed: Int, val checked: Int, val trend: Trend?)
+
+    fun runScore(card: Card, previous: Card? = null): RunScore {
+        val passed = card.topics.sumOf { it.passed }
+        val checked = card.topics.sumOf { it.checked }
+        return RunScore(passed, checked, previous?.let { p -> trend(passed, checked, p.topics.sumOf { it.passed }, p.topics.sumOf { it.checked }) })
+    }
+
+    /** The run's answers by topic, in the scorecard's order: each topic's line and its rows' places in the run. */
+    fun byTopic(card: Card): List<Pair<TopicLine, List<Int>>> {
+        val places = card.rows.indices.groupBy { card.rows[it].topic }
+        return card.topics.mapNotNull { line -> places[line.topic]?.let { line to it } }
+    }
+
     /** Up, down or same by the share passed; null when either run checked nothing in the topic. */
     fun trend(passed: Int, checked: Int, prevPassed: Int?, prevChecked: Int?): Trend? {
         if (prevPassed == null || prevChecked == null || prevChecked == 0 || checked == 0) return null

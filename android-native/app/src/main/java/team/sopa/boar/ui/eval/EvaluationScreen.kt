@@ -89,7 +89,7 @@ internal fun runDate(ms: Long): String =
 
 /** A saved run in the list: date and build, models, level and topic, how it ended. */
 @Composable
-internal fun SavedRunRow(run: RunMeta, current: Boolean, enabled: Boolean, onOpen: () -> Unit) {
+internal fun SavedRunRow(run: RunMeta, current: Boolean, enabled: Boolean, score: Scorecard.RunScore? = null, onOpen: () -> Unit) {
     val c = Boar.colors
     val meta = Boar.type["mono.xs"].copy(fontSize = 10.sp)
     val stateColor = when (run.state) {
@@ -102,7 +102,15 @@ internal fun SavedRunRow(run: RunMeta, current: Boolean, enabled: Boolean, onOpe
         .clickable(enabled = enabled, onClick = onOpen).padding(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(runDate(run.createdAt), style = Boar.type.subtext, color = c.textHeading, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text(t("native.eval.saved.state.${run.state}").uppercase(), style = meta.copy(fontSize = 9.sp), color = stateColor, fontWeight = FontWeight.SemiBold)
+            // Its score, passed over checked, with the trend against the run before it (adam, Nov 28: "i miss the saved runs
+            // score card"); a run that checked nothing, or didn't finish, shows its state.
+            val s = score?.takeIf { it.checked > 0 && run.state == RunMeta.STATE_DONE }
+            if (s != null) {
+                val (arrow, color) = when (s.trend) { Scorecard.Trend.UP -> " ↑" to c.textAccentEmerald; Scorecard.Trend.DOWN -> " ↓" to c.crimson400
+                    Scorecard.Trend.SAME -> " =" to c.textMuted; null -> "" to c.textAccentEmerald }
+                Text(t("native.eval.saved.score", "passed" to s.passed, "checked" to s.checked) + arrow, style = Boar.type["mono.xs"], color = color, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.background(c.bgCard, RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp))
+            } else Text(t("native.eval.saved.state.${run.state}").uppercase(), style = meta.copy(fontSize = 9.sp), color = stateColor, fontWeight = FontWeight.SemiBold)
         }
         // The wizard's depth names (Quick, Medium, Complete) for the level a run is recorded with.
         val preset = run.level?.let { l -> (team.sopa.boar.engine.eval.BenchDepth.entries.firstOrNull { it.level.id == l }?.let { d -> t("native.eval.depth.${d.id}") } ?: t("native.eval.level.$l")) + (run.topics.filter { it != BenchPresets.CORE }.takeIf { it.isNotEmpty() }?.joinToString("+", " · ") ?: "") }

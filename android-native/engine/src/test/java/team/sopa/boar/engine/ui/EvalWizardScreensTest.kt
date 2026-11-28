@@ -48,3 +48,31 @@ class EvalWizardScreensTest {
         assertTrue(s.contains("ScorecardSection("))
     }
 }
+
+/** adam, Nov 28, on the X6: the saved runs' scores, the details while running, the answers grouped by topic. */
+class EvalScreensFeedbackTest {
+    private val dir = File("../app/src/main/java/team/sopa/boar/ui/eval")
+    private val vm = File("../app/src/main/java/team/sopa/boar/eval/EvaluationViewModel.kt").readText()
+
+    @Test fun `each saved run shows its score and trend`() {
+        assertTrue(vm.contains("val savedScores: Map<String, Scorecard.RunScore> = emptyMap()"))
+        assertTrue(vm.contains("Scorecard.runScore(Scorecard.of(rows, topicsById), prev)"))
+        val home = File(dir, "EvalHome.kt").readText()
+        assertTrue(home.contains("SavedRunRow(run, current = false, enabled = !state.running, score = state.savedScores[run.runId])"))
+        assertTrue(File(dir, "EvaluationScreen.kt").readText().contains("t(\"native.eval.saved.score\", \"passed\" to s.passed, \"checked\" to s.checked)"))
+    }
+
+    @Test fun `while running, ticks say pass or fail and each topic's score shows live`() {
+        val run = File(dir, "EvalRun.kt").readText()
+        assertTrue(run.contains("val card = state.scorecard?.takeIf { !state.running } ?: live"))
+        // Real green and red (the theme's emerald is gold in some themes; seen on the emulator).
+        assertTrue(run.contains("Scorecard.Verdict.PASS -> TICK_PASS") && run.contains("Color(0xFF22C55E)"))
+        assertTrue(run.contains("TopicLiveLine("))
+    }
+
+    @Test fun `the answers are grouped by topic`() {
+        val run = File(dir, "EvalRun.kt").readText()
+        assertTrue(run.contains("Scorecard.byTopic(card)"))
+        assertTrue(run.contains("TopicHeader("))
+    }
+}

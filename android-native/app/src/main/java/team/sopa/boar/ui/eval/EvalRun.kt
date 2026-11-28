@@ -62,13 +62,16 @@ internal fun EvalRunScreen(state: EvaluationState, vm: EvaluationViewModel) {
     // ⬇ JSONL and ⬇ CSV, as before (fix/small-ui 4cb86f21 makes them Save as; it merges with this branch).
     val export: (String) -> Unit = { format -> scope.launch { vm.exportIntent(format)?.let(ctx::startActivity) } }
     val close = { if (!state.running) vm.closeOpened() }
+    // While running, the scorecard so far (adam, Nov 28: "the details when running"); done, the one with the trend.
+    val live = remember(state.rows.size, state.topics) { Scorecard.of(state.rows, state.topics.associateBy { it.id }) }
+    val card = state.scorecard?.takeIf { !state.running } ?: live
     BackHandler { close() }
 
     Column(Modifier.fillMaxSize().background(c.bgSurface).statusBarsPadding().navigationBarsPadding()) {
         team.sopa.boar.ui.PageHeader(t("evaluation.title"), { close() })
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp, 12.dp, 12.dp, 40.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             state.opened?.let { run -> item { OpenedBar(run, onClose = { vm.closeOpened() }, onDelete = { confirmDelete = run.runId }) } }
-            if (state.running) item { RunningCard(state) }
+            if (state.running) item { RunningCard(state, live) }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (state.running) {
@@ -94,10 +97,15 @@ internal fun EvalRunScreen(state: EvaluationState, vm: EvaluationViewModel) {
             if (state.rows.isNotEmpty()) item {
                 SectionToggle(t("native.eval.answersTitle", "count" to state.rows.size), answersOpen) { answersOpen = !answersOpen }
             }
-            // Keyed by place: a run answers the same question once per pass (Succinct, Detailed, Deep Research).
-            if (answersOpen) itemsIndexed(state.rows, key = { i, it -> "$i/${it.str("configId")}/${it.str("queryId")}" }) { i, r ->
-                val key = "$i/${r.str("configId")}/${r.str("queryId")}"
-                AnswerRow(state, i, r, open = expanded == key) { expanded = if (expanded == key) null else key }
+            // By topic (adam, Nov 28: "see the all questions grouped by theme"), each under its title and score. Keyed by
+            // place: a run answers the same question once per pass (Succinct, Detailed, Deep Research).
+            if (answersOpen) Scorecard.byTopic(card).forEach { (line, places) ->
+                item(key = "topic/${line.topic}") { TopicHeader(line) }
+                places.forEach { i ->
+                    val r = state.rows.getOrNull(i) ?: return@forEach
+                    val key = "$i/${r.str("configId")}/${r.str("queryId")}"
+                    item(key = key) { AnswerRow(card, i, r, open = expanded == key) { expanded = if (expanded == key) null else key } }
+                }
             }
         }
     }
@@ -113,10 +121,13 @@ internal fun EvalRunScreen(state: EvaluationState, vm: EvaluationViewModel) {
     }
 }
 
-/** The run going: a ring with "answer N of M", the model and question now, a dot per answer (failed in red). */
+/**
+ * The run going: a ring with "answer N of M", the model and question now, a tick per answer (passed, failed, to read),
+ * and each topic's score so far (adam, Nov 28: "the details when running").
+ */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun RunningCard(state: EvaluationState) {
+private fun RunningCard(state: EvaluationState, live: Scorecard.Card) {
     val c = Boar.colors
     val done = state.rows.size
     val total = state.total.coerceAtLeast(1)
@@ -141,25 +152,71 @@ private fun RunningCard(state: EvaluationState) {
         }
         Text(label, style = Boar.type.body, color = c.textHeading, fontWeight = FontWeight.SemiBold)
         state.progress?.let { p ->
-            Text(p.config.label, style = Boar.type.subtext, color = c.textAccentCyan, fontWeight = FontWeight.SemiBold)
+            val topic = state.topics.firstOrNull { tp -> tp.question(p.query.id) != null }
+            Text(listOfNotNull(p.config.label, topic?.let { topicTitle(it.title, it.titlePt) }).joinToString(" · "),
+                style = Boar.type.subtext, color = c.textAccentCyan, fontWeight = FontWeight.SemiBold)
             Text(p.query.query, style = Boar.type.subtext, color = c.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         if (state.rows.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            state.rows.forEach { r ->
-                val color = when (r.str("outcome")) { "failure" -> c.crimson400; "cancelled" -> c.amber400; else -> c.textAccentEmerald }
-                Box(Modifier.size(8.dp).clip(CircleShape).background(color))
+            state.rows.forEachIndexed { i, r ->
+                val v = live.rows.getOrNull(i)?.verdict
+                // Real green and red, as the score ring: the theme's "emerald" is gold in some themes.
+                val color = when {
+                    r.str("outcome") == "failure" -> TICK_FAIL
+                    else -> when (v) {
+                        Scorecard.Verdict.PASS -> TICK_PASS
+                        Scorecard.Verdict.FAIL -> TICK_FAIL
+                        Scorecard.Verdict.KNOWN -> c.textAccentAmber
+                        else -> c.textDim
+                    }
+                }
+                Box(Modifier.size(9.dp).clip(RoundedCornerShape(2.dp)).background(color))
             }
+        }
+        if (live.topics.isNotEmpty()) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            live.topics.forEach { TopicLiveLine(it) }
+            Note(t("native.eval.run.ticks"))
         }
     }
 }
 
+private val TICK_PASS = androidx.compose.ui.graphics.Color(0xFF22C55E)
+private val TICK_FAIL = androidx.compose.ui.graphics.Color(0xFFEF4444)
+
 @Composable
-private fun AnswerRow(state: EvaluationState, i: Int, r: kotlinx.serialization.json.JsonObject, open: Boolean, onToggle: () -> Unit) {
+private fun topicTitle(title: String?, titlePt: String?): String {
+    val pt = LocalContext.current.resources.configuration.locales[0]?.language == "pt"
+    return (if (pt) titlePt else null) ?: title ?: t("native.eval.olderQuestions")
+}
+
+/** One topic's score so far: its title, passed/checked, and how many are to read. */
+@Composable
+private fun TopicLiveLine(line: Scorecard.TopicLine) {
+    val c = Boar.colors
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(topicTitle(line.title, line.titlePt), style = Boar.type.subtext, color = c.textPrimary, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(t("native.eval.scorecard.passed", "passed" to line.passed, "checked" to line.checked) +
+            (if (line.toRead > 0) " · " + t("native.eval.scorecard.toRead", "count" to line.toRead) else ""), style = Boar.type["mono.xs"], color = c.textMuted)
+    }
+}
+
+/** A topic's header over its answers: its title and score. */
+@Composable
+private fun TopicHeader(line: Scorecard.TopicLine) {
+    val c = Boar.colors
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(topicTitle(line.title, line.titlePt), style = Boar.type.body, color = c.textHeading, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        Text(t("native.eval.scorecard.passed", "passed" to line.passed, "checked" to line.checked), style = Boar.type["mono.xs"], color = c.textMuted)
+    }
+}
+
+@Composable
+private fun AnswerRow(card: Scorecard.Card, i: Int, r: kotlinx.serialization.json.JsonObject, open: Boolean, onToggle: () -> Unit) {
     val c = Boar.colors
     val outcome = r.str("outcome")
     val outcomeColor = when (outcome) { "failure" -> c.crimson400; "cancelled" -> c.amber400; else -> c.textAccentEmerald }
     val titles = r.list("retrievedTitles")
-    val verdict = state.scorecard?.rows?.getOrNull(i)?.takeIf { it.queryId == r.str("queryId") }
+    val verdict = card.rows.getOrNull(i)?.takeIf { it.queryId == r.str("queryId") }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(c.bgCardElevated).border(1.dp, c.borderDefault, RoundedCornerShape(10.dp))
         .clickable(onClick = onToggle).padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
