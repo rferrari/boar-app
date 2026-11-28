@@ -197,6 +197,12 @@
     <string name="native_telemetry_none" formatted="false">nenhuma ainda</string>
     <string name="native_telemetry_note" formatted="false">Nada daqui sai do celular.</string>
     <string name="native_telemetry_noteSharing" formatted="false">Nada daqui sai do celular. Resultados só são compartilhados pela tela de Avaliação, depois de você ver o que vai.</string>
+    <string name="native_voice_stop_heardNothing" formatted="false">Não ouvi nada. Toque no microfone e fale.</string>
+    <string name="native_voice_stop_permission" formatted="false">O BOAR não pode usar o microfone. Permita nas configurações do celular.</string>
+    <string name="native_voice_stop_language" formatted="false">Este celular não tem o pacote de voz deste idioma. Adicione nas configurações de entrada por voz do celular.</string>
+    <string name="native_voice_stop_audio" formatted="false">O microfone não funcionou. Outro app pode estar usando.</string>
+    <string name="native_voice_stop_busy" formatted="false">O reconhecimento de voz do celular está ocupado. Tente de novo em instantes.</string>
+    <string name="native_voice_stop_other" formatted="false">A voz parou (erro {{code}}). Tente de novo.</string>
     <string name="native_voice_onDevice" formatted="false">Reconhecimento de fala no aparelho (o áudio fica no celular)</string>
     <string name="native_browse_title" formatted="false">Explorar modelos</string>
     <string name="native_browse_cta" formatted="false">Explorar modelos do Hugging Face</string>

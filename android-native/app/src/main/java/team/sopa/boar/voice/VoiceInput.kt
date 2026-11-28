@@ -21,6 +21,11 @@ class VoiceInput(private val context: Context) {
     fun start(onPartial: (String) -> Unit, onResult: (String) -> Unit, onEnd: (error: Int?) -> Unit) {
         stop()
         if (!available) { onEnd(SpeechRecognizer.ERROR_CLIENT); return }
+        listen(languageTag(team.sopa.boar.app.BoarServices.get(context).settings.languageId), onPartial, onResult, onEnd)
+    }
+
+    /** One listening session in [language] (null: the phone's own). */
+    private fun listen(language: String?, onPartial: (String) -> Unit, onResult: (String) -> Unit, onEnd: (error: Int?) -> Unit) {
         val r = SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
         r.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) {}
@@ -29,7 +34,14 @@ class VoiceInput(private val context: Context) {
             override fun onBufferReceived(buffer: ByteArray?) {}
             override fun onEndOfSpeech() {}
             // Stopped first, and destroyed after this callback returns, so a session onEnd starts isn't the one stopped.
-            override fun onError(error: Int) { finish(r); onEnd(error) }
+            override fun onError(error: Int) {
+                // In the log, so a mic that goes off can be read over adb (adam, Nov 28, X6).
+                android.util.Log.w("BOAR_VOICE", "recognizer error $error (language ${language ?: "phone's"})")
+                finish(r)
+                // No on-device pack for the app's language: once more in the phone's own.
+                if (team.sopa.boar.engine.chat.VoiceStop.retryInPhoneLanguage(error, language != null)) main.post { listen(null, onPartial, onResult, onEnd) }
+                else onEnd(error)
+            }
             override fun onResults(results: Bundle?) {
                 results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.let {
                     team.sopa.boar.app.BoarServices.get(context).vault.record { f -> f.copy(voice = true) }
@@ -48,7 +60,7 @@ class VoiceInput(private val context: Context) {
             putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
             // The app's language when the user picked one (rc3, adam: "voice follows the app language"); System leaves the
             // phone's own. A recognizer without that language falls back to its default.
-            languageTag(team.sopa.boar.app.BoarServices.get(context).settings.languageId)?.let { putExtra(RecognizerIntent.EXTRA_LANGUAGE, it) }
+            language?.let { putExtra(RecognizerIntent.EXTRA_LANGUAGE, it) }
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
         })
     }

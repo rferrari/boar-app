@@ -197,6 +197,12 @@
     <string name="native_telemetry_none" formatted="false">none yet</string>
     <string name="native_telemetry_note" formatted="false">Nothing here leaves the phone.</string>
     <string name="native_telemetry_noteSharing" formatted="false">Nothing here leaves the phone. Results are shared only from the Evaluation screen, after you see what\'s sent.</string>
+    <string name="native_voice_stop_heardNothing" formatted="false">Didn\'t hear anything. Tap the mic and speak.</string>
+    <string name="native_voice_stop_permission" formatted="false">BOAR can\'t use the microphone. Allow it in the phone\'s settings.</string>
+    <string name="native_voice_stop_language" formatted="false">No speech pack for this language on this phone. Add one in the phone\'s voice input settings.</string>
+    <string name="native_voice_stop_audio" formatted="false">The microphone didn\'t work. Another app may be using it.</string>
+    <string name="native_voice_stop_busy" formatted="false">The phone\'s speech recognizer is busy. Try again in a moment.</string>
+    <string name="native_voice_stop_other" formatted="false">Voice stopped (error {{code}}). Try again.</string>
     <string name="native_voice_onDevice" formatted="false">On-device speech recognizer (audio stays on the phone)</string>
     <string name="native_browse_title" formatted="false">Browse models</string>
     <string name="native_browse_cta" formatted="false">Browse Hugging Face models</string>

@@ -102,7 +102,8 @@ class DesignerCanvasTest {
         val bar = java.io.File("../app/src/main/java/team/sopa/boar/ui/chat/PromptBar.kt").readText()
         // Voice fills the prompt: the mic writes what was said into the same text (onText), as in the chat.
         assertTrue(bar.contains("if (voiceEnabled) MicButton(text, onText, enabled = !answering && enabled, size = 34.dp)"))
-        assertTrue(bar.contains("voice.start(onPartial = { onText(join(it)) }, onResult = { onText(join(it)) }, onEnd = { listening = false })"))
+        // A stop on its own says why since Nov 28 (VoiceStopTest).
+        assertTrue(bar.contains("voice.start(onPartial = { onText(join(it)) }, onResult = { onText(join(it)) }, onEnd = { error ->"))
         // Without the queue (Designer), the button is Stop all the while it draws; Draw with the words otherwise.
         assertTrue(bar.contains("val stops = answering && (!canSend || !queues)"))
         assertTrue(bar.contains("if (stops) onStop() else { onSend(); resting = true }") && bar.contains("private const val SEND_REST_MS = 500L"))
