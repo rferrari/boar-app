@@ -48,9 +48,6 @@ eval-results/
 # knowledge pack builds (scripts/build-knowledge-pack.mjs)
 build/knowledge-pack/
 
-# Raw demo recording (31 MB); the compressed copy is docs/demo/boar_demo_small.mp4
-docs/demo/boar_demo.mp4
-
 # Native binaries a lab plugin builds (scripts/build-sd-cli.sh for the image lab)
 android-native/app/src/labs/plugins/*/jniLibs/
 
