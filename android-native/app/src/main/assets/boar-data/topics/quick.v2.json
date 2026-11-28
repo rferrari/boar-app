@@ -1,7 +1,7 @@
 {
   "id": "quick",
   "version": 2,
-  "status": "draft, for t9's review",
+  "status": "reviewed by t9, 27 Nov",
   "title": "Quick questions",
   "titlePt": "Perguntas rápidas",
   "about": "Short questions with one answer: the first word and the whole answer should both be fast.",
@@ -54,7 +54,8 @@
             "label": "206"
           }
         ]
-      }
+      },
+      "setVersion": "quick-v1"
     },
     {
       "id": "quick-sky",
@@ -65,7 +66,8 @@
           "Rayleigh",
           "scatter"
         ]
-      }
+      },
+      "setVersion": "quick-v1"
     },
     {
       "id": "quick-boiling",
@@ -84,7 +86,8 @@
             "label": "212 °F"
           }
         ]
-      }
+      },
+      "setVersion": "quick-v1"
     },
     {
       "id": "quick-light",
@@ -103,7 +106,8 @@
             "label": "about 499 s"
           }
         ]
-      }
+      },
+      "setVersion": "quick-v1"
     },
     {
       "id": "extra-about-x",

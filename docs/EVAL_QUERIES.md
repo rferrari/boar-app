@@ -13,7 +13,9 @@ There is no automated judge. The harness produces structured results
 
 Source of truth: `android-native/app/src/main/assets/boar-data/eval-set.json` (`evalSet`; extra sets in `extraSets`). Bump the
 `setVersion` of the queries whenever one changes; every result row records the
-version it was produced with.
+version it was produced with. A topic file's own questions carry `<topic>-v<version>`; one kept
+unchanged in a newer version of the topic keeps the old value (`"setVersion": "quick-v1"`), so runs
+before and after the bump still compare.
 
 "Expected KB article" means the bundled corpus has an article on the topic,
 so a correct retrieval should surface it (recorded as `expectedKbHit`). The

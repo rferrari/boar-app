@@ -40,10 +40,11 @@ class BenchPresetsTest {
     @Test fun `every topic file parses, is reviewed by t9 or waits for it, and its questions resolve`() {
         assertEquals(setOf("core", "plugins", "problems", "howto", "research", "quick", "cards", "portuguese", "health"), topics.keys)
         for (t in topics.values) {
-            assertTrue(t.id, t.status == "reviewed by t9, 14 Nov" || t.status == "draft, for t9's review")
+            assertTrue(t.id, t.status.startsWith("reviewed by t9, ") || t.status == "draft, for t9's review")
             val qs = t.queries(sets)
             assertEquals(t.id, qs.size, qs.map { it.id }.toSet().size)
-            for (q in t.questions) if (!q.fromSet) assertEquals(t.setVersion, qs.first { it.id == q.id }.setVersion)
+            // An own question kept from an earlier version keeps that version's set version (t9 2144, TopicSetVersionTest).
+            for (q in t.questions) if (!q.fromSet) assertEquals(q.setVersion ?: t.setVersion, qs.first { it.id == q.id }.setVersion)
         }
     }
 
