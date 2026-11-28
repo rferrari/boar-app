@@ -84,7 +84,16 @@ fun EvaluationScreen(state: EvaluationState, vm: EvaluationViewModel, chatBusy: 
     var savedOpen by remember { mutableStateOf(true) }
     // Device setup (2.1.0, BOAR-81): the builders' rows from Settings, folded until opened.
     var setupOpen by remember { mutableStateOf(false) }
-    val export: (String) -> Unit = { format -> scope.launch { vm.exportIntent(format)?.let(ctx::startActivity) } }
+    // ⬇ JSONL / ⬇ CSV: Save as, on the phone (adam, 27 Nov), not the share sheet. JSONL as octet-stream: a JSON type
+    // makes some pickers add ".json" to "….jsonl".
+    val saved: (Boolean) -> Unit = { ok -> android.widget.Toast.makeText(ctx, team.sopa.boar.ui.I18n.t(ctx, if (ok) "native.eval.fileSaved" else "native.eval.fileSaveFailed"), android.widget.Toast.LENGTH_SHORT).show() }
+    val saveJsonl = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        if (uri != null) scope.launch { saved(vm.saveTo("jsonl", uri)) }
+    }
+    val saveCsv = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        if (uri != null) scope.launch { saved(vm.saveTo("csv", uri)) }
+    }
+    val export: (String) -> Unit = { format -> (if (format == "jsonl") saveJsonl else saveCsv).launch("${state.runId ?: "evaluation"}.$format") }
 
     Column(Modifier.fillMaxSize().background(c.bgSurface).statusBarsPadding().navigationBarsPadding()) {
         // The app's page header; Back waits while a run is going (as Done did).

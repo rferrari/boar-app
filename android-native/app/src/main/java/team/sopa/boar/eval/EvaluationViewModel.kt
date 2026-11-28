@@ -3,8 +3,6 @@ package team.sopa.boar.eval
 import team.sopa.boar.app.safeScope
 
 import android.app.Application
-import android.content.Intent
-import androidx.core.content.FileProvider
 import androidx.lifecycle.AndroidViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -227,20 +225,14 @@ class EvaluationViewModel(app: Application) : AndroidViewModel(app) {
         runner.stop()
     }
 
-    /** Hands the results to the share sheet as JSONL or CSV (exportEvalResults): a run just made or one opened. */
-    suspend fun exportIntent(format: String): Intent? = withContext(Dispatchers.IO) {
-        val s = _state.value
-        val runId = s.runId ?: return@withContext null
-        val app = getApplication<Application>()
-        val dir = File(app.cacheDir, "exports").apply { mkdirs() }
-        val file = File(dir, "$runId.$format")
-        file.writeText(if (format == "jsonl") EvalExport.jsonl(s.rows) else EvalExport.csv(s.rows))
-        val uri = FileProvider.getUriForFile(app, "${app.packageName}.files", file)
-        Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
-            type = if (format == "jsonl") "application/x-ndjson" else "text/csv"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }, "Export evaluation results")
+    /**
+     * Writes the results as JSONL or CSV to [uri], a file the user picked with Save as: kept on the phone, never handed
+     * to the share sheet (adam, 27 Nov). A run just made or one opened. False when there is no run or the write fails.
+     */
+    suspend fun saveTo(format: String, uri: android.net.Uri): Boolean = withContext(Dispatchers.IO) {
+        val rows = _state.value.takeIf { it.runId != null }?.rows ?: return@withContext false
+        val text = if (format == "jsonl") EvalExport.jsonl(rows) else EvalExport.csv(rows)
+        runCatching { getApplication<Application>().contentResolver.openOutputStream(uri)!!.use { it.write(text.toByteArray()) } }.isSuccess
     }
 
     override fun onCleared() {
