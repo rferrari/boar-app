@@ -99,7 +99,8 @@
     <string name="native_about_measure_receipt" formatted="false">Every answer records how it ran</string>
     <string name="native_about_measure_receiptNote" formatted="false">The model, time to the first word, tokens per second, memory and sources.</string>
     <string name="native_about_measure_eval" formatted="false">Measure your own phone</string>
-    <string name="native_about_measure_evalNote" formatted="false">Model Catalog, Evaluation (for builders).</string>
+    <string name="native_about_section_phone" formatted="false">This phone</string>
+    <string name="native_about_measure_evalNote" formatted="false">Model Catalog, Models Evaluation.</string>
     <string name="native_about_measure_budget" formatted="false">Checked before it loads</string>
     <string name="native_about_measure_budgetNote" formatted="false">BOAR checks each model against your phone\'s memory. Downloads stay within a 50 GB storage budget; in Pro you can change it in the plugin settings.</string>
     <string name="native_about_sourceTitle" formatted="false">Source code</string>
@@ -805,6 +806,6 @@
     <string name="native_settings_plugins" formatted="false">Plugins</string>
     <string name="native_settings_customSetup" formatted="false">Chat setup: custom, from Evaluation</string>
     <string name="native_settings_customSetupReset" formatted="false">Reset to Auto</string>
-    <string name="native_models_evaluationTitle" formatted="false">Evaluation (for builders)</string>
+    <string name="native_models_evaluationTitle" formatted="false">Models Evaluation</string>
     <string name="native_models_evaluationSubtitle" formatted="false">Test models on this phone and find the setup that fits it.</string>
 </resources>

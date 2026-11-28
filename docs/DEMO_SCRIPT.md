@@ -74,7 +74,7 @@ model's answer.
 ### 6. Show the measurements (20 s)
 
 The receipt under an answer: the model, the speed and the time. Then Settings →
-Advanced tweaks → Evaluation (for builders), and About → "Benchmark it yourself".
+Advanced tweaks → Models Evaluation, and About → "Benchmark it yourself".
 
 ## Post draft
 

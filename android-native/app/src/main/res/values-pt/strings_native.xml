@@ -99,7 +99,8 @@
     <string name="native_about_measure_receipt" formatted="false">Cada resposta registra como rodou</string>
     <string name="native_about_measure_receiptNote" formatted="false">O modelo, o tempo até a primeira palavra, tokens por segundo, memória e fontes.</string>
     <string name="native_about_measure_eval" formatted="false">Meça o seu celular</string>
-    <string name="native_about_measure_evalNote" formatted="false">Catálogo de Modelos, Avaliação (para desenvolvedores).</string>
+    <string name="native_about_section_phone" formatted="false">Este celular</string>
+    <string name="native_about_measure_evalNote" formatted="false">Catálogo de Modelos, Avaliação de Modelos.</string>
     <string name="native_about_measure_budget" formatted="false">Conferido antes de carregar</string>
     <string name="native_about_measure_budgetNote" formatted="false">O BOAR confere cada modelo com a memória do seu celular. Os downloads ficam dentro de um limite de 50 GB de armazenamento; no Pro dá para mudar isso nas configurações dos plugins.</string>
     <string name="native_about_sourceTitle" formatted="false">Código-fonte</string>
@@ -805,6 +806,6 @@
     <string name="native_settings_plugins" formatted="false">Plugins</string>
     <string name="native_settings_customSetup" formatted="false">Ajuste da conversa: personalizado, da Avaliação</string>
     <string name="native_settings_customSetupReset" formatted="false">Voltar ao Automático</string>
-    <string name="native_models_evaluationTitle" formatted="false">Avaliação (para desenvolvedores)</string>
+    <string name="native_models_evaluationTitle" formatted="false">Avaliação de Modelos</string>
     <string name="native_models_evaluationSubtitle" formatted="false">Teste modelos neste celular e encontre o ajuste que serve para ele.</string>
 </resources>

@@ -68,7 +68,7 @@ class AboutLayoutTest {
             assertFalse(d, s.contains("native_aboutScreen_benchmarkBody") || s.contains("[CHECK]"))
             assertEquals(d, 1, Regex("name=\"native_about_privacy_connectionNote\"[^>]*>[^<]*(evaluation results|resultados de avaliação)").findAll(s).count())
         }
-        assertTrue(res("values").contains("No server receives your questions") && res("values").contains("Model Catalog, Evaluation (for builders)"))
+        assertTrue(res("values").contains("No server receives your questions") && res("values").contains("Model Catalog, Models Evaluation"))
         val pt = java.io.File("../app/src/main/res/values-pt/strings.xml").readText()
         assertFalse(pt.contains("Build de release"))
     }

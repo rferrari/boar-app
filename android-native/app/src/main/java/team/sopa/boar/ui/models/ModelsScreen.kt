@@ -88,9 +88,6 @@ fun ModelsScreen(state: ModelsState, vm: ModelsViewModel, onBrowse: () -> Unit =
                         modifier = Modifier.fillMaxWidth().background(c.amberBgSubtle, androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).padding(12.dp))
                 }
             }
-            // More models first: today Hugging Face, later other providers.
-            item { HfCta(onBrowse) }
-            onEvaluation?.let { open -> item { EvaluationCard(open) } }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     ChipRow(t("native.models.sort"), listOf(
@@ -108,6 +105,9 @@ fun ModelsScreen(state: ModelsState, vm: ModelsViewModel, onBrowse: () -> Unit =
                 val active = if (a.kind == AssetKind.LLM) a.id == state.activeLlm else state.rows[a.id]?.present == true
                 CatalogCard(a, state.rows[a.id], active, state.totalRamBytes, state.activating == a.id, state.activating != null, vm)
             }
+            // After the models (adam, Nov 28: "send discover and evaluations to bottom"): more models, then Models Evaluation.
+            item { HfCta(onBrowse) }
+            onEvaluation?.let { open -> item { EvaluationCard(open) } }
         }
     }
     state.toast?.let { androidx.compose.runtime.LaunchedEffect(it) { team.sopa.boar.ui.Toasts.show(it); vm.toastShown() } }
@@ -337,7 +337,7 @@ fun DiscoverGgufCard(onBrowse: () -> Unit) {
 }
 
 /**
- * "Evaluation (for builders)", under Discover GGUF models with the same look (2.1.0, BOAR-81): Evaluation and its Device
+ * "Models Evaluation" (was "Evaluation (for builders)"), after Discover GGUF models with the same look (2.1.0, BOAR-81): Evaluation and its Device
  * setup moved out of Settings; builders find them with the models they test.
  */
 @Composable
