@@ -10,7 +10,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.time.OffsetDateTime
 
 /**
- * Sharing an evaluation run with the BOAR project (supabase/functions/submit-results): what gets sent and what the
+ * Sharing an evaluation run with the BOAR project (sopa-agency/boar-evaluation, functions/submit-results): what gets sent and what the
  * server's answer means (port of src/eval/shareResults.pure.ts). Nothing leaves the phone until the user confirms.
  */
 object ShareResults {

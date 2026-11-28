@@ -24,7 +24,8 @@ The rest of the repo root:
   checks, the labs' engines). They have their own `scripts/package.json`; run them from the
   repo root (`node scripts/<name>.mjs`) after `npm --prefix scripts install`. The app build
   doesn't need them.
-- `supabase/`: the results server. `docs/`: the guides.
+- `docs/`: the guides. The results server (Supabase) is its own repository,
+  `sopa-agency/boar-evaluation` (private).
 
 The old Expo / React Native app (1.x) is not in this branch. Its last code is on the `expo`
 branch and the tag `expo-final`.

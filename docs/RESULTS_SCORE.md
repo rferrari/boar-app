@@ -22,7 +22,7 @@ Only after the user reads the "What will be shared" screen and presses Share:
 - **A key made in the phone's secure hardware** the first time it shares, which signs
   each run, and on the first share its attestation certificate. The server limits each
   key to 3 runs in 24 hours, at least 1 hour apart, and refuses the same run twice
-  ([supabase/README.md](../supabase/README.md)).
+  (the server, in its own repository `sopa-agency/boar-evaluation`).
 
 Not sent: chats, documents, name, location, contacts.
 
@@ -64,7 +64,7 @@ peak RAM, completed and sources found), so people can sort by what matters to th
 
 ## Where the formula lives
 
-- `supabase/migrations/*_eval_scores.sql`, `compute_eval_scores`: the stored score. The server
+- `supabase/migrations/*_eval_scores.sql` in `sopa-agency/boar-evaluation`, `compute_eval_scores`: the stored score. The server
   always computes it from the answers; a score sent by the app would be ignored.
 - `android-native/engine/src/main/java/team/sopa/boar/engine/eval/EvalScore.kt`: the same formula in
   the app, for the preview before sending.

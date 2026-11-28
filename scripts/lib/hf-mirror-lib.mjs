@@ -76,8 +76,8 @@ The same rows are in \`scores.csv\` and \`scores.jsonl\`.
 ## How runs are checked
 
 Each run is signed by a key in the phone's secure hardware and checked by the server; runs that
-can't be verified, or look implausible, are reviewed before they appear here. See
-[supabase/README.md](https://github.com/${sourceRepo}/blob/main/supabase/README.md).
+can't be verified, or look implausible, are reviewed before they appear here. What a run sends:
+[docs/RESULTS_SCORE.md](https://github.com/${sourceRepo}/blob/main/docs/RESULTS_SCORE.md).
 
 ## License
 
