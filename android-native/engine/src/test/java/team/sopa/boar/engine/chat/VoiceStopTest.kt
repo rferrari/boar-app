@@ -21,6 +21,22 @@ class VoiceStopTest {
         assertFalse(VoiceStop.retryInPhoneLanguage(VoiceStop.SPEECH_TIMEOUT, askedLanguage = true))
     }
 
+    // X6 log, Nov 28: the app asked en-US, the phone (en-GB) had no en-US pack (13); the retry 4 ms later got 11.
+    @Test fun `English on an English phone listens in the phone's English`() {
+        assertEquals("en-GB", VoiceStop.recognizerLanguage("en", "en-GB"))
+        assertEquals("pt-PT", VoiceStop.recognizerLanguage("pt", "pt-PT"))
+        assertEquals("en-US", VoiceStop.recognizerLanguage("en", "pt-BR"))
+        assertEquals("pt-BR", VoiceStop.recognizerLanguage("pt", "en-GB"))
+        assertNull(VoiceStop.recognizerLanguage(null, "en-GB"))
+    }
+
+    @Test fun `the retry waits for the first session to close`() {
+        assertTrue(VoiceStop.RETRY_DELAY_MS >= 300)
+        val voice = File("../app/src/main/java/team/sopa/boar/voice/VoiceInput.kt").readText()
+        assertTrue(voice.contains("main.postDelayed({ listen(null, onPartial, onResult, onEnd) }, team.sopa.boar.engine.chat.VoiceStop.RETRY_DELAY_MS)"))
+        assertTrue(voice.contains("VoiceStop.recognizerLanguage("))
+    }
+
     @Test fun `each stop says why, a normal end or a tap on stop says nothing`() {
         assertNull(VoiceStop.noteKey(null))
         assertNull(VoiceStop.noteKey(VoiceStop.CLIENT))

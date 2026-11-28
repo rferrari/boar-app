@@ -15,6 +15,21 @@ object VoiceStop {
     const val LANGUAGE_NOT_SUPPORTED = 12
     const val LANGUAGE_UNAVAILABLE = 13
 
+    /** How long the fallback waits: retried at once, the speech service was still closing the first session (X6: error 11). */
+    const val RETRY_DELAY_MS = 500L
+
+    /**
+     * The recognizer's language for the app's ("en", "pt"; null is System, the phone's own). When the phone already speaks
+     * that language, its own variant (an en-GB phone has the en-GB pack, not en-US); otherwise en-US or pt-BR.
+     */
+    fun recognizerLanguage(appLanguage: String?, phoneTag: String): String? = when {
+        appLanguage == null -> null
+        phoneTag.substringBefore('-').equals(appLanguage, ignoreCase = true) -> phoneTag
+        appLanguage == "pt" -> "pt-BR"
+        appLanguage == "en" -> "en-US"
+        else -> null
+    }
+
     /** The app's language has no on-device speech pack: listen once more in the phone's own language. */
     fun retryInPhoneLanguage(error: Int, askedLanguage: Boolean): Boolean =
         askedLanguage && (error == LANGUAGE_NOT_SUPPORTED || error == LANGUAGE_UNAVAILABLE)

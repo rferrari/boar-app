@@ -39,7 +39,7 @@ class VoiceInput(private val context: Context) {
                 android.util.Log.w("BOAR_VOICE", "recognizer error $error (language ${language ?: "phone's"})")
                 finish(r)
                 // No on-device pack for the app's language: once more in the phone's own.
-                if (team.sopa.boar.engine.chat.VoiceStop.retryInPhoneLanguage(error, language != null)) main.post { listen(null, onPartial, onResult, onEnd) }
+                if (team.sopa.boar.engine.chat.VoiceStop.retryInPhoneLanguage(error, language != null)) main.postDelayed({ listen(null, onPartial, onResult, onEnd) }, team.sopa.boar.engine.chat.VoiceStop.RETRY_DELAY_MS)
                 else onEnd(error)
             }
             override fun onResults(results: Bundle?) {
@@ -78,8 +78,9 @@ class VoiceInput(private val context: Context) {
     }
 
     companion object {
-        /** The recognizer's language for the app's: "pt" → pt-BR, "en" → en-US; null (System) leaves the phone's. */
-        fun languageTag(languageId: String?): String? = when (languageId) { "pt" -> "pt-BR"; "en" -> "en-US"; else -> null }
+        /** The recognizer's language for the app's: the phone's own variant when it speaks it, else pt-BR / en-US; null (System) leaves the phone's. */
+        fun languageTag(languageId: String?): String? =
+            team.sopa.boar.engine.chat.VoiceStop.recognizerLanguage(languageId, java.util.Locale.getDefault().toLanguageTag())
 
         fun available(context: Context): Boolean =
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
