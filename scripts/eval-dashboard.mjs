@@ -5,7 +5,7 @@
 //   node scripts/eval-dashboard.mjs --pull       # first copy new runs off every phone on adb (release, debug, Labs ids)
 //   node scripts/eval-dashboard.mjs --out DIR    # another folder (default ~/Desktop/boar-evals)
 //
-// Reads every *.jsonl under DIR/runs and docs/evidence (one row per answer, the runner's own format; see
+// Reads every *.jsonl under DIR/runs (one row per answer, the runner's own format; see
 // AGENTS.md "Benchmarking models on a connected phone"). Rows are deduped by runId + configId + queryId.
 // The questions' text and grading notes come from the app's eval set. Nothing is graded here: the page shows what
 // the phone measured (outcome, expected source found, the number check, speed, times) and the notes to judge by.
@@ -58,11 +58,11 @@ function jsonlFiles(dir) {
 const PHONES_FILE = join(repo, "scripts", "phones.local.json");
 const PHONES = existsSync(PHONES_FILE) ? JSON.parse(readFileSync(PHONES_FILE, "utf8")) : {};
 
-const files = [...jsonlFiles(runsDir), ...jsonlFiles(join(repo, "docs", "evidence"))];
+const files = jsonlFiles(runsDir);
 const seen = new Map();
 for (const f of files) {
   const serial = basename(f).match(/^([A-Za-z0-9]+)-eval-/)?.[1];
-  const device = serial ? PHONES[serial] ?? serial : f.includes("docs/evidence") ? "evidence (docs)" : "";
+  const device = serial ? PHONES[serial] ?? serial : "";
   for (const line of readFileSync(f, "utf8").split("\n")) {
     if (!line.trim().startsWith("{")) continue;
     let r;

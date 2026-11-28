@@ -155,8 +155,9 @@ the size, verifies the SHA-256 after a download and records verified files in
 ## History: measurements from the 1.x app
 
 These numbers are from the 1.x Expo app, on the Lab device 12 GB (X6), 2026-09-24
-([evidence/](evidence/)). They are kept as history and are not numbers for the native
-app.
+([the raw files](https://github.com/rferrari/boar-app/tree/36d1c5fa5b53f51994651d21292a4d07bc65fe7e/docs/evidence),
+at the last commit that has them). They are kept as history and are not numbers for the
+native app.
 
 | Model | Median tok/s | Notes |
 |---|---|---|

@@ -124,7 +124,7 @@ Experimental (Pro). A build without the flag has none of this. How a plugin is m
 | [docs/MODELS.md](docs/MODELS.md) | Models, datasets and indexes |
 | [docs/KNOWLEDGE_PACKS.md](docs/KNOWLEDGE_PACKS.md) | How knowledge packs are built and searched |
 | [docs/EVAL_QUERIES.md](docs/EVAL_QUERIES.md) | The evaluation questions |
-| [docs/COMPLIANCE.md](docs/COMPLIANCE.md) | Bounty requirements and benchmark files |
+| [boarapp.com/docs/results](https://boarapp.com/docs/results/) | Benchmark results, measured on phones |
 | [PRIVACY.md](PRIVACY.md) · [TERMS.md](TERMS.md) | Privacy policy and terms |
 
 Built for the [poidh bounty #31](https://poidh.xyz/mainnet/bounty/31), "Best Offline AI
