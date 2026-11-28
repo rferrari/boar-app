@@ -753,6 +753,43 @@
     <string name="native_eval_verdict_KNOWN" formatted="false">problema conhecido</string>
     <string name="native_eval_verdict_SKIPPED" formatted="false">pulada</string>
     <string name="native_eval_verdict_TO_READ" formatted="false">para ler</string>
+    <string name="native_eval_home_new" formatted="false">Nova avaliação</string>
+    <string name="native_eval_home_newSub" formatted="false">Teste modelos neste celular</string>
+    <string name="native_eval_wizard_stepOf" formatted="false">Passo {{n}} de {{total}} · {{name}}</string>
+    <string name="native_eval_wizard_step_models" formatted="false">Modelos</string>
+    <string name="native_eval_wizard_step_how" formatted="false">Como</string>
+    <string name="native_eval_wizard_step_setup" formatted="false">Configuração do celular</string>
+    <string name="native_eval_wizard_step_ready" formatted="false">Pronto</string>
+    <string name="native_eval_wizard_models_title" formatted="false">Quais modelos?</string>
+    <string name="native_eval_wizard_models_sub" formatted="false">Marque um ou mais. Cada um responde todas as perguntas.</string>
+    <string name="native_eval_wizard_how_title" formatted="false">Como avaliar</string>
+    <string name="native_eval_wizard_how_sub" formatted="false">Com que profundidade, e em quais tópicos.</string>
+    <string name="native_eval_wizard_setup_title" formatted="false">Configuração do celular</string>
+    <string name="native_eval_wizard_setup_sub" formatted="false">Como o motor roda neste celular durante a avaliação.</string>
+    <string name="native_eval_wizard_ready_title" formatted="false">Pronto</string>
+    <string name="native_eval_wizard_ready_sub" formatted="false">Confira o que vai rodar e comece.</string>
+    <string name="native_eval_depth_quick" formatted="false">Rápida</string>
+    <string name="native_eval_depth_quick_note" formatted="false">Respostas curtas.</string>
+    <string name="native_eval_depth_medium" formatted="false">Média</string>
+    <string name="native_eval_depth_medium_note" formatted="false">Respostas curtas e detalhadas.</string>
+    <string name="native_eval_depth_complete" formatted="false">Completa</string>
+    <string name="native_eval_depth_complete_note" formatted="false">Respostas curtas e detalhadas, mais Pesquisa Profunda onde o tópico tiver.</string>
+    <string name="native_eval_wizard_answers" formatted="false">{{count}} respostas</string>
+    <string name="native_eval_wizard_allTopics" formatted="false">Todos</string>
+    <string name="native_eval_wizard_setup_auto" formatted="false">Automática</string>
+    <string name="native_eval_wizard_setup_autoNote" formatted="false">A mesma configuração do chat.</string>
+    <string name="native_eval_wizard_setup_custom" formatted="false">Personalizada</string>
+    <string name="native_eval_wizard_setup_customNote" formatted="false">Uma configuração só para esta avaliação. O chat mantém a dele.</string>
+    <string name="native_eval_wizard_ready_models" formatted="false">Modelos: {{models}}</string>
+    <string name="native_eval_wizard_ready_depth" formatted="false">{{depth}} · {{topics}}</string>
+    <string name="native_eval_wizard_ready_sumOne" formatted="false">1 modelo × {{questions}} perguntas = {{answers}} respostas</string>
+    <string name="native_eval_wizard_ready_sum" formatted="false">{{models}} modelos × {{questions}} perguntas = {{answers}} respostas</string>
+    <string name="native_eval_wizard_ready_setup_auto" formatted="false">Configuração do celular: Automática</string>
+    <string name="native_eval_wizard_ready_setup_custom" formatted="false">Configuração do celular: Personalizada, só para esta avaliação</string>
+    <string name="native_eval_wizard_start" formatted="false">Começar</string>
+    <string name="native_eval_run_answerOf" formatted="false">Resposta {{n}} de {{total}}</string>
+    <string name="native_eval_run_of" formatted="false">de {{total}}</string>
+    <string name="native_eval_run_again" formatted="false">Rodar de novo</string>
     <string name="native_eval_saved_title" formatted="false">Execuções salvas ({{count}})</string>
     <string name="native_eval_saved_empty" formatted="false">Nenhuma execução salva ainda. Cada execução fica neste celular até você apagar.</string>
     <string name="native_eval_saved_byHand" formatted="false">à mão</string>

@@ -67,7 +67,16 @@ data class EvaluationState(
     val opened: RunMeta? = null,
     /** A new evaluation's wizard while it is open (2.2.0, BOAR-97); its [plan] and [estimate] above follow it. */
     val wizard: team.sopa.boar.engine.eval.EvalWizard? = null,
+    /** The wizard's model cards: the installed models, downloaded ones only (a run needs the file). */
+    val wizardModels: List<WizardModel> = emptyList(),
+    /** Each depth's answers and expected time for the wizard's models and topics (the How step's three cards). */
+    val depthPlans: Map<team.sopa.boar.engine.eval.BenchDepth, Pair<Int, BenchPresets.Estimate>> = emptyMap(),
+    /** A run made from the wizard can run again as it was. */
+    val canRunAgain: Boolean = false,
 )
+
+/** One model card in the wizard: its size on disk, and setup's "recommended" and "too heavy for this phone". */
+data class WizardModel(val id: String, val label: String, val sizeBytes: Long, val recommended: Boolean, val heavy: Boolean)
 
 /**
  * The Evaluation screen (EvaluationScreen.tsx): presets by level and topic or the fixed set against the chosen models,
@@ -81,11 +90,16 @@ class EvaluationViewModel(app: Application) : AndroidViewModel(app) {
     val state: StateFlow<EvaluationState> = _state
     private var sets: EvalSets? = null
     private var installed: List<ModelRef> = emptyList()
+    private var installedSizes: Map<String, Long> = emptyMap()
+    /** The wizard a run was started from, for Run again. */
+    private var lastWizard: team.sopa.boar.engine.eval.EvalWizard? = null
     private var topicsById: Map<String, BenchTopic> = emptyMap()
 
     init {
         safeScope.launch(Dispatchers.IO) {
-            installed = runner.installedModels().map { it.first }
+            val found = runner.installedModels()
+            installed = found.map { it.first }
+            installedSizes = found.associate { it.first.id to it.second.length() }
             val configs = installed.map { EvalConfig.Model(it.id, it.label) }
             val s = runner.evalSets().also { sets = it }
             topicsById = runCatching { runner.topics() }.getOrDefault(emptyMap())
@@ -128,7 +142,15 @@ class EvaluationViewModel(app: Application) : AndroidViewModel(app) {
         safeScope.launch(Dispatchers.IO) {
             val ram = runCatching { android.app.ActivityManager.MemoryInfo().also { getApplication<Application>().getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(it) }.totalMem }.getOrDefault(0L)
             val rec = team.sopa.boar.engine.models.SetupModel.recommended(services.catalog.answerModels, ram)?.id
-            _state.update { it.copy(wizard = team.sopa.boar.engine.eval.EvalWizard.start(installed, rec), level = null, opened = null) }
+            val catalog = services.catalog.answerModels.associateBy { it.id }
+            val cards = installed.map { m ->
+                val size = installedSizes[m.id] ?: 0L
+                // A model setup doesn't know (bench-only, discovered) is heavy past a quarter of the RAM, as setup's rule.
+                val heavy = catalog[m.id]?.let { team.sopa.boar.engine.models.SetupModel.heavyForPhone(it, ram) } ?: (ram > 0 && size > ram / 4)
+                WizardModel(m.id, m.label, size, m.id == rec, heavy)
+            }.sortedBy { if (it.recommended) 0 else 1 }
+            _state.update { it.copy(wizard = team.sopa.boar.engine.eval.EvalWizard.start(cards.map { c -> ModelRef(c.id, c.label) }, rec),
+                wizardModels = cards, level = null, opened = null, rows = emptyList(), runId = null, scorecard = null, error = null) }
             replanWizard()
         }
     }
@@ -142,18 +164,27 @@ class EvaluationViewModel(app: Application) : AndroidViewModel(app) {
         if (after != null && (after.models != before.models || after.depth != before.depth || after.topics != before.topics)) replanWizard()
     }
 
+    /** Phone setup › Custom: a draft that starts from the chat's setup (BOAR-82); the chat's own is not changed. */
+    fun wizardCustom() = wizard { it.custom(services.settings.engineTweaks) }
+
     /** The wizard's plan and expected time: the last run at the same level on this phone, else typical timings. */
     private fun replanWizard() {
         safeScope.launch(Dispatchers.IO) {
             val w = _state.value.wizard ?: return@launch
             val sets = sets ?: return@launch
-            val planned = w.plan(installed, topicsById, sets)
+            val order = _state.value.wizardModels.map { ModelRef(it.id, it.label) }
+            val planned = w.plan(order, topicsById, sets)
             val plan = (planned as? BenchPresets.Planned.Ok)?.plan
             val last = runner.store.lastOfLevel(w.depth.level.id)?.let { runner.store.rows(it.runId) }
+            val depths = team.sopa.boar.engine.eval.BenchDepth.entries.mapNotNull { d ->
+                val p = (w.setDepth(d).plan(order, topicsById, sets) as? BenchPresets.Planned.Ok)?.plan ?: return@mapNotNull null
+                val prev = if (d == w.depth) last else runner.store.lastOfLevel(d.level.id)?.let { runner.store.rows(it.runId) }
+                d to (p.answers to BenchPresets.estimate(p, prev))
+            }.toMap()
             // A later change replans again: a plan for a choice no longer on screen is dropped.
             _state.update { val now = it.wizard
                 if (now == null || now.models != w.models || now.depth != w.depth || now.topics != w.topics) it
-                else it.copy(plan = plan, estimate = plan?.let { p -> BenchPresets.estimate(p, last) },
+                else it.copy(plan = plan, estimate = plan?.let { p -> BenchPresets.estimate(p, last) }, depthPlans = depths,
                     error = (planned as? BenchPresets.Planned.Err)?.error?.takeIf { w.models.isNotEmpty() }) }
         }
     }
@@ -173,7 +204,9 @@ class EvaluationViewModel(app: Application) : AndroidViewModel(app) {
         val chosen: List<EvalConfig> = plan?.models?.map { EvalConfig.Model(it.id, it.label) } ?: s.configs.orEmpty().filter { it.id in s.selected }
         if (s.running || chosen.isEmpty()) return
         val total = plan?.answers ?: (s.queries.size * chosen.size)
-        _state.update { it.copy(running = true, stopping = false, rows = emptyList(), runId = null, savedPath = null, stopped = false, error = null,
+        // Started from the wizard: it closes, and is kept for Run again.
+        s.wizard?.let { lastWizard = it }
+        _state.update { it.copy(wizard = null, canRunAgain = s.wizard != null || it.canRunAgain, running = true, stopping = false, rows = emptyList(), runId = null, savedPath = null, stopped = false, error = null,
             opened = null, scorecard = null, total = total) }
         safeScope.launch(Dispatchers.IO) {
             try {
@@ -203,6 +236,14 @@ class EvaluationViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Run again: the wizard as it was started, on its Ready step. */
+    fun runAgain() {
+        val w = lastWizard ?: return
+        if (_state.value.running) return
+        _state.update { it.copy(wizard = w.copy(step = team.sopa.boar.engine.eval.EvalWizard.Step.READY), opened = null) }
+        replanWizard()
+    }
+
     /** Shows a saved run as right after it ran: its rows and its scorecard against the run before it. */
     fun open(runId: String) {
         if (_state.value.running) return
@@ -212,7 +253,7 @@ class EvaluationViewModel(app: Application) : AndroidViewModel(app) {
             val rows = runner.store.rows(runId)
             val previous = runner.store.previous(meta, all)?.let { runner.store.rows(it.runId) }
             val card = Scorecard.of(rows, topicsById, previous)
-            _state.update { it.copy(opened = meta, rows = rows, runId = runId, savedPath = runner.store.rowsFile(runId).path, stopped = meta.state == RunMeta.STATE_STOPPED,
+            _state.update { it.copy(canRunAgain = false, opened = meta, rows = rows, runId = runId, savedPath = runner.store.rowsFile(runId).path, stopped = meta.state == RunMeta.STATE_STOPPED,
                 scorecard = card, total = rows.size, error = null, saved = all) }
         }
     }

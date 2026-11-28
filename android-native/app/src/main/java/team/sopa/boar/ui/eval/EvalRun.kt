@@ -1,0 +1,189 @@
+package team.sopa.boar.ui.eval
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
+import team.sopa.boar.engine.eval.Scorecard
+import team.sopa.boar.eval.EvaluationState
+import team.sopa.boar.eval.EvaluationViewModel
+import team.sopa.boar.ui.t
+import team.sopa.boar.ui.theme.Boar
+import java.util.Locale
+
+/**
+ * A run going, then its result (2.2.0, BOAR-97): while it runs, a ring with "answer N of M", the model and question now
+ * running, a dot per answer so far, and Stop; leaving is blocked, as before. Done (or a saved run opened from the
+ * entry): the scorecard, each model's score, the answers folded, Export and Share, and Run again for a wizard's run.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+internal fun EvalRunScreen(state: EvaluationState, vm: EvaluationViewModel) {
+    val c = Boar.colors
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var expanded by remember { mutableStateOf<String?>(null) }
+    var answersOpen by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf<String?>(null) }
+    // ⬇ JSONL and ⬇ CSV, as before (fix/small-ui 4cb86f21 makes them Save as; it merges with this branch).
+    val export: (String) -> Unit = { format -> scope.launch { vm.exportIntent(format)?.let(ctx::startActivity) } }
+    val close = { if (!state.running) vm.closeOpened() }
+    BackHandler { close() }
+
+    Column(Modifier.fillMaxSize().background(c.bgSurface).statusBarsPadding().navigationBarsPadding()) {
+        team.sopa.boar.ui.PageHeader(t("evaluation.title"), { close() })
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp, 12.dp, 12.dp, 40.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            state.opened?.let { run -> item { OpenedBar(run, onClose = { vm.closeOpened() }, onDelete = { confirmDelete = run.runId }) } }
+            if (state.running) item { RunningCard(state) }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (state.running) {
+                        Action(if (state.stopping) t("evaluation.stopping") else t("evaluation.stop"), enabled = !state.stopping, danger = true) { vm.stop() }
+                    } else {
+                        if (state.canRunAgain && state.opened == null) Action(t("native.eval.run.again")) { vm.runAgain() }
+                        if (state.runId != null) {
+                            Action(t("evaluation.exportJsonl")) { export("jsonl") }
+                            Action(t("evaluation.exportCsv")) { export("csv") }
+                            if (vm.sharing.available) Action(if (state.sharedRunId == state.runId) t("evaluation.shared") else t("evaluation.share"),
+                                enabled = state.sharedRunId != state.runId) { vm.previewShare() }
+                        }
+                    }
+                }
+            }
+            if (state.running) item { Note(t("native.eval.keepScreenOn")) }
+            state.scorecard?.takeIf { !state.running }?.let { card -> item { ScorecardSection(card) } }
+            if (state.running || state.rows.isNotEmpty()) item { ScoreSection(state, total = state.total) }
+            state.error?.let { item { Text(t("evaluation.runFailedTitle") + ": " + it, style = Boar.type["mono.xs"], color = c.crimson400) } }
+            state.savedPath?.let { path ->
+                item { Note((if (state.stopped) t("evaluation.stoppedEarly") + " " else "") + t("evaluation.savedTo", "path" to path)) }
+            }
+            if (state.rows.isNotEmpty()) item {
+                SectionToggle(t("native.eval.answersTitle", "count" to state.rows.size), answersOpen) { answersOpen = !answersOpen }
+            }
+            // Keyed by place: a run answers the same question once per pass (Succinct, Detailed, Deep Research).
+            if (answersOpen) itemsIndexed(state.rows, key = { i, it -> "$i/${it.str("configId")}/${it.str("queryId")}" }) { i, r ->
+                val key = "$i/${r.str("configId")}/${r.str("queryId")}"
+                AnswerRow(state, i, r, open = expanded == key) { expanded = if (expanded == key) null else key }
+            }
+        }
+    }
+    confirmDelete?.let { id ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirmDelete = null },
+            containerColor = c.bgCardElevated,
+            title = { Text(t("native.eval.saved.deleteTitle"), style = Boar.type.title, color = c.textHeading) },
+            text = { Text(t("native.eval.saved.deleteBody"), style = Boar.type.body, color = c.textPrimary) },
+            confirmButton = { androidx.compose.material3.TextButton({ vm.delete(id); confirmDelete = null }) { Text(t("native.eval.saved.delete"), color = c.crimson400) } },
+            dismissButton = { androidx.compose.material3.TextButton({ confirmDelete = null }) { Text(t("common.cancel"), color = c.textSecondary) } },
+        )
+    }
+}
+
+/** The run going: a ring with "answer N of M", the model and question now, a dot per answer (failed in red). */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun RunningCard(state: EvaluationState) {
+    val c = Boar.colors
+    val done = state.rows.size
+    val total = state.total.coerceAtLeast(1)
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.bgCardElevated).border(1.dp, c.borderDefault, RoundedCornerShape(16.dp)).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        val label = t("native.eval.run.answerOf", "n" to (done + 1).coerceAtMost(total), "total" to state.total)
+        Box(Modifier.size(132.dp).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
+            val track = c.borderDefault
+            val tone = c.textAccentEmerald
+            androidx.compose.foundation.Canvas(Modifier.size(132.dp)) {
+                val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = 10.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                val inset = 5.dp.toPx()
+                val arc = androidx.compose.ui.geometry.Size(size.width - 2 * inset, size.height - 2 * inset)
+                val topLeft = androidx.compose.ui.geometry.Offset(inset, inset)
+                drawArc(track, 0f, 360f, false, topLeft, arc, style = stroke)
+                if (done > 0) drawArc(tone, -90f, 360f * done / total, false, topLeft, arc, style = stroke)
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("$done", color = c.textHeading, fontWeight = FontWeight.Bold, fontSize = 30.sp)
+                Text(t("native.eval.run.of", "total" to state.total), style = Boar.type["mono.xs"], color = c.textMuted)
+            }
+        }
+        Text(label, style = Boar.type.body, color = c.textHeading, fontWeight = FontWeight.SemiBold)
+        state.progress?.let { p ->
+            Text(p.config.label, style = Boar.type.subtext, color = c.textAccentCyan, fontWeight = FontWeight.SemiBold)
+            Text(p.query.query, style = Boar.type.subtext, color = c.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        if (state.rows.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            state.rows.forEach { r ->
+                val color = when (r.str("outcome")) { "failure" -> c.crimson400; "cancelled" -> c.amber400; else -> c.textAccentEmerald }
+                Box(Modifier.size(8.dp).clip(CircleShape).background(color))
+            }
+        }
+    }
+}
+
+@Composable
+private fun AnswerRow(state: EvaluationState, i: Int, r: kotlinx.serialization.json.JsonObject, open: Boolean, onToggle: () -> Unit) {
+    val c = Boar.colors
+    val outcome = r.str("outcome")
+    val outcomeColor = when (outcome) { "failure" -> c.crimson400; "cancelled" -> c.amber400; else -> c.textAccentEmerald }
+    val titles = r.list("retrievedTitles")
+    val verdict = state.scorecard?.rows?.getOrNull(i)?.takeIf { it.queryId == r.str("queryId") }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(c.bgCardElevated).border(1.dp, c.borderDefault, RoundedCornerShape(10.dp))
+        .clickable(onClick = onToggle).padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("${r.str("queryId")} · ${r.str("configLabel")}" + (r.str("style")?.let { " · $it" } ?: "") + (if (r.str("path") == "deep") " · deep" else ""),
+                style = Boar.type.subtext, color = c.textHeading, fontWeight = FontWeight.Bold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            verdict?.let { v ->
+                Text(t("native.eval.verdict.${v.verdict.name}").uppercase(), style = Boar.type["mono.xs"].copy(fontSize = 9.sp), fontWeight = FontWeight.SemiBold,
+                    color = when (v.verdict) { Scorecard.Verdict.PASS -> c.textAccentEmerald; Scorecard.Verdict.FAIL -> c.crimson400; Scorecard.Verdict.KNOWN -> c.textAccentAmber; else -> c.textMuted })
+            }
+            Text((outcome ?: "—").uppercase(), style = Boar.type["mono.xs"].copy(fontSize = 9.sp), color = outcomeColor, fontWeight = FontWeight.SemiBold)
+        }
+        // What failed, and what right looks like (the topic's note), when open.
+        if (open) verdict?.let { v ->
+            v.checks.filter { it.ok == false }.forEach { ch -> Text("✗ ${ch.rule}: ${ch.detail}", style = Boar.type["mono.xs"].copy(fontSize = 9.sp), color = c.crimson400) }
+            if (v.toRead.isNotEmpty()) Text(v.toRead, style = Boar.type["mono.xs"].copy(fontSize = 9.sp), color = c.textMuted)
+        }
+        val meta = Boar.type["mono.xs"].copy(fontSize = 9.sp)
+        r.str("query")?.let { q -> Text("Q: $q", style = Boar.type.subtext, color = c.textMuted, maxLines = if (open) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis) }
+        Text("${r.str("modelId") ?: "—"} · ${r.str("taskType") ?: "—"} · ${r.str("modelResidency") ?: "—"} · " +
+            (if (r.bool("retrievalUsed")) titles.take(2).joinToString(", ") else t("evaluation.noRetrieval")), style = meta, color = c.textDim)
+        Text((r.num("tokPerSec")?.let { String.format(Locale.US, "%.1f t/s", it) } ?: "—") +
+            " · load ${formatMs(r.num("modelLoadMs"))} · TTFT ${formatMs(r.num("ttftMs"))} · total ${formatMs(r.num("totalLatencyMs"))}", style = meta, color = c.textDim)
+        Text(if (outcome == "failure" && r.str("errorMessage") != null) r.str("errorMessage")!! else "A: " + r.str("answer").orEmpty(),
+            style = Boar.type.subtext, color = c.textPrimary, maxLines = if (open) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis)
+    }
+}

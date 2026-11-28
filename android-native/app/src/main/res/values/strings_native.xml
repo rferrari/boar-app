@@ -753,6 +753,43 @@
     <string name="native_eval_verdict_KNOWN" formatted="false">known issue</string>
     <string name="native_eval_verdict_SKIPPED" formatted="false">skipped</string>
     <string name="native_eval_verdict_TO_READ" formatted="false">to read</string>
+    <string name="native_eval_home_new" formatted="false">New evaluation</string>
+    <string name="native_eval_home_newSub" formatted="false">Test models on this phone</string>
+    <string name="native_eval_wizard_stepOf" formatted="false">Step {{n}} of {{total}} · {{name}}</string>
+    <string name="native_eval_wizard_step_models" formatted="false">Models</string>
+    <string name="native_eval_wizard_step_how" formatted="false">How</string>
+    <string name="native_eval_wizard_step_setup" formatted="false">Phone setup</string>
+    <string name="native_eval_wizard_step_ready" formatted="false">Ready</string>
+    <string name="native_eval_wizard_models_title" formatted="false">Which models?</string>
+    <string name="native_eval_wizard_models_sub" formatted="false">Tick one or more. Each one answers every question.</string>
+    <string name="native_eval_wizard_how_title" formatted="false">How to evaluate</string>
+    <string name="native_eval_wizard_how_sub" formatted="false">How deep, and on which topics.</string>
+    <string name="native_eval_wizard_setup_title" formatted="false">Phone setup</string>
+    <string name="native_eval_wizard_setup_sub" formatted="false">How the engine runs on this phone during the evaluation.</string>
+    <string name="native_eval_wizard_ready_title" formatted="false">Ready</string>
+    <string name="native_eval_wizard_ready_sub" formatted="false">Check what will run, then start.</string>
+    <string name="native_eval_depth_quick" formatted="false">Quick</string>
+    <string name="native_eval_depth_quick_note" formatted="false">Short answers.</string>
+    <string name="native_eval_depth_medium" formatted="false">Medium</string>
+    <string name="native_eval_depth_medium_note" formatted="false">Short and detailed answers.</string>
+    <string name="native_eval_depth_complete" formatted="false">Complete</string>
+    <string name="native_eval_depth_complete_note" formatted="false">Short and detailed answers, plus Deep Research where a topic has it.</string>
+    <string name="native_eval_wizard_answers" formatted="false">{{count}} answers</string>
+    <string name="native_eval_wizard_allTopics" formatted="false">All</string>
+    <string name="native_eval_wizard_setup_auto" formatted="false">Auto</string>
+    <string name="native_eval_wizard_setup_autoNote" formatted="false">The same setup as the chat.</string>
+    <string name="native_eval_wizard_setup_custom" formatted="false">Custom</string>
+    <string name="native_eval_wizard_setup_customNote" formatted="false">A setup for this evaluation only. The chat keeps its own.</string>
+    <string name="native_eval_wizard_ready_models" formatted="false">Models: {{models}}</string>
+    <string name="native_eval_wizard_ready_depth" formatted="false">{{depth}} · {{topics}}</string>
+    <string name="native_eval_wizard_ready_sumOne" formatted="false">1 model × {{questions}} questions = {{answers}} answers</string>
+    <string name="native_eval_wizard_ready_sum" formatted="false">{{models}} models × {{questions}} questions = {{answers}} answers</string>
+    <string name="native_eval_wizard_ready_setup_auto" formatted="false">Phone setup: Auto</string>
+    <string name="native_eval_wizard_ready_setup_custom" formatted="false">Phone setup: Custom, for this evaluation only</string>
+    <string name="native_eval_wizard_start" formatted="false">Start</string>
+    <string name="native_eval_run_answerOf" formatted="false">Answer {{n}} of {{total}}</string>
+    <string name="native_eval_run_of" formatted="false">of {{total}}</string>
+    <string name="native_eval_run_again" formatted="false">Run again</string>
     <string name="native_eval_saved_title" formatted="false">Saved runs ({{count}})</string>
     <string name="native_eval_saved_empty" formatted="false">No runs saved yet. Every run stays on this phone until you delete it.</string>
     <string name="native_eval_saved_byHand" formatted="false">by hand</string>
