@@ -314,6 +314,7 @@ private fun PresetSection(state: EvaluationState, vm: EvaluationViewModel) {
 /** One line per topic, passed over checked, against the previous run of the same preset; one line per model and pass. */
 @Composable
 private fun ScorecardSection(card: Scorecard.Card) {
+    val pt = LocalContext.current.resources.configuration.locales[0]?.language == "pt"
     val c = Boar.colors
     val meta = Boar.type["mono.xs"].copy(fontSize = 10.sp)
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).border(1.dp, c.borderDefault, RoundedCornerShape(8.dp)).background(c.bgCardElevated).padding(10.dp),
@@ -321,7 +322,8 @@ private fun ScorecardSection(card: Scorecard.Card) {
         Text(t("native.eval.scorecard.title"), style = Boar.type.body, color = c.textHeading, fontWeight = FontWeight.Bold)
         card.topics.forEach { line ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(line.topic, style = Boar.type.subtext, color = c.textPrimary, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                // Its title (2.2.0); a topic the app no longer has (an old run's) reads "Older questions".
+                Text((if (pt) line.titlePt else null) ?: line.title ?: t("native.eval.olderQuestions"), style = Boar.type.subtext, color = c.textPrimary, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 Text(t("native.eval.scorecard.passed", "passed" to line.passed, "checked" to line.checked), style = meta, color = c.textPrimary)
                 line.trend?.let { tr ->
                     val (arrow, color) = when (tr) { Scorecard.Trend.UP -> "↑" to c.textAccentEmerald; Scorecard.Trend.DOWN -> "↓" to c.crimson400; else -> "=" to c.textMuted }

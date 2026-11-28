@@ -738,6 +738,7 @@
     <string name="native_eval_expected_untimed" formatted="false">mais {{count}} respostas de Pesquisa Profunda que ninguém cronometrou ainda</string>
     <string name="native_eval_expected_fromPrevious" formatted="false">pela última execução {{level}} neste celular</string>
     <string name="native_eval_expected_fromSeed" formatted="false">pelas medianas do F3</string>
+    <string name="native_eval_olderQuestions" formatted="false">Perguntas antigas</string>
     <string name="native_eval_scorecard_title" formatted="false">Placar</string>
     <string name="native_eval_scorecard_passed" formatted="false">{{passed}}/{{checked}} passaram</string>
     <string name="native_eval_scorecard_toRead" formatted="false">{{count}} para ler</string>

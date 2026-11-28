@@ -155,13 +155,13 @@ Each JSONL row (and CSV line) contains:
 
 Times are in milliseconds, measured on the phone.
 
-## The Vitalik battery (`vitalik-1`)
+## The extra questions (`extra-1`)
 
-A second set of 6 questions in `extraSets` (same file), run only on request: a request with
-`"queries":["vitalik"]` (or single ids such as `vitalik-about-x`). Its rows are
-recorded as set `vitalik-1`, so they're never compared with the standard set above.
+A second set of 6 questions in `extraSets` (same file): X (Twitter), zk-SNARKs, quadratic funding, far-UVC, Zuzalu,
+and vegan food in Buenos Aires. Since 2.2.0 they sit in the topics of their subject: research (zk-SNARK vs zk-STARK,
+quadratic funding), health (far-UVC) and quick (X, Zuzalu, Buenos Aires). Over adb, `"queries":["extra"]` (or single
+ids such as `extra-about-x`) runs the six alone. Their rows are recorded as set `extra-1`, so they're never compared
+with the standard set above. Runs made before 2.2.0 recorded them as `vitalik-1`.
 
-The questions are our own, on topics Vitalik Buterin (whose post inspired the bounty) writes and
-talks about publicly: X (Twitter), zk-SNARKs, quadratic funding, far-UVC, Zuzalu, and vegan food
-in Buenos Aires. Expected titles are the right Wikipedia articles even when no installed pack has
-them, so the "expected article found" count measures library coverage as well as search.
+Expected titles are the right Wikipedia articles even when no installed pack has them, so the "expected article found"
+count measures library coverage as well as search.

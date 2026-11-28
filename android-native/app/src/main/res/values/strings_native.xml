@@ -738,6 +738,7 @@
     <string name="native_eval_expected_untimed" formatted="false">plus {{count}} Deep Research answers nobody has timed yet</string>
     <string name="native_eval_expected_fromPrevious" formatted="false">from the last {{level}} run on this phone</string>
     <string name="native_eval_expected_fromSeed" formatted="false">from the F3\'s medians</string>
+    <string name="native_eval_olderQuestions" formatted="false">Older questions</string>
     <string name="native_eval_scorecard_title" formatted="false">Scorecard</string>
     <string name="native_eval_scorecard_passed" formatted="false">{{passed}}/{{checked}} passed</string>
     <string name="native_eval_scorecard_toRead" formatted="false">{{count}} to read</string>

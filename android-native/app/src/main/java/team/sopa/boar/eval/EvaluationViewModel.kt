@@ -219,7 +219,7 @@ class EvaluationViewModel(app: Application) : AndroidViewModel(app) {
         const val STEP_MIN_MS = 350L
         const val SHARE_MIN_MS = 1500L
         /** The topics in t9's order (0521 item 3), after the fixed 17. */
-        val TOPIC_ORDER = listOf("plugins", "problems", "howto", "research", "quick", "cards", "portuguese", "vitalik")
+        val TOPIC_ORDER = listOf("plugins", "problems", "howto", "research", "quick", "cards", "portuguese")
     }
 
     fun stop() {

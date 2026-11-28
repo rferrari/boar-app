@@ -38,6 +38,8 @@ object Scorecard {
         val previousPassed: Int? = null, val previousChecked: Int? = null, val trend: Trend? = null,
         /** Failures with a known issue, and questions skipped (their plugin off): counted apart from [checked]. */
         val known: Int = 0, val skipped: Int = 0,
+        /** The topic's titles (wizard spec, 2.2.0); null for a topic the app no longer has: "Older questions". */
+        val title: String? = null, val titlePt: String? = null,
     )
 
     data class ModelLine(
@@ -166,7 +168,8 @@ object Scorecard {
             val pPassed = prev?.count { it.verdict == Verdict.PASS }
             val pChecked = prev?.count { it.verdict == Verdict.PASS || it.verdict == Verdict.FAIL }
             TopicLine(topic, passed, checked, rs.count { it.verdict == Verdict.TO_READ }, rs.size, pPassed, pChecked, trend(passed, checked, pPassed, pChecked),
-                known = rs.count { it.verdict == Verdict.KNOWN }, skipped = rs.count { it.verdict == Verdict.SKIPPED })
+                known = rs.count { it.verdict == Verdict.KNOWN }, skipped = rs.count { it.verdict == Verdict.SKIPPED },
+                title = topics[topic]?.title, titlePt = topics[topic]?.titlePt)
         }
         val models = rows.groupBy { (it.str("modelId") ?: it.str("configId").orEmpty()) to BenchPresets.passKey(it) }.map { (k, rs) ->
             val done = rs.filter { it.str("outcome") == "success" }
