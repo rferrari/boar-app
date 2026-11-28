@@ -294,7 +294,12 @@ class DeviceEvalRunner(
         val plan: BenchPlan? = null,
         /** The topic files, for the scorecard; empty: read them here. */
         val topics: Map<String, BenchTopic> = emptyMap(),
+        /** The wizard's Custom setup for this run (BOAR-82); null: Auto, as before. The chat's own is not touched. */
+        val tweaks: EngineTweaks? = null,
     )
+
+    /** The engine setup models load with in the run going now. */
+    @Volatile private var runTweaks = EngineTweaks()
 
     @Volatile private var stopRequested = false
     @Volatile private var running: team.sopa.boar.engine.TextModel? = null
@@ -344,11 +349,12 @@ class DeviceEvalRunner(
         }.getOrDefault(0L)
         val retrieval = openRetrieval(topology)
         // The context every model is opened with here (Auto), which Personal Files' whole parts must fit.
-        val contextSize = EngineTweaks().resolve(topology, totalRam).params.nCtx
+        runTweaks = info.tweaks ?: EngineTweaks()
+        val contextSize = runTweaks.resolve(topology, totalRam).params.nCtx
         val topics = plan?.let { _ -> info.topics.ifEmpty { this@DeviceEvalRunner.topics() } }
         var meta = RunMeta(runId, System.currentTimeMillis(), appVersion, configs.mapNotNull { (it as? EvalConfig.Model)?.modelId ?: it.id },
             plan?.preset?.level?.id, plan?.preset?.topics.orEmpty(), plan?.preset?.topics.orEmpty().mapNotNull { t -> topics?.get(t)?.let { t to it.version } }.toMap(),
-            passes.map { it.key }, info.source, info.requestId)
+            passes.map { it.key }, info.source, info.requestId, tweaks = info.tweaks)
         fun saveMeta(m: RunMeta) { meta = m; store.writeMeta(m); mirror(store.metaFile(runId)) }
         saveMeta(meta)
         listener.onStart(runId)
@@ -456,7 +462,7 @@ class DeviceEvalRunner(
         systemPrompt: String, maxTokens: Int, residency: String, loadMs: Double, mode: team.sopa.boar.engine.rag.RetrievalMode,
     ): JsonObject {
         val params = mode.params()
-        val tweaks = EngineTweaks()
+        val tweaks = runTweaks
         val peak = PeakRss().apply { start() }
         val start = System.nanoTime()
         var firstToken = 0L
@@ -543,9 +549,10 @@ class DeviceEvalRunner(
      * the mapped file instead of repacked weights, or Boar Labs' Big Boar (its own process) at the same settings.
      */
     private suspend fun load(config: EvalConfig.Model, file: File, topology: CpuTopology, totalRam: Long): team.sopa.boar.engine.TextModel? {
-        val auto = EngineTweaks().resolve(topology, totalRam).params
+        // The run's setup: Auto, or the wizard's Custom draft.
+        val auto = runTweaks.resolve(topology, totalRam).params
         return when (config.engine) {
-            EvalConfig.MAPPED -> LlamaSession.load(file.absolutePath, EngineTweaks(weightRepack = false).resolve(topology, totalRam).params)
+            EvalConfig.MAPPED -> LlamaSession.load(file.absolutePath, runTweaks.copy(weightRepack = false).resolve(topology, totalRam).params)
             EvalConfig.BIG_BOAR -> {
                 // Started from BenchActivity, Boar Labs wasn't set up: Big Boar needs the app context and the Labs prefs.
                 team.sopa.boar.labs.LabPrefs.init(context)

@@ -35,6 +35,8 @@ data class RunMeta(
     val rows: Int = 0,
     val finishedAt: Long? = null,
     val error: String? = null,
+    /** The wizard's Custom engine setup the run used (BOAR-82); null: Auto. */
+    val tweaks: team.sopa.boar.engine.EngineTweaks? = null,
 ) {
     companion object {
         const val STATE_RUNNING = "running"

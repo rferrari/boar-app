@@ -777,7 +777,8 @@
     <string name="native_eval_wizard_answers" formatted="false">{{count}} answers</string>
     <string name="native_eval_wizard_allTopics" formatted="false">All</string>
     <string name="native_eval_wizard_setup_auto" formatted="false">Auto</string>
-    <string name="native_eval_wizard_setup_autoNote" formatted="false">The same setup as the chat.</string>
+    <string name="native_eval_wizard_setup_autoNote" formatted="false">BOAR picks the settings for this phone.</string>
+    <string name="native_eval_wizard_setup_draftNote" formatted="false">Used for this evaluation only. The chat keeps its own setup.</string>
     <string name="native_eval_wizard_setup_custom" formatted="false">Custom</string>
     <string name="native_eval_wizard_setup_customNote" formatted="false">A setup for this evaluation only. The chat keeps its own.</string>
     <string name="native_eval_wizard_ready_models" formatted="false">Models: {{models}}</string>

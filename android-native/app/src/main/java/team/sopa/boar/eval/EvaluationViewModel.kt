@@ -239,7 +239,7 @@ class EvaluationViewModel(app: Application) : AndroidViewModel(app) {
                     override fun onStart(runId: String) { refreshSaved() }
                     override fun onProgress(p: DeviceEvalRunner.Progress) = _state.update { it.copy(progress = p) }
                     override fun onRow(row: JsonObject) = _state.update { it.copy(rows = it.rows + row) }
-                }, info = DeviceEvalRunner.RunInfo(plan = plan, topics = topicsById))
+                }, info = DeviceEvalRunner.RunInfo(plan = plan, topics = topicsById, tweaks = s.wizard?.setup))
                 val card = result.scorecard ?: Scorecard.of(result.rows, topicsById)
                 _state.update { it.copy(runId = result.runId, savedPath = result.file.path, stopped = result.stopped, scorecard = card) }
                 if (!result.stopped) services.vault.record { f -> f.copy(evalRuns = f.evalRuns + 1) }

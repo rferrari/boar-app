@@ -94,16 +94,20 @@ internal fun MemoryRows(services: BoarServices) {
     Note(t("native.tweaks.freeMemoryAfterNote"))
 }
 
-/** The engine's knobs (Advanced tweaks until 2.1.0): presets first, then each knob, Auto by default; Reset all. */
+/**
+ * The engine's knobs (Advanced tweaks until 2.1.0): presets first, then each knob, Auto by default; Reset all. With
+ * [onDraft], the Evaluation wizard's Custom setup (BOAR-82): the rows edit [draft] for one run, and never the chat's.
+ */
 @Composable
-internal fun EngineRows(services: BoarServices) {
+internal fun EngineRows(services: BoarServices, draft: EngineTweaks? = null, onDraft: ((EngineTweaks) -> Unit)? = null) {
     val s = services.settings
-    var tw by remember { mutableStateOf(s.engineTweaks) }
+    var tw by remember { mutableStateOf(draft ?: s.engineTweaks) }
     val topology = services.topology
     val resolved = tw.resolve(topology, services.totalRamBytes)
     val auto = EngineTweaks().resolve(topology, services.totalRamBytes).params
     val features = remember { CpuVariants.readFeatures() }
     fun save(next: EngineTweaks) {
+        if (onDraft != null) { tw = next; onDraft(next); return }
         tw = next
         s.engineTweaks = next
         if (!next.isAuto) services.vault.record { f -> f.copy(tweaksChanged = true) }
@@ -183,7 +187,7 @@ internal fun EngineRows(services: BoarServices) {
     ) { save(tw.copy(stageTimeoutSeconds = it)) }
     Note(t("native.tweaks.timeoutNote"))
     if (resolved.notes.isNotEmpty()) Note(t("native.tweaks.adjusted", "notes" to resolved.notes.joinToString("; ")))
-    Note(t("native.tweaks.appliesNext"))
+    Note(if (onDraft != null) t("native.eval.wizard.setup.draftNote") else t("native.tweaks.appliesNext"))
     if (!tw.isAuto) Text(
         t("native.tweaks.resetAll"), style = Boar.type.body, color = Boar.colors.textAccentEmerald, fontWeight = FontWeight.Bold,
         modifier = Modifier.clickable { save(EngineTweaks()) }.padding(vertical = 6.dp),

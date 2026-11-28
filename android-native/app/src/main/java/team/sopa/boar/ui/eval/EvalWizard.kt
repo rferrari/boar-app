@@ -95,11 +95,19 @@ private fun HowStep(state: EvaluationState, w: EvalWizard, vm: EvaluationViewMod
 @Composable
 private fun SetupStep(w: EvalWizard, vm: EvaluationViewModel) {
     val c = Boar.colors
+    val ctx = LocalContext.current
+    val services = androidx.compose.runtime.remember { team.sopa.boar.app.BoarServices.get(ctx) }
     OptionCard(t("native.eval.wizard.setup.auto"), !w.customSetup, null, t("flows.onboarding.recommended"), { vm.wizard { it.auto() } }) {
         Meta(t("native.eval.wizard.setup.autoNote"), c.textSecondary)
     }
     OptionCard(t("native.eval.wizard.setup.custom"), w.customSetup, null, null, { vm.wizardCustom() }) {
         Meta(t("native.eval.wizard.setup.customNote"), c.textSecondary)
+    }
+    // Custom: the engine rows, editing this run's draft (adam, Nov 28: "it started without asking me the options").
+    if (w.customSetup) w.draft?.let { d ->
+        androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            EngineRows(services, draft = d) { next -> vm.wizard { it.editDraft { next } } }
+        }
     }
 }
 
@@ -119,6 +127,8 @@ private fun ReadyStep(state: EvaluationState, w: EvalWizard, chatBusy: Boolean) 
         Meta(t("native.eval.expected", "time" to duration(e.seconds), "answers" to plan.answers) +
             (if (e.untimed > 0) ", " + t("native.eval.expected.untimed", "count" to e.untimed) else "") + " ($from)", c.textAccentCyan)
     }
-    Meta(t("native.eval.wizard.ready.setup." + if (w.customSetup) "custom" else "auto"))
+    // Custom names its preset when it is one ("🍄 Chill Forage"), so Ready says what will run.
+    val preset = w.setup?.let { team.sopa.boar.engine.TweakPreset.of(it) }?.let { " · ${it.emoji} " + t("native.tweaks.preset.${it.key}") } ?: ""
+    Meta(t("native.eval.wizard.ready.setup." + if (w.customSetup) "custom" else "auto") + preset)
     Meta(if (chatBusy) t("evaluation.chatBusy") else t("native.eval.keepScreenOn"), if (chatBusy) c.textAccentAmber else c.textMuted)
 }
