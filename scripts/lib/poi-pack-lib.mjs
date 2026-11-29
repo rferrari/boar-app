@@ -1,3 +1,4 @@
+import { stripAll } from "./strip.mjs";
 // Pure helpers for scripts/build-poi-pack.mjs (no I/O), tested in poi-pack-lib.test.mjs.
 
 /** Grid cell of 0.01° (~1.1 km of latitude): row-major, so one latitude row is a contiguous id range. */
@@ -65,12 +66,12 @@ function splitTop(s) {
 }
 
 function clean(s) {
-  return String(s ?? "")
+  const t = String(s ?? "")
     .replace(/\[\[[^\]|]*\|([^\]]*)\]\]/g, "$1")
     .replace(/\[\[([^\]]*)\]\]/g, "$1")
     .replace(/\[https?:\/\/\S+\s+([^\]]*)\]/g, "$1")
-    .replace(/'{2,}/g, "")
-    .replace(/<[^>]+>/g, "")
+    .replace(/'{2,}/g, "");
+  return stripAll(t, /<[^>]+>/g)
     .replace(/\{\{[^}]*\}\}/g, "")
     .replace(/\s+/g, " ")
     .trim();

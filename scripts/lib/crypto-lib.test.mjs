@@ -69,3 +69,14 @@ describe("latexSections", () => {
     expect(s.text).not.toMatch(/x = y|comment|\\label/);
   });
 });
+
+describe("cleanMarkdown strips comments and tags to a fixed point (CodeQL js/incomplete-multi-character-sanitization)", () => {
+  it("leaves no comment when one hides inside another", () => {
+    const out = cleanMarkdown("a <!-<!-- -->- hidden --> b");
+    expect(out).not.toContain("<!--");
+    expect(out).not.toContain("hidden");
+  });
+  it("leaves no tag from nested tags", () => {
+    expect(cleanMarkdown("x <scr<script>ipt>alert</script> y")).not.toMatch(/<\/?[A-Za-z]/);
+  });
+});

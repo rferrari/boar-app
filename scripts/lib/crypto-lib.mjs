@@ -2,6 +2,7 @@
 // front matter, markdown and LaTeX → pack text, EIP/ERC/BIP documents with
 // their aliases, and the BIP license check. Build time only.
 import { cleanWikivoyage } from "./wiki-pack-lib.mjs";
+import { stripAll } from "./strip.mjs";
 
 /** YAML-ish front matter ("key: value" lines between --- fences) → [fields, body]. Lists and nesting are ignored. */
 export function frontMatter(text) {
@@ -21,16 +22,18 @@ export function frontMatter(text) {
  * Fenced code stays (specs define constants and containers in it).
  */
 export function cleanMarkdown(md) {
-  const parts = md.replace(/<!--[\s\S]*?-->/g, "").split(/(^```[\s\S]*?^```)/m);
+  const parts = stripAll(md, /<!--[\s\S]*?-->/g).split(/(^```[\s\S]*?^```)/m);
   return parts
     .map((p, i) =>
       i % 2
         ? p
-        : p
-            .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
-            .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
-            .replace(/\s*\{#[\w-]+\}/g, "")
-            .replace(/<\/?[A-Za-z][^>]*>/g, "")
+        : stripAll(
+            p
+              .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+              .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+              .replace(/\s*\{#[\w-]+\}/g, ""),
+            /<\/?[A-Za-z][^>]*>/g
+          )
             .replace(/^import .*$/gm, "")
             .replace(/[ \t]+$/gm, "")
     )

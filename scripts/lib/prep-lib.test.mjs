@@ -31,3 +31,12 @@ describe("htmlToText on step-by-step guidance", () => {
   });
 });
 
+
+describe("htmlToText strips tags to a fixed point (CodeQL js/incomplete-multi-character-sanitization)", () => {
+  it("leaves no tag in the title or headings from nested tags", () => {
+    const out = htmlToText("<html><h1>Guide <scr<script>ipt>x</script></h1><main><h2>Step <b<i>>one</i></b></h2><p>Do it.</p><h2>1. Drop <scr<b>ipt></h2></main></html>");
+    expect(out.title).not.toContain("<");
+    expect(out.text).not.toContain("<");
+    expect(out.text).toContain("Do it.");
+  });
+});
