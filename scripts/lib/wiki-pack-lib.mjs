@@ -1,3 +1,4 @@
+import { stripAll } from "./strip.mjs";
 // Pure helpers for scripts/build-wiki-pack.mjs (no I/O), unit-tested in wiki-pack-lib.test.mjs.
 //
 // leadOf, chunkArticle, isTable, infoboxText and cleanWikivoyage are ports of
@@ -217,21 +218,20 @@ function stripMediaLinks(s) {
 function cleanInline(s) {
   if (s.includes("{{")) s = stripTemplates(s);
   if (s.includes("[[")) s = stripMediaLinks(s);
-  return s
+  s = s
     .replace(/\[\[[^\]|]*\|([^\]]*)\]\]/g, "$1")
     .replace(/\[\[([^\]]*)\]\]/g, "$1")
     .replace(/\[https?:\/\/\S+\s+([^\]]*)\]/g, "$1")
     .replace(/\[?https?:\/\/\S+\]?/g, "")
-    .replace(/'{2,}/g, "")
-    .replace(/<[^>]+>/g, "")
+    .replace(/'{2,}/g, "");
+  return stripAll(s, /<[^>]+>/g)
     .replace(/[ \t]+/g, " ")
     .trim();
 }
 
 /** Wikivoyage page wikitext → markdown-ish text: listings kept as list items, other templates, tables and refs dropped. */
 export function cleanWikivoyage(wikitext) {
-  let t = wikitext
-    .replace(/<!--[\s\S]*?-->/g, "")
+  let t = stripAll(wikitext, /<!--[\s\S]*?-->/g)
     .replace(/<ref[^>]*?\/>|<ref[^>]*>[\s\S]*?<\/ref>/g, "")
     .replace(/<gallery[\s\S]*?<\/gallery>/g, "")
     .replace(/^\{\|[\s\S]*?^\|\}/gm, "");

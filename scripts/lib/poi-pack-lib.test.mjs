@@ -53,3 +53,11 @@ describe("voyageListings", () => {
     expect(l[0]).toMatchObject({ address: "Rua X, 10", hours: "11:00-15:00", price: "R$30", content: "All-vegan buffet." });
   });
 });
+
+describe("voyageListings cleans fields to a fixed point (CodeQL js/incomplete-multi-character-sanitization)", () => {
+  it("leaves no tag in a listing's fields from nested tags", () => {
+    const l = voyageListings("==Eat==\n* {{eat|name=Green <scr<script>ipt>Leaf|address=Rua <b<i>>X</i></b>|content=Good.}}");
+    expect(l).toHaveLength(1);
+    expect(JSON.stringify(l[0])).not.toMatch(/<[^>]*>/);
+  });
+});

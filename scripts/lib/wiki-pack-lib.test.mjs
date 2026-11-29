@@ -131,3 +131,14 @@ describe("normalizeUrl", () => {
     expect(normalizeUrl("https://www.ready.gov/some page")).toBe("https://www.ready.gov/some%20page");
   });
 });
+
+describe("cleanWikivoyage strips comments and tags to a fixed point (CodeQL js/incomplete-multi-character-sanitization)", () => {
+  it("leaves no comment when one hides inside another", () => {
+    const out = cleanWikivoyage("Rome. <!-<!-- -->- hidden -->");
+    expect(out).not.toContain("<!--");
+    expect(out).not.toContain("hidden");
+  });
+  it("leaves no tag from nested tags", () => {
+    expect(cleanWikivoyage("Rome <b<i>>is</i></b> old.")).not.toMatch(/<[^>]*>/);
+  });
+});

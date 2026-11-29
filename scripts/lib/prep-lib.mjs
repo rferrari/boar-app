@@ -1,3 +1,4 @@
+import { stripAll } from "./strip.mjs";
 // HTML → markdown-ish text for government guidance pages (no dependencies).
 
 const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", ndash: "–", mdash: "—", rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“", hellip: "…", deg: "°" };
@@ -15,7 +16,7 @@ export function decodeEntities(s) {
  * list items "- " lines, paragraphs blank-line separated.
  */
 export function htmlToText(html) {
-  const title = decodeEntities((html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1] ?? html.match(/<title>([\s\S]*?)<\/title>/i)?.[1] ?? "").replace(/<[^>]+>/g, "")).replace(/\s+/g, " ").replace(/\s*\|.*$/, "").trim();
+  const title = decodeEntities(stripAll(html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1] ?? html.match(/<title>([\s\S]*?)<\/title>/i)?.[1] ?? "", /<[^>]+>/g)).replace(/\s+/g, " ").replace(/\s*\|.*$/, "").trim();
   let main = html.match(/<main[\s\S]*?<\/main>/i)?.[0] ?? html.match(/<article[\s\S]*?<\/article>/i)?.[0] ?? html.match(/<body[\s\S]*<\/body>/i)?.[0] ?? html;
   main = main
     .replace(/<(script|style|noscript|nav|header|footer|form|aside|svg|button|iframe)\b[\s\S]*?<\/\1>/gi, " ")
@@ -26,8 +27,8 @@ export function htmlToText(html) {
   const text = main
     // A numbered step written as a heading ("1. Drop (or Lock)", Ready.gov) is a step of the section above, not a
     // section of its own: kept as a list item so the whole procedure stays in one passage.
-    .replace(/<h[2-6][^>]*>\s*(\d{1,2})[.)]\s*([\s\S]*?)<\/h[2-6]>\s*/gi, (_, n, t) => `\n- ${n}. ${t.replace(/<[^>]+>/g, "").trim()}: `)
-    .replace(/<h([2-4])[^>]*>([\s\S]*?)<\/h\1>/gi, (_, l, t) => `\n\n${"#".repeat(Number(l))} ${t.replace(/<[^>]+>/g, "").trim()}\n\n`)
+    .replace(/<h[2-6][^>]*>\s*(\d{1,2})[.)]\s*([\s\S]*?)<\/h[2-6]>\s*/gi, (_, n, t) => `\n- ${n}. ${stripAll(t, /<[^>]+>/g).trim()}: `)
+    .replace(/<h([2-4])[^>]*>([\s\S]*?)<\/h\1>/gi, (_, l, t) => `\n\n${"#".repeat(Number(l))} ${stripAll(t, /<[^>]+>/g).trim()}\n\n`)
     .replace(/<li[^>]*>/gi, "\n- ")
     .replace(/<\/(p|div|section|ul|ol|table|tr|blockquote)>/gi, "\n\n")
     .replace(/<br\s*\/?>/gi, "\n")
