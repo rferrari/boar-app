@@ -11,6 +11,7 @@ class DeviceSetupTest {
 
     @Test fun `four groups - Engine, Answering, Memory, Diagnostics - each with its rows`() {
         val engine = group("engine")
+        assertTrue(engine.contains("EngineRows(services)")) // The rows themselves, in this group (BOAR-97, CodeRabbit).
         for (k in listOf("native.tweaks.presets", "native.tweaks.cpuBuild", "native.tweaks.threads", "native.tweaks.context", "native.tweaks.kv",
                 "native.tweaks.flash", "native.tweaks.load", "native.tweaks.thinking", "native.tweaks.timeout", "native.tweaks.resetAll"))
             assertTrue("engine $k", engine.contains(k) || setup.substringAfter("fun EngineRows(").contains(k))

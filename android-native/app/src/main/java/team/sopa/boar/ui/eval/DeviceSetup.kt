@@ -220,15 +220,17 @@ internal fun TelemetryRows(services: BoarServices) {
     val evals = remember {
         java.io.File(ctx.filesDir, "eval").listFiles { f -> f.name.endsWith(".jsonl") }.orEmpty().sortedBy { it.lastModified() }
     }
-    val last = remember(evals) {
+    // Read off the screen's thread (BOAR-97, CodeRabbit): a run's JSONL can be a few MB.
+    val none = team.sopa.boar.ui.I18n.t(ctx, "native.telemetry.none")
+    val last by androidx.compose.runtime.produceState(none, evals) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         evals.lastOrNull()?.let { f ->
             val rows = f.readLines().filter { it.isNotBlank() }.mapNotNull { runCatching { kotlinx.serialization.json.Json.parseToJsonElement(it) as kotlinx.serialization.json.JsonObject }.getOrNull() }
             val tps = rows.mapNotNull { (it["tokPerSec"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull() }.sorted()
             val ok = rows.count { (it["outcome"] as? kotlinx.serialization.json.JsonPrimitive)?.content == "success" }
             team.sopa.boar.ui.I18n.t(ctx, "native.telemetry.lastEvalValue", "ok" to ok, "n" to rows.size, "tps" to (if (tps.isEmpty()) "—" else String.format(java.util.Locale.US, "%.1f", tps[tps.size / 2])),
                 "date" to java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(f.lastModified())))
-        } ?: team.sopa.boar.ui.I18n.t(ctx, "native.telemetry.none")
-    }
+        } ?: none
+    } }
     // Decimal GB, like the catalog's model sizes and the drawer.
     fun gb(b: Long) = String.format(java.util.Locale.US, "%.1f GB", b / 1e9)
     run {
