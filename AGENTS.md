@@ -3,6 +3,40 @@
 For an AI coding agent, or anyone scripting a build. It covers exact commands and the
 constraints that make the naive path fail. What the app is: `README.md`.
 
+## Where things are
+
+Paths under `android-native/` unless they start with `docs/` or `scripts/`.
+
+| Area | Code | Read first |
+|---|---|---|
+| A question, from send to answer | `app/.../chat/ChatViewModel.kt` (`send`), `engine/.../routing/AnswerPath.kt`, `engine/.../answer/` | `docs/PLUGINS.md`, "How a question flows"; `docs/ADAPTIVE_ROUTING.md` |
+| Library search (retrieval) | `engine/.../rag/` (`Retriever.kt`, `RetrievalParams.kt`) | `docs/KNOWLEDGE_PACKS.md`, "How the app searches a pack" |
+| Plugins (code name labs) | `app/src/labs/`, one folder per plugin in `app/src/labs/plugins/` | `docs/PLUGINS.md` |
+| The model engine (llama.cpp, SQLite, zstd over JNI) | `engine/src/main/cpp/`, `engine/.../Engine.kt` | `docs/MODELS.md` |
+| Models and packs offered | `app/src/main/assets/boar-data/catalog.json` | `docs/MODELS.md` |
+| Setup, PIN, settings | `app/.../ui/setup/`, `app/.../security/PinLock.kt`, `engine/.../settings/` | `docs/USING.md` |
+| Evaluation on a phone | `app/.../bench/BenchActivity.kt`, `app/.../eval/DeviceEvalRunner.kt`, `engine/.../eval/` | `docs/DEVICE_EVALUATION.md`, `docs/EVAL_QUERIES.md` |
+| Tests | `engine/src/test/` (JVM, about 1,400; no phone needed) | `.agents/skills/boar-tests/SKILL.md` |
+| Scripts (packs, reports, release checks, plugin engines) | `scripts/` (own `package.json`) | the script's header |
+| Releasing | `app/build.gradle.kts` (version), `scripts/check-release-apk.sh` | `docs/RELEASING.md` |
+
+`engine/...` is `engine/src/main/java/team/sopa/boar/engine/`; `app/...` is `app/src/main/java/team/sopa/boar/`.
+
+## Skills
+
+Task guides for coding agents, in `.agents/skills/<name>/SKILL.md`. Each one says when to use it:
+
+- `boar-plugin`: make a new plugin, from its folder to a release build.
+- `boar-tests`: write and run the Kotlin tests so they compile and fail first.
+- `boar-bench`: evaluate a model on a connected phone, with the built-in questions or your own.
+- `boar-pack`: build a knowledge pack, put it on a phone, share it.
+- `boar-offline-bundle`: build the offline APK that carries its models.
+- `boar-validate`: check a finding or a fix claim before trusting it.
+- `boar-release-gate`: check the commits since the last tag before tagging a release.
+
+Claude Code reads skills from `.claude/skills`. Link them once:
+`mkdir -p .claude && ln -s ../.agents/skills .claude/skills`. `CLAUDE.md` loads this file.
+
 ## The app is native Kotlin in `android-native/`
 
 BOAR 2.x is a native Android app:
@@ -148,7 +182,7 @@ show in the grid, and their page says the engine is missing.
 
 ```bash
 cd android-native
-./gradlew :engine:testDebugUnitTest   # JVM unit tests, about 390; no device needed
+./gradlew :engine:testDebugUnitTest   # JVM unit tests, about 1,400; no device needed
 ./gradlew :app:compileDebugKotlin     # the app compiles
 ./gradlew --stop
 ```
