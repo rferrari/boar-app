@@ -59,8 +59,15 @@ internal fun EvalRunScreen(state: EvaluationState, vm: EvaluationViewModel) {
     var expanded by remember { mutableStateOf<String?>(null) }
     var answersOpen by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf<String?>(null) }
-    // ⬇ JSONL and ⬇ CSV, as before (fix/small-ui 4cb86f21 makes them Save as; it merges with this branch).
-    val export: (String) -> Unit = { format -> scope.launch { vm.exportIntent(format)?.let(ctx::startActivity) } }
+    // ⬇ JSONL and ⬇ CSV: the system's Save as, so the file stays on the phone (adam, fix/small-ui 4cb86f21).
+    val saved: (Boolean) -> Unit = { ok -> android.widget.Toast.makeText(ctx, team.sopa.boar.ui.I18n.t(ctx, if (ok) "native.eval.fileSaved" else "native.eval.fileSaveFailed"), android.widget.Toast.LENGTH_SHORT).show() }
+    val saveJsonl = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        if (uri != null) scope.launch { saved(vm.saveTo("jsonl", uri)) }
+    }
+    val saveCsv = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        if (uri != null) scope.launch { saved(vm.saveTo("csv", uri)) }
+    }
+    val export: (String) -> Unit = { format -> (if (format == "jsonl") saveJsonl else saveCsv).launch("${state.runId ?: "evaluation"}.$format") }
     val close = { if (!state.running) vm.closeOpened() }
     // While running, the scorecard so far (adam, Nov 28: "the details when running"); done, the one with the trend.
     val live = remember(state.rows.size, state.topics) { Scorecard.of(state.rows, state.topics.associateBy { it.id }) }

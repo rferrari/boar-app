@@ -51,8 +51,6 @@
     <string name="native_labs_image_refused" formatted="false">Designer doesn\'t draw that.</string>
     <string name="native_labs_image_sheetTitle" formatted="false">ILLUSTRATE THIS ANSWER</string>
     <string name="native_labs_image_styleLabel" formatted="false">Style</string>
-    <string name="native_labs_image_remember" formatted="false">Remember as the default</string>
-    <string name="native_labs_image_reset" formatted="false">Reset</string>
     <string name="native_labs_image_drawPicked" formatted="false">Draw · {{style}}</string>
     <string name="native_labs_image_details" formatted="false">Details</string>
     <string name="native_labs_image_how" formatted="false">• Draws one illustration at a time on this phone, offline, from a few words and a style.\n• Under an answer, 🎨 Illustrate this answer picks what to draw from it.\n• Every drawing is square; Crop saves a wide or tall copy and keeps the drawing.\n• Some subjects are refused.\n• Images made here stay here; All › under the picture manages or deletes them.</string>
@@ -87,4 +85,6 @@
     <string name="native_labs_image_cropSave" formatted="false">Save copy</string>
     <string name="native_labs_image_cropFailed" formatted="false">Couldn\'t save the crop.</string>
     <string name="native_labs_image_deleteOneConfirm" formatted="false">Delete this drawing? It can\'t be undone.</string>
+    <string name="native_labs_image_queueNote" formatted="false">Drawn next, in order</string>
+    <string name="native_labs_image_clearQueue" formatted="false">Clear the queue</string>
 </resources>

@@ -97,7 +97,7 @@ results land in `eval-results/`; print a report with
    (Settings → Reasoning Models → Open the model catalog).
 2. Keep the phone plugged in with the screen on (for example, Developer options
    → Stay awake). Backgrounding or locking the phone can interrupt a run.
-3. Open Settings → Advanced tweaks → **Evaluation (for builders)** (or the menu,
+3. Open Settings → Advanced tweaks → **Models Evaluation** (or the menu,
    in builds with `SHOW_EVAL_IN_MENU`).
 4. Tick the models to compare and tap **▶ Run**. Progress shows the current config and
    query. **■ Stop** ends the run after the current answer and keeps partial

@@ -116,7 +116,11 @@ private fun MicButton(text: String, onText: (String) -> Unit, enabled: Boolean, 
         before.value = text.trimEnd()
         listening = true
         val join = { said: String -> listOf(before.value, said).filter { it.isNotBlank() }.joinToString(" ") }
-        voice.start(onPartial = { onText(join(it)) }, onResult = { onText(join(it)) }, onEnd = { listening = false })
+        // Stopped on its own: say why (adam, Nov 28: the mic went off without a word).
+        voice.start(onPartial = { onText(join(it)) }, onResult = { onText(join(it)) }, onEnd = { error ->
+            listening = false
+            team.sopa.boar.engine.chat.VoiceStop.noteKey(error)?.let { key -> team.sopa.boar.ui.Toasts.show(team.sopa.boar.ui.I18n.t(ctx, key, "code" to (error ?: 0))) }
+        })
     }
     val permission = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted -> if (granted && !disposed[0] && enabledNow.value) listen() }
     Box(Modifier.size(size).alpha(if (enabled) 1f else 0.35f).clip(CircleShape).background(if (listening) c.crimson600 else c.bgInput)
