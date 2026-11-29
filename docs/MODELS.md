@@ -152,6 +152,39 @@ the size, verifies the SHA-256 after a download and records verified files in
 `files/integrity.json`. Files live in the app's `files/` folder under the catalog's
 `filename`, the same layout as the 1.x app, so an upgrade keeps them.
 
+## Measurements from the 2.x app
+
+Medians per answer, from `node scripts/eval-summary.mjs` on the raw runs in
+[evidence/](evidence/README.md). "First word" is the time until the answer starts; memory is
+the app's peak during the run. F3: POCO F3 (Snapdragon 870, 8 GB). X6: Xiaomi 2311DRK48G
+(Dimensity 8300, 12 GB). App: `allNN` is a 2.0.0-rc3 development build.
+
+| Model | Style | Median tok/s | Median time to first word | Peak memory | Run | Phone | App |
+|---|---|---|---|---|---|---|---|
+| Qwen3-0.6B | Succinct | 33.6 | 2.0 s | 1.59 GB | `eval-2026-11-15T04-10-07-216Z` | F3 | all61 |
+| Qwen3-0.6B | Detailed | 19.3 | 3.0 s | 1.51 GB | `eval-2026-11-15T04-10-07-216Z` | F3 | all61 |
+| Qwen3-1.7B | Succinct | 16.6 | 5.9 s | 2.75 GB | `eval-2026-11-14T07-03-23-420Z` | F3 | all51 |
+| Qwen3-1.7B | Succinct | 13.3 | 7.0 s | 2.71 GB | `eval-2026-11-15T04-29-11-356Z` | F3 | all61 |
+| Qwen3-1.7B | Detailed | 10.0 | 7.7 s | 2.72 GB | `eval-2026-11-14T07-13-05-430Z` | F3 | all51 |
+| Qwen3-1.7B | Detailed | 10.0 | 7.0 s | 2.89 GB | `eval-2026-11-14T08-46-27-757Z` | F3 | all53 |
+| Qwen3-1.7B | Detailed | 8.5 | 9.1 s | 2.75 GB | `eval-2026-11-14T18-49-49-339Z` | F3 | all59 |
+| Qwen3-1.7B | Detailed | 8.6 | 8.7 s | 1.76 GB | `eval-2026-11-15T04-29-11-356Z` | F3 | all61 |
+| Qwen3-4B-Instruct-2507 | Succinct | 7.1 | 16.1 s | 3.09 GB | `eval-2026-11-14T07-03-23-420Z` | F3 | all51 |
+| Qwen3-4B-Instruct-2507 | Detailed | 4.0 | 20.6 s | 3.16 GB | `eval-2026-11-14T07-13-05-430Z` | F3 | all51 |
+| Qwen3-4B-Instruct-2507 | Detailed | 3.9 | 18.0 s | 3.38 GB | `eval-2026-11-14T08-46-27-757Z` | F3 | all53 |
+| Qwen3-4B-Instruct-2507 | Detailed | 3.7 | 23.0 s | 3.11 GB | `eval-2026-11-14T19-37-39-131Z` | F3 | all59 |
+| Qwen3-4B-Instruct-2507 | Detailed | 4.7 | 13.6 s | 5.60 GB | `eval-2026-11-28T00-16-46-988Z` | X6 | 2.1.0 |
+| Llama 3.2 3B Instruct | Succinct | 9.1 | 7.7 s | 4.57 GB | `eval-2026-11-27T23-03-46-893Z` | X6 | 2.1.0 |
+| Llama 3.2 3B Instruct | Detailed | 6.3 | 9.9 s | 2.71 GB | `eval-2026-11-27T23-03-46-893Z` | X6 | 2.1.0 |
+| Nemotron 3.5 Bolt E4B | Succinct | 4.4 | 21.5 s | 5.79 GB | `eval-2026-11-27T23-03-46-893Z` | X6 | 2.1.0 |
+| Nemotron 3.5 Bolt E4B | Detailed | 3.2 | 21.4 s | 3.33 GB | `eval-2026-11-27T23-03-46-893Z` | X6 | 2.1.0 |
+
+- Compare rows of the same style on the same phone. A Detailed answer is longer and slower per
+  token than a Succinct one, so 16.6 vs 10.0 tok/s for Qwen3-1.7B on 14 Nov is the style, not a swing.
+- The same model and style still moves between runs (Qwen3-1.7B Detailed on the F3: 8.5 to 10.0
+  tok/s): the phone's heat and the build differ. Each run is shown, not averaged.
+- A greeting answers Succinct even in a Detailed pass; it is counted in the pass it ran in.
+
 ## History: measurements from the 1.x app
 
 These numbers are from the 1.x Expo app, on the Lab device 12 GB (X6), 2026-09-24

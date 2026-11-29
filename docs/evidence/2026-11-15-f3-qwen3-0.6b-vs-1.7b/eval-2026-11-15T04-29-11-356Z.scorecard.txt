@@ -1,0 +1,5 @@
+core         9/10 (was 6/10) up · 24 to read
+portuguese   58/60 (was 45/60) up · 0 to read
+health       6/8 (was 4/9) up · 0 to read · 2 known issues
+qwen3-1.7b-q4km · succinct: 52 answers, first word 7.0 s, whole answer 11.1 s, peak 2.91 GB
+qwen3-1.7b-q4km · detailed: 52 answers, first word 8.7 s, whole answer 56.5 s, peak 1.89 GB

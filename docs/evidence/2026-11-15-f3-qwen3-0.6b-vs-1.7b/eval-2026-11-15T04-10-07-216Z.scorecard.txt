@@ -1,0 +1,5 @@
+core         6/10 · 24 to read
+portuguese   45/60 · 0 to read
+health       4/9 · 0 to read · 1 known issues
+qwen3-0.6b-q4km · succinct: 52 answers, first word 2.0 s, whole answer 3.6 s, peak 1.70 GB
+qwen3-0.6b-q4km · detailed: 52 answers, first word 3.0 s, whole answer 18.4 s, peak 1.62 GB
