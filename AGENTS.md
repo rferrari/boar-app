@@ -19,7 +19,7 @@ The rest of the repo root:
 
 - `assets/`: the Portuguese lexicon and the bundled corpus, copied into the app at build
   time (and read by the engine tests).
-- `.env`: build flags (below). Not committed; see `.env.example`.
+- `.env`: build flags (below). Not committed.
 - `scripts/`: Node and shell build tools (knowledge packs, evaluation reports, release
   checks, the labs' engines). They have their own `scripts/package.json`; run them from the
   repo root (`node scripts/<name>.mjs`) after `npm --prefix scripts install`. The app build
@@ -97,13 +97,13 @@ before upload `apksigner verify --print-certs` must show the release signer `7cf
 
 ## Build flags
 
-Each flag can be set in `.env` at the repo root (not committed; see `.env.example`), in the
+Each flag can be set in `.env` at the repo root (not committed, one `NAME=value` per line), in the
 environment, or as a Gradle property with `-P`.
 
 | `.env` / environment | Gradle property | Default | Effect |
 |---|---|---|---|
 | `EXPERIMENTAL_FEATURES` | `boar.experimentalFeatures` | false | Boar Labs exists, in Settings → Experimental. It starts on, with every lab off until the user turns it on |
-| `EVAL_SHARING` | `boar.evalSharing` | false | Builds in the results server (`EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` from `.env`). Off: no Share button, runs stay on the phone as files |
+| `EVAL_SHARING` | `boar.evalSharing` | false | Builds in the results server (`EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` from `.env`). Off: no Share button, runs stay on the phone as files. Both values are built into the app: only the publishable key, never a secret key |
 | `SHOW_EVAL_IN_MENU` | `boar.showEvalInMenu` | false | Evaluation in the side menu (always reachable from Advanced tweaks) |
 | `ALLOW_DEBUG_LOG` | `boar.allowDebugLog` | false | Settings › Advanced tweaks › Debug log exists |
 | `ALLOW_DRAWER_STATS` | `boar.allowDrawerStats` | true | The menu's memory and storage bars can be turned on |

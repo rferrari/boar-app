@@ -24,7 +24,7 @@ yarn-error.*
 .DS_Store
 *.pem
 
-# local env files (copy .env.example to .env)
+# local env files (build flags: AGENTS.md "Build flags")
 .env
 .env*.local
 # the team phones' names by adb serial (scripts/eval-dashboard.mjs)
