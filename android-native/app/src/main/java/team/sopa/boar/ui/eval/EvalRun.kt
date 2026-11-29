@@ -88,6 +88,21 @@ internal fun EvalRunScreen(state: EvaluationState, vm: EvaluationViewModel) {
                 }
             }
             if (state.running) item { Note(t("native.eval.keepScreenOn")) }
+            // A Custom setup the chat doesn't have yet (wizard step 5, BOAR-82): one tap makes it the chat's.
+            if (!state.running) state.setupOffer?.let { setup ->
+                item {
+                    val preset = team.sopa.boar.engine.TweakPreset.of(setup)?.let { " (${it.emoji} " + t("native.tweaks.preset.${it.key}") + ")" } ?: ""
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Note(t("native.eval.run.useSetupNote", "preset" to preset))
+                        Row {
+                            Action(t("native.eval.run.useSetup")) {
+                                vm.useSetupInChat()
+                                team.sopa.boar.ui.Toasts.show(team.sopa.boar.ui.I18n.t(ctx, "native.eval.run.useSetupDone"))
+                            }
+                        }
+                    }
+                }
+            }
             state.scorecard?.takeIf { !state.running }?.let { card -> item { ScorecardSection(card) } }
             if (state.running || state.rows.isNotEmpty()) item { ScoreSection(state, total = state.total) }
             state.error?.let { item { Text(t("evaluation.runFailedTitle") + ": " + it, style = Boar.type["mono.xs"], color = c.crimson400) } }

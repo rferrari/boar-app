@@ -846,4 +846,7 @@
     <string name="native_settings_customSetupReset" formatted="false">Voltar ao Automático</string>
     <string name="native_models_evaluationTitle" formatted="false">Avaliação (para desenvolvedores)</string>
     <string name="native_models_evaluationSubtitle" formatted="false">Teste modelos neste celular e encontre o ajuste que serve para ele.</string>
+    <string name="native_eval_run_useSetup" formatted="false">Usar esta configuração no chat</string>
+    <string name="native_eval_run_useSetupNote" formatted="false">Esta rodada usou sua própria configuração do motor{{preset}}. O chat continua com a dele.</string>
+    <string name="native_eval_run_useSetupDone" formatted="false">O chat agora usa esta configuração.</string>
 </resources>

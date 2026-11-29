@@ -846,4 +846,7 @@
     <string name="native_settings_customSetupReset" formatted="false">Reset to Auto</string>
     <string name="native_models_evaluationTitle" formatted="false">Evaluation (for builders)</string>
     <string name="native_models_evaluationSubtitle" formatted="false">Test models on this phone and find the setup that fits it.</string>
+    <string name="native_eval_run_useSetup" formatted="false">Use this setup in chat</string>
+    <string name="native_eval_run_useSetupNote" formatted="false">This run used its own engine setup{{preset}}. The chat still uses its own.</string>
+    <string name="native_eval_run_useSetupDone" formatted="false">The chat now uses this setup.</string>
 </resources>

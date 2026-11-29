@@ -75,6 +75,8 @@ data class EvaluationState(
     val canRunAgain: Boolean = false,
     /** Each saved run's score (passed/checked) and trend against the run before it, for the entry's list (adam, Nov 28). */
     val savedScores: Map<String, Scorecard.RunScore> = emptyMap(),
+    /** The run's Custom engine setup, when the chat doesn't have it yet: "Use this setup in chat" (BOAR-82). */
+    val setupOffer: team.sopa.boar.engine.EngineTweaks? = null,
 )
 
 /** One model card in the wizard: its size on disk, and setup's "recommended" and "too heavy for this phone". */
@@ -224,7 +226,8 @@ class EvaluationViewModel(app: Application) : AndroidViewModel(app) {
         val total = plan?.answers ?: (s.queries.size * chosen.size)
         // Started from the wizard: it closes, and is kept for Run again.
         s.wizard?.let { lastWizard = it }
-        _state.update { it.copy(wizard = null, canRunAgain = s.wizard != null || it.canRunAgain, running = true, stopping = false, rows = emptyList(), runId = null, savedPath = null, stopped = false, error = null,
+        val runSetup = s.wizard?.setup
+        _state.update { it.copy(wizard = null, canRunAgain = s.wizard != null || it.canRunAgain, setupOffer = null, running = true, stopping = false, rows = emptyList(), runId = null, savedPath = null, stopped = false, error = null,
             opened = null, scorecard = null, total = total) }
         safeScope.launch(Dispatchers.IO) {
             try {
@@ -241,7 +244,8 @@ class EvaluationViewModel(app: Application) : AndroidViewModel(app) {
                     override fun onRow(row: JsonObject) = _state.update { it.copy(rows = it.rows + row) }
                 }, info = DeviceEvalRunner.RunInfo(plan = plan, topics = topicsById, tweaks = s.wizard?.setup))
                 val card = result.scorecard ?: Scorecard.of(result.rows, topicsById)
-                _state.update { it.copy(runId = result.runId, savedPath = result.file.path, stopped = result.stopped, scorecard = card) }
+                _state.update { it.copy(runId = result.runId, savedPath = result.file.path, stopped = result.stopped, scorecard = card,
+                    setupOffer = team.sopa.boar.engine.eval.SetupForChat.offer(runSetup, services.settings.engineTweaks)) }
                 if (!result.stopped) services.vault.record { f -> f.copy(evalRuns = f.evalRuns + 1) }
             } catch (e: Throwable) {
                 _state.update { it.copy(error = e.message ?: e.toString()) }
@@ -272,11 +276,21 @@ class EvaluationViewModel(app: Application) : AndroidViewModel(app) {
             val previous = runner.store.previous(meta, all)?.let { runner.store.rows(it.runId) }
             val card = Scorecard.of(rows, topicsById, previous)
             _state.update { it.copy(canRunAgain = false, opened = meta, rows = rows, runId = runId, savedPath = runner.store.rowsFile(runId).path, stopped = meta.state == RunMeta.STATE_STOPPED,
-                scorecard = card, total = rows.size, error = null, saved = all) }
+                scorecard = card, total = rows.size, error = null, saved = all,
+                setupOffer = team.sopa.boar.engine.eval.SetupForChat.offer(meta.tweaks, services.settings.engineTweaks)) }
         }
     }
 
-    fun closeOpened() = _state.update { it.copy(opened = null, rows = emptyList(), runId = null, savedPath = null, scorecard = null, stopped = false) }
+    fun closeOpened() = _state.update { it.copy(opened = null, rows = emptyList(), runId = null, savedPath = null, scorecard = null, stopped = false, setupOffer = null) }
+
+    /** "Use this setup in chat": the run's Custom setup becomes the chat's; the model reloads with it on the next answer. */
+    fun useSetupInChat() {
+        val t = _state.value.setupOffer ?: return
+        services.settings.engineTweaks = t
+        if (!t.isAuto) services.vault.record { f -> f.copy(tweaksChanged = true) }
+        services.reloadForTweaks()
+        _state.update { it.copy(setupOffer = null) }
+    }
 
     fun delete(runId: String) {
         if (runner.activeRunId == runId) return
