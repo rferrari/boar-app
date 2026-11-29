@@ -37,12 +37,13 @@ android-native/app/src/labs/plugins/<id>/
 # Boar Labs plugin (docs/PLUGINS.md)
 id=<id>
 object=team.sopa.boar.labs.<id>.<Name>Lab
-order=70
+order=<a free number>
 ```
 
 - `id` must match the folder name: the build stops otherwise.
+- `order` is the grid position. Pick a number no other `plugin.properties` uses (`grep -h ^order= android-native/app/src/labs/plugins/*/plugin.properties`).
 - Folders starting with `_` are skipped. Use one to park a plugin.
-- The build finds the folder by itself (`app/build.gradle.kts`): no other file registers it.
+- The build finds the folder by itself (`app/build.gradle.kts`): no other file registers it, with one exception (step 3).
 
 ## 3. The object
 
@@ -72,12 +73,27 @@ Every member of `LabPlugin` except `id`, `emoji` and `status` has a default
 (`app/src/labs/java/team/sopa/boar/labs/LabPlugin.kt`). The other slots (`answerCheck`, `searchStage`,
 `answerActions`, `engine`, `eraseUserData`…) are in the table in `docs/PLUGINS.md`.
 
+- **Import the engine code by its full name.** Write `import team.sopa.boar.engine.labs.CoinFlip`, not
+  `import team.sopa.boar.engine.labs.*` or a typealias. `LabManifestTest` finds the engine code a plugin calls by
+  scanning its sources for full names. A star import reads as "reaches no engine code", and the release check fails.
+- **Name your tool's answers.** Give `ToolResult.Instant` a tool name with your own prefix (`"<id>-…"`).
+- **Make the chat show your plugin as the speaker.** Add a line for that prefix to the `when` in
+  `AnswerTools.speaker` in `app/src/labs/java/team/sopa/boar/labs/LabHooks.kt`:
+  `tool.startsWith("<id>-") -> "<id>"`. Without it, your plugin's instant answer shows as BOAR's own. This is the one
+  file outside your folder that a tool plugin changes.
+- **`recognizes(query)`.** Override it to return true for your plugin's questions. When the plugin is off, the chat then
+  says under the model's answer that it could have answered (see `LunarLab`).
+
 ## 4. Strings, English and Portuguese
 
 - Keys: `native_labs_<id>_title` and `native_labs_<id>_body`, plus any your page uses, in both
   `res/values/strings_lab_<id>.xml` and `res/values-pt/strings_lab_<id>.xml`.
 - Write them with `formatted="false"` and escape apostrophes (`\'`). Read them in code with
   `t("native.labs.<id>.<name>")`.
+- The plugin page template `AnswerPage(...)`, as in `CalcLab`, reads `summary`, `exampleQ`, `exampleA`, `example1` to
+  `example3` and `how`. Copy those keys from `plugins/calc/res/values/strings_lab_calc.xml`.
+- An answer the plugin writes itself should be in the question's language. A Portuguese question gets a Portuguese
+  answer, and your tests should check both.
 - The title must not start with "Boar", and no user-facing string may say "lab" or "labs" (`PluginNamesTest`).
 
 ## 5. The rules, as a checklist

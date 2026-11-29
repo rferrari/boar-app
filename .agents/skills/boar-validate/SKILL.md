@@ -14,9 +14,18 @@ with evidence.
 Work in scratch worktrees, never in a working copy someone is using:
 
 ```bash
-git worktree add ../validate-base <base-commit>      # the code before the fix (or the commit the finding is about)
-git worktree add ../validate-head <fix-commit>       # the code with the fix, when there is one
+git worktree add .validate/base <base-commit>      # the code before the fix (or the commit the finding is about)
+git worktree add .validate/head <fix-commit>       # the code with the fix, when there is one
+echo .validate/ >> .git/info/exclude                # keep them out of git status
+cp android-native/local.properties .validate/base/android-native/   # gitignored, but Gradle needs it
+cp android-native/local.properties .validate/head/android-native/
 ```
+
+Unit tests and Kotlin compiles run without the git submodules. Building an APK needs them.
+
+**A brand-new feature has no base where its test can run:** on the parent commit, the class doesn't exist, so the test
+only fails to compile. Make the base a commit of your own first: the test, plus a stub of the code that compiles and
+does nothing (returns null or false). That commit is the base, and the commit with the real logic is the head.
 
 Never edit source to make a claim come true. Write your own test files in the scratch worktree, and report them with
 your verdict. Remove the worktrees when you're done (`git worktree remove`).

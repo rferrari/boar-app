@@ -1,4 +1,4 @@
-# AGENTS.md: building and installing BOAR from source
+# AGENTS.md: building BOAR from source, and where things are
 
 For an AI coding agent, or anyone scripting a build. It covers exact commands and the
 constraints that make the naive path fail. What the app is: `README.md`.
@@ -16,7 +16,7 @@ Paths under `android-native/` unless they start with `docs/` or `scripts/`.
 | Models and packs offered | `app/src/main/assets/boar-data/catalog.json` | `docs/MODELS.md` |
 | Setup, PIN, settings | `app/.../ui/setup/`, `app/.../security/PinLock.kt`, `engine/.../settings/` | `docs/USING.md` |
 | Evaluation on a phone | `app/.../bench/BenchActivity.kt`, `app/.../eval/DeviceEvalRunner.kt`, `engine/.../eval/` | `docs/DEVICE_EVALUATION.md`, `docs/EVAL_QUERIES.md` |
-| Tests | `engine/src/test/` (JVM, about 1,400; no phone needed) | `.agents/skills/boar-tests/SKILL.md` |
+| Tests | `engine/src/test/` (JVM, about 1,300; no phone needed) | `.agents/skills/boar-tests/SKILL.md` |
 | Scripts (packs, reports, release checks, plugin engines) | `scripts/` (own `package.json`) | the script's header |
 | Releasing | `app/build.gradle.kts` (version), `scripts/check-release-apk.sh` | `docs/RELEASING.md` |
 
@@ -82,7 +82,8 @@ branch and the tag `expo-final`.
   `android-native/app/build.gradle.kts` and `engine/build.gradle.kts`). `ANDROID_HOME`
   set, or `sdk.dir` in `android-native/local.properties`.
 - The git submodules: llama.cpp and zstd under `android-native/engine/src/main/cpp`.
-  Without them the CMake step fails.
+  Without them the CMake step fails. Engine unit tests and `compileDebugKotlin` run without them; building an APK
+  needs them.
 - For installing: a 64-bit ARM phone (only `arm64-v8a` is built) with USB debugging on
   and `adb devices` showing it as `device`.
 
@@ -182,7 +183,7 @@ show in the grid, and their page says the engine is missing.
 
 ```bash
 cd android-native
-./gradlew :engine:testDebugUnitTest   # JVM unit tests, about 1,400; no device needed
+./gradlew :engine:testDebugUnitTest   # JVM unit tests, about 1,300; no device needed
 ./gradlew :app:compileDebugKotlin     # the app compiles
 ./gradlew --stop
 ```

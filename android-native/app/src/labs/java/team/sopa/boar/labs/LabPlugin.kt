@@ -9,12 +9,12 @@ import team.sopa.boar.BuildConfig
 import team.sopa.boar.plugins.AnswerRef
 
 /**
- * Boar Labs plugins (src/labs). Hidden until the user turns on Settings → Advanced tweaks → Boar Labs, at the very
+ * Boar Labs plugins (src/labs). Hidden until the user turns on Settings → Experimental → Plugins, at the very
  * bottom, which only builds with EXPERIMENTAL_FEATURES=true show (app/build.gradle.kts); off, no lab shows anywhere.
  *
  * Each lab is one folder, src/labs/plugins/<folder>/ (usually its id; Designer is plugins/designer, id "image") (plugin.properties, java/, res/), found by the build; see
- * docs/PLUGINS.md and the _template folder:
- * - add: copy _template, rename it; nothing outside the folder changes;
+ * docs/PLUGINS.md (and .agents/skills/boar-plugin):
+ * - add: a new folder under plugins/ (a tool that answers also gets a line in LabHooks' AnswerTools.speaker);
  * - remove: delete the folder;
  * - hide from a build: boar.labs.hide=<id>,<id> (gradle.properties or -P);
  * - on the phone: every lab has an Enabled switch on its page; a disabled lab fills no slot.
