@@ -1,0 +1,2 @@
+task,engine,model,backend,device,build,case,time_ms,result,right_tool,right_args,output
+"speed","litert","Qwen3-0.6B_int4.litertlm","gpu","Xiaomi 2311DRK48G","2.1.0-native+exp","pp256-tg128","774","ttft_ms=774;prefill_tps=348.8;decode_tps=24.5;init_s=2.6;prefill_n=256;decode_n=128","","","vmrss_mb=1581 memavail_mb=4403"

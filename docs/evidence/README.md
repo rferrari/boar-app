@@ -15,6 +15,7 @@ Raw results of BOAR's own evaluation, measured on phones with the 2.x app. Each 
 | 2026-11-15 | 2.0.0-rc3-dev-all61 | F3 | Qwen3-1.7B | Succinct and Detailed | 52 | [2026-11-15-f3-qwen3-0.6b-vs-1.7b](2026-11-15-f3-qwen3-0.6b-vs-1.7b/) (`eval-2026-11-15T04-29-11-356Z`, with its scorecard) |
 | 2026-11-27 | 2.1.0 | X6, run by adam | Llama 3.2 3B Instruct, Nemotron 3.5 Bolt E4B | Succinct and Detailed | the fixed 17 | [2026-11-27-x6-llama-nemotron-qwen](2026-11-27-x6-llama-nemotron-qwen/) (`eval-2026-11-27T23-03-46-893Z`) |
 | 2026-11-28 | 2.1.0 | X6, run by adam | Qwen3-4B-Instruct-2507 | Detailed | the fixed 17 | [2026-11-27-x6-llama-nemotron-qwen](2026-11-27-x6-llama-nemotron-qwen/) (`eval-2026-11-28T00-16-46-988Z`) |
+| 2026-11-28 | 2.1.0-native+exp, a Labs test build | F3 and X6 | Qwen3-1.7B, Qwen3-0.6B, LFM2.5-230M, on LiteRT-LM and llama.cpp | none | speed, 5 follow-up inputs, 22 tool questions; CSVs, not `.jsonl` | [2026-11-28-litert-f3-x6](2026-11-28-litert-f3-x6/) |
 
 Phones: **F3** is a POCO F3 (Snapdragon 870, 8 GB, Android 13); **X6** a Xiaomi 2311DRK48G
 (MediaTek Dimensity 8300, 12 GB, Android 16). The F3's documents in these runs are test data.

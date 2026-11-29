@@ -1,0 +1,2 @@
+task,engine,model,backend,device,build,case,time_ms,result,right_tool,right_args,output
+"speed","litert","Qwen3-1.7B_int4.litertlm","cpu","Xiaomi M2012K11AG","2.1.0-native+exp","pp256-tg128","8502","ttft_ms=8502;prefill_tps=30.8;decode_tps=5.0;init_s=6.8;prefill_n=256;decode_n=128","","","vmrss_mb=1012 memavail_mb=2534"

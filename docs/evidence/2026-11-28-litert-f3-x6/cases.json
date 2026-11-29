@@ -1,0 +1,243 @@
+{
+  "source": "The Labs test build used for every run (2.1.0-native+exp, commit dd2f723f, not published): ToolPick.kt, CASES and TopicCases.ALL. Tool ids q1-q22 and topic ids t1-t5 follow the list order, as the 'case' column in the CSVs does.",
+  "tools": [
+    {
+      "id": "q1",
+      "question": "What is 15% of 240?",
+      "lang": "en",
+      "expectTool": "calculate",
+      "expectArgFragments": {
+        "expression": "240"
+      }
+    },
+    {
+      "id": "q2",
+      "question": "Quanto é 18 vezes 23?",
+      "lang": "pt",
+      "expectTool": "calculate",
+      "expectArgFragments": {
+        "expression": "23"
+      }
+    },
+    {
+      "id": "q3",
+      "question": "If fuel costs 5.80 a liter and I buy 40 liters, how much is that?",
+      "lang": "en",
+      "expectTool": "calculate",
+      "expectArgFragments": {
+        "expression": "40"
+      }
+    },
+    {
+      "id": "q4",
+      "question": "Convert 100 USD to BRL",
+      "lang": "en",
+      "expectTool": "calculate",
+      "expectArgFragments": {
+        "expression": "100"
+      }
+    },
+    {
+      "id": "q5",
+      "question": "How many hours does a 4000 mAh battery last at 500 mA?",
+      "lang": "en",
+      "expectTool": "calculate",
+      "expectArgFragments": {
+        "expression": "4000"
+      }
+    },
+    {
+      "id": "q6",
+      "question": "Quanto é 1234 dividido por 12?",
+      "lang": "pt",
+      "expectTool": "calculate",
+      "expectArgFragments": {
+        "expression": "1234"
+      }
+    },
+    {
+      "id": "q7",
+      "question": "How far is Rio de Janeiro from São Paulo?",
+      "lang": "en",
+      "expectTool": "distance",
+      "expectArgFragments": {
+        "from": "rio",
+        "to": "paulo"
+      }
+    },
+    {
+      "id": "q8",
+      "question": "Qual a distância entre Lisboa e Madri?",
+      "lang": "pt",
+      "expectTool": "distance",
+      "expectArgFragments": {
+        "from": "lisboa",
+        "to": "madri"
+      }
+    },
+    {
+      "id": "q9",
+      "question": "How long does it take to travel from Paris to Berlin?",
+      "lang": "en",
+      "expectTool": "distance",
+      "expectArgFragments": {
+        "from": "paris",
+        "to": "berlin"
+      }
+    },
+    {
+      "id": "q10",
+      "question": "Distance from Tokyo to Osaka",
+      "lang": "en",
+      "expectTool": "distance",
+      "expectArgFragments": {
+        "from": "tokyo",
+        "to": "osaka"
+      }
+    },
+    {
+      "id": "q11",
+      "question": "What is the capital of Australia?",
+      "lang": "en",
+      "expectTool": "fact",
+      "expectArgFragments": {
+        "entity": "australia"
+      }
+    },
+    {
+      "id": "q12",
+      "question": "How tall is Mount Everest?",
+      "lang": "en",
+      "expectTool": "fact",
+      "expectArgFragments": {
+        "entity": "everest"
+      }
+    },
+    {
+      "id": "q13",
+      "question": "Qual a população do Brasil?",
+      "lang": "pt",
+      "expectTool": "fact",
+      "expectArgFragments": {
+        "entity": "brasil"
+      }
+    },
+    {
+      "id": "q14",
+      "question": "What is the longest river in Africa?",
+      "lang": "en",
+      "expectTool": "fact",
+      "expectArgFragments": {
+        "entity": "africa"
+      }
+    },
+    {
+      "id": "q15",
+      "question": "Draw me a cat in a spacesuit",
+      "lang": "en",
+      "expectTool": "draw",
+      "expectArgFragments": {}
+    },
+    {
+      "id": "q16",
+      "question": "Desenhe um barco no mar ao pôr do sol",
+      "lang": "pt",
+      "expectTool": "draw",
+      "expectArgFragments": {}
+    },
+    {
+      "id": "q17",
+      "question": "Draw a picture of a mountain lake",
+      "lang": "en",
+      "expectTool": "draw",
+      "expectArgFragments": {}
+    },
+    {
+      "id": "q18",
+      "question": "Why did the Roman Empire fall?",
+      "lang": "en",
+      "expectTool": "none",
+      "expectArgFragments": {}
+    },
+    {
+      "id": "q19",
+      "question": "Who was Charles Darwin?",
+      "lang": "en",
+      "expectTool": "none",
+      "expectArgFragments": {}
+    },
+    {
+      "id": "q20",
+      "question": "Explain how photosynthesis works",
+      "lang": "en",
+      "expectTool": "none",
+      "expectArgFragments": {}
+    },
+    {
+      "id": "q21",
+      "question": "Por que o céu é azul?",
+      "lang": "pt",
+      "expectTool": "none",
+      "expectArgFragments": {}
+    },
+    {
+      "id": "q22",
+      "question": "Write a haiku about rain",
+      "lang": "en",
+      "expectTool": "none",
+      "expectArgFragments": {}
+    }
+  ],
+  "topics": [
+    {
+      "id": "t1",
+      "question": "Why did the Roman Empire fall?",
+      "answer": "The Roman Empire fell due to a combination of factors, including a weakened army, economic decline, internal conflicts, and pressure from external invaders. These factors led to the collapse of the Western Roman Empire in 476 AD [1].",
+      "sources": [
+        "Fall of the Western Roman Empire",
+        "Byzantine Empire",
+        "The History of the Decline and Fall of the Roman Empire"
+      ]
+    },
+    {
+      "id": "t2",
+      "question": "What causes the tides?",
+      "answer": "Tides are caused by the gravitational pull of the Moon and Sun on Earth's oceans, leading to the rise and fall of sea levels. This effect is influenced by Earth's rotation and the Earth-Moon system's dynamics. [1]",
+      "sources": [
+        "Tide",
+        "Tidal range",
+        "Tidal force"
+      ]
+    },
+    {
+      "id": "t3",
+      "question": "Who was Charles Darwin?",
+      "answer": "Charles Darwin was an English naturalist and biologist known for his work on evolution and natural selection. He studied biology and geology, and his observations during the HMS Beagle voyage led to his theory of evolution by natural selection.",
+      "sources": [
+        "Charles Darwin",
+        "Darwin's frog",
+        "On the Origin of Species"
+      ]
+    },
+    {
+      "id": "t4",
+      "question": "How was the Great Wall of China built?",
+      "answer": "The Great Wall of China was built over centuries by various Chinese dynasties, starting with the Qin dynasty and expanding through successive rulers. It served as a defensive structure against nomadic groups and was reinforced with stone, wood, and other materials. [1]",
+      "sources": [
+        "Great Wall of China",
+        "Shanhai Pass",
+        "Qin dynasty"
+      ]
+    },
+    {
+      "id": "t5",
+      "question": "What is the Gulf Stream?",
+      "answer": "The Gulf Stream is a warm, swift current in the Atlantic Ocean that originates in the Gulf of Mexico and flows eastward, influencing climate and weather patterns in North America and Europe. [1]",
+      "sources": [
+        "Gulf Stream",
+        "North Atlantic Current",
+        "Canary Current"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+task,engine,model,backend,device,build,case,time_ms,result,right_tool,right_args,output
+"speed","litert","Qwen3-1.7B_int4.litertlm","cpu","Xiaomi 2311DRK48G","2.1.0-native+exp","pp256-tg128","7087","ttft_ms=7087;prefill_tps=37.0;decode_tps=5.9;init_s=3.8;prefill_n=256;decode_n=128","","","vmrss_mb=345 memavail_mb=6025"
