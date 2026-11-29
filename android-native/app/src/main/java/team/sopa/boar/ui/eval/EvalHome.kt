@@ -17,6 +17,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,8 +36,9 @@ import team.sopa.boar.ui.theme.Boar
  * from this page and from adb (adam, Nov 14). A tap opens a run's result; Delete is there.
  */
 @Composable
-internal fun EvalHome(state: EvaluationState, vm: EvaluationViewModel, onClose: () -> Unit) {
+internal fun EvalHome(state: EvaluationState, vm: EvaluationViewModel, onClose: () -> Unit, deviceSetup: (@Composable () -> Unit)? = null) {
     val c = Boar.colors
+    var setupOpen by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     Column(Modifier.fillMaxSize().background(c.bgSurface).statusBarsPadding().navigationBarsPadding()) {
         team.sopa.boar.ui.PageHeader(t("evaluation.title"), onClose)
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp, 12.dp, 12.dp, 40.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -58,6 +62,11 @@ internal fun EvalHome(state: EvaluationState, vm: EvaluationViewModel, onClose: 
             if (state.saved.isEmpty()) item { Note(t("native.eval.saved.empty")) }
             items(state.saved, key = { "saved/" + it.runId }) { run ->
                 SavedRunRow(run, current = false, enabled = !state.running, score = state.savedScores[run.runId]) { vm.open(run.runId) }
+            }
+            // Device setup (BOAR-81), folded: the advanced settings' only way in. The home page never shows during a run.
+            if (deviceSetup != null) {
+                item { Box(Modifier.padding(top = 12.dp)) { SectionToggle(t("native.eval.deviceSetup"), setupOpen) { setupOpen = !setupOpen } } }
+                if (setupOpen) item { deviceSetup() }
             }
         }
     }

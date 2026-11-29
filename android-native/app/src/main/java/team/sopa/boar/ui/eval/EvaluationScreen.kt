@@ -79,7 +79,7 @@ fun EvaluationScreen(state: EvaluationState, vm: EvaluationViewModel, chatBusy: 
     when {
         state.wizard != null -> EvalWizardScreen(state, state.wizard, vm, chatBusy, onBrowse)
         state.running || state.opened != null || state.runId != null -> EvalRunScreen(state, vm)
-        else -> EvalHome(state, vm, onClose)
+        else -> EvalHome(state, vm, onClose, deviceSetup)
     }
     ShareDialog(state, vm)
 }
