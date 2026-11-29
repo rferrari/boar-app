@@ -53,7 +53,12 @@ android-native/app/src/labs/plugins/*/jniLibs/
 
 # Agent tooling set up per machine (Claude Code, the skills CLI)
 .claude/
-.agents/
+# Our own agent skills are tracked (.agents/skills/boar-*); vendor skills from the skills CLI stay local.
+.agents/*
+!.agents/skills/
+.agents/skills/*
+!.agents/skills/boar-*/
+!.agents/skills/README.md
 skills-lock.json
 # the jev cache and spend log (scripts/lib/jev.mjs; BOAR_SHARED_DATA overrides)
 build/shared-data/

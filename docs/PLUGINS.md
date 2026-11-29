@@ -1,11 +1,13 @@
 # Plugins
 
 Plugins (code name: labs; ids, folders, classes and `plugin.properties` keep it) is the native app's room for experiments. Each experiment ("lab") is a **plugin**: one folder that the build
-finds by itself. Adding a lab is adding a folder; removing it is deleting the folder. Nothing outside the folder changes.
+finds by itself. Adding a lab is adding a folder; removing it is deleting the folder. Nothing outside the folder changes,
+except for a lab whose tool answers instantly: it also gets one line in `AnswerTools.speaker` (`LabHooks.kt`), so the
+chat shows the lab, not BOAR, as the one that answered (see [The LabPlugin interface](#the-labplugin-interface)).
 
 Labs only exist in builds made with `EXPERIMENTAL_FEATURES=true` (the repo's `.env`, the environment, or
 `-Pboar.experimentalFeatures=true`). The 2.0.0 releases are built that way. In those builds the master switch
-**Settings → Experimental → Plugins** starts on, and each lab has an on/off switch in the Plugins list and on its
+**Settings → Plugins** starts on, and each lab has an on/off switch in the Plugins list and on its
 page. A lab is off unless it is in the default-on list (`engine/.../labs/LabDefaults.kt`, `ON`): only LIVE or BETA labs
 go there, which `LabDefaultsTest` checks. A switch the user flipped stays as they set it. The menu item and the list
 show in every profile (adam, 23 Nov); Boar Labs' own settings (the master switch, the waiting animation) are Pro's. A
@@ -97,7 +99,8 @@ classified=❔
 order=80
 ```
 
-The build stops with a clear error if `id` doesn't match the folder, or if neither `object` nor `classified` is set.
+The build stops with a clear error if two folders use the same `id`, or if neither `object` nor `classified` is set. A folder named after its id is
+the convention, not a rule (`plugins/designer` holds `id=image`).
 
 A lab under review (`LabStatus.REVIEW`) that runs its own engine also sets `review=true`. Its `jniLibs` then stay out of every APK. Google Play Protect blocks an APK that bundles executables it doesn't trust, so only the engines of labs in use ship. Example: colibri.
 
@@ -137,8 +140,9 @@ object MyLab : LabPlugin {
 | `AnswerExtra(a: AnswerRef)` | **Under an answer** | Something shown under a finished answer, above its footer (e.g. an illustration) |
 | `HeaderBadge(go)` | **Chat header** | A small badge at the top of the chat; `go("lab:<id>")` opens the lab |
 | `engine` | **Engine** | An `EngineProvider`: models this lab runs on its own engine (see [Engines](#engines)) |
-| `answerTool` | **Before the model** | An `AnswerTool` (`plugins/AnswerTools.kt`): sees the question and the chat's earlier turns first and returns `ToolResult.Instant` (the answer itself, shown and saved with no model call) or `ToolResult.Context` (text the model reads after the system prompt), or null to pass (example: `plugins/calc`). The chat and the device evaluation use it, not Deep Research, except safety tools (`safety-*`, e.g. Cohazard); never for a recap of the chat or after "Ask BOAR instead". The receipt keeps the tool's name. One that throws is skipped |
+| `answerTool` | **Before the model** | An `AnswerTool` (`plugins/AnswerTools.kt`): sees the question and the chat's earlier turns first and returns `ToolResult.Instant` (the answer itself, shown and saved with no model call) or `ToolResult.Context` (text the model reads after the system prompt), or null to pass (example: `plugins/calc`). The chat and the device evaluation use it, not Deep Research, except safety tools (`safety-*`, e.g. Cohazard); never for a recap of the chat or after "Ask BOAR instead". The receipt keeps the tool's name. Give it the lab's prefix (`<id>-…`) and map that prefix to the lab in `AnswerTools.speaker` (`LabHooks.kt`), or the instant answer shows as BOAR's own. One that throws is skipped |
 | `answerCheck` | **After the model** | An `AnswerCheck` (`plugins/AnswerChecks.kt`): reads a model's finished answer with its question and returns a `Repair` (the text that replaces it, and a name for the receipt) or null to leave it (example: `plugins/guard`). Only the chat's default and adaptive paths, before the answer is saved; never a tool's instant answer, Deep Research, or a stopped, timed-out or failed answer. One that throws is skipped |
+| `recognizes(query)` | **When off** | True for this lab's questions. With the lab off, the chat says under the model's answer that the lab could have answered it (example: `plugins/lunar`) |
 | `searchStage` | **After search** | A `SearchStage` (`plugins/PipelineStages.kt`): reorders or filters the passages for every answer (a reranker). It gets twice the usual number to choose from and returns at most `topK`; one that throws is skipped |
 | `eraseUserData(context, scope)` | **Erase** | Delete what the lab made (see [Erase](#erase)) |
 
@@ -241,7 +245,7 @@ cd android-native
 adb install -r app/build/outputs/apk/release/boar-*.apk
 ```
 
-On the phone, check that Settings → Experimental → Plugins is on, then open the menu → Plugins ⚛️ → your lab.
+On the phone, check that the master switch in Settings → Plugins is on, then open the menu → Plugins ⚛️ → your lab.
 
 To leave a lab out of one build without deleting it, use `-Pboar.labs.hide=<id>,<id>`. To park it, rename its folder to
 start with `_`.

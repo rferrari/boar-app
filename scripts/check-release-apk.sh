@@ -18,7 +18,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 # Signer certificate SHA-256 of v1.0.0 (apksigner verify --print-certs on boar-v1.0.0-arm64.apk,
 # CN=BOAR, O=sopa.team); the same key the results server pins as RELEASE_CERT.
-RELEASE_SIGNER=7cf514f9ab8253cbd78eb7d112d66fd05c2ad27e6fc987bf8f3276a7eedf1f01
+# A fork checks its own key: RELEASE_SIGNER=<its certificate SHA-256> scripts/check-release-apk.sh <apk>
+RELEASE_SIGNER=${RELEASE_SIGNER:-7cf514f9ab8253cbd78eb7d112d66fd05c2ad27e6fc987bf8f3276a7eedf1f01}
 
 case "$variant" in
   downloader) want_package=team.sopa.aoair ;;

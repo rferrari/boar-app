@@ -1,7 +1,42 @@
-# AGENTS.md: building and installing BOAR from source
+# AGENTS.md: building BOAR from source, and where things are
 
 For an AI coding agent, or anyone scripting a build. It covers exact commands and the
 constraints that make the naive path fail. What the app is: `README.md`.
+
+## Where things are
+
+Paths under `android-native/` unless they start with `docs/`, `scripts/` or `.agents/`.
+
+| Area | Code | Read first |
+|---|---|---|
+| A question, from send to answer | `app/.../chat/ChatViewModel.kt` (`send`), `engine/.../routing/AnswerPath.kt`, `engine/.../answer/` | `docs/PLUGINS.md`, "How a question flows"; `docs/ADAPTIVE_ROUTING.md` |
+| Library search (retrieval) | `engine/.../rag/` (`Retriever.kt`, `RetrievalParams.kt`) | `docs/KNOWLEDGE_PACKS.md`, "How the app searches a pack" |
+| Plugins (code name labs) | `app/src/labs/`, one folder per plugin in `app/src/labs/plugins/` | `docs/PLUGINS.md` |
+| The model engine (llama.cpp, SQLite, zstd over JNI) | `engine/src/main/cpp/`, `engine/.../Engine.kt` | `docs/MODELS.md` |
+| Models and packs offered | `app/src/main/assets/boar-data/catalog.json` | `docs/MODELS.md` |
+| Setup, PIN, settings | `app/.../ui/setup/`, `app/.../security/PinLock.kt`, `engine/.../settings/` | `docs/USING.md` |
+| Evaluation on a phone | `app/.../bench/BenchActivity.kt`, `app/.../eval/DeviceEvalRunner.kt`, `engine/.../eval/` | `docs/DEVICE_EVALUATION.md`, `docs/EVAL_QUERIES.md` |
+| Tests | `engine/src/test/` (JVM, about 1,300; no phone needed) | `.agents/skills/boar-tests/SKILL.md` |
+| Scripts (packs, reports, release checks, plugin engines) | `scripts/` (own `package.json`) | the script's header |
+| Releasing | `app/build.gradle.kts` (version), `scripts/check-release-apk.sh` | `docs/RELEASING.md` |
+
+`engine/...` is `engine/src/main/java/team/sopa/boar/engine/`; `app/...` is `app/src/main/java/team/sopa/boar/`.
+
+## Skills
+
+Task guides for coding agents, in `.agents/skills/<name>/SKILL.md`. Each one says when to use it:
+
+- `boar-plugin`: make a new plugin, from its folder to a release build.
+- `boar-tests`: write and run the Kotlin tests so they compile and fail first.
+- `boar-bench`: evaluate a model on a connected phone, with the built-in questions or your own.
+- `boar-pack`: build a knowledge pack, put it on a phone, share it.
+- `boar-offline-bundle`: build the offline APK that carries its models.
+- `boar-validate`: check a finding or a fix claim before trusting it.
+- `boar-release-gate`: check the commits since the last tag before tagging a release.
+
+Claude Code reads skills from `.claude/skills`. Link each one, which keeps any skills you already have there:
+`mkdir -p .claude/skills && for d in .agents/skills/boar-*; do ln -sfn "../../$d" ".claude/skills/$(basename "$d")"; done`.
+`CLAUDE.md` loads this file.
 
 ## The app is native Kotlin in `android-native/`
 
@@ -48,7 +83,8 @@ branch and the tag `expo-final`.
   `android-native/app/build.gradle.kts` and `engine/build.gradle.kts`). `ANDROID_HOME`
   set, or `sdk.dir` in `android-native/local.properties`.
 - The git submodules: llama.cpp and zstd under `android-native/engine/src/main/cpp`.
-  Without them the CMake step fails.
+  Without them the CMake step fails. Engine unit tests and `compileDebugKotlin` run without them; building an APK
+  needs them.
 - For installing: a 64-bit ARM phone (only `arm64-v8a` is built) with USB debugging on
   and `adb devices` showing it as `device`.
 
@@ -148,7 +184,7 @@ show in the grid, and their page says the engine is missing.
 
 ```bash
 cd android-native
-./gradlew :engine:testDebugUnitTest   # JVM unit tests, about 390; no device needed
+./gradlew :engine:testDebugUnitTest   # JVM unit tests, about 1,300; no device needed
 ./gradlew :app:compileDebugKotlin     # the app compiles
 ./gradlew --stop
 ```
@@ -202,7 +238,7 @@ req=$(printf '%s' '{"requestId":"req-1","models":["qwen2.5"],"queries":["greetin
 adb shell am start -n team.sopa.aoair/team.sopa.boar.bench.BenchActivity \
   --es run eval --es request64 "$req"
 adb logcat | grep -i eval                          # progress
-adb pull /sdcard/Android/data/team.sopa.aoair/files/eval-out eval-results/
+mkdir -p eval-results && adb pull /sdcard/Android/data/team.sopa.aoair/files/eval-out eval-results/
 node scripts/eval-summary.mjs --report eval-results/eval-out/<runId>.jsonl
 ```
 
