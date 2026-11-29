@@ -34,8 +34,9 @@ Task guides for coding agents, in `.agents/skills/<name>/SKILL.md`. Each one say
 - `boar-validate`: check a finding or a fix claim before trusting it.
 - `boar-release-gate`: check the commits since the last tag before tagging a release.
 
-Claude Code reads skills from `.claude/skills`. Link them once:
-`mkdir -p .claude && ln -s ../.agents/skills .claude/skills`. `CLAUDE.md` loads this file.
+Claude Code reads skills from `.claude/skills`. Link each one, which keeps any skills you already have there:
+`mkdir -p .claude/skills && for d in .agents/skills/boar-*; do ln -sfn "../../$d" ".claude/skills/$(basename "$d")"; done`.
+`CLAUDE.md` loads this file.
 
 ## The app is native Kotlin in `android-native/`
 

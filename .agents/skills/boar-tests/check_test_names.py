@@ -13,8 +13,11 @@ def files(paths):
     for p in paths:
         if os.path.isfile(p):
             yield p
+        elif not os.path.isdir(p):
+            sys.exit(f"{p}: no such file or directory")  # a misspelled path must not pass as "no bad names"
         else:
-            for root, _, names in os.walk(p):
+            def fail(e): sys.exit(f"{p}: {e}")
+            for root, _, names in os.walk(p, onerror=fail):
                 for n in names:
                     if n.endswith('.kt'):
                         yield os.path.join(root, n)

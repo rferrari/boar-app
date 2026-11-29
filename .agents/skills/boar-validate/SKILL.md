@@ -28,7 +28,10 @@ only fails to compile. Make the base a commit of your own first: the test, plus 
 does nothing (returns null or false). That commit is the base, and the commit with the real logic is the head.
 
 Never edit source to make a claim come true. Write your own test files in the scratch worktree, and report them with
-your verdict. Remove the worktrees when you're done (`git worktree remove`).
+your verdict. When you're done:
+- copy your tests and evidence out of the worktrees;
+- then remove them with `git worktree remove --force .validate/base` (and `head`). `--force` is needed because they
+  now hold your untracked test files; use it only on these scratch worktrees.
 
 ## 2. Deterministic checks first
 

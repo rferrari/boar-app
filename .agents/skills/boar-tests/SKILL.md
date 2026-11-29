@@ -39,16 +39,22 @@ It prints each bad name; fix them all before going on. Run it again just before 
 - Engine tests read `../app/src/...`; Gradle doesn't track those files, so a run can be skipped as up to date. Always
   pass `--rerun` when a test reads app sources:
   `timeout 590 ./gradlew -q :engine:testDebugUnitTest --rerun --tests '*Name*'`
-- Quiet mode prints `N tests completed, M failed` on failure, but sometimes only `There were failing tests` /
-  `BUILD FAILED`. Grep for all of them: `grep -E "^e:|tests completed|failing tests|BUILD FAILED"`. No match means
-  passed; when in doubt, read `engine/build/test-results/testDebugUnitTest/TEST-*<Name>*.xml` for `<failure`.
+- Check the exit status first: anything but 0 is a failure. `timeout` returns 124 when it stops a run, often with no
+  message at all:
+  `timeout 590 ./gradlew -q :engine:testDebugUnitTest --rerun --tests '*Name*' > test.log 2>&1; echo "exit $?"`
+- Then read the output. Quiet mode prints `N tests completed, M failed` on failure, but sometimes only
+  `There were failing tests` / `BUILD FAILED`: `grep -E "^e:|tests completed|failing tests|BUILD FAILED" test.log`.
+  Passed means exit 0 and no match. When in doubt, read
+  `engine/build/test-results/testDebugUnitTest/TEST-*<Name>*.xml` for `<failure`.
 
 ## 5. Fail first, really
 
 - Run the new test before the fix and see it fail for the right reason (an assertion, not a compile error in the
   test itself).
-- If the fix is already written, prove it: put the old file back (`git show HEAD~1:path > path`, or move a new file
-  away), run with `--rerun`, then restore.
+- If the fix is already written, prove it on the code before the fix without risking it. Either use a scratch
+  worktree of the commit before the fix (`.agents/skills/boar-validate/SKILL.md`, step 1), or first save the working
+  file (`cp path /tmp/fix-copy`), then put the old one back (`git show HEAD:path > path` when the fix isn't committed
+  yet, `HEAD~1` when it is), run with `--rerun`, and copy the saved file back.
 - Never commit while the last Gradle output had `e:` lines.
 
 ## 6. Before committing
