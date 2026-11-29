@@ -18,10 +18,22 @@ export function parseRows(text) {
   return rows;
 }
 
-/** Dedupes by runId + configId + queryId, keeping the last occurrence. */
+// A run can answer the same question in more than one pass (Succinct and Detailed) with the same model: the pass makes
+// it a separate answer and a separate config in every output. The pass is `style`, the style asked for; personalityId is
+// the style that answered, and a greeting answers Succinct in a Detailed pass. Older rows have only personalityId.
+const STYLE_NAMES = { succinct: "Succinct", detailed: "Detailed", deep: "Deep Research" };
+const pass = (r) => r.style ?? r.personalityId;
+
+/** The config a row belongs to: its configId, plus its pass when the row has one. */
+export const configKey = (r) => (pass(r) ? `${r.configId}|${pass(r)}` : r.configId);
+
+/** The config's name in reports: its label, plus its pass when the row has one ("Qwen3-4B · Detailed"). */
+export const configName = (r) => (pass(r) ? `${r.configLabel} · ${STYLE_NAMES[pass(r)] ?? pass(r)}` : r.configLabel);
+
+/** Dedupes by runId + config (with its style) + queryId, keeping the last occurrence. */
 export function dedupeRows(rows) {
   const byKey = new Map();
-  for (const r of rows) byKey.set(`${r.runId}|${r.configId}|${r.queryId}`, r);
+  for (const r of rows) byKey.set(`${r.runId}|${configKey(r)}|${r.queryId}`, r);
   return [...byKey.values()];
 }
 
@@ -56,7 +68,8 @@ export function groupBy(rows, keyFn) {
 
 export const fmtSec = (ms) => (ms == null ? "—" : `${(ms / 1000).toFixed(1)}s`);
 export const fmtNum = (n, d = 1) => (n == null ? "—" : n.toFixed(d));
-export const fmtGb = (b) => (b == null ? "—" : `${(b / 1024 ** 3).toFixed(2)} GB`);
+// Binary units: the phone reports bytes, shown in GiB (1024³).
+export const fmtGb = (b) => (b == null ? "—" : `${(b / 1024 ** 3).toFixed(2)} GiB`);
 
 /** Per-config statistics, computed only from what the device recorded. */
 export function configStats(group) {
@@ -64,7 +77,7 @@ export function configStats(group) {
   const loads = group.filter((r) => (r.modelLoadMs ?? 0) > 0).map((r) => r.modelLoadMs);
   const withKb = group.filter((r) => r.expectedKbHit === true || r.expectedKbHit === false);
   return {
-    label: group[0].configLabel,
+    label: configName(group[0]),
     configId: group[0].configId,
     formats: [...new Set(group.map((r) => r.promptFormat).filter(Boolean))],
     models: [...new Set(group.map((r) => r.modelId).filter(Boolean))],
@@ -112,7 +125,7 @@ export function formatReport(rows) {
     const versions = [...new Set(runRows.map((r) => r.appVersion).filter(Boolean))];
     if (versions.length) out.push(`App:             BOAR ${versions.join(", ")}${first.engine ? ` · ${first.engine} engine` : ""}`);
     out.push("─".repeat(60));
-    for (const group of groupBy(runRows, (r) => r.configId).values()) {
+    for (const group of groupBy(runRows, configKey).values()) {
       const s = configStats(group);
       out.push("");
       out.push(`${s.label}`);
@@ -136,7 +149,7 @@ export function formatReport(rows) {
     if (failures.length) {
       out.push("");
       out.push("Not successful:");
-      for (const r of failures) out.push(`  ${r.configLabel} / ${r.queryId}: ${r.outcome} — ${r.errorMessage ?? ""}`);
+      for (const r of failures) out.push(`  ${configName(r)} / ${r.queryId}: ${r.outcome} — ${r.errorMessage ?? ""}`);
     }
   }
   return out.join("\n");
@@ -145,7 +158,7 @@ export function formatReport(rows) {
 /** One line per run + config. */
 export function formatTable(rows) {
   const header = ["run / config", "format", "n", "ok", "fail", "KB hit", "med TTFT", "med tok/s", "med total", "max load", "peak RSS"];
-  const table = [...groupBy(rows, (r) => `${r.runId} ${r.configLabel}`)].map(([key, group]) => {
+  const table = [...groupBy(rows, (r) => `${r.runId} ${configName(r)}`)].map(([key, group]) => {
     const s = configStats(group);
     return [
       key,
@@ -167,7 +180,7 @@ export function formatTable(rows) {
   const failures = rows.filter((r) => r.outcome !== "success");
   if (failures.length) {
     lines.push("", "not successful:");
-    for (const r of failures) lines.push(`  ${r.configLabel} / ${r.queryId}: ${r.outcome} — ${r.errorMessage ?? ""}`);
+    for (const r of failures) lines.push(`  ${configName(r)} / ${r.queryId}: ${r.outcome} — ${r.errorMessage ?? ""}`);
   }
   return lines.join("\n");
 }
@@ -180,7 +193,7 @@ export function formatAnswers(rows) {
     out.push(`## ${queryId} (${first.category})`, "", `> ${first.query}`, "");
     for (const r of group) {
       const retrieval = r.retrievalUsed ? r.retrievedTitles.join(", ") : "none";
-      out.push(`### ${r.configLabel} — ${r.modelId ?? "?"} · ${r.promptFormat ?? "?"} · ${r.outcome} · retrieval: ${retrieval}`, "");
+      out.push(`### ${configName(r)} — ${r.modelId ?? "?"} · ${r.promptFormat ?? "?"} · ${r.outcome} · retrieval: ${retrieval}`, "");
       out.push((r.outcome === "failure" && r.errorMessage) || r.answer || "(empty)", "");
     }
   }

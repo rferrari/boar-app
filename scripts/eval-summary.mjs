@@ -7,7 +7,7 @@
 //
 // Inputs can be exported .jsonl files or a saved Metro terminal log: any
 // line containing "[EVAL] {" is parsed too. Rows are deduped by
-// runId + configId + queryId.
+// runId + configId + style + queryId.
 import { readFileSync } from "node:fs";
 import { dedupeRows, formatAnswers, formatReport, formatTable, parseRows } from "./lib/eval-report.mjs";
 
