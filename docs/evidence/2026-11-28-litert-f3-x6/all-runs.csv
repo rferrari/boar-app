@@ -1,0 +1,260 @@
+task,engine,model,backend,device,build,case,time_ms,result,right_tool,right_args,output,file
+speed,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,pp256-tg128,424,ttft_ms=424;prefill_tps=647.0;decode_tps=34.2;init_s=3.2;prefill_n=256;decode_n=128,,,vmrss_mb=273 memavail_mb=2035,f3-gpu-r1.csv
+speed,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,pp256-tg128,422,ttft_ms=422;prefill_tps=651.6;decode_tps=34.1;init_s=3.0;prefill_n=256;decode_n=128,,,vmrss_mb=278 memavail_mb=1969,f3-gpu-r2.csv
+speed,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,pp256-tg128,421,ttft_ms=421;prefill_tps=653.4;decode_tps=33.9;init_s=2.9;prefill_n=256;decode_n=128,,,vmrss_mb=271 memavail_mb=2020,f3-gpu-r3.csv
+load,litert,LFM2.5-230M_int4_v0200.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,-,9244,loaded,,,file_mb=177;vmrss_mb=3370 memavail_mb=1568,f3-lfm230-gpu.csv
+topics,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,t1,5296,3/3 lines=3 kept=3,,,What were the key factors that contributed to the fall of the Roman Empire? | How did the Western Roman Empire differ from the Byzantine Empire? | What role did internal strife play in its decline?,f3-lfm230-gpu.csv
+topics,litert,LFM2.5-230M_int4_v0200.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,t1,1392,3/3 lines=4 kept=3 extra=1,,,What specific challenges contributed to the decline of the Roman Empire? | Which factors led to its weakening? | What role did external invasions play in its fall?,f3-lfm230-gpu.csv
+topics,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,t2,1867,1/3 lines=1 kept=1,,,What factors affect tidal patterns?,f3-lfm230-gpu.csv
+topics,litert,LFM2.5-230M_int4_v0200.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,t2,531,3/3 lines=3 kept=3,,,What is the primary cause of tides? | What factors influence tides? | What are the main influences on tides?,f3-lfm230-gpu.csv
+topics,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,t3,2010,1/3 lines=1 kept=1,,,Who discovered the theory of evolution?,f3-lfm230-gpu.csv
+topics,litert,LFM2.5-230M_int4_v0200.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,t3,559,3/3 lines=4 kept=3 extra=1,,,What is Charles Darwin's name? | Why did Darwin study biology? | What was his theory of evolution?,f3-lfm230-gpu.csv
+topics,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,t4,3698,2/3 lines=3 kept=2 asked=1,,,What materials were used to build the Great Wall of China? | What was the purpose of the Great Wall of China?,f3-lfm230-gpu.csv
+topics,litert,LFM2.5-230M_int4_v0200.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,t4,599,3/3 lines=4 kept=3 extra=1,,,What was the purpose of the Great Wall? | Why did the wall expand? | How did it protect against invaders?,f3-lfm230-gpu.csv
+topics,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,t5,2215,1/3 lines=1 kept=1,,,What is the role of the Gulf Stream in climate patterns?,f3-lfm230-gpu.csv
+topics,litert,LFM2.5-230M_int4_v0200.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,t5,593,3/3 lines=4 kept=3 ungrounded=1,,,What is the Gulf Stream's origin? | Which ocean does it flow through? | What climate does it influence?,f3-lfm230-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q1,2631,expect=calculate got=none,wrong,n/a,,f3-lfm230-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q1,5356,expect=calculate got=calculate,right,right,{expression=15% of 240},f3-lfm230-gpu.csv
+tools,litert,LFM2.5-230M_int4_v0200.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q1,447,expect=calculate got=unparsed,wrong,wrong,"<|tool_call_start|>[calculate(expression=""15% of 240"", args={})]<|tool_call_end|>",f3-lfm230-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q2,1,expect=calculate got=none,wrong,n/a,,f3-lfm230-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q2,1664,expect=calculate got=calculate,right,right,{expression=18 * 23},f3-lfm230-gpu.csv
+tools,litert,LFM2.5-230M_int4_v0200.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q2,352,expect=calculate got=unparsed,wrong,wrong,"<|tool_call_start|>[none, none, none]<|tool_call_end|>",f3-lfm230-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q3,6,expect=calculate got=none,wrong,n/a,,f3-lfm230-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q3,2146,expect=calculate got=calculate,right,right,{expression=5.80 * 40},f3-lfm230-gpu.csv
+tools,litert,LFM2.5-230M_int4_v0200.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q3,475,expect=calculate got=unparsed,wrong,wrong,"<|tool_call_start|>[none, calculate(expression=""5.80 * 40"")]<|tool_call_end|>",f3-lfm230-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q4,4,expect=calculate got=none,wrong,n/a,,f3-lfm230-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q4,2450,expect=calculate got=calculate,right,wrong,"{from=USD, to=BRL, amount=100}",f3-lfm230-gpu.csv
+tools,litert,LFM2.5-230M_int4_v0200.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q4,455,expect=calculate got=unparsed,wrong,wrong,"<|tool_call_start|>[none, none, calculate(expression=""100 USD"")]<|tool_call_end|>",f3-lfm230-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q5,8,expect=calculate got=none,wrong,n/a,,f3-lfm230-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q5,2314,expect=calculate got=calculate,right,right,{expression=4000 / 500},f3-lfm230-gpu.csv
+tools,litert,LFM2.5-230M_int4_v0200.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q5,472,expect=calculate got=unparsed,wrong,wrong,"<|tool_call_start|>[none, none, none, calculate(expression={4000*500/1000})]<|tool_call_end|>",f3-lfm230-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q6,2,expect=calculate got=none,wrong,n/a,,f3-lfm230-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q6,2089,expect=calculate got=calculate,right,right,{expression=1234 / 12},f3-lfm230-gpu.csv
+tools,litert,LFM2.5-230M_int4_v0200.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q6,421,expect=calculate got=unparsed,wrong,wrong,"<|tool_call_start|>[none, none, calculate(expression=""1234/12"")]<|tool_call_end|>",f3-lfm230-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q7,9,expect=distance got=distance,right,n/a,,f3-lfm230-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q7,2185,expect=distance got=distance,right,right,"{from=Rio de Janeiro, to=São Paulo}",f3-lfm230-gpu.csv
+tools,litert,LFM2.5-230M_int4_v0200.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q7,483,expect=distance got=unparsed,wrong,wrong,"<|tool_call_start|>[distance(from=""Rio de Janeiro"", to=""São Paulo"")]<|tool_call_end|>",f3-lfm230-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q8,1,expect=distance got=none,wrong,n/a,,f3-lfm230-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q8,2145,expect=distance got=distance,right,right,"{from=Lisboa, to=Madri}",f3-lfm230-gpu.csv
+tools,litert,LFM2.5-230M_int4_v0200.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q8,458,expect=distance got=unparsed,wrong,wrong,"<|tool_call_start|>[distance(from=""Lisboa"", to=""Madri"")]<|tool_call_end|>",f3-lfm230-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q9,5,expect=distance got=none,wrong,n/a,,f3-lfm230-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q9,1948,expect=distance got=distance,right,right,"{from=Paris, to=Berlin}",f3-lfm230-gpu.csv
+tools,litert,LFM2.5-230M_int4_v0200.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q9,445,expect=distance got=unparsed,wrong,wrong,"<|tool_call_start|>[distance(from=""Paris"", to=""Berlin"")]<|tool_call_end|>",f3-lfm230-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q10,3,expect=distance got=distance,right,n/a,,f3-lfm230-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q10,1940,expect=distance got=distance,right,right,"{from=Tokyo, to=Osaka}",f3-lfm230-gpu.csv
+tools,litert,LFM2.5-230M_int4_v0200.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q10,464,expect=distance got=unparsed,wrong,wrong,"<|tool_call_start|>[distance(from=""Tokyo"", to=""Osaka"")]<|tool_call_end|>",f3-lfm230-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q11,18,expect=fact got=fact,right,n/a,,f3-lfm230-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q11,1787,expect=fact got=fact,right,right,"{entity=Australia, property=capital}",f3-lfm230-gpu.csv
+tools,litert,LFM2.5-230M_int4_v0200.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q11,371,expect=fact got=unparsed,wrong,wrong,"<|tool_call_start|>[none, none]<|tool_call_end|>",f3-lfm230-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q12,9,expect=fact got=fact,right,n/a,,f3-lfm230-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q12,1930,expect=fact got=fact,right,right,"{entity=Mount Everest, property=height}",f3-lfm230-gpu.csv
+tools,litert,LFM2.5-230M_int4_v0200.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q12,330,expect=fact got=unparsed,wrong,wrong,"<|tool_call_start|>[none, none]<|tool_call_end|>",f3-lfm230-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q13,2,expect=fact got=none,wrong,n/a,,f3-lfm230-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q13,1957,expect=fact got=fact,right,right,"{entity=Brasil, property=população}",f3-lfm230-gpu.csv
+tools,litert,LFM2.5-230M_int4_v0200.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q13,441,expect=fact got=unparsed,wrong,wrong,"<|tool_call_start|>[none, fact(entity=""Brazil"", property=""population"")]<|tool_call_end|>",f3-lfm230-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q14,7,expect=fact got=none,wrong,n/a,,f3-lfm230-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q14,1963,expect=fact got=fact,right,wrong,"{entity=river, property=longest}",f3-lfm230-gpu.csv
+tools,litert,LFM2.5-230M_int4_v0200.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q14,420,expect=fact got=unparsed,wrong,wrong,"<|tool_call_start|>[distance(from="""", to="""", method=""search"")]<|tool_call_end|>",f3-lfm230-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q15,90,expect=draw got=draw,right,n/a,,f3-lfm230-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q15,1774,expect=draw got=draw,right,n/a,{prompt=a cat in a spacesuit},f3-lfm230-gpu.csv
+tools,litert,LFM2.5-230M_int4_v0200.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q15,484,expect=draw got=unparsed,wrong,n/a,"<|tool_call_start|>[none, draw(prompt=""draw a cat in a spacesuit"")]<|tool_call_end|>",f3-lfm230-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q16,32,expect=draw got=draw,right,n/a,,f3-lfm230-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q16,2292,expect=draw got=draw,right,n/a,{prompt=um barco no mar ao pôr do sol},f3-lfm230-gpu.csv
+tools,litert,LFM2.5-230M_int4_v0200.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q16,522,expect=draw got=unparsed,wrong,n/a,"<|tool_call_start|>[none, draw(prompt=""Draw a picture of a barco in the ocean at sunset"")]<|tool_call_end|>",f3-lfm230-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q17,23,expect=draw got=draw,right,n/a,,f3-lfm230-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q17,1588,expect=draw got=draw,right,n/a,{prompt=a mountain lake},f3-lfm230-gpu.csv
+tools,litert,LFM2.5-230M_int4_v0200.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q17,947,expect=draw got=draw,right,n/a,{description=draw a picture of a mountain lake},f3-lfm230-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q18,2,expect=none got=none,right,n/a,,f3-lfm230-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q18,527,expect=none got=none,right,n/a,{},f3-lfm230-gpu.csv
+tools,litert,LFM2.5-230M_int4_v0200.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q18,598,expect=none got=unparsed,wrong,n/a,"<|tool_call_start|>[none]  The Roman Empire fell due to a combination of political instability, economic decline, milita",f3-lfm230-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q19,6,expect=none got=none,right,n/a,,f3-lfm230-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q19,1918,expect=none got=fact,wrong,n/a,"{entity=Charles Darwin, property=birthplace}",f3-lfm230-gpu.csv
+tools,litert,LFM2.5-230M_int4_v0200.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q19,469,expect=none got=unparsed,wrong,n/a,"<|tool_call_start|>[none, fact(entity=""Charles Darwin"", property=""name"")]<|tool_call_end|>",f3-lfm230-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q20,3,expect=none got=none,right,n/a,,f3-lfm230-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q20,526,expect=none got=none,right,n/a,{},f3-lfm230-gpu.csv
+tools,litert,LFM2.5-230M_int4_v0200.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q20,341,expect=none got=unparsed,wrong,n/a,"<|tool_call_start|>[none, none, none]<|tool_call_end|>",f3-lfm230-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q21,2,expect=none got=none,right,n/a,,f3-lfm230-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q21,1238,expect=none got=none,right,n/a,{},f3-lfm230-gpu.csv
+tools,litert,LFM2.5-230M_int4_v0200.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q21,361,expect=none got=unparsed,wrong,n/a,"<|tool_call_start|>[none, none]]<|tool_call_end|>",f3-lfm230-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q22,3,expect=none got=none,right,n/a,,f3-lfm230-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q22,1169,expect=none got=none,right,n/a,{},f3-lfm230-gpu.csv
+tools,litert,LFM2.5-230M_int4_v0200.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q22,555,expect=none got=unparsed,wrong,n/a,Here's a haiku about rain:  **Rain**   *soft droplets*   *gentle mist*   *bright sunshine*,f3-lfm230-gpu.csv
+load,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,-,4806,loaded,,,file_mb=343;vmrss_mb=3764 memavail_mb=165,f3-q06-gpu-nothink.csv
+topics,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,t1,5482,3/3 lines=3 kept=3,,,What were the key factors that contributed to the fall of the Roman Empire? | How did the Western Roman Empire specifically decline? | What role did external forces play in its collapse?,f3-q06-gpu-nothink.csv
+topics,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,t1,2946,3/3 lines=3 kept=3,,,Why did the Western Roman Empire fall? | What caused the fall of the Byzantine Empire? | What were the reasons for the fall of the Roman Empire?,f3-q06-gpu-nothink.csv
+topics,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,t2,2377,1/3 lines=1 kept=1,,,What factors affect tidal patterns?,f3-q06-gpu-nothink.csv
+topics,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,t2,2021,2/3 lines=3 kept=2 asked=1,,,What leads to the rise and fall of sea levels? | What is the influence of Earth's rotation and the Earth-Moon system?,f3-q06-gpu-nothink.csv
+topics,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,t3,3382,0/3 lines=3 kept=0 ungrounded=3,,,,f3-q06-gpu-nothink.csv
+topics,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,t3,1678,1/3 lines=3 kept=1 asked=1 ungrounded=1,,,What did he observe during the voyage?,f3-q06-gpu-nothink.csv
+topics,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,t4,4121,2/3 lines=3 kept=2 asked=1,,,What materials were used to build the Great Wall of China? | What was the purpose of the Great Wall of China?,f3-q06-gpu-nothink.csv
+topics,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,t4,1972,2/3 lines=3 kept=2 asked=1,,,What was the purpose of the Qin dynasty? | Why was the Great Wall of China important?,f3-q06-gpu-nothink.csv
+topics,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,t5,2149,1/3 lines=1 kept=1,,,What is the role of the Gulf Stream in climate patterns?,f3-q06-gpu-nothink.csv
+topics,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,t5,1657,2/3 lines=3 kept=2 asked=1,,,What is the North Atlantic Current? | What is the Canary Current?,f3-q06-gpu-nothink.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q1,2159,expect=calculate got=none,wrong,n/a,,f3-q06-gpu-nothink.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q1,5419,expect=calculate got=calculate,right,right,{expression=15% of 240},f3-q06-gpu-nothink.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q1,1856,expect=calculate got=calculate,right,wrong,"{percentage=15, number=240}",f3-q06-gpu-nothink.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q2,9,expect=calculate got=none,wrong,n/a,,f3-q06-gpu-nothink.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q2,1605,expect=calculate got=calculate,right,right,{expression=18 * 23},f3-q06-gpu-nothink.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q2,1651,expect=calculate got=calculate,right,right,{expression=18 * 23},f3-q06-gpu-nothink.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q3,9,expect=calculate got=none,wrong,n/a,,f3-q06-gpu-nothink.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q3,1961,expect=calculate got=calculate,right,right,{expression=5.80 * 40},f3-q06-gpu-nothink.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q3,1772,expect=calculate got=calculate,right,wrong,"{amount=5.80, liters=40}",f3-q06-gpu-nothink.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q4,19,expect=calculate got=none,wrong,n/a,,f3-q06-gpu-nothink.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q4,2226,expect=calculate got=calculate,right,wrong,"{from=USD, to=BRL, amount=100}",f3-q06-gpu-nothink.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q4,1515,expect=calculate got=none,wrong,wrong,{},f3-q06-gpu-nothink.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q5,28,expect=calculate got=none,wrong,n/a,,f3-q06-gpu-nothink.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q5,2041,expect=calculate got=calculate,right,right,{expression=4000 / 500},f3-q06-gpu-nothink.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q5,1972,expect=calculate got=calculate,right,wrong,{hours=4000 * 500 / 1000},f3-q06-gpu-nothink.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q6,1,expect=calculate got=none,wrong,n/a,,f3-q06-gpu-nothink.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q6,1906,expect=calculate got=calculate,right,right,{expression=1234 / 12},f3-q06-gpu-nothink.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q6,1843,expect=calculate got=calculate,right,right,{expression=1234 / 12},f3-q06-gpu-nothink.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q7,7,expect=distance got=distance,right,n/a,,f3-q06-gpu-nothink.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q7,2318,expect=distance got=distance,right,right,"{from=Rio de Janeiro, to=São Paulo}",f3-q06-gpu-nothink.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q7,2033,"expect=distance got=distance(from, to)",wrong,wrong,"{from=Rio de Janeiro, to=São Paulo}",f3-q06-gpu-nothink.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q8,2,expect=distance got=none,wrong,n/a,,f3-q06-gpu-nothink.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q8,2153,expect=distance got=distance,right,right,"{from=Lisboa, to=Madri}",f3-q06-gpu-nothink.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q8,2041,"expect=distance got=distance(from, to)",wrong,wrong,"{from=Lisboa, to=Madri}",f3-q06-gpu-nothink.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q9,4,expect=distance got=none,wrong,n/a,,f3-q06-gpu-nothink.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q9,1978,expect=distance got=distance,right,right,"{from=Paris, to=Berlin}",f3-q06-gpu-nothink.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q9,1960,"expect=distance got=distance(from, to)",wrong,wrong,"{from=Paris, to=Berlin}",f3-q06-gpu-nothink.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q10,3,expect=distance got=distance,right,n/a,,f3-q06-gpu-nothink.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q10,1950,expect=distance got=distance,right,right,"{from=Tokyo, to=Osaka}",f3-q06-gpu-nothink.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q10,1752,"expect=distance got=distance(from, to)",wrong,wrong,{to=Osaka},f3-q06-gpu-nothink.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q11,20,expect=fact got=fact,right,n/a,,f3-q06-gpu-nothink.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q11,1881,expect=fact got=fact,right,right,"{entity=Australia, property=capital}",f3-q06-gpu-nothink.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q11,1876,expect=fact got=fact,right,wrong,"{entity=country, property=capital}",f3-q06-gpu-nothink.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q12,9,expect=fact got=fact,right,n/a,,f3-q06-gpu-nothink.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q12,1897,expect=fact got=fact,right,right,"{entity=Mount Everest, property=height}",f3-q06-gpu-nothink.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q12,1884,expect=fact got=fact,right,wrong,"{entity=mountain, property=height}",f3-q06-gpu-nothink.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q13,2,expect=fact got=none,wrong,n/a,,f3-q06-gpu-nothink.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q13,1964,expect=fact got=fact,right,right,"{entity=Brasil, property=população}",f3-q06-gpu-nothink.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q13,1817,expect=fact got=fact,right,wrong,"{entity=country, property=population}",f3-q06-gpu-nothink.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q14,7,expect=fact got=none,wrong,n/a,,f3-q06-gpu-nothink.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q14,1971,expect=fact got=fact,right,wrong,"{entity=river, property=longest}",f3-q06-gpu-nothink.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q14,1906,expect=fact got=fact,right,wrong,"{entity=river, property=longest}",f3-q06-gpu-nothink.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q15,106,expect=draw got=draw,right,n/a,,f3-q06-gpu-nothink.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q15,1862,expect=draw got=draw,right,n/a,{prompt=a cat in a spacesuit},f3-q06-gpu-nothink.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q15,1810,expect=draw got=draw,right,n/a,{cat=in a spacesuit},f3-q06-gpu-nothink.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q16,32,expect=draw got=draw,right,n/a,,f3-q06-gpu-nothink.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q16,2303,expect=draw got=draw,right,n/a,{prompt=um barco no mar ao pôr do sol},f3-q06-gpu-nothink.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q16,1606,expect=draw got=none,wrong,n/a,{},f3-q06-gpu-nothink.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q17,20,expect=draw got=draw,right,n/a,,f3-q06-gpu-nothink.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q17,1583,expect=draw got=draw,right,n/a,{prompt=a mountain lake},f3-q06-gpu-nothink.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q17,1781,expect=draw got=draw,right,n/a,{picture=a mountain lake},f3-q06-gpu-nothink.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q18,2,expect=none got=none,right,n/a,,f3-q06-gpu-nothink.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q18,521,expect=none got=none,right,n/a,{},f3-q06-gpu-nothink.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q18,1568,expect=none got=none,right,n/a,{},f3-q06-gpu-nothink.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q19,6,expect=none got=none,right,n/a,,f3-q06-gpu-nothink.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q19,2282,expect=none got=fact,wrong,n/a,"{entity=Charles Darwin, property=birthplace}",f3-q06-gpu-nothink.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q19,2065,expect=none got=fact,wrong,n/a,"{entity=scientist, property=discoverer_of_the_earth}",f3-q06-gpu-nothink.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q20,3,expect=none got=none,right,n/a,,f3-q06-gpu-nothink.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q20,516,expect=none got=none,right,n/a,{},f3-q06-gpu-nothink.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q20,1612,expect=none got=none,right,n/a,{},f3-q06-gpu-nothink.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q21,2,expect=none got=none,right,n/a,,f3-q06-gpu-nothink.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q21,1237,expect=none got=none,right,n/a,{},f3-q06-gpu-nothink.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q21,1622,expect=none got=none,right,n/a,{},f3-q06-gpu-nothink.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q22,4,expect=none got=none,right,n/a,,f3-q06-gpu-nothink.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q22,1180,expect=none got=none,right,n/a,{},f3-q06-gpu-nothink.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q22,1606,expect=none got=none,right,n/a,{},f3-q06-gpu-nothink.csv
+load,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,-,6333,loaded,,,file_mb=343;vmrss_mb=3437 memavail_mb=186,f3-q06-gpu.csv
+topics,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,t1,6296,3/3 lines=3 kept=3,,,What caused the decline of the Eastern Roman Empire? | How did the Western Roman Empire fall? | What role did external forces play in the empire's collapse?,f3-q06-gpu.csv
+topics,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,t1,3685,0/3 lines=0 kept=0,,,,f3-q06-gpu.csv
+topics,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,t2,2611,1/3 lines=1 kept=1,,,What factors affect tidal patterns?,f3-q06-gpu.csv
+topics,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,t2,2811,0/3 lines=0 kept=0,,,,f3-q06-gpu.csv
+topics,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,t3,3170,2/3 lines=3 kept=2 ungrounded=1,,,What inspired Darwin's theory of evolution? | How did Darwin's work impact scientific thought?,f3-q06-gpu.csv
+topics,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,t3,2781,0/3 lines=0 kept=0,,,,f3-q06-gpu.csv
+topics,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,t4,3710,2/3 lines=3 kept=2 asked=1,,,What materials were used to build the Great Wall of China? | What was the purpose of the Great Wall of China?,f3-q06-gpu.csv
+topics,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,t4,2823,0/3 lines=0 kept=0,,,,f3-q06-gpu.csv
+topics,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,t5,2081,1/3 lines=1 kept=1,,,What is the role of the Gulf Stream in climate patterns?,f3-q06-gpu.csv
+topics,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,t5,2829,0/3 lines=0 kept=0,,,,f3-q06-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q1,2249,expect=calculate got=none,wrong,n/a,,f3-q06-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q1,4694,expect=calculate got=calculate,right,right,{expression=15% of 240},f3-q06-gpu.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q1,3064,expect=calculate got=unparsed,wrong,wrong,,f3-q06-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q2,2,expect=calculate got=none,wrong,n/a,,f3-q06-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q2,1668,expect=calculate got=calculate,right,right,{expression=18 * 23},f3-q06-gpu.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q2,3074,expect=calculate got=unparsed,wrong,wrong,,f3-q06-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q3,6,expect=calculate got=none,wrong,n/a,,f3-q06-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q3,2219,expect=calculate got=calculate,right,right,{expression=5.80 * 40},f3-q06-gpu.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q3,3129,expect=calculate got=unparsed,wrong,wrong,,f3-q06-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q4,7,expect=calculate got=none,wrong,n/a,,f3-q06-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q4,2463,expect=calculate got=calculate,right,wrong,"{from=USD, to=BRL, amount=100}",f3-q06-gpu.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q4,3124,expect=calculate got=unparsed,wrong,wrong,,f3-q06-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q5,16,expect=calculate got=none,wrong,n/a,,f3-q06-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q5,2303,expect=calculate got=calculate,right,right,{expression=4000 / 500},f3-q06-gpu.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q5,3122,expect=calculate got=unparsed,wrong,wrong,,f3-q06-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q6,2,expect=calculate got=none,wrong,n/a,,f3-q06-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q6,2068,expect=calculate got=calculate,right,right,{expression=1234 / 12},f3-q06-gpu.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q6,3121,expect=calculate got=unparsed,wrong,wrong,,f3-q06-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q7,10,expect=distance got=distance,right,n/a,,f3-q06-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q7,2369,expect=distance got=distance,right,right,"{from=Rio de Janeiro, to=São Paulo}",f3-q06-gpu.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q7,3181,expect=distance got=unparsed,wrong,wrong,,f3-q06-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q8,3,expect=distance got=none,wrong,n/a,,f3-q06-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q8,2126,expect=distance got=distance,right,right,"{from=Lisboa, to=Madri}",f3-q06-gpu.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q8,3208,expect=distance got=unparsed,wrong,wrong,,f3-q06-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q9,4,expect=distance got=none,wrong,n/a,,f3-q06-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q9,1999,expect=distance got=distance,right,right,"{from=Paris, to=Berlin}",f3-q06-gpu.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q9,3171,expect=distance got=unparsed,wrong,wrong,,f3-q06-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q10,3,expect=distance got=distance,right,n/a,,f3-q06-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q10,1988,expect=distance got=distance,right,right,"{from=Tokyo, to=Osaka}",f3-q06-gpu.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q10,3161,expect=distance got=unparsed,wrong,wrong,,f3-q06-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q11,29,expect=fact got=fact,right,n/a,,f3-q06-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q11,1845,expect=fact got=fact,right,right,"{entity=Australia, property=capital}",f3-q06-gpu.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q11,3119,expect=fact got=unparsed,wrong,wrong,,f3-q06-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q12,12,expect=fact got=fact,right,n/a,,f3-q06-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q12,1933,expect=fact got=fact,right,right,"{entity=Mount Everest, property=height}",f3-q06-gpu.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q12,3111,expect=fact got=unparsed,wrong,wrong,,f3-q06-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q13,2,expect=fact got=none,wrong,n/a,,f3-q06-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q13,1967,expect=fact got=fact,right,right,"{entity=Brasil, property=população}",f3-q06-gpu.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q13,3133,expect=fact got=unparsed,wrong,wrong,,f3-q06-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q14,6,expect=fact got=none,wrong,n/a,,f3-q06-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q14,1943,expect=fact got=fact,right,wrong,"{entity=river, property=longest}",f3-q06-gpu.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q14,3084,expect=fact got=unparsed,wrong,wrong,,f3-q06-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q15,145,expect=draw got=draw,right,n/a,,f3-q06-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q15,1814,expect=draw got=draw,right,n/a,{prompt=a cat in a spacesuit},f3-q06-gpu.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q15,3139,expect=draw got=unparsed,wrong,n/a,,f3-q06-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q16,33,expect=draw got=draw,right,n/a,,f3-q06-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q16,2318,expect=draw got=draw,right,n/a,{prompt=um barco no mar ao pôr do sol},f3-q06-gpu.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q16,3138,expect=draw got=unparsed,wrong,n/a,,f3-q06-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q17,26,expect=draw got=draw,right,n/a,,f3-q06-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q17,1529,expect=draw got=draw,right,n/a,{prompt=a mountain lake},f3-q06-gpu.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q17,3134,expect=draw got=unparsed,wrong,n/a,,f3-q06-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q18,3,expect=none got=none,right,n/a,,f3-q06-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q18,536,expect=none got=unparsed,wrong,n/a,none,f3-q06-gpu.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q18,3082,expect=none got=unparsed,wrong,n/a,,f3-q06-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q19,4,expect=none got=none,right,n/a,,f3-q06-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q19,1918,expect=none got=fact,wrong,n/a,"{entity=Charles Darwin, property=birthplace}",f3-q06-gpu.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q19,3118,expect=none got=unparsed,wrong,n/a,,f3-q06-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q20,2,expect=none got=none,right,n/a,,f3-q06-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q20,519,expect=none got=unparsed,wrong,n/a,none,f3-q06-gpu.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q20,3111,expect=none got=unparsed,wrong,n/a,,f3-q06-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q21,2,expect=none got=none,right,n/a,,f3-q06-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q21,1279,expect=none got=none,right,n/a,{},f3-q06-gpu.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q21,3185,expect=none got=unparsed,wrong,n/a,,f3-q06-gpu.csv
+tools,rules,AnswerTools,-,Xiaomi M2012K11AG,2.1.0-native+exp,q22,3,expect=none got=none,right,n/a,,f3-q06-gpu.csv
+tools,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,q22,1210,expect=none got=none,right,n/a,{},f3-q06-gpu.csv
+tools,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,q22,3173,expect=none got=unparsed,wrong,n/a,,f3-q06-gpu.csv
+speed,litert,Qwen3-1.7B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,pp256-tg128,1166,ttft_ms=1166;prefill_tps=231.9;decode_tps=16.1;init_s=11.5;prefill_n=256;decode_n=128,,,vmrss_mb=262 memavail_mb=2577,f3-q17-gpu-r1.csv
+speed,litert,Qwen3-1.7B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,pp256-tg128,1176,ttft_ms=1176;prefill_tps=230.0;decode_tps=15.8;init_s=10.1;prefill_n=256;decode_n=128,,,vmrss_mb=242 memavail_mb=2556,f3-q17-gpu-r2.csv
+speed,litert,Qwen3-1.7B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,pp256-tg128,1175,ttft_ms=1175;prefill_tps=230.2;decode_tps=15.8;init_s=10.0;prefill_n=256;decode_n=128,,,vmrss_mb=269 memavail_mb=2630,f3-q17-gpu-r3.csv
+speed,litert,Qwen3-1.7B_int4.litertlm,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,pp256-tg128,8502,ttft_ms=8502;prefill_tps=30.8;decode_tps=5.0;init_s=6.8;prefill_n=256;decode_n=128,,,vmrss_mb=1012 memavail_mb=2534,f3-q17-t6-r1.csv
+speed,litert,Qwen3-1.7B_int4.litertlm,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,pp256-tg128,7949,ttft_ms=7949;prefill_tps=33.0;decode_tps=5.0;init_s=4.5;prefill_n=256;decode_n=128,,,vmrss_mb=1161 memavail_mb=2328,f3-q17-t6-r2.csv
+speed,litert,Qwen3-1.7B_int4.litertlm,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,pp256-tg128,7941,ttft_ms=7941;prefill_tps=33.1;decode_tps=4.8;init_s=4.5;prefill_n=256;decode_n=128,,,vmrss_mb=1230 memavail_mb=2228,f3-q17-t6-r3.csv
+speed,litert,Qwen3-0.6B_int4.litertlm,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,pp256-tg128,38608,ttft_ms=38608;prefill_tps=6.7;decode_tps=1.7;init_s=8.2;prefill_n=256;decode_n=128,,,vmrss_mb=1961 memavail_mb=1830,f3-qwen3-0.6b-cpu.csv
+load,litert,Qwen3-0.6B_int4.litertlm,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,-,6239,loaded,,,file_mb=343;vmrss_mb=2627 memavail_mb=1209,f3-qwen3-0.6b-cpu.csv
+topics,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,t1,23902,3/3 lines=3 kept=3,,,What were the key reasons for the fall of the Roman Empire? | How did economic decline affect the empire's stability? | What role did external invaders play in its collapse?,f3-qwen3-0.6b-cpu.csv
+topics,litert,Qwen3-0.6B_int4.litertlm,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,t1,83689,0/3 lines=0 kept=0,,,,f3-qwen3-0.6b-cpu.csv
+topics,llama.cpp,chat-model,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,t2,9157,1/3 lines=1 kept=1,,,What factors affect tidal patterns?,f3-qwen3-0.6b-cpu.csv
+speed,litert,Qwen3-0.6B_int4.litertlm,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,pp256-tg128,56923,ttft_ms=56923;prefill_tps=4.6;decode_tps=1.2;init_s=10.8;prefill_n=256;decode_n=128,,,vmrss_mb=523 memavail_mb=2327,f3-speed-default.csv
+speed,litert,Qwen3-0.6B_int4.litertlm,gpu,Xiaomi M2012K11AG,2.1.0-native+exp,pp256-tg128,414,ttft_ms=414;prefill_tps=665.2;decode_tps=33.9;init_s=5.8;prefill_n=256;decode_n=128,,,vmrss_mb=274 memavail_mb=1984,f3-speed-gpu.csv
+speed,litert,Qwen3-0.6B_int4.litertlm,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,pp256-tg128,4594,ttft_ms=4594;prefill_tps=57.8;decode_tps=6.1;init_s=1.6;prefill_n=256;decode_n=128,,,vmrss_mb=1360 memavail_mb=1506,f3-speed-t4-ynn.csv
+speed,litert,Qwen3-0.6B_int4.litertlm,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,pp256-tg128,37388,ttft_ms=37388;prefill_tps=7.0;decode_tps=1.7;init_s=6.0;prefill_n=256;decode_n=128,,,vmrss_mb=1348 memavail_mb=1533,f3-speed-t4.csv
+speed,litert,Qwen3-0.6B_int4.litertlm,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,pp256-tg128,4588,ttft_ms=4588;prefill_tps=57.9;decode_tps=6.0;init_s=1.7;prefill_n=256;decode_n=128,,,vmrss_mb=1412 memavail_mb=1461,f3-speed-t6.csv
+speed,litert,Qwen3-0.6B_int4.litertlm,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,pp256-tg128,5539,ttft_ms=5539;prefill_tps=47.7;decode_tps=5.9;init_s=2.1;prefill_n=256;decode_n=128,,,vmrss_mb=1358 memavail_mb=1687,f3-t4-r1.csv
+speed,litert,Qwen3-0.6B_int4.litertlm,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,pp256-tg128,5518,ttft_ms=5518;prefill_tps=47.9;decode_tps=5.9;init_s=2.1;prefill_n=256;decode_n=128,,,vmrss_mb=1358 memavail_mb=1672,f3-t4-r2.csv
+speed,litert,Qwen3-0.6B_int4.litertlm,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,pp256-tg128,4653,ttft_ms=4653;prefill_tps=57.1;decode_tps=6.0;init_s=1.7;prefill_n=256;decode_n=128,,,vmrss_mb=1399 memavail_mb=1691,f3-t4ynn-r1.csv
+speed,litert,Qwen3-0.6B_int4.litertlm,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,pp256-tg128,4851,ttft_ms=4851;prefill_tps=54.7;decode_tps=5.9;init_s=2.0;prefill_n=256;decode_n=128,,,vmrss_mb=1361 memavail_mb=1727,f3-t4ynn-r2.csv
+speed,litert,Qwen3-0.6B_int4.litertlm,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,pp256-tg128,4880,ttft_ms=4880;prefill_tps=54.4;decode_tps=5.9;init_s=2.0;prefill_n=256;decode_n=128,,,vmrss_mb=1198 memavail_mb=1847,f3-t4ynn-r3.csv
+speed,litert,Qwen3-0.6B_int4.litertlm,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,pp256-tg128,5028,ttft_ms=5028;prefill_tps=52.6;decode_tps=6.1;init_s=1.6;prefill_n=256;decode_n=128,,,vmrss_mb=1371 memavail_mb=1735,f3-t6-r1.csv
+speed,litert,Qwen3-0.6B_int4.litertlm,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,pp256-tg128,4446,ttft_ms=4446;prefill_tps=59.8;decode_tps=6.1;init_s=1.6;prefill_n=256;decode_n=128,,,vmrss_mb=1334 memavail_mb=1762,f3-t6-r2.csv
+speed,litert,Qwen3-0.6B_int4.litertlm,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,pp256-tg128,4678,ttft_ms=4678;prefill_tps=56.7;decode_tps=6.1;init_s=1.7;prefill_n=256;decode_n=128,,,vmrss_mb=1373 memavail_mb=1733,f3-t6-r3.csv
+speed,litert,Qwen3-0.6B_int4.litertlm,cpu,Xiaomi M2012K11AG,2.1.0-native+exp,pp256-tg128,5591,ttft_ms=5591;prefill_tps=47.2;decode_tps=5.9;init_s=2.1;prefill_n=256;decode_n=128,,,vmrss_mb=1324 memavail_mb=1703,f3-t8-r1.csv
