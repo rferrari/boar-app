@@ -12,13 +12,16 @@ plugin's folder. Ids, folders, classes and `plugin.properties` keep the code nam
 ## 1. Put the logic in the engine, not in the plugin
 
 The plugin folder is thin: an object that wires your logic into a slot. Put the logic in
-`android-native/engine/src/main/java/team/sopa/boar/engine/...`, where JVM tests run without a phone. A release
+`android-native/engine/src/main/java/team/sopa/boar/engine/labs/` (as `MoonPhase.kt` and `PluginAnswers.kt` are),
+with its test in `android-native/engine/src/test/java/team/sopa/boar/engine/labs/`. JVM tests run there without a
+phone. A release
 requires this: `LabManifestTest` checks that each test named for your plugin uses engine code your plugin calls.
 
 Worked example, the smallest real plugin: **Calculator** (`id=calc`).
 - The plugin: `android-native/app/src/labs/plugins/calc/java/team/sopa/boar/labs/calc/CalcLab.kt` (one object, one
   `answerTool`).
-- The logic: `engine/src/main/java/team/sopa/boar/engine/routing/LabTools.kt`.
+- The logic: `android-native/engine/src/main/java/team/sopa/boar/engine/routing/LabTools.kt`. Calculator is older:
+  `LabTools` is a shared hub with special handling in `LabManifestTest`. Put a new plugin's logic in `engine/labs/`.
 - The tests: `LabToolsCombinationTest`, `LabToolsCompoundTest` and `UnitBridgeTest` in `engine/src/test`.
 
 ## 2. The folder
@@ -51,10 +54,12 @@ order=<a free number>
 package team.sopa.boar.labs.<id>
 
 import androidx.compose.runtime.Composable
+import team.sopa.boar.engine.labs.<YourLogic>
 import team.sopa.boar.labs.LabPlugin
 import team.sopa.boar.labs.LabStatus
 import team.sopa.boar.plugins.AnswerTool
 import team.sopa.boar.plugins.ToolResult
+import team.sopa.boar.ui.t
 
 object <Name>Lab : LabPlugin {
     override val id = "<id>"
@@ -73,9 +78,11 @@ Every member of `LabPlugin` except `id`, `emoji` and `status` has a default
 (`app/src/labs/java/team/sopa/boar/labs/LabPlugin.kt`). The other slots (`answerCheck`, `searchStage`,
 `answerActions`, `engine`, `eraseUserData`…) are in the table in `docs/PLUGINS.md`.
 
-- **Import the engine code by its full name.** Write `import team.sopa.boar.engine.labs.CoinFlip`, not
-  `import team.sopa.boar.engine.labs.*` or a typealias. `LabManifestTest` finds the engine code a plugin calls by
-  scanning its sources for full names. A star import reads as "reaches no engine code", and the release check fails.
+- **Name the engine code by its full name somewhere in your plugin's sources.** Use an import
+  (`import team.sopa.boar.engine.labs.<YourLogic>`) or an inline full name, as `LunarLab` does with
+  `team.sopa.boar.engine.labs.PluginAnswers`. Don't use only a star import or a typealias. `LabManifestTest` finds the
+  engine code a plugin calls by scanning its sources for full names; with neither, it reports "reaches no engine code"
+  and the release check fails.
 - **Name your tool's answers.** Give `ToolResult.Instant` a tool name with your own prefix (`"<id>-…"`).
 - **Make the chat show your plugin as the speaker.** Add a line for that prefix to the `when` in
   `AnswerTools.speaker` in `app/src/labs/java/team/sopa/boar/labs/LabHooks.kt`:
@@ -93,7 +100,10 @@ Every member of `LabPlugin` except `id`, `emoji` and `status` has a default
 - The plugin page template `AnswerPage(...)`, as in `CalcLab`, reads `summary`, `exampleQ`, `exampleA`, `example1` to
   `example3` and `how`. Copy those keys from `plugins/calc/res/values/strings_lab_calc.xml`.
 - An answer the plugin writes itself should be in the question's language. A Portuguese question gets a Portuguese
-  answer, and your tests should check both.
+  answer, and your tests should check both. `team.sopa.boar.engine.routing.QueryContext.isPortugueseQuestion(query)` is
+  how the app decides.
+- Art is optional: `override val art` with a drawable in your folder's `res/drawable-nodpi/` (as Calculator's
+  `lab_calc.webp`). Without it, the tile shows the emoji.
 - The title must not start with "Boar", and no user-facing string may say "lab" or "labs" (`PluginNamesTest`).
 
 ## 5. The rules, as a checklist
@@ -118,15 +128,18 @@ Every member of `LabPlugin` except `id`, `emoji` and `status` has a default
 4. Default on: only `LIVE` or `BETA` plugins may join `LabDefaults.ON`
    (`engine/src/main/java/team/sopa/boar/engine/labs/LabDefaults.kt`). New plugins start as `ALPHA`, off.
 
-Run:
+Run, from the repo root first, then `android-native/`:
 
 ```bash
+python3 .agents/skills/boar-tests/check_test_names.py android-native/engine/src/test
 cd android-native
 ./gradlew :engine:testDebugUnitTest --rerun --tests '*LabManifestTest*' --tests '*PluginNamesTest*'
-./gradlew :engine:testDebugUnitTest            # the whole engine suite
+./gradlew :engine:testDebugUnitTest --rerun    # the whole engine suite; --rerun, because these tests read app files
 ./gradlew :app:compileDebugKotlin -Pboar.experimentalFeatures=true
 ./gradlew --stop
 ```
+
+Debug builds compile every plugin with or without the flag; release builds need it.
 
 ## 7. Build and try it
 
