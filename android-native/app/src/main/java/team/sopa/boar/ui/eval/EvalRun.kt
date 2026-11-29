@@ -103,8 +103,9 @@ internal fun EvalRunScreen(state: EvaluationState, vm: EvaluationViewModel) {
                         Note(t("native.eval.run.useSetupNote", "preset" to preset))
                         Row {
                             Action(t("native.eval.run.useSetup")) {
-                                vm.useSetupInChat()
+                                // Said first: the change can unlock an avatar, whose toast then waits for this one (t9 0405).
                                 team.sopa.boar.ui.Toasts.show(team.sopa.boar.ui.I18n.t(ctx, "native.eval.run.useSetupDone"))
+                                vm.useSetupInChat()
                             }
                         }
                     }
@@ -174,7 +175,8 @@ private fun RunningCard(state: EvaluationState, live: Scorecard.Card) {
         }
         Text(label, style = Boar.type.body, color = c.textHeading, fontWeight = FontWeight.SemiBold)
         state.progress?.let { p ->
-            val topic = state.topics.firstOrNull { tp -> tp.question(p.query.id) != null }
+            // The topic the run picked for it: a question can be in several (t9 0405, item 1).
+            val topic = team.sopa.boar.engine.eval.BenchPresets.topicFor(p.query.id, state.plan, state.topics)
             Text(listOfNotNull(p.config.label, topic?.let { topicTitle(it.title, it.titlePt) }).joinToString(" · "),
                 style = Boar.type.subtext, color = c.textAccentCyan, fontWeight = FontWeight.SemiBold)
             Text(p.query.query, style = Boar.type.subtext, color = c.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)

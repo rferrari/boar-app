@@ -157,9 +157,10 @@ object BenchPresets {
 
     /**
      * Before a run starts (adam, Nov 14: "this waiting sucks"): per model and pass, the median whole answer of the last
-     * run of the same level when it has rows for them, else [SEED_SECONDS] (a model not there counts as the 4B).
+     * run of the same level when it has rows for them, else [SEED_SECONDS] (a model not there counts as the 4B). Deep
+     * Research has no seed: [deepRows], the Deep Research rows of any saved run, time it when that run has the model.
      */
-    fun estimate(plan: BenchPlan, previousRows: List<JsonObject>? = null): Estimate {
+    fun estimate(plan: BenchPlan, previousRows: List<JsonObject>? = null, deepRows: List<JsonObject>? = null): Estimate {
         var seconds = 0.0
         var untimed = 0
         var fromPrevious = false
@@ -170,12 +171,28 @@ object BenchPresets {
             }?.mapNotNull { it.num("totalLatencyMs") }?.let { EvalScore.median(it) }
             when {
                 measured != null -> { seconds += n * measured / 1000; fromPrevious = true }
-                p.deep -> untimed += n
+                p.deep -> deepRows?.filter { r -> r.str("modelId") == m.id && passKey(r) == p.key && r.str("outcome") == "success" }
+                    ?.mapNotNull { it.num("totalLatencyMs") }?.let { EvalScore.median(it) }
+                    ?.let { seconds += n * it / 1000 } ?: run { untimed += n }
                 else -> seconds += n * (SEED_SECONDS[m.id to p.style] ?: SEED_SECONDS[LARGE_MODEL to p.style] ?: SEED_SECONDS[LARGE_MODEL to "detailed"]!!)
             }
         }
         return Estimate(seconds, untimed, fromPrevious)
     }
+
+    /**
+     * The topic a question runs under: the one the run's [plan] picked for it (a question can be in several, as the fixed
+     * set's are in core and quick; t9 0405), else the first that has it (a run by hand).
+     */
+    fun topicFor(queryId: String, plan: BenchPlan?, topics: List<BenchTopic>): BenchTopic? =
+        plan?.topicOf?.get(queryId)?.let { id -> topics.firstOrNull { it.id == id } }
+            ?: topics.firstOrNull { it.question(queryId) != null }
+
+    /** A saved run's topics by title, core left out ("Quick questions + Health and safety"); a topic no longer on the phone by its id. */
+    fun topicTitles(ids: List<String>, topics: Map<String, BenchTopic>, pt: Boolean): String? =
+        ids.filter { it != CORE }.takeIf { it.isNotEmpty() }?.joinToString(" + ") { id ->
+            topics[id]?.let { t -> (if (pt) t.titlePt else null) ?: t.title } ?: id
+        }
 
     /** A row's pass: "deep" for Deep Research, else its style ("succinct"; the default style when it says none). */
     fun passKey(row: JsonObject): String = if (row.str("path") == BenchPass.PATH_DEEP) BenchPass.PATH_DEEP else row.str("style") ?: "detailed"

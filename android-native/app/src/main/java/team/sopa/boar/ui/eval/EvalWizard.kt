@@ -77,7 +77,8 @@ private fun HowStep(state: EvaluationState, w: EvalWizard, vm: EvaluationViewMod
     val pt = LocalContext.current.resources.configuration.locales[0]?.language == "pt"
     BenchDepth.entries.forEach { d ->
         val planned = state.depthPlans[d]
-        OptionCard(t("native.eval.depth.${d.id}"), w.depth == d, planned?.let { (_, e) -> "~" + duration(e.seconds) }, null, { vm.wizard { it.setDepth(d) } }) {
+        // Untimed Deep Research says so next to the time, so Complete doesn't read as Medium (t9 0405, item 2).
+        OptionCard(t("native.eval.depth.${d.id}"), w.depth == d, planned?.let { (_, e) -> "~" + duration(e.seconds) + (if (e.untimed > 0) " " + t("native.eval.wizard.plusDeep") else "") }, null, { vm.wizard { it.setDepth(d) } }) {
             Meta(t("native.eval.depth.${d.id}.note"), c.textSecondary)
             planned?.let { (answers, e) ->
                 Meta(t("native.eval.wizard.answers", "count" to answers) + (if (e.untimed > 0) ", " + t("native.eval.expected.untimed", "count" to e.untimed) else ""))

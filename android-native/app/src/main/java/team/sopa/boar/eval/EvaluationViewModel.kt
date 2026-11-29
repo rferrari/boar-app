@@ -13,6 +13,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import team.sopa.boar.app.BoarServices
 import team.sopa.boar.engine.eval.BenchLevel
+import team.sopa.boar.engine.eval.BenchPass
 import team.sopa.boar.engine.eval.BenchPlan
 import team.sopa.boar.engine.eval.BenchPreset
 import team.sopa.boar.engine.eval.BenchPresets
@@ -133,7 +134,8 @@ class EvaluationViewModel(app: Application) : AndroidViewModel(app) {
             val planned = BenchPresets.plan(BenchPreset(level, listOf(s.topic)), installed, topicsById, sets)
             val plan = (planned as? BenchPresets.Planned.Ok)?.plan
             val last = runner.store.lastOfLevel(level.id)?.let { runner.store.rows(it.runId) }
-            _state.update { it.copy(plan = plan, estimate = plan?.let { p -> BenchPresets.estimate(p, last) }, queries = plan?.queries ?: it.queries,
+            val deep = lastDeepRows()
+            _state.update { it.copy(plan = plan, estimate = plan?.let { p -> BenchPresets.estimate(p, last, deepRows = deep) }, queries = plan?.queries ?: it.queries,
                 error = (planned as? BenchPresets.Planned.Err)?.error) }
         }
     }
@@ -178,18 +180,25 @@ class EvaluationViewModel(app: Application) : AndroidViewModel(app) {
             val planned = w.plan(order, topicsById, sets)
             val plan = (planned as? BenchPresets.Planned.Ok)?.plan
             val last = runner.store.lastOfLevel(w.depth.level.id)?.let { runner.store.rows(it.runId) }
+            val deep = lastDeepRows()
             val depths = team.sopa.boar.engine.eval.BenchDepth.entries.mapNotNull { d ->
                 val p = (w.setDepth(d).plan(order, topicsById, sets) as? BenchPresets.Planned.Ok)?.plan ?: return@mapNotNull null
                 val prev = if (d == w.depth) last else runner.store.lastOfLevel(d.level.id)?.let { runner.store.rows(it.runId) }
-                d to (p.answers to BenchPresets.estimate(p, prev))
+                d to (p.answers to BenchPresets.estimate(p, prev, deepRows = deep))
             }.toMap()
             // A later change replans again: a plan for a choice no longer on screen is dropped.
             _state.update { val now = it.wizard
                 if (now == null || now.models != w.models || now.depth != w.depth || now.topics != w.topics) it
-                else it.copy(plan = plan, estimate = plan?.let { p -> BenchPresets.estimate(p, last) }, depthPlans = depths,
+                else it.copy(plan = plan, estimate = plan?.let { p -> BenchPresets.estimate(p, last, deepRows = deep) }, depthPlans = depths,
                     error = (planned as? BenchPresets.Planned.Err)?.error?.takeIf { w.models.isNotEmpty() }) }
         }
     }
+
+    /** The Deep Research rows of the newest saved run that has any: they time Complete's Deep Research (t9 0405, item 2). */
+    private fun lastDeepRows(): List<JsonObject>? = runCatching {
+        runner.store.list(active = runner.activeRunId).firstOrNull { it.state == RunMeta.STATE_DONE && BenchPass.PATH_DEEP in it.passes }
+            ?.let { run -> runner.store.rows(run.runId).filter { BenchPresets.passKey(it) == BenchPass.PATH_DEEP } }
+    }.getOrNull()
 
     fun refreshSaved() {
         safeScope.launch(Dispatchers.IO) {

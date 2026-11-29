@@ -743,6 +743,7 @@
     <string name="native_eval_planModels" formatted="false">Modelos: {{models}}</string>
     <string name="native_eval_expected" formatted="false">Previsto: cerca de {{time}} para {{answers}} respostas</string>
     <string name="native_eval_expected_untimed" formatted="false">mais {{count}} respostas de Pesquisa Profunda que ninguém cronometrou ainda</string>
+    <string name="native_eval_wizard_plusDeep" formatted="false">+ Pesquisa Profunda (sem tempo medido ainda)</string>
     <string name="native_eval_expected_fromPrevious" formatted="false">pela última execução {{level}} neste celular</string>
     <string name="native_eval_expected_fromSeed" formatted="false">por tempos típicos</string>
     <string name="native_eval_fileSaved" formatted="false">Salvo no celular.</string>

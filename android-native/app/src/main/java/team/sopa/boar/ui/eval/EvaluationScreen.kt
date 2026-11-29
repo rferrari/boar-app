@@ -89,7 +89,9 @@ internal fun runDate(ms: Long): String =
 
 /** A saved run in the list: date and build, models, level and topic, how it ended. */
 @Composable
-internal fun SavedRunRow(run: RunMeta, current: Boolean, enabled: Boolean, score: Scorecard.RunScore? = null, onOpen: () -> Unit) {
+internal fun SavedRunRow(run: RunMeta, current: Boolean, enabled: Boolean, score: Scorecard.RunScore? = null,
+                         topics: Map<String, team.sopa.boar.engine.eval.BenchTopic> = emptyMap(), onOpen: () -> Unit) {
+    val pt = androidx.compose.ui.platform.LocalContext.current.resources.configuration.locales[0]?.language == "pt"
     val c = Boar.colors
     val meta = Boar.type["mono.xs"].copy(fontSize = 10.sp)
     val stateColor = when (run.state) {
@@ -113,7 +115,7 @@ internal fun SavedRunRow(run: RunMeta, current: Boolean, enabled: Boolean, score
             } else Text(t("native.eval.saved.state.${run.state}").uppercase(), style = meta.copy(fontSize = 9.sp), color = stateColor, fontWeight = FontWeight.SemiBold)
         }
         // The wizard's depth names (Quick, Medium, Complete) for the level a run is recorded with.
-        val preset = run.level?.let { l -> (team.sopa.boar.engine.eval.BenchDepth.entries.firstOrNull { it.level.id == l }?.let { d -> t("native.eval.depth.${d.id}") } ?: t("native.eval.level.$l")) + (run.topics.filter { it != BenchPresets.CORE }.takeIf { it.isNotEmpty() }?.joinToString("+", " · ") ?: "") }
+        val preset = run.level?.let { l -> (team.sopa.boar.engine.eval.BenchDepth.entries.firstOrNull { it.level.id == l }?.let { d -> t("native.eval.depth.${d.id}") } ?: t("native.eval.level.$l")) + (BenchPresets.topicTitles(run.topics, topics, pt)?.let { " · $it" } ?: "") }
             ?: t("native.eval.saved.byHand")
         Text(listOfNotNull(preset, t("native.eval.saved.answers", "count" to run.rows), run.appVersion?.let { "BOAR $it" },
             if (run.source == "adb") t("native.eval.saved.adb") else null).joinToString(" · "), style = meta, color = c.textMuted)

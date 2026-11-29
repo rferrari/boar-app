@@ -743,6 +743,7 @@
     <string name="native_eval_planModels" formatted="false">Models: {{models}}</string>
     <string name="native_eval_expected" formatted="false">Expected: about {{time}} for {{answers}} answers</string>
     <string name="native_eval_expected_untimed" formatted="false">plus {{count}} Deep Research answers nobody has timed yet</string>
+    <string name="native_eval_wizard_plusDeep" formatted="false">+ Deep Research (not timed yet)</string>
     <string name="native_eval_expected_fromPrevious" formatted="false">from the last {{level}} run on this phone</string>
     <string name="native_eval_expected_fromSeed" formatted="false">from typical timings</string>
     <string name="native_eval_fileSaved" formatted="false">Saved on the phone.</string>

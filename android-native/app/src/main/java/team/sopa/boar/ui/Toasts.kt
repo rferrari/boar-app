@@ -41,12 +41,14 @@ object Toasts {
         internal val id = System.nanoTime()
     }
 
+    // One at a time: a toast shown while another is up waits for it (t9 0405).
+    private val queue = team.sopa.boar.engine.ui.ToastQueue<Toast>()
     private val _current = MutableStateFlow<Toast?>(null)
     val current: StateFlow<Toast?> = _current
 
-    fun show(toast: Toast) { _current.value = toast }
+    fun show(toast: Toast) = synchronized(queue) { queue.show(toast); _current.value = queue.current }
     fun show(text: String) = show(Toast(text))
-    internal fun hide(t: Toast) { _current.compareAndSet(t, null) }
+    internal fun hide(t: Toast) = synchronized(queue) { queue.hide(t); _current.value = queue.current }
 }
 
 @Composable
