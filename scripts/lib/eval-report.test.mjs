@@ -36,6 +36,23 @@ describe("reading rows", () => {
     expect(parseRows(text).map((r) => r.queryId)).toEqual(["a", "b"]);
   });
 
+  it("keeps a Succinct and a Detailed answer to the same question apart", () => {
+    const succinct = row({ personalityId: "succinct", answer: "short" });
+    const detailed = row({ personalityId: "detailed", answer: "long" });
+    expect(dedupeRows([succinct, detailed])).toEqual([succinct, detailed]);
+    expect(formatTable([succinct, detailed])).toContain("Phi · Succinct");
+    expect(formatTable([succinct, detailed])).toContain("Phi · Detailed");
+    expect(formatReport([succinct, detailed]).match(/^Phi · /gm)).toHaveLength(2);
+    expect(formatAnswers([succinct, detailed])).toContain("### Phi · Detailed");
+  });
+
+  it("goes by the pass asked for (style), not the style that answered: a greeting is Succinct in both passes", () => {
+    const inSuccinct = row({ queryId: "greeting-1", style: "succinct", personalityId: "succinct" });
+    const inDetailed = row({ queryId: "greeting-1", style: "detailed", personalityId: "succinct" });
+    expect(dedupeRows([inSuccinct, inDetailed])).toEqual([inSuccinct, inDetailed]);
+    expect(formatTable([inSuccinct, inDetailed])).toContain("Phi · Detailed");
+  });
+
   it("dedupes by run, config and query", () => {
     expect(dedupeRows([row({ answer: "old" }), row({ answer: "new" })])).toEqual([row({ answer: "new" })]);
   });
