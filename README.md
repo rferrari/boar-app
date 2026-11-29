@@ -127,8 +127,8 @@ Experimental (Pro). A build without the flag has none of this. How a plugin is m
 | [boarapp.com/docs/results](https://boarapp.com/docs/results/) · [docs/evidence](docs/evidence/README.md) | Benchmark results measured on phones, and the raw runs of the 2.x app |
 | [PRIVACY.md](PRIVACY.md) · [TERMS.md](TERMS.md) | Privacy policy and terms |
 
-Built for the [poidh bounty #31](https://poidh.xyz/mainnet/bounty/31), "Best Offline AI
-Research App".
+Built for the [poidh bounty #31](https://poidh.xyz/mainnet/bounty/31), "Build the Best Offline
+AI Research App for Android".
 
 ## License
 
