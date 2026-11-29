@@ -68,7 +68,8 @@ export function groupBy(rows, keyFn) {
 
 export const fmtSec = (ms) => (ms == null ? "—" : `${(ms / 1000).toFixed(1)}s`);
 export const fmtNum = (n, d = 1) => (n == null ? "—" : n.toFixed(d));
-export const fmtGb = (b) => (b == null ? "—" : `${(b / 1024 ** 3).toFixed(2)} GB`);
+// Binary units: the phone reports bytes, shown in GiB (1024³).
+export const fmtGb = (b) => (b == null ? "—" : `${(b / 1024 ** 3).toFixed(2)} GiB`);
 
 /** Per-config statistics, computed only from what the device recorded. */
 export function configStats(group) {

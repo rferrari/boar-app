@@ -46,6 +46,10 @@ describe("reading rows", () => {
     expect(formatAnswers([succinct, detailed])).toContain("### Phi · Detailed");
   });
 
+  it("shows memory in binary units, as computed", () => {
+    expect(formatTable([row()])).toContain("3.00 GiB");
+  });
+
   it("goes by the pass asked for (style), not the style that answered: a greeting is Succinct in both passes", () => {
     const inSuccinct = row({ queryId: "greeting-1", style: "succinct", personalityId: "succinct" });
     const inDetailed = row({ queryId: "greeting-1", style: "detailed", personalityId: "succinct" });
