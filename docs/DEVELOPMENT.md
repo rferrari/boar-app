@@ -72,5 +72,5 @@ A debug-signed release build has the same application id but a different key, so
 install one over the other: uninstall first, which deletes the downloaded models (copy them out
 and import them from files to avoid downloading them again).
 
-The share flow, limits and moderation: [RESULTS_SCORE.md](RESULTS_SCORE.md#how-a-share-works)
-and [supabase/README.md](../supabase/README.md).
+The share flow and limits: [RESULTS_SCORE.md](RESULTS_SCORE.md#what-is-sent). The server and
+its moderation are in their own repository, `sopa-agency/boar-evaluation` (private).
