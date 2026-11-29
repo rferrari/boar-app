@@ -49,7 +49,7 @@ adb logcat | grep -i eval                       # progress
 
 ```bash
 adb shell cat /sdcard/Android/data/team.sopa.aoair/files/eval-out/requests/<requestId>.status.json
-adb pull /sdcard/Android/data/team.sopa.aoair/files/eval-out eval-results/
+mkdir -p eval-results && adb pull /sdcard/Android/data/team.sopa.aoair/files/eval-out eval-results/
 node scripts/eval-summary.mjs --report eval-results/eval-out/<runId>.jsonl
 ```
 

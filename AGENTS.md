@@ -238,7 +238,7 @@ req=$(printf '%s' '{"requestId":"req-1","models":["qwen2.5"],"queries":["greetin
 adb shell am start -n team.sopa.aoair/team.sopa.boar.bench.BenchActivity \
   --es run eval --es request64 "$req"
 adb logcat | grep -i eval                          # progress
-adb pull /sdcard/Android/data/team.sopa.aoair/files/eval-out eval-results/
+mkdir -p eval-results && adb pull /sdcard/Android/data/team.sopa.aoair/files/eval-out eval-results/
 node scripts/eval-summary.mjs --report eval-results/eval-out/<runId>.jsonl
 ```
 
