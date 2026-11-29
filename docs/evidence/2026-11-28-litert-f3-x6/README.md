@@ -11,7 +11,7 @@ phones, ran every test twice on each, and kept only what repeated.
 | | F3: POCO F3 | X6: Xiaomi 2311DRK48G |
 |---|---|---|
 | Chip | Snapdragon 870 | Dimensity 8300 |
-| GPU | Adreno 640 | Mali |
+| GPU | Adreno 650 | Mali |
 | Memory Android can use | 7.7 GB | 11.6 GB |
 | Android | 13 | 16 |
 
@@ -52,7 +52,9 @@ Conditions: screen locked, phone charging, airplane mode on. At 38 °C we paused
 cooled; phones stayed between 28 and 42 °C. Qwen3's thinking mode was off for the two jobs.
 
 Two runs **match** when accuracy is identical and times are within about 15%. Where they match we
-report the average; where they don't, the range.
+report the average; where they swing 3× or more, the range. A few rows differ by 16–24% (the F3's
+Qwen3-0.6B CPU reading at 4 and 8 threads, and its tool-picking times for the 0.6B and for llama.cpp):
+they are marked "no" and still averaged in the Reported column; both runs' values are next to it.
 
 ## The two runs per phone
 
