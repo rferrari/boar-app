@@ -77,7 +77,7 @@ Medians; ranges in brackets. Speeds in tokens per second, read / write.
 | Tools right of 22 (values of 14): rules / llama.cpp / 230M / 0.6B / 1.7B | 12 / 21 (12) / 15 (9) / 19 (5) / 21 (12) | identical | identical | same |
 | Tools time: 230M / 0.6B / 1.7B (LiteRT) | 0.41 / 1.56 / 3.06 s | 0.42 / 1.81 / 3.18 s | 230M, 1.7B yes; 0.6B +16% | 0.42 / 1.7 / 3.1 s |
 | Tools time, llama.cpp (230M block / 0.6B block) | 1.54 / 1.50 s | 1.72 / 1.86 s | +12% / +24% | 1.6 / 1.7 s |
-| Free memory with the chat model: + 230M / + 0.6B | 0.55 and 1.57 / 0.10–0.29 GB | 1.58 / 0.07 GB | in range | 230M 0.55–1.58, 0.6B 0.07–0.29 GB |
+| Free memory with the chat model: + 230M / + 0.6B | 0.55 and 1.57 / 0.10–0.29 GB | 1.58 / 0.07 GB | 230M within A's spread; 0.6B 0.03 GB below A's range | 230M 0.55–1.58, 0.6B 0.07–0.29 GB |
 
 Run B started its task block at 39 °C (several 50 s pauses at 38–39 °C), with 1.7 GB free at the start
 (earlier runs 2.7–3.3 GB); llama.cpp's task times are the most sensitive to that.
@@ -99,11 +99,11 @@ Same speed-first order. Runs 2 and 4 (tasks first) are in `raw-x6/` as extra evi
 | Tools right of 22: 230M / 0.6B / 1.7B | 11 / 19 / 21 | 11 / 19 / 21 | identical | same |
 | Tools time: 230M / 0.6B / 1.7B (LiteRT) | 0.73 / 3.27 / 5.52 s | 0.73 / 3.01 / 7.70 s | 230M, 0.6B yes; 1.7B +40% | 0.73 / 3.1 s; 1.7B 5.5–7.7 s |
 | llama.cpp 1.7B task time: follow-ups / tools | 2.0 / 1.9–2.2 s | 1.8 / 1.7 s | yes | 1.9 / 1.9 s |
-| Free memory with the chat model: + 230M / + 0.6B | 2.9–3.6 / 1.6–2.5 GB | 4.3 / 2.8 GB | in range | 230M 2.9–4.3, 0.6B 1.6–2.8 GB |
+| Free memory with the chat model: + 230M / + 0.6B | 2.9–3.6 / 1.6–2.5 GB | 4.3 / 2.8 GB | no: run 5 left 0.3–0.7 GB more than run 1's range | 230M 2.9–4.3, 0.6B 1.6–2.8 GB |
 
 Run 5 (23:35–00:20): offline (airplane mode on, Wi-Fi off), 34.1 → 37.6 °C with pauses at 38 °C,
 5.4 GB free at the start. Runs 2 (offline) and 4 (Wi-Fi on) showed the same kind of llama.cpp swing, so
-the network is not the cause. On the X6, llama.cpp and LiteRT on the CPU swung up to 5× between
+the slowdown doesn't need Wi-Fi off; that doesn't rule out the network playing some part. On the X6, llama.cpp and LiteRT on the CPU swung up to 5× between
 sessions; LiteRT on the GPU stayed steady. The cause is still unknown.
 
 ## Files
@@ -139,7 +139,7 @@ write):
 
 The X6's 4-thread bench was slow in 3 of the 5 sessions, whatever the network state. Ruled out as the
 cause: heat (slow sessions ran at 33–38 °C, a fast one up to 42 °C), free memory (5–6 GB in every slow
-session), network, pinning to the big cores, and test order. The F3 had one slow phase right after the
+session), Wi-Fi alone (slow sessions happened with it on and off), pinning to the big cores, and test order. The F3 had one slow phase right after the
 first install (1.2–1.7 tokens per second) that never came back.
 
 ## Limits
