@@ -7,7 +7,7 @@ chat shows the lab, not BOAR, as the one that answered (see [The LabPlugin inter
 
 Labs only exist in builds made with `EXPERIMENTAL_FEATURES=true` (the repo's `.env`, the environment, or
 `-Pboar.experimentalFeatures=true`). The 2.0.0 releases are built that way. In those builds the master switch
-**Settings → Experimental → Plugins** starts on, and each lab has an on/off switch in the Plugins list and on its
+**Settings → Plugins** starts on, and each lab has an on/off switch in the Plugins list and on its
 page. A lab is off unless it is in the default-on list (`engine/.../labs/LabDefaults.kt`, `ON`): only LIVE or BETA labs
 go there, which `LabDefaultsTest` checks. A switch the user flipped stays as they set it. The menu item and the list
 show in every profile (adam, 23 Nov); Boar Labs' own settings (the master switch, the waiting animation) are Pro's. A
@@ -99,7 +99,8 @@ classified=❔
 order=80
 ```
 
-The build stops with a clear error if `id` doesn't match the folder, or if neither `object` nor `classified` is set.
+The build stops with a clear error if two folders use the same `id`, or if neither `object` nor `classified` is set. A folder named after its id is
+the convention, not a rule (`plugins/designer` holds `id=image`).
 
 A lab under review (`LabStatus.REVIEW`) that runs its own engine also sets `review=true`. Its `jniLibs` then stay out of every APK. Google Play Protect blocks an APK that bundles executables it doesn't trust, so only the engines of labs in use ship. Example: colibri.
 
@@ -244,7 +245,7 @@ cd android-native
 adb install -r app/build/outputs/apk/release/boar-*.apk
 ```
 
-On the phone, check that Settings → Experimental → Plugins is on, then open the menu → Plugins ⚛️ → your lab.
+On the phone, check that the master switch in Settings → Plugins is on, then open the menu → Plugins ⚛️ → your lab.
 
 To leave a lab out of one build without deleting it, use `-Pboar.labs.hide=<id>,<id>`. To park it, rename its folder to
 start with `_`.

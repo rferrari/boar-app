@@ -43,7 +43,9 @@ object=team.sopa.boar.labs.<id>.<Name>Lab
 order=<a free number>
 ```
 
-- `id` must match the folder name: the build stops otherwise.
+- Name the folder after the `id`. That's the convention, not a rule: `plugins/designer` holds `id=image`. The id is
+  what matters (users' saved settings use it), so never change it once shipped. The build stops if two folders use the
+  same id.
 - `order` is the grid position. Pick a number no other `plugin.properties` uses (`grep -h ^order= android-native/app/src/labs/plugins/*/plugin.properties`).
 - Folders starting with `_` are skipped. Use one to park a plugin.
 - The build finds the folder by itself (`app/build.gradle.kts`): no other file registers it, with one exception (step 3).
@@ -149,7 +151,8 @@ cd android-native
 adb install -r app/build/outputs/apk/debug/*.apk   # installs beside a release BOAR, never over it
 ```
 
-On the phone: Settings → Experimental → Plugins on, then the menu → Plugins → your plugin, and switch it on. An
+On the phone: in Settings → Plugins, check the master switch is on, then the menu → Plugins → your plugin, and switch
+it on. An
 `answerTool` runs on the next question in the chat.
 
 Not covered here: plugins with their own engine or executables. See `docs/PLUGINS.md`, "Engines" and "Executables".

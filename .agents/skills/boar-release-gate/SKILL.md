@@ -8,7 +8,9 @@ description: Check the commits since the last release tag before tagging a new B
 The release steps themselves are in `docs/RELEASING.md`. This skill checks a candidate before the tag, and reports. It
 doesn't tag, push or publish anything: a maintainer does, after reading the report.
 
-Find the range: `git describe --tags --abbrev=0` (the last tag) up to the candidate commit.
+Find the range from the candidate, not from `HEAD`: `git describe --tags --abbrev=0 <candidate>^` gives the last tag
+before it. Check that this tag is the last **published** release (`gh release list`), then review
+`<tag>..<candidate>`.
 
 ## The checks
 
@@ -19,7 +21,9 @@ Find the range: `git describe --tags --abbrev=0` (the last tag) up to the candid
 
 **2. The build flags.**
 - The release is built with `-Pboar.experimentalFeatures=true`. Without it, the plugins are missing.
-- No `.env` with `EVAL_SHARING=true`: a release never contacts the results server.
+- Results sharing is off in the build. It turns on from any of: `EVAL_SHARING=true` in `.env`, `EVAL_SHARING=true` in
+  the environment, or `-Pboar.evalSharing=true` (AGENTS.md, "Build flags"). Check all three on the machine that builds
+  the release; a release never contacts the results server.
 
 **3. The signer.**
 - Without the upload-key properties in `~/.gradle/gradle.properties`, Gradle signs the release with the debug key and
@@ -29,7 +33,8 @@ Find the range: `git describe --tags --abbrev=0` (the last tag) up to the candid
   apksigner verify --print-certs <apk>
   scripts/check-release-apk.sh <apk>     # signer, application id, versionCode; exits 1 on a mismatch
   ```
-- The certificate SHA-256 must be the release key's. Upstream's is in `docs/RELEASING.md`; a fork uses its own.
+- The certificate SHA-256 must be the release key's. Upstream's is in `docs/RELEASING.md`. A fork checks its own:
+  `RELEASE_SIGNER=<your certificate SHA-256> scripts/check-release-apk.sh <apk>`.
 - Never put a key path or a password in the report.
 
 **4. What changed since the last tag.** Diff the range, and read every change to:

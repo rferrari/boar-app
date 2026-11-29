@@ -5,7 +5,7 @@ constraints that make the naive path fail. What the app is: `README.md`.
 
 ## Where things are
 
-Paths under `android-native/` unless they start with `docs/` or `scripts/`.
+Paths under `android-native/` unless they start with `docs/`, `scripts/` or `.agents/`.
 
 | Area | Code | Read first |
 |---|---|---|

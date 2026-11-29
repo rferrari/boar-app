@@ -36,6 +36,8 @@ It prints each bad name; fix them all before going on. Run it again just before 
 
 ## 4. Running
 
+- Run Gradle from `android-native/` (`cd android-native`): the wrapper is there, and `test.log` and the result XML
+  below are relative to it. The name checker above runs from the repo root.
 - Engine tests read `../app/src/...`; Gradle doesn't track those files, so a run can be skipped as up to date. Always
   pass `--rerun` when a test reads app sources:
   `timeout 590 ./gradlew -q :engine:testDebugUnitTest --rerun --tests '*Name*'`

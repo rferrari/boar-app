@@ -93,4 +93,4 @@ with the built-in knowledge base, keeping at most 2 chunks per article so one
 article can't crowd out another topic. Comparing a question against every
 embedding in a 100k-chunk pack would take seconds on the phone, so candidates
 come from keywords first. A pack built with a different embedding model is
-ignored with a warning, since its embeddings wouldn't match the app's.
+skipped without a message, since its embeddings wouldn't match the app's.

@@ -28,8 +28,8 @@ npm --prefix scripts run pack:build -- --help                    # every option
 ## 2. The embedding model must match
 
 Packs are embedded with the app's own search model, `assets/models/embedding.gguf` (bge-small-en-v1.5). The builder
-downloads it if it's missing and checks it by SHA-256. **The app ignores a pack built with any other model**, with a
-warning in its log. If the app ignores your pack, check this first.
+downloads it if it's missing and checks it by SHA-256. **The app skips a pack built with any other model, silently:**
+no error, no log line. If the app ignores your pack, check this first.
 
 ## 3. Try it on a phone
 

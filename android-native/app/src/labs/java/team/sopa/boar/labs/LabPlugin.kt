@@ -9,7 +9,7 @@ import team.sopa.boar.BuildConfig
 import team.sopa.boar.plugins.AnswerRef
 
 /**
- * Boar Labs plugins (src/labs). Hidden until the user turns on Settings → Experimental → Plugins, at the very
+ * Boar Labs plugins (src/labs). Hidden until the user turns on Settings → Plugins, at the very
  * bottom, which only builds with EXPERIMENTAL_FEATURES=true show (app/build.gradle.kts); off, no lab shows anywhere.
  *
  * Each lab is one folder, src/labs/plugins/<folder>/ (usually its id; Designer is plugins/designer, id "image") (plugin.properties, java/, res/), found by the build; see
