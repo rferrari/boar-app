@@ -70,9 +70,23 @@ class EvalScreensFeedbackTest {
         assertTrue(run.contains("TopicLiveLine("))
     }
 
-    @Test fun `the answers are grouped by topic`() {
+    @Test fun `the answers are grouped by model and style, by topic inside, each card naming its topic`() {
+        // adam's answer cards (30 Nov): the model and style once over their answers; the topic small on each card.
         val run = File(dir, "EvalRun.kt").readText()
-        assertTrue(run.contains("Scorecard.byTopic(card)"))
-        assertTrue(run.contains("TopicHeader("))
+        assertTrue(run.contains("AnswerCards.groups(card)"))
+        assertTrue(run.contains("GroupHeader(g, "))
+        val row = run.substringAfter("private fun AnswerRow(")
+        assertTrue(run.contains("private fun AnswerRow("))
+        assertTrue(row.contains("topicTitle(line?.title, line?.titlePt)"))
+        assertTrue(row.contains("maxLines = if (open) Int.MAX_VALUE else 4"))
+        assertTrue(row.contains("AnswerCards.chips(r.list(\"retrievedTitles\"))"))
+        assertTrue(row.contains("VerdictBadge(v.verdict)"))
+        // The model is in the header, no longer on every card.
+        assertTrue(!row.contains("configLabel"))
+        for (d in listOf("values", "values-pt")) {
+            val x = File("../app/src/main/res/$d/strings_native.xml").readText()
+            for (k in listOf("badge_PASS", "badge_FAIL", "badge_KNOWN", "badge_TO_READ", "badge_SKIPPED", "footer", "counts", "details",
+                    "pass_succinct", "pass_detailed", "pass_deep")) assertTrue("$d $k", x.contains("name=\"native_eval_card_$k\""))
+        }
     }
 }

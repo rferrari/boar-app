@@ -763,6 +763,17 @@
     <string name="native_eval_verdict_KNOWN" formatted="false">problema conhecido</string>
     <string name="native_eval_verdict_SKIPPED" formatted="false">pulada</string>
     <string name="native_eval_verdict_TO_READ" formatted="false">para ler</string>
+    <string name="native_eval_card_badge_PASS" formatted="false">✓ Passou</string>
+    <string name="native_eval_card_badge_FAIL" formatted="false">✗ Falhou</string>
+    <string name="native_eval_card_badge_KNOWN" formatted="false">! Problema conhecido</string>
+    <string name="native_eval_card_badge_TO_READ" formatted="false">Para ler</string>
+    <string name="native_eval_card_badge_SKIPPED" formatted="false">Pulada</string>
+    <string name="native_eval_card_footer" formatted="false">{{first}} até a primeira palavra · {{whole}} · {{tps}} tok/s</string>
+    <string name="native_eval_card_counts" formatted="false">{{passed}} passaram · {{failed}} falharam · {{known}} conhecidos</string>
+    <string name="native_eval_card_details" formatted="false">{{id}} · tarefa {{task}} · modelo {{residency}} · carga {{load}}</string>
+    <string name="native_eval_card_pass_succinct" formatted="false">Sucinto</string>
+    <string name="native_eval_card_pass_detailed" formatted="false">Detalhado</string>
+    <string name="native_eval_card_pass_deep" formatted="false">Pesquisa Profunda</string>
     <string name="native_eval_home_new" formatted="false">Nova avaliação</string>
     <string name="native_eval_home_newSub" formatted="false">Teste modelos neste celular</string>
     <string name="native_eval_wizard_stepOf" formatted="false">Passo {{n}} de {{total}} · {{name}}</string>

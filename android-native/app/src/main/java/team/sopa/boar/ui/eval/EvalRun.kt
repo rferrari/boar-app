@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import team.sopa.boar.engine.eval.AnswerCards
 import team.sopa.boar.engine.eval.Scorecard
 import team.sopa.boar.eval.EvaluationState
 import team.sopa.boar.eval.EvaluationViewModel
@@ -128,14 +129,19 @@ internal fun EvalRunScreen(state: EvaluationState, vm: EvaluationViewModel) {
             if (state.rows.isNotEmpty()) item {
                 SectionToggle(t("native.eval.answersTitle", "count" to state.rows.size), answersOpen) { answersOpen = !answersOpen }
             }
-            // By topic (adam, Nov 28: "see the all questions grouped by theme"), each under its title and score. Keyed by
-            // place: a run answers the same question once per pass (Succinct, Detailed, Deep Research).
-            if (answersOpen) Scorecard.byTopic(card).forEach { (line, places) ->
-                item(key = "topic/${line.topic}") { TopicHeader(line) }
-                places.forEach { i ->
-                    val r = state.rows.getOrNull(i) ?: return@forEach
-                    val key = "$i/${r.str("configId")}/${r.str("queryId")}"
-                    item(key = key) { AnswerRow(card, i, r, open = expanded == key) { expanded = if (expanded == key) null else key } }
+            // One group per model and style, its header saying them once (adam's answer cards, 30 Nov); inside, by topic in
+            // the scorecard's order (adam, Nov 28: "grouped by theme"), each card with its topic. Keyed by place: a run
+            // answers the same question once per pass (Succinct, Detailed, Deep Research).
+            if (answersOpen) {
+                val topicLines = card.topics.associateBy { it.topic }
+                AnswerCards.groups(card).forEach { g ->
+                    val first = g.places.firstOrNull()?.let { state.rows.getOrNull(it) }
+                    item(key = "group/${g.modelId}/${g.pass}") { GroupHeader(g, first?.str("configLabel") ?: g.modelId ?: "—") }
+                    g.places.forEach { i ->
+                        val r = state.rows.getOrNull(i) ?: return@forEach
+                        val key = "$i/${r.str("configId")}/${r.str("queryId")}"
+                        item(key = key) { AnswerRow(card, topicLines, i, r, open = expanded == key) { expanded = if (expanded == key) null else key } }
+                    }
                 }
             }
         }
@@ -232,47 +238,85 @@ private fun TopicLiveLine(line: Scorecard.TopicLine) {
     }
 }
 
-/** A topic's header over its answers: its title and score. */
+/** A model and style, once over its answers, with their counts: "Qwen3 1.7B · Detailed   1 passed · 1 failed · 1 known". */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun TopicHeader(line: Scorecard.TopicLine) {
+private fun GroupHeader(g: AnswerCards.Group, model: String) {
     val c = Boar.colors
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(topicTitle(line.title, line.titlePt), style = Boar.type.body, color = c.textHeading, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        Text(t("native.eval.scorecard.passed", "passed" to line.passed, "checked" to line.checked), style = Boar.type["mono.xs"], color = c.textMuted)
+    // Wraps at Large text instead of squeezing the model's name.
+    FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp, start = 4.dp, end = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.Start),
+        verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text("$model · ${passName(g.pass)}", style = Boar.type.body, color = c.textHeading, fontWeight = FontWeight.Bold)
+        Text(t("native.eval.card.counts", "passed" to g.passed, "failed" to g.failed, "known" to g.known), style = Boar.type.subtext, color = c.textMuted,
+            modifier = Modifier.align(Alignment.CenterVertically))
     }
 }
 
 @Composable
-private fun AnswerRow(card: Scorecard.Card, i: Int, r: kotlinx.serialization.json.JsonObject, open: Boolean, onToggle: () -> Unit) {
+private fun passName(pass: String) = when (pass) {
+    "succinct", "detailed", "deep" -> t("native.eval.card.pass.$pass")
+    else -> pass
+}
+
+/**
+ * One answer (adam's approved mock-up, 30 Nov: files/settings-mockup/eval-answer-cards.html): its topic small, the
+ * question as the title, the answer (4 lines folded), its sources as chips, then one footer line: the verdict, first
+ * word · whole answer · speed. Open: the failed checks in red, then the builder's details.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun AnswerRow(card: Scorecard.Card, topics: Map<String, Scorecard.TopicLine>, i: Int, r: kotlinx.serialization.json.JsonObject, open: Boolean, onToggle: () -> Unit) {
     val c = Boar.colors
     val outcome = r.str("outcome")
-    val outcomeColor = when (outcome) { "failure" -> c.crimson400; "cancelled" -> c.amber400; else -> c.textAccentEmerald }
-    val titles = r.list("retrievedTitles")
     val verdict = card.rows.getOrNull(i)?.takeIf { it.queryId == r.str("queryId") }
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(c.bgCardElevated).border(1.dp, c.borderDefault, RoundedCornerShape(10.dp))
-        .clickable(onClick = onToggle).padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("${r.str("queryId")} · ${r.str("configLabel")}" + (r.str("style")?.let { " · $it" } ?: "") + (if (r.str("path") == "deep") " · deep" else ""),
-                style = Boar.type.subtext, color = c.textHeading, fontWeight = FontWeight.Bold,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+    val shape = RoundedCornerShape(14.dp)
+    Column(Modifier.fillMaxWidth().clip(shape).background(c.bgCardElevated).border(1.dp, c.borderDefault, shape).clickable(onClick = onToggle)) {
+        Column(Modifier.fillMaxWidth().padding(12.dp, 12.dp, 12.dp, 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             verdict?.let { v ->
-                Text(t("native.eval.verdict.${v.verdict.name}").uppercase(), style = Boar.type["mono.xs"].copy(fontSize = 9.sp), fontWeight = FontWeight.SemiBold,
-                    color = when (v.verdict) { Scorecard.Verdict.PASS -> c.textAccentEmerald; Scorecard.Verdict.FAIL -> c.crimson400; Scorecard.Verdict.KNOWN -> c.textAccentAmber; else -> c.textMuted })
+                val line = topics[v.topic]
+                Text(topicTitle(line?.title, line?.titlePt).uppercase(), style = Boar.type.micro, color = c.textMuted, letterSpacing = 0.6.sp)
             }
-            Text((outcome ?: "—").uppercase(), style = Boar.type["mono.xs"].copy(fontSize = 9.sp), color = outcomeColor, fontWeight = FontWeight.SemiBold)
+            r.str("query")?.let { q -> Text(q, style = Boar.type.body, color = c.textHeading, fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis) }
+            val failed = outcome == "failure" && r.str("errorMessage") != null
+            Text(if (failed) r.str("errorMessage")!! else r.str("answer").orEmpty(), style = Boar.type.body, color = if (failed) c.crimson400 else c.textPrimary,
+                maxLines = if (open) Int.MAX_VALUE else 4, overflow = TextOverflow.Ellipsis)
+            val chips = if (r.bool("retrievalUsed")) AnswerCards.chips(r.list("retrievedTitles")) else emptyList()
+            if (chips.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                chips.forEach { s ->
+                    Text(s, style = Boar.type.micro, color = c.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.border(1.dp, c.borderDefault, CircleShape).padding(horizontal = 8.dp, vertical = 2.dp))
+                }
+            }
         }
-        // What failed, and what right looks like (the topic's note), when open.
-        if (open) verdict?.let { v ->
-            v.checks.filter { it.ok == false }.forEach { ch -> Text("✗ ${ch.rule}: ${ch.detail}", style = Boar.type["mono.xs"].copy(fontSize = 9.sp), color = c.crimson400) }
-            if (v.toRead.isNotEmpty()) Text(v.toRead, style = Boar.type["mono.xs"].copy(fontSize = 9.sp), color = c.textMuted)
+        // The footer: the verdict, then the timings. Wraps at Large text rather than cutting the badge.
+        FlowRow(Modifier.fillMaxWidth().background(c.bgCard).padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            verdict?.let { v -> VerdictBadge(v.verdict) }
+            Text(t("native.eval.card.footer", "first" to formatMs(r.num("ttftMs")), "whole" to formatMs(r.num("totalLatencyMs")),
+                "tps" to (r.num("tokPerSec")?.let { String.format(Locale.US, "%.1f", it) } ?: "—")),
+                style = Boar.type.subtext, color = c.textMuted, modifier = Modifier.align(Alignment.CenterVertically))
         }
-        val meta = Boar.type["mono.xs"].copy(fontSize = 9.sp)
-        r.str("query")?.let { q -> Text("Q: $q", style = Boar.type.subtext, color = c.textMuted, maxLines = if (open) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis) }
-        Text("${r.str("modelId") ?: "—"} · ${r.str("taskType") ?: "—"} · ${r.str("modelResidency") ?: "—"} · " +
-            (if (r.bool("retrievalUsed")) titles.take(2).joinToString(", ") else t("evaluation.noRetrieval")), style = meta, color = c.textDim)
-        Text((r.num("tokPerSec")?.let { String.format(Locale.US, "%.1f t/s", it) } ?: "—") +
-            " · load ${formatMs(r.num("modelLoadMs"))} · TTFT ${formatMs(r.num("ttftMs"))} · total ${formatMs(r.num("totalLatencyMs"))}", style = meta, color = c.textDim)
-        Text(if (outcome == "failure" && r.str("errorMessage") != null) r.str("errorMessage")!! else "A: " + r.str("answer").orEmpty(),
-            style = Boar.type.subtext, color = c.textPrimary, maxLines = if (open) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis)
+        if (open) Column(Modifier.fillMaxWidth().padding(12.dp, 8.dp, 12.dp, 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            val meta = Boar.type["mono.xs"]
+            verdict?.checks?.filter { it.ok == false }?.forEach { ch -> Text("✗ ${ch.rule}: ${ch.detail}", style = meta, color = c.crimson400) }
+            verdict?.toRead?.takeIf { it.isNotEmpty() }?.let { Text(it, style = meta, color = c.textMuted) }
+            Text(t("native.eval.card.details", "id" to (r.str("queryId") ?: "—"), "task" to (r.str("taskType") ?: "—"),
+                "residency" to (r.str("modelResidency") ?: "—"), "load" to formatMs(r.num("modelLoadMs"))) +
+                (if (outcome != null && outcome != "success") " · $outcome" else ""), style = meta, color = c.textMuted)
+        }
     }
+}
+
+/** "✓ Passed", "✗ Failed", "! Known issue": real green and red, as the ticks. */
+@Composable
+private fun VerdictBadge(v: Scorecard.Verdict) {
+    val c = Boar.colors
+    val color = when (v) {
+        Scorecard.Verdict.PASS -> TICK_PASS
+        Scorecard.Verdict.FAIL -> TICK_FAIL
+        Scorecard.Verdict.KNOWN -> c.textAccentAmber
+        else -> c.textMuted
+    }
+    Text(t("native.eval.card.badge.${v.name}"), style = Boar.type.subtext, color = color, fontWeight = FontWeight.Bold, maxLines = 1,
+        modifier = Modifier.clip(CircleShape).background(color.copy(alpha = 0.14f)).padding(horizontal = 8.dp, vertical = 2.dp))
 }
