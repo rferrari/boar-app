@@ -27,6 +27,7 @@ import team.sopa.boar.engine.eval.BenchModels
 import team.sopa.boar.engine.eval.BenchPass
 import team.sopa.boar.engine.eval.BenchPlan
 import team.sopa.boar.engine.eval.BenchPresets
+import team.sopa.boar.engine.eval.BenchRunState
 import team.sopa.boar.engine.eval.BenchTopic
 import team.sopa.boar.engine.eval.DeviceEval
 import team.sopa.boar.engine.eval.RunMeta
@@ -92,7 +93,23 @@ class DeviceEvalRunner(
         runCatching { if (f.isFile) f.copyTo(File(out, f.relativeTo(evalDir).path), overwrite = true) }
     }
 
+    /**
+     * Each status written, as the Engine bench's Log header reads it (t9 1425): "Finished" or "Stopped" once the run
+     * ends, in place of "last line N ago". Null: nobody listens.
+     */
+    @Volatile var onStatus: ((BenchRunState) -> Unit)? = null
+    /** Rows of the running request whose outcome isn't success. */
+    @Volatile private var runFailures = 0
+
     private fun writeStatus(requestId: String, vararg fields: Pair<String, Any?>) {
+        onStatus?.let { listen ->
+            val m = fields.toMap()
+            val state = m["state"] as? String ?: return@let
+            val ended = state == BenchRunState.DONE || state == BenchRunState.FAILED
+            listen(BenchRunState(state, (m["completed"] as? Number)?.toInt() ?: 0, (m["total"] as? Number)?.toInt() ?: 0,
+                runFailures, m["stopped"] as? Boolean ?: false, m["error"] as? String,
+                if (ended) java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date()) else null))
+        }
         requestsDir.mkdirs()
         val all = listOf<Pair<String, Any?>>("requestId" to requestId) + fields.toList() + listOf("updatedAt" to System.currentTimeMillis())
         val o = json(*all.toTypedArray())
@@ -253,6 +270,7 @@ class DeviceEvalRunner(
             "preset" to plan?.preset?.name)
         log("[EVAL] device request ${request.requestId}: ${configs.joinToString(", ")} x ${runQueries.size} queries" + (plan?.let { " (preset ${it.preset.name})" } ?: ""))
         var completed = 0
+        runFailures = 0
         var runId: String? = null
         try {
             val info = RunInfo(source = "adb", requestId = request.requestId, plan = plan, topics = topics)
@@ -262,6 +280,7 @@ class DeviceEvalRunner(
                     "completed" to completed, "current" to "${p.config.id} / ${p.query.id}", "installedModels" to installedIds, "runId" to runId)
                 override fun onRow(row: JsonObject) {
                     completed++
+                    if ((row["outcome"] as? JsonPrimitive)?.content != "success") runFailures++
                     writeStatus(request.requestId, "state" to "running", "configs" to configs, "total" to total, "completed" to completed,
                         "installedModels" to installedIds, "runId" to runId)
                 }
