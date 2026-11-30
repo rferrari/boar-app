@@ -27,7 +27,7 @@ class SimpleSettingsTest {
         val display = page.substringAfter("t(\"modelSetupScreen.sections.displayTheme\")").substringBefore("t(\"native.settings.languageVoice\")")
         assertTrue(display.contains("t(\"native.vault.experimental\")") && display.contains("TruffleVault.SWITCH_SHOWN"))
         val chats = page.substringAfter("t(\"native.settings.chats\")").substringBefore("SecuritySection(")
-        for (k in listOf("memorySettings.autoSummarizeLabel", "memorySettings.autoTitlesLabel", "memorySettings.maxSavedSessions", "ClearChats(services)")) assertTrue(k, chats.contains(k))
+        for (k in listOf("memorySettings.autoSummarizeLabel", "memorySettings.autoTitlesLabel", "native.settings.chatsToKeep", "ClearChats(services)")) assertTrue(k, chats.contains(k))
         assertTrue(!chats.contains("turnsBeforeSummarizing"))
     }
 

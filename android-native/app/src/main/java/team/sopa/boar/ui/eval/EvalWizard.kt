@@ -128,7 +128,7 @@ private fun ReadyStep(state: EvaluationState, w: EvalWizard, chatBusy: Boolean) 
         Meta(t("native.eval.expected", "time" to duration(e.seconds), "answers" to plan.answers) +
             (if (e.untimed > 0) ", " + t("native.eval.expected.untimed", "count" to e.untimed) else "") + " ($from)", c.textAccentCyan)
     }
-    // Custom names its preset when it is one ("🍄 Chill Forage"), so Ready says what will run.
+    // Custom names its preset when it is one ("🍄 Battery saver"), so Ready says what will run.
     val preset = w.setup?.let { team.sopa.boar.engine.TweakPreset.of(it) }?.let { " · ${it.emoji} " + t("native.tweaks.preset.${it.key}") } ?: ""
     Meta(t("native.eval.wizard.ready.setup." + if (w.customSetup) "custom" else "auto") + preset)
     Meta(if (chatBusy) t("evaluation.chatBusy") else t("native.eval.keepScreenOn"), if (chatBusy) c.textAccentAmber else c.textMuted)

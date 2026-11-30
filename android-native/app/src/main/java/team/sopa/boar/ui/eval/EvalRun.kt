@@ -68,14 +68,21 @@ internal fun EvalRunScreen(state: EvaluationState, vm: EvaluationViewModel) {
         if (uri != null) scope.launch { saved(vm.saveTo("csv", uri)) }
     }
     val export: (String) -> Unit = { format -> (if (format == "jsonl") saveJsonl else saveCsv).launch("${state.runId ?: "evaluation"}.$format") }
-    val close = { if (!state.running) vm.closeOpened() }
+    // While a run goes, Back (arrow and system back) stays and says to stop first; it used to do nothing (adam, 30 Nov).
+    val stopFirst = t("native.eval.stopFirst")
+    val close = {
+        when (team.sopa.boar.engine.eval.RunBack.onBack(state.running)) {
+            team.sopa.boar.engine.eval.RunBack.Action.STOP_FIRST -> team.sopa.boar.ui.Toasts.show(stopFirst)
+            team.sopa.boar.engine.eval.RunBack.Action.LEAVE -> vm.closeOpened()
+        }
+    }
     // While running, the scorecard so far (adam, Nov 28: "the details when running"); done, the one with the trend.
     val live = remember(state.rows.size, state.topics) { Scorecard.of(state.rows, state.topics.associateBy { it.id }) }
     val card = state.scorecard?.takeIf { !state.running } ?: live
     BackHandler { close() }
 
     Column(Modifier.fillMaxSize().background(c.bgSurface).statusBarsPadding().navigationBarsPadding()) {
-        team.sopa.boar.ui.PageHeader(t("evaluation.title"), { close() })
+        team.sopa.boar.ui.PageHeader(t("evaluation.title"), { close() }, backEnabled = !state.running)
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp, 12.dp, 12.dp, 40.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             state.opened?.let { run -> item { OpenedBar(run, onClose = { vm.closeOpened() }, onDelete = { confirmDelete = run.runId }) } }
             if (state.running) item { RunningCard(state, live) }

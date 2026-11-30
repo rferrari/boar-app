@@ -879,4 +879,5 @@
     <string name="native_eval_run_useSetup" formatted="false">Usar esta configuração no chat</string>
     <string name="native_eval_run_useSetupNote" formatted="false">Esta rodada usou sua própria configuração do motor{{preset}}. O chat continua com a dele.</string>
     <string name="native_eval_run_useSetupDone" formatted="false">O chat agora usa esta configuração.</string>
+    <string name="native_eval_stopFirst" formatted="false">Pare a avaliação primeiro</string>
 </resources>
