@@ -38,6 +38,8 @@ object Scorecard {
         val previousPassed: Int? = null, val previousChecked: Int? = null, val trend: Trend? = null,
         /** Failures with a known issue, and questions skipped (their plugin off): counted apart from [checked]. */
         val known: Int = 0, val skipped: Int = 0,
+        /** The topic's titles (wizard spec, 2.2.0); null for a topic the app no longer has: "Older questions". */
+        val title: String? = null, val titlePt: String? = null,
     )
 
     data class ModelLine(
@@ -166,7 +168,8 @@ object Scorecard {
             val pPassed = prev?.count { it.verdict == Verdict.PASS }
             val pChecked = prev?.count { it.verdict == Verdict.PASS || it.verdict == Verdict.FAIL }
             TopicLine(topic, passed, checked, rs.count { it.verdict == Verdict.TO_READ }, rs.size, pPassed, pChecked, trend(passed, checked, pPassed, pChecked),
-                known = rs.count { it.verdict == Verdict.KNOWN }, skipped = rs.count { it.verdict == Verdict.SKIPPED })
+                known = rs.count { it.verdict == Verdict.KNOWN }, skipped = rs.count { it.verdict == Verdict.SKIPPED },
+                title = topics[topic]?.title, titlePt = topics[topic]?.titlePt)
         }
         val models = rows.groupBy { (it.str("modelId") ?: it.str("configId").orEmpty()) to BenchPresets.passKey(it) }.map { (k, rs) ->
             val done = rs.filter { it.str("outcome") == "success" }
@@ -174,6 +177,21 @@ object Scorecard {
                 EvalScore.median(done.mapNotNull { it.num("totalLatencyMs") }), rs.mapNotNull { it.num("peakRssBytes") }.maxOrNull())
         }
         return Card(lines, models, results)
+    }
+
+    /** A whole run's score: its topics' passed over checked, and the trend against [previous] (a saved run's row, 2.2.0). */
+    data class RunScore(val passed: Int, val checked: Int, val trend: Trend?)
+
+    fun runScore(card: Card, previous: Card? = null): RunScore {
+        val passed = card.topics.sumOf { it.passed }
+        val checked = card.topics.sumOf { it.checked }
+        return RunScore(passed, checked, previous?.let { p -> trend(passed, checked, p.topics.sumOf { it.passed }, p.topics.sumOf { it.checked }) })
+    }
+
+    /** The run's answers by topic, in the scorecard's order: each topic's line and its rows' places in the run. */
+    fun byTopic(card: Card): List<Pair<TopicLine, List<Int>>> {
+        val places = card.rows.indices.groupBy { card.rows[it].topic }
+        return card.topics.mapNotNull { line -> places[line.topic]?.let { line to it } }
     }
 
     /** Up, down or same by the share passed; null when either run checked nothing in the topic. */

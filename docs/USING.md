@@ -70,7 +70,7 @@ How a lab is made, and the order in which BOAR asks tools, checks and models:
 
 ## Adaptive routing
 
-Model Catalog → Evaluation (for builders) → Device setup → Answering → Adaptive routing.
+Model Catalog → Models Evaluation → Device setup → Answering → Adaptive routing.
 It is off by default and experimental.
 When on, BOAR picks which of your installed models answers each question. It helps only
 when you have more than one model. It does not check answers against the sources.

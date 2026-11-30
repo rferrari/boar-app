@@ -35,7 +35,7 @@ data class BenchTopic(
         val fixed = (sets.evalSet + sets.extraSets).associateBy { it.id }
         return questions.map { q ->
             if (q.fromSet) fixed[q.id] ?: throw IllegalArgumentException("topic $id: ${q.id} is not in the fixed set")
-            else EvalQuery(q.id, q.category ?: id, q.query ?: throw IllegalArgumentException("topic $id: ${q.id} has no query"), setVersion = setVersion)
+            else EvalQuery(q.id, q.category ?: id, q.query ?: throw IllegalArgumentException("topic $id: ${q.id} has no query"), setVersion = q.setVersion ?: setVersion)
         }
     }
 
@@ -73,6 +73,11 @@ data class TopicQuestion(
     val knownIssue: String? = null,
     /** Asked only with this plugin on (Polyglot is off by default): skipped, and said so, when the run had it off. */
     val needsLab: String? = null,
+    /**
+     * Its own question kept unchanged from an earlier version of the topic keeps that version's set version ("quick-v1"),
+     * so runs before and after the bump compare (t9 2144, option b). Null: the topic's own [BenchTopic.setVersion].
+     */
+    val setVersion: String? = null,
 )
 
 /**

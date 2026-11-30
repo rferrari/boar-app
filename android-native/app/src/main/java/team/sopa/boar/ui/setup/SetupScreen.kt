@@ -1,5 +1,8 @@
 package team.sopa.boar.ui.setup
 
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
@@ -119,16 +122,20 @@ internal fun StepScreen(footer: @Composable ColumnScope.() -> Unit, content: @Co
 }
 
 @Composable
-private fun Stepper(stage: Int) {
+private fun Stepper(stage: Int) =
+    StepperBar(stage, STAGES.size, t("flows.onboarding.stageOf", "n" to stage + 1, "total" to STAGES.size, "name" to t("flows.onboarding.stage.${STAGES[stage]}")))
+
+/** The bar of [total] steps, [stage] and those before it filled, and its label ("STEP 2 OF 4 · HOW"); also the Evaluation wizard's. */
+@Composable
+internal fun StepperBar(stage: Int, total: Int, label: String) {
     val c = Boar.colors
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            STAGES.indices.forEach { i ->
+            (0 until total).forEach { i ->
                 Box(Modifier.weight(1f).height(4.dp).background(if (i <= stage) c.emerald500 else c.bgSubtle, RoundedCornerShape(2.dp)))
             }
         }
-        Text(t("flows.onboarding.stageOf", "n" to stage + 1, "total" to STAGES.size, "name" to t("flows.onboarding.stage.${STAGES[stage]}")).uppercase(),
-            style = Boar.type.micro, color = c.textAccentEmerald, fontWeight = FontWeight.Bold)
+        Text(label.uppercase(), style = Boar.type.micro, color = c.textAccentEmerald, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -182,21 +189,29 @@ internal fun BackLink(label: String, onClick: () -> Unit) =
     }
 
 @Composable
-private fun Badge(label: String) {
+internal fun Badge(label: String) {
     val c = Boar.colors
     Text(label.uppercase(), style = Boar.type.micro, color = c.textInverse, fontWeight = FontWeight.Bold,
         modifier = Modifier.background(c.emerald500, RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp))
 }
 
-/** A selectable card (OptionCard): title, a badge, the number that decides on the right, then details. */
+/**
+ * A selectable card (OptionCard): title, a badge, the number that decides on the right, then details. [checkbox]: one of
+ * several that can be ticked (the Evaluation wizard's models), a checkbox instead of the radio.
+ */
 @Composable
-internal fun OptionCard(title: String, selected: Boolean, trailing: String?, badge: String?, onClick: () -> Unit, details: @Composable ColumnScope.() -> Unit) {
+internal fun OptionCard(title: String, selected: Boolean, trailing: String?, badge: String?, onClick: () -> Unit, checkbox: Boolean = false,
+                        details: @Composable ColumnScope.() -> Unit) {
     val c = Boar.colors
+    val mark = if (checkbox) { if (selected) team.sopa.boar.R.drawable.ic_checkbox_on else team.sopa.boar.R.drawable.ic_checkbox_off }
+        else if (selected) team.sopa.boar.R.drawable.ic_radio_on else team.sopa.boar.R.drawable.ic_radio_off
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(if (selected) c.emeraldBgSubtle else c.bgCard)
         .border(if (selected) 2.dp else 1.dp, if (selected) c.emeraldBorder else c.borderSubtle, RoundedCornerShape(16.dp))
-        .clickable(onClick = onClick).padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        .then(if (checkbox) Modifier.toggleable(selected, role = androidx.compose.ui.semantics.Role.Checkbox) { onClick() }
+            else Modifier.selectable(selected, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = onClick))
+        .padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            team.sopa.boar.ui.PackIcon(if (selected) team.sopa.boar.R.drawable.ic_radio_on else team.sopa.boar.R.drawable.ic_radio_off, 20.dp, if (selected) c.textAccentEmerald else c.textDim)
+            team.sopa.boar.ui.PackIcon(mark, 20.dp, if (selected) c.textAccentEmerald else c.textDim)
             Text(title, style = Boar.type.title, color = c.textHeading, modifier = Modifier.weight(1f))
             trailing?.let { Text(it, style = Boar.type["mono.sm"], color = c.textSecondary) }
         }

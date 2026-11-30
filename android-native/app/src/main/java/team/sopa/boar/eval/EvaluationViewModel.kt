@@ -3,8 +3,6 @@ package team.sopa.boar.eval
 import team.sopa.boar.app.safeScope
 
 import android.app.Application
-import android.content.Intent
-import androidx.core.content.FileProvider
 import androidx.lifecycle.AndroidViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,6 +13,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import team.sopa.boar.app.BoarServices
 import team.sopa.boar.engine.eval.BenchLevel
+import team.sopa.boar.engine.eval.BenchPass
 import team.sopa.boar.engine.eval.BenchPlan
 import team.sopa.boar.engine.eval.BenchPreset
 import team.sopa.boar.engine.eval.BenchPresets
@@ -65,7 +64,22 @@ data class EvaluationState(
     val saved: List<RunMeta> = emptyList(),
     /** The saved run shown, when one was opened from the list. */
     val opened: RunMeta? = null,
+    /** A new evaluation's wizard while it is open (2.2.0, BOAR-97); its [plan] and [estimate] above follow it. */
+    val wizard: team.sopa.boar.engine.eval.EvalWizard? = null,
+    /** The wizard's model cards: the installed models, downloaded ones only (a run needs the file). */
+    val wizardModels: List<WizardModel> = emptyList(),
+    /** Each depth's answers and expected time for the wizard's models and topics (the How step's three cards). */
+    val depthPlans: Map<team.sopa.boar.engine.eval.BenchDepth, Pair<Int, BenchPresets.Estimate>> = emptyMap(),
+    /** A run made from the wizard can run again as it was. */
+    val canRunAgain: Boolean = false,
+    /** Each saved run's score (passed/checked) and trend against the run before it, for the entry's list (adam, Nov 28). */
+    val savedScores: Map<String, Scorecard.RunScore> = emptyMap(),
+    /** The run's Custom engine setup, when the chat doesn't have it yet: "Use this setup in chat" (BOAR-82). */
+    val setupOffer: team.sopa.boar.engine.EngineTweaks? = null,
 )
+
+/** One model card in the wizard: its size on disk, and setup's "recommended" and "too heavy for this phone". */
+data class WizardModel(val id: String, val label: String, val sizeBytes: Long, val recommended: Boolean, val heavy: Boolean)
 
 /**
  * The Evaluation screen (EvaluationScreen.tsx): presets by level and topic or the fixed set against the chosen models,
@@ -79,11 +93,16 @@ class EvaluationViewModel(app: Application) : AndroidViewModel(app) {
     val state: StateFlow<EvaluationState> = _state
     private var sets: EvalSets? = null
     private var installed: List<ModelRef> = emptyList()
+    private var installedSizes: Map<String, Long> = emptyMap()
+    /** The wizard a run was started from, for Run again. */
+    private var lastWizard: team.sopa.boar.engine.eval.EvalWizard? = null
     private var topicsById: Map<String, BenchTopic> = emptyMap()
 
     init {
         safeScope.launch(Dispatchers.IO) {
-            installed = runner.installedModels().map { it.first }
+            val found = runner.installedModels()
+            installed = found.map { it.first }
+            installedSizes = found.associate { it.first.id to it.second.length() }
             val configs = installed.map { EvalConfig.Model(it.id, it.label) }
             val s = runner.evalSets().also { sets = it }
             topicsById = runCatching { runner.topics() }.getOrDefault(emptyMap())
@@ -115,26 +134,107 @@ class EvaluationViewModel(app: Application) : AndroidViewModel(app) {
             val planned = BenchPresets.plan(BenchPreset(level, listOf(s.topic)), installed, topicsById, sets)
             val plan = (planned as? BenchPresets.Planned.Ok)?.plan
             val last = runner.store.lastOfLevel(level.id)?.let { runner.store.rows(it.runId) }
-            _state.update { it.copy(plan = plan, estimate = plan?.let { p -> BenchPresets.estimate(p, last) }, queries = plan?.queries ?: it.queries,
+            val deep = lastDeepRows()
+            _state.update { it.copy(plan = plan, estimate = plan?.let { p -> BenchPresets.estimate(p, last, deepRows = deep) }, queries = plan?.queries ?: it.queries,
                 error = (planned as? BenchPresets.Planned.Err)?.error) }
         }
     }
+
+    /** New evaluation: the wizard over the installed models, the phone's recommended one ticked (as setup picks it). */
+    fun newEvaluation() {
+        if (_state.value.running) return
+        safeScope.launch(Dispatchers.IO) {
+            val ram = runCatching { android.app.ActivityManager.MemoryInfo().also { getApplication<Application>().getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(it) }.totalMem }.getOrDefault(0L)
+            val rec = team.sopa.boar.engine.models.SetupModel.recommended(services.catalog.answerModels, ram)?.id
+            val catalog = services.catalog.answerModels.associateBy { it.id }
+            val cards = installed.map { m ->
+                val size = installedSizes[m.id] ?: 0L
+                // A model setup doesn't know (bench-only, discovered) is heavy past a quarter of the RAM, as setup's rule.
+                val heavy = catalog[m.id]?.let { team.sopa.boar.engine.models.SetupModel.heavyForPhone(it, ram) } ?: (ram > 0 && size > ram / 4)
+                WizardModel(m.id, m.label, size, m.id == rec, heavy)
+            }.sortedBy { if (it.recommended) 0 else 1 }
+            _state.update { it.copy(wizard = team.sopa.boar.engine.eval.EvalWizard.start(cards.map { c -> ModelRef(c.id, c.label) }, rec),
+                wizardModels = cards, level = null, opened = null, rows = emptyList(), runId = null, scorecard = null, error = null) }
+            replanWizard()
+        }
+    }
+
+    /** One change to the wizard; a change to null (Back on Models) closes it. */
+    fun wizard(change: (team.sopa.boar.engine.eval.EvalWizard) -> team.sopa.boar.engine.eval.EvalWizard?) {
+        val before = _state.value.wizard ?: return
+        if (_state.value.running) return
+        val after = change(before)
+        _state.update { it.copy(wizard = after, plan = if (after == null) null else it.plan, estimate = if (after == null) null else it.estimate) }
+        if (after != null && (after.models != before.models || after.depth != before.depth || after.topics != before.topics)) replanWizard()
+    }
+
+    /** Phone setup › Custom: a draft that starts from the chat's setup (BOAR-82); the chat's own is not changed. */
+    fun wizardCustom() = wizard { it.custom(services.settings.engineTweaks) }
+
+    /** The wizard's plan and expected time: the last run at the same level on this phone, else typical timings. */
+    private fun replanWizard() {
+        safeScope.launch(Dispatchers.IO) {
+            val w = _state.value.wizard ?: return@launch
+            val sets = sets ?: return@launch
+            val order = _state.value.wizardModels.map { ModelRef(it.id, it.label) }
+            val planned = w.plan(order, topicsById, sets)
+            val plan = (planned as? BenchPresets.Planned.Ok)?.plan
+            val last = runner.store.lastOfLevel(w.depth.level.id)?.let { runner.store.rows(it.runId) }
+            val deep = lastDeepRows()
+            val depths = team.sopa.boar.engine.eval.BenchDepth.entries.mapNotNull { d ->
+                val p = (w.setDepth(d).plan(order, topicsById, sets) as? BenchPresets.Planned.Ok)?.plan ?: return@mapNotNull null
+                val prev = if (d == w.depth) last else runner.store.lastOfLevel(d.level.id)?.let { runner.store.rows(it.runId) }
+                d to (p.answers to BenchPresets.estimate(p, prev, deepRows = deep))
+            }.toMap()
+            // A later change replans again: a plan for a choice no longer on screen is dropped.
+            _state.update { val now = it.wizard
+                if (now == null || now.models != w.models || now.depth != w.depth || now.topics != w.topics) it
+                else it.copy(plan = plan, estimate = plan?.let { p -> BenchPresets.estimate(p, last, deepRows = deep) }, depthPlans = depths,
+                    error = (planned as? BenchPresets.Planned.Err)?.error?.takeIf { w.models.isNotEmpty() }) }
+        }
+    }
+
+    /** The Deep Research rows of the newest saved run that has any: they time Complete's Deep Research (t9 0405, item 2). */
+    private fun lastDeepRows(): List<JsonObject>? = runCatching {
+        runner.store.list(active = runner.activeRunId).firstOrNull { it.state == RunMeta.STATE_DONE && BenchPass.PATH_DEEP in it.passes }
+            ?.let { run -> runner.store.rows(run.runId).filter { BenchPresets.passKey(it) == BenchPass.PATH_DEEP } }
+    }.getOrNull()
 
     fun refreshSaved() {
         safeScope.launch(Dispatchers.IO) {
             val list = runCatching { runner.store.list(active = runner.activeRunId) }.getOrDefault(emptyList())
             _state.update { it.copy(saved = list) }
+            // Then each run's score, read once per run and its row count (a finished run doesn't change).
+            val scores = list.filter { it.state != RunMeta.STATE_RUNNING }.mapNotNull { run ->
+                runCatching { run.runId to scoreOf(run, list) }.getOrNull()
+            }.toMap()
+            _state.update { it.copy(savedScores = scores) }
         }
+    }
+
+    private val scoreCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Int, Scorecard.RunScore>>()
+
+    private fun scoreOf(run: RunMeta, all: List<RunMeta>): Scorecard.RunScore {
+        scoreCache[run.runId]?.takeIf { it.first == run.rows }?.let { return it.second }
+        val rows = runner.store.rows(run.runId)
+        val prev = runner.store.previous(run, all)?.let { p -> Scorecard.of(runner.store.rows(p.runId), topicsById) }
+        val score = Scorecard.runScore(Scorecard.of(rows, topicsById), prev)
+        scoreCache[run.runId] = run.rows to score
+        return score
     }
 
     fun run() {
         val s = _state.value
-        val plan = if (s.level != null) s.plan else null
-        if (s.level != null && plan == null) return
+        val planned = s.level != null || s.wizard != null
+        val plan = if (planned) s.plan else null
+        if (planned && plan == null) return
         val chosen: List<EvalConfig> = plan?.models?.map { EvalConfig.Model(it.id, it.label) } ?: s.configs.orEmpty().filter { it.id in s.selected }
         if (s.running || chosen.isEmpty()) return
         val total = plan?.answers ?: (s.queries.size * chosen.size)
-        _state.update { it.copy(running = true, stopping = false, rows = emptyList(), runId = null, savedPath = null, stopped = false, error = null,
+        // Started from the wizard: it closes, and is kept for Run again.
+        s.wizard?.let { lastWizard = it }
+        val runSetup = s.wizard?.setup
+        _state.update { it.copy(wizard = null, canRunAgain = s.wizard != null || it.canRunAgain, setupOffer = null, running = true, stopping = false, rows = emptyList(), runId = null, savedPath = null, stopped = false, error = null,
             opened = null, scorecard = null, total = total) }
         safeScope.launch(Dispatchers.IO) {
             try {
@@ -149,9 +249,10 @@ class EvaluationViewModel(app: Application) : AndroidViewModel(app) {
                     override fun onStart(runId: String) { refreshSaved() }
                     override fun onProgress(p: DeviceEvalRunner.Progress) = _state.update { it.copy(progress = p) }
                     override fun onRow(row: JsonObject) = _state.update { it.copy(rows = it.rows + row) }
-                }, info = DeviceEvalRunner.RunInfo(plan = plan, topics = topicsById))
+                }, info = DeviceEvalRunner.RunInfo(plan = plan, topics = topicsById, tweaks = s.wizard?.setup))
                 val card = result.scorecard ?: Scorecard.of(result.rows, topicsById)
-                _state.update { it.copy(runId = result.runId, savedPath = result.file.path, stopped = result.stopped, scorecard = card) }
+                _state.update { it.copy(runId = result.runId, savedPath = result.file.path, stopped = result.stopped, scorecard = card,
+                    setupOffer = team.sopa.boar.engine.eval.SetupForChat.offer(runSetup, services.settings.engineTweaks)) }
                 if (!result.stopped) services.vault.record { f -> f.copy(evalRuns = f.evalRuns + 1) }
             } catch (e: Throwable) {
                 _state.update { it.copy(error = e.message ?: e.toString()) }
@@ -164,6 +265,14 @@ class EvaluationViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Run again: the wizard as it was started, on its Ready step. */
+    fun runAgain() {
+        val w = lastWizard ?: return
+        if (_state.value.running) return
+        _state.update { it.copy(wizard = w.copy(step = team.sopa.boar.engine.eval.EvalWizard.Step.READY), opened = null) }
+        replanWizard()
+    }
+
     /** Shows a saved run as right after it ran: its rows and its scorecard against the run before it. */
     fun open(runId: String) {
         if (_state.value.running) return
@@ -173,12 +282,22 @@ class EvaluationViewModel(app: Application) : AndroidViewModel(app) {
             val rows = runner.store.rows(runId)
             val previous = runner.store.previous(meta, all)?.let { runner.store.rows(it.runId) }
             val card = Scorecard.of(rows, topicsById, previous)
-            _state.update { it.copy(opened = meta, rows = rows, runId = runId, savedPath = runner.store.rowsFile(runId).path, stopped = meta.state == RunMeta.STATE_STOPPED,
-                scorecard = card, total = rows.size, error = null, saved = all) }
+            _state.update { it.copy(canRunAgain = false, opened = meta, rows = rows, runId = runId, savedPath = runner.store.rowsFile(runId).path, stopped = meta.state == RunMeta.STATE_STOPPED,
+                scorecard = card, total = rows.size, error = null, saved = all,
+                setupOffer = team.sopa.boar.engine.eval.SetupForChat.offer(meta.tweaks, services.settings.engineTweaks)) }
         }
     }
 
-    fun closeOpened() = _state.update { it.copy(opened = null, rows = emptyList(), runId = null, savedPath = null, scorecard = null, stopped = false) }
+    fun closeOpened() = _state.update { it.copy(opened = null, rows = emptyList(), runId = null, savedPath = null, scorecard = null, stopped = false, setupOffer = null) }
+
+    /** "Use this setup in chat": the run's Custom setup becomes the chat's; the model reloads with it on the next answer. */
+    fun useSetupInChat() {
+        val t = _state.value.setupOffer ?: return
+        services.settings.engineTweaks = t
+        if (!t.isAuto) services.vault.record { f -> f.copy(tweaksChanged = true) }
+        services.reloadForTweaks()
+        _state.update { it.copy(setupOffer = null) }
+    }
 
     fun delete(runId: String) {
         if (runner.activeRunId == runId) return
@@ -219,7 +338,7 @@ class EvaluationViewModel(app: Application) : AndroidViewModel(app) {
         const val STEP_MIN_MS = 350L
         const val SHARE_MIN_MS = 1500L
         /** The topics in t9's order (0521 item 3), after the fixed 17. */
-        val TOPIC_ORDER = listOf("plugins", "problems", "howto", "research", "quick", "cards", "portuguese", "vitalik")
+        val TOPIC_ORDER = listOf("plugins", "problems", "howto", "research", "quick", "cards", "portuguese")
     }
 
     fun stop() {
@@ -227,20 +346,14 @@ class EvaluationViewModel(app: Application) : AndroidViewModel(app) {
         runner.stop()
     }
 
-    /** Hands the results to the share sheet as JSONL or CSV (exportEvalResults): a run just made or one opened. */
-    suspend fun exportIntent(format: String): Intent? = withContext(Dispatchers.IO) {
-        val s = _state.value
-        val runId = s.runId ?: return@withContext null
-        val app = getApplication<Application>()
-        val dir = File(app.cacheDir, "exports").apply { mkdirs() }
-        val file = File(dir, "$runId.$format")
-        file.writeText(if (format == "jsonl") EvalExport.jsonl(s.rows) else EvalExport.csv(s.rows))
-        val uri = FileProvider.getUriForFile(app, "${app.packageName}.files", file)
-        Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
-            type = if (format == "jsonl") "application/x-ndjson" else "text/csv"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }, "Export evaluation results")
+    /**
+     * Writes the results as JSONL or CSV to [uri], a file the user picked with Save as: kept on the phone, never handed
+     * to the share sheet (adam, 27 Nov). A run just made or one opened. False when there is no run or the write fails.
+     */
+    suspend fun saveTo(format: String, uri: android.net.Uri): Boolean = withContext(Dispatchers.IO) {
+        val rows = _state.value.takeIf { it.runId != null }?.rows ?: return@withContext false
+        val text = if (format == "jsonl") EvalExport.jsonl(rows) else EvalExport.csv(rows)
+        runCatching { getApplication<Application>().contentResolver.openOutputStream(uri)!!.use { it.write(text.toByteArray()) } }.isSuccess
     }
 
     override fun onCleared() {

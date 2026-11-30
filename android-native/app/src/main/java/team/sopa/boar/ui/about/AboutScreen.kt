@@ -34,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -79,6 +80,15 @@ fun AboutScreen(onClose: () -> Unit) {
                 InfoRow(t("native.about.measure.receipt"), t("native.about.measure.receiptNote"), first = true)
                 InfoRow(t("native.about.measure.eval"), t("native.about.measure.evalNote"))
                 InfoRow(t("native.about.measure.budget"), t("native.about.measure.budgetNote"))
+            }
+            // This phone (adam, Nov 28: "i miss the this phone"): its hardware, what BOAR uses now, the evaluations run.
+            // Folded: it reads memory and storage every few seconds only while open.
+            var phoneOpen by rememberSaveable { mutableStateOf(false) }
+            val services = androidx.compose.runtime.remember { team.sopa.boar.app.BoarServices.get(ctx) }
+            Box(Modifier.padding(top = 30.dp)) {
+                team.sopa.boar.ui.BoarSection(t("native.about.section.phone"), phoneOpen, { phoneOpen = !phoneOpen }, icon = R.drawable.ic_settings_hardware) {
+                    team.sopa.boar.ui.eval.TelemetryRows(services)
+                }
             }
             AboutSection(R.drawable.ic_link, t("native.about.section.links")) {
                 CopyRow(t("native.about.siteTitle"), "boarapp.com", first = true)

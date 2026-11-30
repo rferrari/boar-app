@@ -156,6 +156,8 @@ data class ImageLabState(
     val recipe: ImageLab.Recipe? = null,
     /** "4 variations": the ones drawn so far, shown as a 2×2 on the canvas while the run lasts and after; null otherwise. */
     val variations: List<File>? = null,
+    /** Words sent while a picture was being drawn, drawn in turn (adam, 27 Nov). */
+    val queued: List<team.sopa.boar.engine.labs.DesignerQueue.Item> = emptyList(),
 )
 
 class ImageLabViewModel(app: Application) : AndroidViewModel(app) {
@@ -244,7 +246,7 @@ class ImageLabViewModel(app: Application) : AndroidViewModel(app) {
 
     fun generate(subject: String) {
         if (subject.isBlank() || _state.value.phase != null || SdRunner.engine(getApplication()) == null) return
-        if (refused(subject)) { regenerating = false; return }
+        if (refused(subject)) { regenerating = false; startNext(); return }
         val s = _state.value
         // A crop's copy is never replaced: Draw again on it draws a new 512 picture and keeps the crop (BOAR-88).
         val replacing = s.image?.takeIf { s.subject == subject.trim() && regenerating && !DesignerCrop.isCrop(it.name) }
@@ -260,7 +262,24 @@ class ImageLabViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 .onFailure { e -> if (e !is kotlinx.coroutines.CancellationException) _state.update { it.copy(phase = null, error = team.sopa.boar.ui.I18n.t(getApplication(), "native.labs.image.drawFailed")) } }
             refresh()
+            startNext()
         }
+    }
+
+    /** Send while a picture is being drawn: the words wait in line, with the style picked now (adam, 27 Nov). */
+    fun enqueue(subject: String) = _state.update { it.copy(queued = team.sopa.boar.engine.labs.DesignerQueue.add(it.queued, subject, it.style.key, System.nanoTime())) }
+
+    fun unqueue(id: Long) = _state.update { it.copy(queued = team.sopa.boar.engine.labs.DesignerQueue.remove(it.queued, id)) }
+
+    fun clearQueue() = _state.update { it.copy(queued = emptyList()) }
+
+    /** When nothing is being drawn: the first in line, in the style it was sent with. Every run's end calls it. */
+    private fun startNext() {
+        if (_state.value.phase != null) return
+        val (item, rest) = team.sopa.boar.engine.labs.DesignerQueue.next(_state.value.queued) ?: return
+        val style = item.style?.let { k -> ImageLab.Style.entries.firstOrNull { it.key == k } }
+        _state.update { it.copy(queued = rest, style = style ?: it.style) }
+        generate(item.subject)
     }
 
     /**
@@ -288,6 +307,7 @@ class ImageLabViewModel(app: Application) : AndroidViewModel(app) {
             }
             _state.update { it.copy(phase = null, error = error, variations = it.variations?.ifEmpty { null }) }
             refresh()
+            startNext()
         }
     }
 
@@ -298,8 +318,8 @@ class ImageLabViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(defaultStyle = s.style, defaultSize = s.size) }
     }
 
-    /** Stop (the Draw button while drawing) and Back: stops sd-cli; variations already drawn stay. */
-    fun cancel() { SdRunner.cancel(); job?.cancel(); _state.update { it.copy(phase = null, variations = it.variations?.ifEmpty { null }) } }
+    /** Stop (the Draw button while drawing): stops sd-cli; variations already drawn stay; the next in line starts. */
+    fun cancel() { SdRunner.cancel(); job?.cancel(); _state.update { it.copy(phase = null, variations = it.variations?.ifEmpty { null }) }; startNext() }
 
     fun deleteAll(files: Collection<File>) {
         files.forEach { ImageLab.deleteDrawing(it) }

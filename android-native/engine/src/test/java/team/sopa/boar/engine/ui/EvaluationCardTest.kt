@@ -16,8 +16,8 @@ class EvaluationCardTest {
         assertTrue(discover >= 0 && list.indexOf("onEvaluation?.let { open -> item { EvaluationCard(open) } }") == list.indexOf("\n", discover) + 1 + "            ".length)
         val card = models.substringAfter("fun EvaluationCard(").substringBefore("\n}\n")
         assertTrue(card.contains("t(\"native.models.evaluationTitle\")") && card.contains("t(\"native.models.evaluationSubtitle\")") && card.contains("dashPathEffect"))
-        for ((d, title, sub) in listOf(Triple("values", "Evaluation (for builders)", "Test models on this phone and find the setup that fits it."),
-                Triple("values-pt", "Avaliação (para desenvolvedores)", "Teste modelos neste celular e encontre o ajuste que serve para ele."))) {
+        for ((d, title, sub) in listOf(Triple("values", "Models Evaluation", "Test models on this phone and find the setup that fits it."),
+                Triple("values-pt", "Avaliação de Modelos", "Teste modelos neste celular e encontre o ajuste que serve para ele."))) {
             val x = java.io.File("../app/src/main/res/$d/strings_native.xml").readText()
             assertTrue(d, x.contains(">$title<") && x.contains(">$sub<"))
         }

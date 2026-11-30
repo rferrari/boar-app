@@ -102,7 +102,7 @@ fun SettingsScreen(services: BoarServices, prefs: DisplayPrefs, onPin: (String) 
                 // The live tok/s while BOAR answers, off by default (adam, 16 Nov).
                 var speed by remember { mutableStateOf(s.showLiveSpeed) }
                 SwitchRow(t("native.settings.liveSpeed"), t("native.settings.liveSpeedNote"), speed) { speed = it; s.showLiveSpeed = it }
-                // Boarverse: Boar Avatars to unlock and wear, off by default (from Experimental, BOAR-81).
+                // Boarverse: Boar Avatars to unlock and wear; the switch is hidden and Boarverse on since Nov 28 (adam).
                 if (team.sopa.boar.appearance.TruffleVault.SWITCH_SHOWN) SwitchRow(t("native.vault.experimental"), t("native.vault.experimentalNote"), avatarsOn) { services.vault.setEnabled(it) }
             }
             // Language and voice in one section (adam: "both has only 1 option each"). Voice listens in the app's language.

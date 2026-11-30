@@ -34,8 +34,30 @@ data class BenchPass(val style: String, val deep: Boolean = false) {
     }
 }
 
-data class BenchPreset(val level: BenchLevel, val topics: List<String>) {
-    val name get() = (listOf(level.id) + topics.filter { it != BenchPresets.CORE }).joinToString("-")
+/**
+ * How deep the wizard's run goes (2.2.0, BOAR-97): the passes only; the models are chosen on their own. Quick: short
+ * answers. Medium: short and detailed. Complete: also Deep Research, for a topic that asks for it. [level] is the adb
+ * level it is recorded and timed with.
+ */
+enum class BenchDepth(val id: String, val level: BenchLevel) {
+    QUICK("quick", BenchLevel.FAST),
+    MEDIUM("medium", BenchLevel.MEDIUM),
+    COMPLETE("complete", BenchLevel.COMPLETE);
+
+    fun passes(deepTopic: Boolean): List<BenchPass> = when (this) {
+        QUICK -> listOf(BenchPass("succinct"))
+        MEDIUM -> listOf(BenchPass("succinct"), BenchPass("detailed"))
+        COMPLETE -> listOf(BenchPass("succinct"), BenchPass("detailed")) + if (deepTopic) listOf(BenchPass("detailed", deep = true)) else emptyList()
+    }
+
+    companion object {
+        fun of(id: String?): BenchDepth? = entries.firstOrNull { it.id == id }
+    }
+}
+
+/** A level (adb presets: it also picks the models) or, from the wizard, a [depth] (the models are the user's). */
+data class BenchPreset(val level: BenchLevel, val topics: List<String>, val depth: BenchDepth? = null) {
+    val name get() = (listOf(depth?.id ?: level.id) + topics.filter { it != BenchPresets.CORE }).joinToString("-")
 }
 
 /** What a preset runs: its models, its passes, its questions (each with its topic), and the labs it switches on. */
@@ -113,10 +135,21 @@ object BenchPresets {
             if (topicOf.putIfAbsent(q.id, t.id) == null) queries += q
         }
         val deepIds = queries.filter { q -> chosen.first { it.id == topicOf[q.id] }.deepResearch }.map { it.id }
-        val passes = passes(preset.level, deepIds.isNotEmpty())
+        val passes = preset.depth?.passes(deepIds.isNotEmpty()) ?: passes(preset.level, deepIds.isNotEmpty())
         val passQueries = passes.associate { p -> p.key to if (p.deep) deepIds else queries.map { it.id } }
         val topicLabs = chosen.mapNotNull { it.labs }.takeIf { it.isNotEmpty() }?.flatten()?.distinct()
         return Planned.Ok(BenchPlan(preset, picked, passes, queries, topicOf, passQueries, labs ?: topicLabs))
+    }
+
+    /**
+     * The wizard's plan (2.2.0): exactly [models], in their order, at [depth], over [topicIds] (none: every topic, the
+     * fixed 17 first). The adb presets go through [plan] with [parse] as before.
+     */
+    fun wizardPlan(models: List<ModelRef>, depth: BenchDepth, topicIds: List<String>, topics: Map<String, BenchTopic>, sets: EvalSets,
+                   labs: List<String>? = null): Planned {
+        if (models.isEmpty()) return Planned.Err("no model chosen")
+        val ids = topicIds.ifEmpty { listOf(CORE) + topics.keys.filter { it != CORE } }
+        return plan(BenchPreset(depth.level, ids, depth), models, topics, sets, models, labs)
     }
 
     /** A run's expected length: [seconds] known, plus [untimed] Deep Research answers nobody has timed yet. */
@@ -124,9 +157,10 @@ object BenchPresets {
 
     /**
      * Before a run starts (adam, Nov 14: "this waiting sucks"): per model and pass, the median whole answer of the last
-     * run of the same level when it has rows for them, else [SEED_SECONDS] (a model not there counts as the 4B).
+     * run of the same level when it has rows for them, else [SEED_SECONDS] (a model not there counts as the 4B). Deep
+     * Research has no seed: [deepRows], the Deep Research rows of any saved run, time it when that run has the model.
      */
-    fun estimate(plan: BenchPlan, previousRows: List<JsonObject>? = null): Estimate {
+    fun estimate(plan: BenchPlan, previousRows: List<JsonObject>? = null, deepRows: List<JsonObject>? = null): Estimate {
         var seconds = 0.0
         var untimed = 0
         var fromPrevious = false
@@ -137,12 +171,28 @@ object BenchPresets {
             }?.mapNotNull { it.num("totalLatencyMs") }?.let { EvalScore.median(it) }
             when {
                 measured != null -> { seconds += n * measured / 1000; fromPrevious = true }
-                p.deep -> untimed += n
+                p.deep -> deepRows?.filter { r -> r.str("modelId") == m.id && passKey(r) == p.key && r.str("outcome") == "success" }
+                    ?.mapNotNull { it.num("totalLatencyMs") }?.let { EvalScore.median(it) }
+                    ?.let { seconds += n * it / 1000 } ?: run { untimed += n }
                 else -> seconds += n * (SEED_SECONDS[m.id to p.style] ?: SEED_SECONDS[LARGE_MODEL to p.style] ?: SEED_SECONDS[LARGE_MODEL to "detailed"]!!)
             }
         }
         return Estimate(seconds, untimed, fromPrevious)
     }
+
+    /**
+     * The topic a question runs under: the one the run's [plan] picked for it (a question can be in several, as the fixed
+     * set's are in core and quick; t9 0405), else the first that has it (a run by hand).
+     */
+    fun topicFor(queryId: String, plan: BenchPlan?, topics: List<BenchTopic>): BenchTopic? =
+        plan?.topicOf?.get(queryId)?.let { id -> topics.firstOrNull { it.id == id } }
+            ?: topics.firstOrNull { it.question(queryId) != null }
+
+    /** A saved run's topics by title, core left out ("Quick questions + Health and safety"); a topic no longer on the phone by its id. */
+    fun topicTitles(ids: List<String>, topics: Map<String, BenchTopic>, pt: Boolean): String? =
+        ids.filter { it != CORE }.takeIf { it.isNotEmpty() }?.joinToString(" + ") { id ->
+            topics[id]?.let { t -> (if (pt) t.titlePt else null) ?: t.title } ?: id
+        }
 
     /** A row's pass: "deep" for Deep Research, else its style ("succinct"; the default style when it says none). */
     fun passKey(row: JsonObject): String = if (row.str("path") == BenchPass.PATH_DEEP) BenchPass.PATH_DEEP else row.str("style") ?: "detailed"

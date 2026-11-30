@@ -94,16 +94,20 @@ internal fun MemoryRows(services: BoarServices) {
     Note(t("native.tweaks.freeMemoryAfterNote"))
 }
 
-/** The engine's knobs (Advanced tweaks until 2.1.0): presets first, then each knob, Auto by default; Reset all. */
+/**
+ * The engine's knobs (Advanced tweaks until 2.1.0): presets first, then each knob, Auto by default; Reset all. With
+ * [onDraft], the Evaluation wizard's Custom setup (BOAR-82): the rows edit [draft] for one run, and never the chat's.
+ */
 @Composable
-internal fun EngineRows(services: BoarServices) {
+internal fun EngineRows(services: BoarServices, draft: EngineTweaks? = null, onDraft: ((EngineTweaks) -> Unit)? = null) {
     val s = services.settings
-    var tw by remember { mutableStateOf(s.engineTweaks) }
+    var tw by remember { mutableStateOf(draft ?: s.engineTweaks) }
     val topology = services.topology
     val resolved = tw.resolve(topology, services.totalRamBytes)
     val auto = EngineTweaks().resolve(topology, services.totalRamBytes).params
     val features = remember { CpuVariants.readFeatures() }
     fun save(next: EngineTweaks) {
+        if (onDraft != null) { tw = next; onDraft(next); return }
         tw = next
         s.engineTweaks = next
         if (!next.isAuto) services.vault.record { f -> f.copy(tweaksChanged = true) }
@@ -183,7 +187,7 @@ internal fun EngineRows(services: BoarServices) {
     ) { save(tw.copy(stageTimeoutSeconds = it)) }
     Note(t("native.tweaks.timeoutNote"))
     if (resolved.notes.isNotEmpty()) Note(t("native.tweaks.adjusted", "notes" to resolved.notes.joinToString("; ")))
-    Note(t("native.tweaks.appliesNext"))
+    Note(if (onDraft != null) t("native.eval.wizard.setup.draftNote") else t("native.tweaks.appliesNext"))
     if (!tw.isAuto) Text(
         t("native.tweaks.resetAll"), style = Boar.type.body, color = Boar.colors.textAccentEmerald, fontWeight = FontWeight.Bold,
         modifier = Modifier.clickable { save(EngineTweaks()) }.padding(vertical = 6.dp),
@@ -216,15 +220,17 @@ internal fun TelemetryRows(services: BoarServices) {
     val evals = remember {
         java.io.File(ctx.filesDir, "eval").listFiles { f -> f.name.endsWith(".jsonl") }.orEmpty().sortedBy { it.lastModified() }
     }
-    val last = remember(evals) {
+    // Read off the screen's thread (BOAR-97, CodeRabbit): a run's JSONL can be a few MB.
+    val none = team.sopa.boar.ui.I18n.t(ctx, "native.telemetry.none")
+    val last by androidx.compose.runtime.produceState(none, evals) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         evals.lastOrNull()?.let { f ->
             val rows = f.readLines().filter { it.isNotBlank() }.mapNotNull { runCatching { kotlinx.serialization.json.Json.parseToJsonElement(it) as kotlinx.serialization.json.JsonObject }.getOrNull() }
             val tps = rows.mapNotNull { (it["tokPerSec"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull() }.sorted()
             val ok = rows.count { (it["outcome"] as? kotlinx.serialization.json.JsonPrimitive)?.content == "success" }
             team.sopa.boar.ui.I18n.t(ctx, "native.telemetry.lastEvalValue", "ok" to ok, "n" to rows.size, "tps" to (if (tps.isEmpty()) "—" else String.format(java.util.Locale.US, "%.1f", tps[tps.size / 2])),
                 "date" to java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(f.lastModified())))
-        } ?: team.sopa.boar.ui.I18n.t(ctx, "native.telemetry.none")
-    }
+        } ?: none
+    } }
     // Decimal GB, like the catalog's model sizes and the drawer.
     fun gb(b: Long) = String.format(java.util.Locale.US, "%.1f GB", b / 1e9)
     run {

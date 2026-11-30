@@ -99,7 +99,8 @@
     <string name="native_about_measure_receipt" formatted="false">Every answer records how it ran</string>
     <string name="native_about_measure_receiptNote" formatted="false">The model, time to the first word, tokens per second, memory and sources.</string>
     <string name="native_about_measure_eval" formatted="false">Measure your own phone</string>
-    <string name="native_about_measure_evalNote" formatted="false">Settings, Advanced tweaks, Evaluation (Pro profile).</string>
+    <string name="native_about_section_phone" formatted="false">This phone</string>
+    <string name="native_about_measure_evalNote" formatted="false">Model Catalog, Models Evaluation.</string>
     <string name="native_about_measure_budget" formatted="false">Checked before it loads</string>
     <string name="native_about_measure_budgetNote" formatted="false">BOAR checks each model against your phone\'s memory. Downloads stay within a 50 GB storage budget; in Pro you can change it in the plugin settings.</string>
     <string name="native_about_sourceTitle" formatted="false">Source code</string>
@@ -196,6 +197,12 @@
     <string name="native_telemetry_none" formatted="false">none yet</string>
     <string name="native_telemetry_note" formatted="false">Nothing here leaves the phone.</string>
     <string name="native_telemetry_noteSharing" formatted="false">Nothing here leaves the phone. Results are shared only from the Evaluation screen, after you see what\'s sent.</string>
+    <string name="native_voice_stop_heardNothing" formatted="false">Didn\'t hear anything. Tap the mic and speak.</string>
+    <string name="native_voice_stop_permission" formatted="false">BOAR can\'t use the microphone. Allow it in the phone\'s settings.</string>
+    <string name="native_voice_stop_language" formatted="false">No speech pack for this language on this phone. Add one in the phone\'s voice input settings.</string>
+    <string name="native_voice_stop_audio" formatted="false">The microphone didn\'t work. Another app may be using it.</string>
+    <string name="native_voice_stop_busy" formatted="false">The phone\'s speech recognizer is busy. Try again in a moment.</string>
+    <string name="native_voice_stop_other" formatted="false">Voice stopped (error {{code}}). Try again.</string>
     <string name="native_voice_onDevice" formatted="false">On-device speech recognizer (audio stays on the phone)</string>
     <string name="native_browse_title" formatted="false">Browse models</string>
     <string name="native_browse_cta" formatted="false">Browse Hugging Face models</string>
@@ -305,7 +312,7 @@
     <string name="native_rule_PIN" formatted="false">Lock BOAR with a PIN.</string>
     <string name="native_rule_PIN_DARK" formatted="false">Locked with a PIN, and opened in airplane mode.</string>
     <string name="native_rule_THEME" formatted="false">Change the colors.</string>
-    <string name="native_rule_TWEAKS" formatted="false">Tinker with the engine in Advanced tweaks.</string>
+    <string name="native_rule_TWEAKS" formatted="false">Tinker with the engine in Evaluation › Device setup.</string>
     <string name="native_rule_SOURCE_BUILD" formatted="false">Don\'t trust the APK. Build the boar with your own hands.</string>
     <string name="native_rule_DEGOOGLED" formatted="false">Detected running on GrapheneOS or deGoogled AOSP (no Play Services).</string>
     <string name="native_rule_DAYS_3" formatted="false">Use BOAR on 3 different days.</string>
@@ -400,7 +407,7 @@
     <!-- The native default is Detailed: no "Default for mobile" here (the Expo app's default is Succinct). -->
     <string name="native_personalities_succinct_description" formatted="false">Fastest. 2 or 3 short sentences, no preamble.</string>
     <string name="native_settings_resetTitle" formatted="false">Reset settings</string>
-    <string name="native_settings_resetDesc" formatted="false">Theme, answer style, Deep Research, Advanced tweaks and display options back to their defaults. Your models, chats, PIN and language stay.</string>
+    <string name="native_settings_resetDesc" formatted="false">Theme, answer style, Deep Research, the engine setup and display options back to their defaults. Your models, chats, PIN and language stay.</string>
     <string name="native_settings_resetButton" formatted="false">Reset settings</string>
     <string name="native_settings_resetConfirmTitle" formatted="false">Reset all settings?</string>
     <string name="native_settings_resetConfirmBody" formatted="false">Settings go back to their defaults and setup opens again. Downloaded models and packs, your chats, your PIN and your language are kept.</string>
@@ -736,8 +743,12 @@
     <string name="native_eval_planModels" formatted="false">Models: {{models}}</string>
     <string name="native_eval_expected" formatted="false">Expected: about {{time}} for {{answers}} answers</string>
     <string name="native_eval_expected_untimed" formatted="false">plus {{count}} Deep Research answers nobody has timed yet</string>
+    <string name="native_eval_wizard_plusDeep" formatted="false">+ Deep Research (not timed yet)</string>
     <string name="native_eval_expected_fromPrevious" formatted="false">from the last {{level}} run on this phone</string>
-    <string name="native_eval_expected_fromSeed" formatted="false">from the F3\'s medians</string>
+    <string name="native_eval_expected_fromSeed" formatted="false">from typical timings</string>
+    <string name="native_eval_fileSaved" formatted="false">Saved on the phone.</string>
+    <string name="native_eval_fileSaveFailed" formatted="false">Couldn\'t save the file.</string>
+    <string name="native_eval_olderQuestions" formatted="false">Older questions</string>
     <string name="native_eval_scorecard_title" formatted="false">Scorecard</string>
     <string name="native_eval_scorecard_passed" formatted="false">{{passed}}/{{checked}} passed</string>
     <string name="native_eval_scorecard_toRead" formatted="false">{{count}} to read</string>
@@ -752,6 +763,46 @@
     <string name="native_eval_verdict_KNOWN" formatted="false">known issue</string>
     <string name="native_eval_verdict_SKIPPED" formatted="false">skipped</string>
     <string name="native_eval_verdict_TO_READ" formatted="false">to read</string>
+    <string name="native_eval_home_new" formatted="false">New evaluation</string>
+    <string name="native_eval_home_newSub" formatted="false">Test models on this phone</string>
+    <string name="native_eval_wizard_stepOf" formatted="false">Step {{n}} of {{total}} · {{name}}</string>
+    <string name="native_eval_wizard_step_models" formatted="false">Models</string>
+    <string name="native_eval_wizard_step_how" formatted="false">How</string>
+    <string name="native_eval_wizard_step_setup" formatted="false">Phone setup</string>
+    <string name="native_eval_wizard_step_ready" formatted="false">Ready</string>
+    <string name="native_eval_wizard_models_title" formatted="false">Which models?</string>
+    <string name="native_eval_wizard_models_sub" formatted="false">Tick one or more. Each one answers every question.</string>
+    <string name="native_eval_wizard_how_title" formatted="false">How to evaluate</string>
+    <string name="native_eval_wizard_how_sub" formatted="false">How deep, and on which topics.</string>
+    <string name="native_eval_wizard_setup_title" formatted="false">Phone setup</string>
+    <string name="native_eval_wizard_setup_sub" formatted="false">How the engine runs on this phone during the evaluation.</string>
+    <string name="native_eval_wizard_ready_title" formatted="false">Ready</string>
+    <string name="native_eval_wizard_ready_sub" formatted="false">Check what will run, then start.</string>
+    <string name="native_eval_depth_quick" formatted="false">Quick</string>
+    <string name="native_eval_depth_quick_note" formatted="false">Short answers.</string>
+    <string name="native_eval_depth_medium" formatted="false">Medium</string>
+    <string name="native_eval_depth_medium_note" formatted="false">Short and detailed answers.</string>
+    <string name="native_eval_depth_complete" formatted="false">Complete</string>
+    <string name="native_eval_depth_complete_note" formatted="false">Short and detailed answers, plus Deep Research where a topic has it.</string>
+    <string name="native_eval_wizard_answers" formatted="false">{{count}} answers</string>
+    <string name="native_eval_wizard_allTopics" formatted="false">All</string>
+    <string name="native_eval_wizard_setup_auto" formatted="false">Auto</string>
+    <string name="native_eval_wizard_setup_autoNote" formatted="false">BOAR picks the settings for this phone.</string>
+    <string name="native_eval_wizard_setup_draftNote" formatted="false">Used for this evaluation only. The chat keeps its own setup.</string>
+    <string name="native_eval_wizard_setup_custom" formatted="false">Custom</string>
+    <string name="native_eval_wizard_setup_customNote" formatted="false">A setup for this evaluation only. The chat keeps its own.</string>
+    <string name="native_eval_wizard_ready_models" formatted="false">Models: {{models}}</string>
+    <string name="native_eval_wizard_ready_depth" formatted="false">{{depth}} · {{topics}}</string>
+    <string name="native_eval_wizard_ready_sumOne" formatted="false">1 model × {{questions}} questions = {{answers}} answers</string>
+    <string name="native_eval_wizard_ready_sum" formatted="false">{{models}} models × {{questions}} questions = {{answers}} answers</string>
+    <string name="native_eval_wizard_ready_setup_auto" formatted="false">Phone setup: Auto</string>
+    <string name="native_eval_wizard_ready_setup_custom" formatted="false">Phone setup: Custom, for this evaluation only</string>
+    <string name="native_eval_wizard_start" formatted="false">Start</string>
+    <string name="native_eval_run_answerOf" formatted="false">Answer {{n}} of {{total}}</string>
+    <string name="native_eval_run_of" formatted="false">of {{total}}</string>
+    <string name="native_eval_run_again" formatted="false">Run again</string>
+    <string name="native_eval_saved_score" formatted="false">{{passed}}/{{checked}} passed</string>
+    <string name="native_eval_run_ticks" formatted="false">A square per answer: green passed, red failed, grey to read.</string>
     <string name="native_eval_saved_title" formatted="false">Saved runs ({{count}})</string>
     <string name="native_eval_saved_empty" formatted="false">No runs saved yet. Every run stays on this phone until you delete it.</string>
     <string name="native_eval_saved_byHand" formatted="false">by hand</string>
@@ -803,7 +854,7 @@
     <string name="native_settings_plugins" formatted="false">Plugins</string>
     <string name="native_settings_customSetup" formatted="false">Chat setup: custom, from Evaluation</string>
     <string name="native_settings_customSetupReset" formatted="false">Reset to Auto</string>
-    <string name="native_models_evaluationTitle" formatted="false">Evaluation (for builders)</string>
+    <string name="native_models_evaluationTitle" formatted="false">Models Evaluation</string>
     <string name="native_models_evaluationSubtitle" formatted="false">Test models on this phone and find the setup that fits it.</string>
     <string name="native_settings_language" formatted="false">Language</string>
     <string name="native_settings_languageSystem" formatted="false">System</string>
@@ -825,4 +876,7 @@
     <string name="native_settings_reset" formatted="false">Reset</string>
     <string name="native_settings_deleteAll" formatted="false">Delete all data</string>
     <string name="native_settings_deleteAllNote" formatted="false">Models, search indexes and chats. The app starts over.</string>
+    <string name="native_eval_run_useSetup" formatted="false">Use this setup in chat</string>
+    <string name="native_eval_run_useSetupNote" formatted="false">This run used its own engine setup{{preset}}. The chat still uses its own.</string>
+    <string name="native_eval_run_useSetupDone" formatted="false">The chat now uses this setup.</string>
 </resources>

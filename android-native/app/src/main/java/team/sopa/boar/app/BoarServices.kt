@@ -441,8 +441,9 @@ class BoarServices private constructor(private val context: Context) {
         /** BOAR left the foreground: a kill from now on is Android reclaiming a background app, not the model's load. */
         fun settleResident() { residentId?.let(loadGuard::settled) }
 
-        /** Frees the model; the next answer loads it again (with changed Advanced tweaks, or another model). */
-        suspend fun unload() = lock.withLock {
+        /** Frees the model; the next answer loads it again (with changed Advanced tweaks, or another model). [onlyIfIdle]: not while it answers. */
+        suspend fun unload(onlyIfIdle: Boolean = false) = lock.withLock {
+            if (onlyIfIdle && session?.isGenerating == true) return@withLock
             val id = residentId
             // Unloaded on purpose (free memory, Close BOAR): the model didn't kill the app, so its load marker goes.
             settleJob?.cancel(); settleJob = null
@@ -505,7 +506,9 @@ class BoarServices private constructor(private val context: Context) {
      * An answer being written stops first (validator Q-5). In the services' own scope, so leaving the page that made the
      * change doesn't cancel it (CodeRabbit on 2.1.0).
      */
-    fun reloadForTweaks() { lifeScope.launch { if (stopAnswersAndWait()) host.unload() } }
+    // Unloaded only if idle under the host's lock: an answer that started after the wait keeps its model (BOAR-97, CodeRabbit),
+    // and the new setup applies from the next load.
+    fun reloadForTweaks() { lifeScope.launch { if (stopAnswersAndWait()) host.unload(onlyIfIdle = true) } }
 
     fun stopAnswersAndWait(timeoutMs: Long = 15_000): Boolean {
         stoppers.forEach { runCatching { it() } }
