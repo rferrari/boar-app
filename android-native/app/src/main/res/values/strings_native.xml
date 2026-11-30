@@ -897,4 +897,5 @@
     <string name="native_eval_run_useSetupNote" formatted="false">This run used its own engine setup{{preset}}. The chat still uses its own.</string>
     <string name="native_eval_run_useSetupDone" formatted="false">The chat now uses this setup.</string>
     <string name="native_eval_stopFirst" formatted="false">Stop the evaluation first</string>
+    <string name="native_bench_title" formatted="false">Bench runner</string>
 </resources>

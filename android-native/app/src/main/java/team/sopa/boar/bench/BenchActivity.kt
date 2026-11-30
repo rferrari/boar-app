@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import org.json.JSONObject
+import team.sopa.boar.ui.t
 import team.sopa.boar.engine.BoarEngine
 import team.sopa.boar.engine.CpuVariants
 import team.sopa.boar.engine.routing.Classify
@@ -268,7 +269,7 @@ private fun BenchScreen(
     Column(Modifier.fillMaxSize().background(c.bgTerminal).statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().background(c.bgSurface).padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("←", style = type.titleLg, color = c.textPrimary, modifier = Modifier.clickable(onClick = onBack).padding(4.dp))
-            Text("Engine bench", style = type.titleLg, color = c.textHeading, modifier = Modifier.weight(1f))
+            Text(t("native.bench.title"), style = type.titleLg, color = c.textHeading, modifier = Modifier.weight(1f))
             Text("ADB ONLY", style = type["mono.xs"], color = c.textAccentCyan, fontWeight = FontWeight.ExtraBold,
                 modifier = Modifier.background(c.cyanBgSubtle, RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 3.dp))
         }
