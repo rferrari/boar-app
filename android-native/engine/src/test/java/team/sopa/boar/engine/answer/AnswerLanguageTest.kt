@@ -204,4 +204,17 @@ class AnswerLanguageValidatorTest {
         )
         for ((q, want) in cases) assertEquals(q, want, AnswerLanguage.clear(q))
     }
+
+    // X6, 30 Nov (adam): "Compare a Revolução Francesa e a Revolução Industrial." was read as English ("Compare"), so no
+    // Portuguese line and the 4B answered in English.
+    @Test fun `a Portuguese question that starts with a word English shares is Portuguese`() {
+        assertEquals(Lang.PT, AnswerLanguage.clear("Compare a Revolução Francesa e a Revolução Industrial."))
+        assertEquals(Lang.PT, AnswerLanguage.clear("Compare as eleições de 1989 e 2002"))
+    }
+
+    @Test fun `an English question naming a Portuguese place stays English`() {
+        assertEquals(Lang.EN, AnswerLanguage.clear("What happened in São Paulo in 1932?"))
+        // A name alone ("São") isn't Portuguese text: this one stays as it was (undecided, the app's language decides).
+        assertTrue(AnswerLanguage.clear("Compare São Paulo and Rio de Janeiro by population") != Lang.PT)
+    }
 }

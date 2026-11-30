@@ -46,6 +46,9 @@ class ScorecardTest {
         val bad = row("""{"query":"Quais são as três montanhas mais altas?","answer":"The highest is Everest at 8,000 m [3].","retrievedTitles":["Mount Everest"]}""")
         assertEquals(setOf("language", "citesOnlyRealSources", "numbers", "cards", "minChartPoints"), Scorecard.check(bad, r).filter { it.ok == false }.map { it.rule }.toSet())
         assertEquals(listOf(99.9), Scorecard.numbersIn("Dá 99,9 Wh."))
+        // X6, 30 Nov (adam): a formula has no words to tell its language; that isn't a wrong language (pt-sug-q3).
+        val formula = row("""{"query":"Quanto é 30 °C em Fahrenheit?","answer":"30 °C = 86 °F (°F = °C × 9/5 + 32).","retrievedTitles":[]}""")
+        assertTrue(Scorecard.check(formula, TopicRules(language = "pt")).toString(), Scorecard.check(formula, TopicRules(language = "pt")).all { it.ok == true })
         assertEquals(listOf(27000.0, 3.7), Scorecard.numbersIn("27.000 mAh a 3,7 V"))
         val short = TopicRules(keptShort = true)
         assertEquals(true, Scorecard.check(row("""{"personalityId":"succinct","answer":"x"}"""), short).single().ok)
