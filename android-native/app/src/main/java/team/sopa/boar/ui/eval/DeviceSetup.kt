@@ -123,7 +123,7 @@ internal fun EngineRows(services: BoarServices) {
         team.sopa.boar.engine.TweakPreset.entries.map<team.sopa.boar.engine.TweakPreset, Pair<team.sopa.boar.engine.TweakPreset?, String>> { it to "${it.emoji} ${t("native.tweaks.preset.${it.key}")}" },
         preset,
     ) { p ->
-        // Run Boar Run picked by hand for the first time: say what it costs before switching (once).
+        // Fastest picked by hand for the first time: say what it costs before switching (once).
         if (p == team.sopa.boar.engine.TweakPreset.RUN && !s.runPresetWarned) runCard = true
         else p?.let { save(it.applyTo(tw)) }
     }
