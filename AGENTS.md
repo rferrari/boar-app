@@ -15,6 +15,7 @@ Paths under `android-native/` unless they start with `docs/`, `scripts/` or `.ag
 | The model engine (llama.cpp, SQLite, zstd over JNI) | `engine/src/main/cpp/`, `engine/.../Engine.kt` | `docs/MODELS.md` |
 | Models and packs offered | `app/src/main/assets/boar-data/catalog.json` | `docs/MODELS.md` |
 | Setup, PIN, settings | `app/.../ui/setup/`, `app/.../security/PinLock.kt`, `engine/.../settings/` | `docs/USING.md` |
+| Screens and settings rows (follow these for any UI) | `app/.../ui/settings/SettingRows.kt` | `docs/UI_PATTERNS.md` |
 | Evaluation on a phone | `app/.../bench/BenchActivity.kt`, `app/.../eval/DeviceEvalRunner.kt`, `engine/.../eval/` | `docs/DEVICE_EVALUATION.md`, `docs/EVAL_QUERIES.md` |
 | Tests | `engine/src/test/` (JVM, about 1,300; no phone needed) | `.agents/skills/boar-tests/SKILL.md` |
 | Scripts (packs, reports, release checks, plugin engines) | `scripts/` (own `package.json`) | the script's header |
