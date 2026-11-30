@@ -24,6 +24,12 @@ data class BenchRunState(
     /** Finished: all answers in and no error or stop. Else, an ended run is stopped. */
     val finished: Boolean get() = state == DONE && !stopped
 
+    /** Answers done of the run, 0..1, for the progress bar (adam, 30 Nov); null before the total is known. */
+    val progress: Float? get() = if (total > 0) (completed.toFloat() / total).coerceIn(0f, 1f) else null
+
+    /** "12/60 · 20%" beside the bar; null without a total. */
+    fun progressLine(): String? = progress?.let { "$completed/$total · ${(it * 100).toInt()}%" }
+
     /** The header line, or null while the run goes (the header then shows "last line N ago"). */
     fun header(): String? {
         if (!ended) return null

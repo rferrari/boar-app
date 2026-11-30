@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -297,6 +298,14 @@ private fun BenchScreen(
                     append(ended.substring(ended.indexOf(' ').coerceAtLeast(0)))
                 }, style = type["mono.xs"], color = c.textAccentEmerald, fontWeight = FontWeight.Bold)
                 else Text(BenchLog.since(now - lastAt), style = type["mono.xs"], color = c.textAccentEmerald, fontWeight = FontWeight.Bold)
+                // The run's progress, from the runner's own status (adam, 30 Nov: "i miss a progress bar there").
+                runState?.progress?.let { p ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        androidx.compose.material3.LinearProgressIndicator(progress = { p }, modifier = Modifier.weight(1f).then(Modifier.height(6.dp)),
+                            color = c.emerald500, trackColor = c.bgSubtle, strokeCap = androidx.compose.ui.graphics.StrokeCap.Round)
+                        Text(runState.progressLine().orEmpty(), style = type["mono.xs"], color = c.textSecondary)
+                    }
+                }
                 Text(lines, style = type["mono.xs"], color = c.textSecondary, modifier = Modifier.fillMaxWidth().background(c.bgTerminal, RoundedCornerShape(8.dp)).padding(10.dp))
             }
             team.sopa.boar.ui.BoarSection("Model") {

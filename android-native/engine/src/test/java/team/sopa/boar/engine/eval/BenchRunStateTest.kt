@@ -32,4 +32,16 @@ class BenchRunStateTest {
         assertFalse(s.finished)
         assertEquals("● Stopped · 41/60 · stopped · 14 02", s.header())
     }
+
+    // adam, 30 Nov: "i miss a progress bar there".
+    @Test fun `the bar shows answers done of the run, and its line says how many`() {
+        val s = BenchRunState("running", completed = 12, total = 60)
+        assertEquals(0.2f, s.progress!!, 0.0001f)
+        assertEquals("12/60 · 20%", s.progressLine())
+    }
+
+    @Test fun `no total yet means no bar`() {
+        assertNull(BenchRunState("accepted").progress)
+        assertNull(BenchRunState("accepted").progressLine())
+    }
 }
