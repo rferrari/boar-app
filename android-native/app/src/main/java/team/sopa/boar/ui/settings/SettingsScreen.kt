@@ -90,10 +90,11 @@ fun SettingsScreen(services: BoarServices, prefs: DisplayPrefs, onPin: (String) 
                     onTheme = { theme = it; s.themeId = it; prefs.setTheme(it); services.vault.record { f -> f.copy(themeChanged = true) } })
                 // Boar Avatars live here, a few with the last box opening them all (adam, 23 Nov): no section of their own.
                 if (avatarsOn) team.sopa.boar.ui.appearance.AvatarPicker(services.vault) { onOpen("vault") }
+                // Value › rows, one row pattern (adam's mock-up, 30 Nov): a segmented Text size squeezed its label at Large + 130%.
                 var scale by remember { mutableStateOf(s.fontScale) }
-                Choices(t("native.settings.textSize"), listOf("compact", "standard", "large").map { it to t("native.settings.$it") }, scale) { scale = it; s.fontScale = it; prefs.setFontScale(it) }
+                ValueRow(t("native.settings.textSize"), null, listOf("compact", "standard", "large").map { it to t("native.settings.$it") }, scale) { scale = it; s.fontScale = it; prefs.setFontScale(it) }
                 var orientation by remember { mutableStateOf(s.screenOrientation) }
-                Choices(t("native.settings.orientation"), listOf("auto", "portrait", "landscape").map { it to t("native.settings.orientation.$it") }, orientation) {
+                ValueRow(t("native.settings.orientation"), null, listOf("auto", "portrait", "landscape").map { it to t("native.settings.orientation.$it") }, orientation) {
                     orientation = it; s.screenOrientation = it; prefs.setOrientation(it)
                 }
                 var haptics by remember { mutableStateOf(s.hapticsEnabled) }
@@ -110,7 +111,7 @@ fun SettingsScreen(services: BoarServices, prefs: DisplayPrefs, onPin: (String) 
                     " · " + t("native.settings.summary.voice", "state" to onOff(s.voiceInputEnabled))
             }) {
                 var lang by remember { mutableStateOf(s.languageId ?: "system") }
-                Choices(null, listOf("system" to "System", "en" to "English", "pt" to "Português"), lang) { lang = it; val id = it.takeIf { v -> v != "system" }; s.languageId = id; prefs.setLanguage(id) }
+                ValueRow(t("native.settings.language"), null, listOf("system" to t("native.settings.languageSystem"), "en" to "English", "pt" to "Português"), lang) { lang = it; val id = it.takeIf { v -> v != "system" }; s.languageId = id; prefs.setLanguage(id) }
                 VoiceRows(services, lang)
             }
             Section(t("native.settings.chats"), team.sopa.boar.R.drawable.ic_settings_memory, summary = {
@@ -124,7 +125,7 @@ fun SettingsScreen(services: BoarServices, prefs: DisplayPrefs, onPin: (String) 
                 var max by remember { mutableStateOf(s.maxSavedSessions) }
                 // A limit under the chats there are asks first, naming the oldest (validator R-A4; adam, Nov 15: "ok").
                 var lowering by remember { mutableStateOf<Pair<Int, List<team.sopa.boar.engine.chat.ChatSession>>?>(null) }
-                Choices(t("memorySettings.maxSavedSessions"), listOf(team.sopa.boar.engine.settings.AppSettings.KEEP_ALL_CHATS to t("native.settings.memory.all")) + listOf(5, 10, 25, 50).map { it to "$it" }, max) { v ->
+                ValueRow(t("native.settings.chatsToKeep"), null, listOf(team.sopa.boar.engine.settings.AppSettings.KEEP_ALL_CHATS to t("native.settings.memory.all")) + listOf(5, 10, 25, 50).map { it to "$it" }, max) { v ->
                     val going = runCatching { services.chats.pushedOutAt(v) }.getOrDefault(emptyList())
                     if (going.isEmpty()) { max = v; s.maxSavedSessions = v } else lowering = v to going
                 }
@@ -203,11 +204,12 @@ private fun VoiceRows(services: BoarServices, language: String) {
     val available = remember { team.sopa.boar.voice.VoiceInput.available(ctx) }
     var on by remember { mutableStateOf(services.settings.voiceInputEnabled) }
     SwitchRow(t("voiceSettings.enabledLabel"), t("voiceSettings.enabledValue"), on) { on = it; services.settings.voiceInputEnabled = it }
-    Text(t("voiceSettings.speechEngineLabel"), style = Boar.type.subtext, color = c.textMuted)
-    Text(if (available) t("native.voice.onDevice") else t("voiceSettings.unavailable"), style = Boar.type.body, color = if (available) c.textAccentEmerald else c.textSecondary)
-    if (!available) Text(t("voiceSettings.unavailableNote"), style = Boar.type.micro, color = c.textDim)
-    // Voice follows the app's language; with System, the phone's. A phone without that speech pack listens in its own.
-    Text(t(if (language == "system") "native.voice.followsPhone" else "native.voice.followsApp"), style = Boar.type.micro, color = c.textDim)
+    // A read-only status on the right; the note says where the audio goes and which language it listens in. Voice follows
+    // the app's language; with System, the phone's.
+    SettingRow(t("voiceSettings.speechEngineLabel"),
+        if (available) t(if (language == "system") "native.settings.sttNotePhone" else "native.settings.sttNoteApp") else t("voiceSettings.unavailableNote")) {
+        RowValue(if (available) t("native.settings.sttOnDevice") else t("voiceSettings.unavailable"), accent = available)
+    }
 }
 
 @Composable
@@ -215,11 +217,12 @@ private fun SecuritySection(services: BoarServices, onPin: (String) -> Unit) {
     val c = Boar.colors
     val on = services.pinLock.isSet
     Section(t("native.settings.security"), team.sopa.boar.R.drawable.ic_settings_pin, summary = { t(if (services.pinLock.isSet) "native.settings.summary.pinOn" else "native.settings.summary.pinOff") }) {
-        Text(t(if (on) "native.settings.pinOn" else "native.settings.pinOff"), style = Boar.type.subtext, color = if (on) c.textAccentEmerald else c.textSecondary)
-        if (on) {
-            LinkButton(t("native.settings.pinChange")) { onPin("CHANGE") }
-            LinkButton(t("native.settings.pinRemove"), danger = true) { onPin("REMOVE") }
-        } else LinkButton(t("native.settings.pinSet")) { onPin("NEW") }
+        SettingRow(t("native.settings.pin"), t(if (on) "native.settings.pinOn" else "native.settings.pinOff")) {
+            if (on) {
+                RowButton(t("native.settings.pinChangeShort")) { onPin("CHANGE") }
+                RowButton(t("native.settings.pinRemoveShort"), danger = true) { onPin("REMOVE") }
+            } else RowButton(t("native.settings.pinSetShort")) { onPin("NEW") }
+        }
     }
 }
 
@@ -228,7 +231,9 @@ private fun SecuritySection(services: BoarServices, onPin: (String) -> Unit) {
 private fun ClearChats(services: BoarServices) {
     var asking by remember { mutableStateOf(false) }
     var done by remember { mutableStateOf(false) }
-    LinkButton(if (done) t("native.settings.clearChatsDone") else t("memorySettings.clearAllChatHistory"), danger = !done) { if (!done) asking = true }
+    SettingRow(t("native.settings.chatHistory"), if (done) t("native.settings.clearChatsDone") else t("native.settings.chatHistoryNote")) {
+        RowButton(t("native.settings.delete"), danger = !done, enabled = !done) { asking = true }
+    }
     // Press projects are the user's documents: kept unless they tick the box (adam, Nov 15: "let user choose"; t9 0115).
     var press by remember { mutableStateOf(0) }
     var alsoPress by remember { mutableStateOf(false) }
@@ -259,17 +264,11 @@ private fun RecoverySection(services: BoarServices, prefs: DisplayPrefs, onSetup
     var purging by remember { mutableStateOf(false) }
     var resetting by remember { mutableStateOf(false) }
     Section(t("modelSetupScreen.sections.recovery"), team.sopa.boar.R.drawable.ic_settings_recovery, iconTint = Boar.colors.crimson400) {
-        Text(t("modelSetupScreen.recovery.wizardTitle"), style = Boar.type.titleSm, color = c.textHeading)
-        Text(t("modelSetupScreen.recovery.wizardDesc"), style = Boar.type.subtext, color = c.textSecondary)
-        LinkButton(t("modelSetupScreen.recovery.wizardButton"), onClick = onSetup)
-        // No "See the tour" since 23 Nov (adam): the longer setup guide replaced the tour, which nothing opens now.
-        // Defaults back without the multi-GB re-download "Clear all data" costs.
-        Text(t("native.settings.resetTitle"), style = Boar.type.titleSm, color = c.textHeading, modifier = Modifier.padding(top = 8.dp))
-        Text(t("native.settings.resetDesc"), style = Boar.type.subtext, color = c.textSecondary)
-        LinkButton(t("native.settings.resetButton")) { resetting = true }
-        Text(t("modelSetupScreen.recovery.dangerBadge"), style = Boar.type["mono.xs"], color = c.crimson400, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
-        Text(t("modelSetupScreen.recovery.dangerDesc"), style = Boar.type.subtext, color = c.textSecondary)
-        LinkButton(t("modelSetupScreen.recovery.dangerButton"), danger = true) { purging = true }
+        // One row each, the button on the right (adam's mock-up, 30 Nov). No "See the tour" since 23 Nov (adam).
+        SettingRow(t("native.settings.onboarding"), t("native.settings.onboardingNote")) { RowButton(t("native.settings.launch"), onClick = onSetup) }
+        // Defaults back without the multi-GB re-download "Delete all data" costs.
+        SettingRow(t("native.settings.resetTitle"), t("native.settings.resetNote")) { RowButton(t("native.settings.reset")) { resetting = true } }
+        SettingRow(t("native.settings.deleteAll"), t("native.settings.deleteAllNote")) { RowButton(t("native.settings.delete"), danger = true) { purging = true } }
     }
     if (resetting) androidx.compose.material3.AlertDialog({ resetting = false },
         title = { Text(t("native.settings.resetConfirmTitle")) },
@@ -350,11 +349,7 @@ internal fun <T> Choices(label: String?, options: List<Pair<T, String>>, selecte
 @Composable
 internal fun SwitchRow(label: String, note: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
     val c = Boar.colors
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Column(Modifier.weight(1f)) {
-            Text(label, style = Boar.type.body, color = c.textPrimary)
-            note?.let { Text(it, style = Boar.type.subtext, color = c.textMuted) }
-        }
+    SettingRow(label, note) {
         Switch(checked, onChange, colors = SwitchDefaults.colors(checkedTrackColor = c.emerald500, checkedThumbColor = c.textInverse))
     }
 }

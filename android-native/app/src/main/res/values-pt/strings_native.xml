@@ -329,11 +329,11 @@
     <string name="native_tweaks_technicalDetails" formatted="false">Mostrar detalhes técnicos</string>
     <string name="native_tweaks_technicalDetailsNote" formatted="false">Sob cada resposta, toque no tempo e na velocidade para ver os detalhes (tempo até a primeira palavra, contexto, modelo); velocidade ao vivo no topo enquanto o BOAR responde; memória e armazenamento no fim do menu; Este celular nas Configurações.</string>
     <string name="native_tweaks_presets" formatted="false">Predefinições</string>
-    <string name="native_tweaks_preset_run" formatted="false">Corre, Boar</string>
+    <string name="native_tweaks_preset_run" formatted="false">Mais rápido</string>
     <string name="native_tweaks_preset_runNote" formatted="false">Respostas mais rápidas: só os núcleos rápidos, o prompt lido em lotes maiores (a primeira palavra chega na metade do tempo nos nossos testes), sem limite de tempo. Mais calor e bateria.</string>
-    <string name="native_tweaks_preset_path" formatted="false">Trilha do Boar</string>
+    <string name="native_tweaks_preset_path" formatted="false">Equilibrado (Auto)</string>
     <string name="native_tweaks_preset_pathNote" formatted="false">Auto: o que medimos como melhor em celulares reais. Equilibrado.</string>
-    <string name="native_tweaks_preset_forage" formatted="false">Forrageio Tranquilo</string>
+    <string name="native_tweaks_preset_forage" formatted="false">Economia de bateria</string>
     <string name="native_tweaks_preset_forageNote" formatted="false">Mais frio e mais bateria: 2 threads, contexto menor, sem raciocínio, no máximo 5 minutos por etapa. Respostas mais lentas.</string>
     <string name="native_tweaks_preset_cool" formatted="false">Esfriar</string>
     <string name="native_tweaks_preset_coolNote" formatted="false">Para um celular quente: 1 thread, lotes pequenos, contexto menor, sem raciocínio, no máximo 5 minutos por etapa. O mais lento.</string>
@@ -805,4 +805,24 @@
     <string name="native_settings_customSetupReset" formatted="false">Voltar ao Automático</string>
     <string name="native_models_evaluationTitle" formatted="false">Avaliação (para desenvolvedores)</string>
     <string name="native_models_evaluationSubtitle" formatted="false">Teste modelos neste celular e encontre o ajuste que serve para ele.</string>
+    <string name="native_settings_language" formatted="false">Idioma</string>
+    <string name="native_settings_languageSystem" formatted="false">Sistema</string>
+    <string name="native_settings_chatsToKeep" formatted="false">Conversas a manter</string>
+    <string name="native_settings_chatHistory" formatted="false">Histórico de conversas</string>
+    <string name="native_settings_chatHistoryNote" formatted="false">Apaga todas as conversas salvas. Pergunta antes.</string>
+    <string name="native_settings_delete" formatted="false">Apagar</string>
+    <string name="native_settings_pin" formatted="false">PIN</string>
+    <string name="native_settings_pinSetShort" formatted="false">Definir PIN</string>
+    <string name="native_settings_pinChangeShort" formatted="false">Trocar</string>
+    <string name="native_settings_pinRemoveShort" formatted="false">Remover</string>
+    <string name="native_settings_sttOnDevice" formatted="false">No aparelho</string>
+    <string name="native_settings_sttNoteApp" formatted="false">O áudio fica no celular. Ouve no idioma do app.</string>
+    <string name="native_settings_sttNotePhone" formatted="false">O áudio fica no celular. Ouve no idioma de fala do seu celular.</string>
+    <string name="native_settings_onboarding" formatted="false">Configuração inicial</string>
+    <string name="native_settings_onboardingNote" formatted="false">Rode a configuração inicial de novo: examinar o celular, escolher um modelo.</string>
+    <string name="native_settings_launch" formatted="false">Abrir</string>
+    <string name="native_settings_resetNote" formatted="false">Exibição, estilo de resposta e motor voltam ao padrão. Modelos, conversas e PIN ficam.</string>
+    <string name="native_settings_reset" formatted="false">Redefinir</string>
+    <string name="native_settings_deleteAll" formatted="false">Apagar todos os dados</string>
+    <string name="native_settings_deleteAllNote" formatted="false">Modelos, índices de busca e conversas. O app recomeça do zero.</string>
 </resources>

@@ -329,13 +329,13 @@
     <string name="native_tweaks_technicalDetails" formatted="false">Show technical details</string>
     <string name="native_tweaks_technicalDetailsNote" formatted="false">Under each answer, tap the time and speed for the details (time to the first word, context, model); live speed in the header while BOAR answers; memory and storage at the bottom of the menu; This phone in Settings.</string>
     <string name="native_tweaks_presets" formatted="false">Presets</string>
-    <string name="native_tweaks_preset_run" formatted="false">Run Boar Run</string>
+    <string name="native_tweaks_preset_run" formatted="false">Fastest</string>
     <string name="native_tweaks_preset_runNote" formatted="false">Fastest answers: the fast cores only, prompts read in bigger batches (the first word about twice as soon in our tests), no time limit. More heat and battery.</string>
-    <string name="native_tweaks_preset_path" formatted="false">Boar\'s Path</string>
+    <string name="native_tweaks_preset_path" formatted="false">Balanced (Auto)</string>
     <string name="native_tweaks_preset_pathNote" formatted="false">Auto: what we measured best on real phones. Balanced.</string>
-    <string name="native_tweaks_preset_forage" formatted="false">Chill Forage</string>
+    <string name="native_tweaks_preset_forage" formatted="false">Battery saver</string>
     <string name="native_tweaks_preset_forageNote" formatted="false">Cooler and longer battery: 2 threads, a smaller context, no reasoning, 5 minutes at most per step. Slower answers.</string>
-    <string name="native_tweaks_preset_cool" formatted="false">Cool Down</string>
+    <string name="native_tweaks_preset_cool" formatted="false">Cool down</string>
     <string name="native_tweaks_preset_coolNote" formatted="false">For a hot phone: 1 thread, small prompt batches, a smaller context, no reasoning, 5 minutes at most per step. The slowest.</string>
     <string name="native_tweaks_presetCustom" formatted="false">Custom: your own settings below. Pick a preset to start over from it.</string>
     <string name="native_tweaks_drawerStats" formatted="false">Memory and storage in the menu</string>
@@ -805,4 +805,24 @@
     <string name="native_settings_customSetupReset" formatted="false">Reset to Auto</string>
     <string name="native_models_evaluationTitle" formatted="false">Evaluation (for builders)</string>
     <string name="native_models_evaluationSubtitle" formatted="false">Test models on this phone and find the setup that fits it.</string>
+    <string name="native_settings_language" formatted="false">Language</string>
+    <string name="native_settings_languageSystem" formatted="false">System</string>
+    <string name="native_settings_chatsToKeep" formatted="false">Chats to keep</string>
+    <string name="native_settings_chatHistory" formatted="false">Chat history</string>
+    <string name="native_settings_chatHistoryNote" formatted="false">Deletes every saved chat. Asks first.</string>
+    <string name="native_settings_delete" formatted="false">Delete</string>
+    <string name="native_settings_pin" formatted="false">PIN</string>
+    <string name="native_settings_pinSetShort" formatted="false">Set PIN</string>
+    <string name="native_settings_pinChangeShort" formatted="false">Change</string>
+    <string name="native_settings_pinRemoveShort" formatted="false">Remove</string>
+    <string name="native_settings_sttOnDevice" formatted="false">On device</string>
+    <string name="native_settings_sttNoteApp" formatted="false">Audio stays on the phone. Listens in the app\'s language.</string>
+    <string name="native_settings_sttNotePhone" formatted="false">Audio stays on the phone. Listens in your phone\'s speech language.</string>
+    <string name="native_settings_onboarding" formatted="false">Onboarding</string>
+    <string name="native_settings_onboardingNote" formatted="false">Run the first-time setup again: scan the phone, pick a model.</string>
+    <string name="native_settings_launch" formatted="false">Launch</string>
+    <string name="native_settings_resetNote" formatted="false">Display, answer style and engine back to defaults. Models, chats and PIN stay.</string>
+    <string name="native_settings_reset" formatted="false">Reset</string>
+    <string name="native_settings_deleteAll" formatted="false">Delete all data</string>
+    <string name="native_settings_deleteAllNote" formatted="false">Models, search indexes and chats. The app starts over.</string>
 </resources>
