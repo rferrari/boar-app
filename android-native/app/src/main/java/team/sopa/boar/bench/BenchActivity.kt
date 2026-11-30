@@ -40,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
@@ -73,6 +74,8 @@ class BenchActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         BoarEngine.init(applicationInfo.nativeLibraryDir, intent.getStringExtra("variant") ?: CpuVariants.AUTO)
         val topology = CpuTopology.read()
+        // The adb run's status, for the Log header's "Finished" / "Stopped" (t9 1425); null: no adb run here.
+        val runState = mutableStateOf<team.sopa.boar.engine.eval.BenchRunState?>(null)
         val log = mutableStateOf("${BoarEngine.systemInfo()}\ncores: ${topology.cores.joinToString { "${it.id}@${it.maxKhz / 1000}MHz" }}\nbig: ${topology.bigCores}\n")
         val models = modelFiles()
 
@@ -113,6 +116,7 @@ class BenchActivity : ComponentActivity() {
                 retrievalIrrelevant = { t -> Classify.isRetrievalIrrelevant(TaskType.of(t)) },
                 log = { line -> log.value += line + "\n"; Log.i(team.sopa.boar.eval.DeviceEvalRunner.TAG, line) },
             )
+            runner.onStatus = { runState.value = it }
             val waitMs = intent.getIntExtra("waitmin", 10) * 60_000L
             // A release build can't be reached with run-as: the request can come base64 in the intent (request64), and
             // the results are then copied to Android/data/<pkg>/files/eval-out, where adb can pull them.
@@ -142,7 +146,7 @@ class BenchActivity : ComponentActivity() {
             // The phone's own BOAR theme and text size.
             val st = team.sopa.boar.app.BoarServices.get(this).settings
             team.sopa.boar.ui.theme.BoarTheme(st.themeId, st.fontScale) {
-                BenchScreen(models, topology, log.value, onLog = { log.value += it + "\n" }, onRun = { run, model, params -> lifecycleScope.launch { runHeadless(run, model, params, log) } },
+                BenchScreen(models, topology, log.value, runState.value, onLog = { log.value += it + "\n" }, onRun = { run, model, params -> lifecycleScope.launch { runHeadless(run, model, params, log) } },
                     onBack = { finish() })
             }
         }
@@ -240,6 +244,7 @@ private fun BenchScreen(
     models: List<File>,
     topology: CpuTopology,
     log: String,
+    runState: team.sopa.boar.engine.eval.BenchRunState?,
     onLog: (String) -> Unit,
     onRun: (String, File?, EngineParams) -> Unit,
     onBack: () -> Unit,
@@ -283,7 +288,14 @@ private fun BenchScreen(
                 var now by remember { mutableStateOf(System.currentTimeMillis()) }
                 androidx.compose.runtime.LaunchedEffect(log) { lastAt = System.currentTimeMillis() }
                 androidx.compose.runtime.LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); kotlinx.coroutines.delay(1_000) } }
-                Text(BenchLog.since(now - lastAt), style = type["mono.xs"], color = c.textAccentEmerald, fontWeight = FontWeight.Bold)
+                // Yellow "last line N ago" only while a run goes; a run that ended says so (t9 1425: a finished run read as stalled).
+                val ended = runState?.header()
+                // The dot in a fixed status color: some themes repaint emerald as amber, and a finished run must not look like a running one.
+                if (ended != null) Text(androidx.compose.ui.text.buildAnnotatedString {
+                    withStyle(androidx.compose.ui.text.SpanStyle(color = if (runState.finished) androidx.compose.ui.graphics.Color(0xFF22C55E) else androidx.compose.ui.graphics.Color(0xFFEF4444))) { append(ended.substringBefore(' ')) }
+                    append(ended.substring(ended.indexOf(' ').coerceAtLeast(0)))
+                }, style = type["mono.xs"], color = c.textAccentEmerald, fontWeight = FontWeight.Bold)
+                else Text(BenchLog.since(now - lastAt), style = type["mono.xs"], color = c.textAccentEmerald, fontWeight = FontWeight.Bold)
                 Text(lines, style = type["mono.xs"], color = c.textSecondary, modifier = Modifier.fillMaxWidth().background(c.bgTerminal, RoundedCornerShape(8.dp)).padding(10.dp))
             }
             team.sopa.boar.ui.BoarSection("Model") {

@@ -1,0 +1,44 @@
+package team.sopa.boar.engine.eval
+
+/**
+ * The adb run as the Engine bench's Log header shows it (t9 1425, adam: "we need a finished on engine bench page"):
+ * after a run ended, "last line 612 min ago" read like a stalled run. Built from the runner's own status
+ * (requests/<id>.status.json: state, completed, total), no timers of its own.
+ */
+data class BenchRunState(
+    /** The status file's state: accepted, running, done or failed. */
+    val state: String,
+    val completed: Int = 0,
+    val total: Int = 0,
+    /** Rows whose outcome isn't success. */
+    val failures: Int = 0,
+    /** The run was stopped before its last question (status "stopped"). */
+    val stopped: Boolean = false,
+    val error: String? = null,
+    /** When the run ended, as the phone's local time ("14:02"); null while it runs. */
+    val endedAt: String? = null,
+) {
+    /** Done or failed: the header stops counting "last line N ago". */
+    val ended: Boolean get() = state == DONE || state == FAILED
+
+    /** Finished: all answers in and no error or stop. Else, an ended run is stopped. */
+    val finished: Boolean get() = state == DONE && !stopped
+
+    /** The header line, or null while the run goes (the header then shows "last line N ago"). */
+    fun header(): String? {
+        if (!ended) return null
+        val count = "$completed/$total"
+        val time = endedAt?.let { " · $it" }.orEmpty()
+        return if (finished) {
+            "● Finished · $count$time" + if (failures > 0) " · $failures failed" else ""
+        } else {
+            val reason = error?.takeIf { it.isNotBlank() }?.lineSequence()?.first()?.take(80) ?: if (stopped) "stopped" else "error"
+            "● Stopped · $count · $reason" + (if (failures > 0) " · $failures failed" else "") + time
+        }
+    }
+
+    companion object {
+        const val DONE = "done"
+        const val FAILED = "failed"
+    }
+}
