@@ -124,7 +124,7 @@ internal fun EngineRows(services: BoarServices, draft: EngineTweaks? = null, onD
     var runCard by remember { mutableStateOf(false) }
     Choices(
         t("native.tweaks.presets"),
-        team.sopa.boar.engine.TweakPreset.entries.map<team.sopa.boar.engine.TweakPreset, Pair<team.sopa.boar.engine.TweakPreset?, String>> { it to "${it.emoji} ${t("native.tweaks.preset.${it.key}")}" },
+        team.sopa.boar.engine.TweakPreset.entries.map<team.sopa.boar.engine.TweakPreset, Pair<team.sopa.boar.engine.TweakPreset?, String>> { it to t("native.tweaks.preset.${it.key}") },
         preset,
     ) { p ->
         // Fastest picked by hand for the first time: say what it costs before switching (once).

@@ -67,7 +67,8 @@ internal fun EvalRunScreen(state: EvaluationState, vm: EvaluationViewModel) {
     val saveCsv = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("text/csv")) { uri ->
         if (uri != null) scope.launch { saved(vm.saveTo("csv", uri)) }
     }
-    val export: (String) -> Unit = { format -> (if (format == "jsonl") saveJsonl else saveCsv).launch("${state.runId ?: "evaluation"}.$format") }
+    // "boar-eval-2026-11-30-1939.jsonl": the run's start in the phone's time, not the UTC run id (adam, 30 Nov).
+    val export: (String) -> Unit = { format -> (if (format == "jsonl") saveJsonl else saveCsv).launch(team.sopa.boar.engine.eval.ExportName.of(state.runId, format)) }
     // While a run goes, Back (arrow and system back) stays and says to stop first; it used to do nothing (adam, 30 Nov).
     val stopFirst = t("native.eval.stopFirst")
     val close = {
@@ -105,7 +106,7 @@ internal fun EvalRunScreen(state: EvaluationState, vm: EvaluationViewModel) {
             // A Custom setup the chat doesn't have yet (wizard step 5, BOAR-82): one tap makes it the chat's.
             if (!state.running) state.setupOffer?.let { setup ->
                 item {
-                    val preset = team.sopa.boar.engine.TweakPreset.of(setup)?.let { " (${it.emoji} " + t("native.tweaks.preset.${it.key}") + ")" } ?: ""
+                    val preset = team.sopa.boar.engine.TweakPreset.of(setup)?.let { " (" + t("native.tweaks.preset.${it.key}") + ")" } ?: ""
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Note(t("native.eval.run.useSetupNote", "preset" to preset))
                         Row {
