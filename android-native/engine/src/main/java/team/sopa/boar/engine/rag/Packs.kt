@@ -74,9 +74,11 @@ object Packs {
         val lq = RagPure.buildLexicalQuery(query) ?: return Found(emptyList(), emptyList())
         data class Row(val id: Long, val title: String, val body: String, val vec: ByteArray, val rank: Double, val source: String?)
         val rows = db.query(
-            """SELECT c.id, c.title, c.body, c.vec, bm25(chunks_fts) AS rank, c.source
-               FROM chunks_fts f JOIN chunks c ON c.id = f.rowid
-               WHERE chunks_fts MATCH ? ORDER BY rank LIMIT ?""",
+            // Rank inside FTS first, then join only the candidates (t9 1706, fix A): joining every match before the cut
+            // read each one's body and vec, ~3 GB and 29-34 s per question on cp-enwiki-core on the F3 (30 Nov).
+            """SELECT c.id, c.title, c.body, c.vec, h.rank, c.source
+               FROM (SELECT rowid AS id, bm25(chunks_fts) AS rank FROM chunks_fts WHERE chunks_fts MATCH ? ORDER BY rank LIMIT ?) h
+               JOIN chunks c ON c.id = h.id ORDER BY h.rank""",
             listOf(lq.match, PACK_CANDIDATES),
         ) { Row(it.long(0), it.string(1)!!, it.string(2)!!, it.blob(3)!!, it.double(4), it.string(5)?.ifBlank { null }) }
         fun chunk(r: Row, score: Double, type: MatchType) = Chunk(
