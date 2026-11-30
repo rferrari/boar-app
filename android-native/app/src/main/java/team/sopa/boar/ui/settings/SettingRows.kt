@@ -32,6 +32,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import team.sopa.boar.engine.TweakSlider
+import team.sopa.boar.ui.t
+import kotlin.math.roundToInt
 import team.sopa.boar.ui.theme.Boar
 
 /*
@@ -71,14 +81,16 @@ internal fun RowValue(text: String, accent: Boolean = false) {
  * For 4+ options or long names, and for Text size (a segmented control squeezed its label at Large + 130% phone font).
  */
 @Composable
-internal fun <T> ValueRow(label: String, note: String? = null, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
+internal fun <T> ValueRow(label: String, note: String? = null, options: List<Pair<T, String>>, selected: T, otherwise: String? = null, onSelect: (T) -> Unit) {
     val c = Boar.colors
     var open by remember { mutableStateOf(false) }
-    val current = options.firstOrNull { it.first == selected }?.second.orEmpty()
+    // [otherwise]: what the row says when the value is none of the options (Phone setup's preset: "Custom").
+    val current = options.firstOrNull { it.first == selected }?.second ?: otherwise.orEmpty()
     SettingRow(label, note, Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { open = true }) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            // Two lines, so a long value keeps its "(Auto)" ("Mapped from storage (Auto)").
             Text(current, style = Boar.type.body, color = c.textAccentEmerald, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 150.dp))
+                maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 150.dp))
             team.sopa.boar.ui.PackIcon(team.sopa.boar.R.drawable.ic_chevron_right, 18.dp, c.textMuted)
         }
     }
@@ -119,3 +131,45 @@ internal fun RowButton(text: String, danger: Boolean = false, enabled: Boolean =
         modifier = Modifier.heightIn(min = 40.dp).clip(shape).border(1.dp, if (!enabled) c.borderSubtle else if (danger) c.crimsonBorder else c.borderCyan, shape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 9.dp))
 }
+
+/**
+ * A number with Auto (Phone setup, adam's mock-up 30 Nov: files/settings-mockup/phone-setup-custom.html): the row says
+ * "Auto · 4" or the value, with an Auto switch on the right. Auto off shows a slider over [steps] (value to its label),
+ * starting at the step nearest [auto] and snapping to them. [onChange] gets null for Auto.
+ */
+@Composable
+internal fun AutoSliderRow(label: String, steps: List<Pair<Int, String>>, auto: Int, autoText: String, value: Int?, onChange: (Int?) -> Unit) {
+    val c = Boar.colors
+    val values = steps.map { it.first }
+    val autoWord = t("native.tweaks.auto")
+    val shown = if (value == null) t("native.tweaks.autoDot", "value" to autoText) else steps.firstOrNull { it.first == value }?.second ?: "$value"
+    Column {
+        SettingRow(label, shown) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(autoWord, style = Boar.type.subtext, color = c.textMuted)
+                Switch(value == null, { on -> onChange(TweakSlider.switched(on, values, auto)) },
+                    modifier = Modifier.semantics { contentDescription = "$label: $autoWord" },
+                    colors = SwitchDefaults.colors(checkedTrackColor = c.emerald500, checkedThumbColor = c.textInverse))
+            }
+        }
+        if (value != null && steps.size > 1) {
+            // Moves locally; the value is saved when the finger lifts, so the model doesn't reload on every step.
+            var at by remember(value, steps) { mutableFloatStateOf(TweakSlider.nearest(values, value).toFloat()) }
+            Slider(at, { at = it }, valueRange = 0f..(steps.size - 1).toFloat(), steps = steps.size - 2,
+                onValueChangeFinished = { onChange(values[at.roundToInt().coerceIn(values.indices)]) },
+                modifier = Modifier.semantics { contentDescription = label },
+                colors = SliderDefaults.colors(thumbColor = c.emerald500, activeTrackColor = c.emerald500))
+            // Only the two ends under the track: every step's label would squeeze at Large text.
+            Row(Modifier.fillMaxWidth()) {
+                Text(steps.first().second, style = Boar.type.subtext, color = c.textMuted, modifier = Modifier.weight(1f))
+                Text(steps[at.roundToInt().coerceIn(values.indices)].second, style = Boar.type.subtext, color = c.textAccentEmerald, fontWeight = FontWeight.SemiBold)
+                Text(steps.last().second, style = Boar.type.subtext, color = c.textMuted, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+/** A group's title inside a section (Phone setup: Speed, Memory, Answers). */
+@Composable
+internal fun RowGroupTitle(text: String) =
+    Text(text, style = Boar.type.subtext, color = Boar.colors.textAccentCyan, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))

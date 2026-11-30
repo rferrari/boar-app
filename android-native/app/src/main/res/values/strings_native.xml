@@ -335,7 +335,7 @@
     <string name="native_debugLog_saveFailed" formatted="false">Couldn\'t save the log</string>
     <string name="native_tweaks_technicalDetails" formatted="false">Show technical details</string>
     <string name="native_tweaks_technicalDetailsNote" formatted="false">Under each answer, tap the time and speed for the details (time to the first word, context, model); live speed in the header while BOAR answers; memory and storage at the bottom of the menu; This phone in Settings.</string>
-    <string name="native_tweaks_presets" formatted="false">Presets</string>
+    <string name="native_tweaks_presets" formatted="false">Preset</string>
     <string name="native_tweaks_preset_run" formatted="false">Fastest</string>
     <string name="native_tweaks_preset_runNote" formatted="false">Fastest answers: the fast cores only, prompts read in bigger batches (the first word about twice as soon in our tests), no time limit. More heat and battery.</string>
     <string name="native_tweaks_preset_path" formatted="false">Balanced (Auto)</string>
@@ -345,6 +345,12 @@
     <string name="native_tweaks_preset_cool" formatted="false">Cool down</string>
     <string name="native_tweaks_preset_coolNote" formatted="false">For a hot phone: 1 thread, small prompt batches, a smaller context, no reasoning, 5 minutes at most per step. The slowest.</string>
     <string name="native_tweaks_presetCustom" formatted="false">Custom: your own settings below. Pick a preset to start over from it.</string>
+    <string name="native_tweaks_valueAuto" formatted="false">{{value}} (Auto)</string>
+    <string name="native_tweaks_autoDot" formatted="false">Auto · {{value}}</string>
+    <string name="native_tweaks_presetCustomName" formatted="false">Custom</string>
+    <string name="native_tweaks_groupSpeed" formatted="false">Speed</string>
+    <string name="native_tweaks_groupMemory" formatted="false">Memory</string>
+    <string name="native_tweaks_groupAnswers" formatted="false">Answers</string>
     <string name="native_tweaks_drawerStats" formatted="false">Memory and storage in the menu</string>
     <string name="native_tweaks_drawerStatsNote" formatted="false">Bars at the bottom of the menu: everything BOAR holds in memory (the app and any plugin engine, like Big Boar) and the space its models use.</string>
     <string name="native_models_engineTag" formatted="false">{{engine}} engine · streams from storage</string>
@@ -465,7 +471,7 @@
     <string name="native_tweaks_runWarning" formatted="false">Fastest answers. The phone gets warmer and uses more battery, and answers have no time limit (use Stop). Best while charging.</string>
     <string name="native_tweaks_runWarningLowRam" formatted="false">This phone has less than 8 GB of RAM: large models may run out of memory.</string>
     <string name="native_tweaks_runWarningGo" formatted="false">Run</string>
-    <string name="native_tweaks_runWarningKeepPath" formatted="false">Keep Boar\'s Path</string>
+    <string name="native_tweaks_runWarningKeepPath" formatted="false">Keep Balanced</string>
     <string name="native_personalitySettings_maxOutputTokensNote" formatted="false">Caps how long a single answer can be. Lower is faster and easier on the battery.</string>
     <string name="native_personalDocumentsManager_hint" formatted="false">Import your own .txt, .md, .csv, .json or .pdf notes. They are indexed on this device only and never uploaded. PDFs need selectable text: scanned or image-only pages can\'t be read (there\'s no OCR), and password-protected PDFs aren\'t supported.</string>
     <string name="native_personalDocumentsManager_removeConfirmMessage" formatted="false">This deletes \"{{name}}\" ({{count}} chunks) from your local knowledge base. This can\'t be undone.</string>

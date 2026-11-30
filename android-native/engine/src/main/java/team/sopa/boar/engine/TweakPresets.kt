@@ -30,6 +30,9 @@ enum class TweakPreset(val emoji: String, private val values: EngineTweaks) {
     val key: String get() = name.lowercase()
 
     companion object {
+        /** The preset picker's order (adam, 30 Nov): Balanced (Auto) first. */
+        val MENU: List<TweakPreset> = listOf(PATH, RUN, FORAGE, COOL)
+
         /** The preset [tweaks] equal, or null when they are Custom. */
         fun of(tweaks: EngineTweaks): TweakPreset? = entries.firstOrNull { it.applyTo(tweaks) == tweaks }
     }
