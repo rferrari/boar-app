@@ -20,7 +20,7 @@ class FinalGateTest {
         assertTrue(tweaks.contains("services.reloadForTweaks()"))
         val services = java.io.File("../app/src/main/java/team/sopa/boar/app/BoarServices.kt").readText()
         // Since 2.2.0 only if idle under the host lock too (BOAR-97, CodeRabbit; Boar97FindingsTest).
-        assertTrue(services.contains("fun reloadForTweaks() { lifeScope.launch { if (stopAnswersAndWait()) host.unload(onlyIfIdle = true) } }"))
+        assertTrue(services.contains("fun reloadForTweaks() { host.settingsChanged(); lifeScope.launch { if (stopAnswersAndWait()) host.unload(onlyIfIdle = true) } }"))
         val eval = java.io.File("../app/src/main/java/team/sopa/boar/eval/EvaluationViewModel.kt").readText()
         assertTrue(eval.contains("check(services.stopAnswersAndWait()) { \"an answer is still being written\" }\n                services.host.unload()"))
     }

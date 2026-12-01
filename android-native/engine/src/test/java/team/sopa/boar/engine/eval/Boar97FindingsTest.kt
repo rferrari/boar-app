@@ -12,7 +12,7 @@ class Boar97FindingsTest {
     // (1) An engine change unloaded the model even if an answer started between the wait and the unload.
     @Test fun `an engine change never unloads a model that is answering`() {
         val s = File("$app/app/BoarServices.kt").readText()
-        assertTrue(s.contains("fun reloadForTweaks() { lifeScope.launch { if (stopAnswersAndWait()) host.unload(onlyIfIdle = true) } }"))
+        assertTrue(s.contains("fun reloadForTweaks() { host.settingsChanged(); lifeScope.launch { if (stopAnswersAndWait()) host.unload(onlyIfIdle = true) } }"))
         assertTrue(s.contains("suspend fun unload(onlyIfIdle: Boolean = false) = lock.withLock {"))
         assertTrue(s.contains("if (onlyIfIdle && session?.isGenerating == true) return@withLock"))
     }

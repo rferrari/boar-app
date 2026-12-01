@@ -369,6 +369,11 @@ class BoarServices private constructor(private val context: Context) {
         private var residentProvider: team.sopa.boar.plugins.EngineProvider? = null
         /** The minute-later settle of the current load (LoadGuard.settled), cancelled when that load goes. */
         private var settleJob: kotlinx.coroutines.Job? = null
+        /** An engine setting changed since the resident model was loaded: the next load that finds it idle reloads it. */
+        @Volatile private var staleSettings = false
+
+        /** An engine setting changed (reloadForTweaks): marked first, so a model kept by an answer still reloads later. */
+        fun settingsChanged() { staleSettings = true }
 
         override fun residentFilename(): String? = filename
         fun residentId(): String? = residentId
@@ -380,8 +385,10 @@ class BoarServices private constructor(private val context: Context) {
             val provider = providerFor(asset) ?: return null
             val tweaks = settings.engineTweaks
             val reload = provider === builtInEngine && filename == asset.filename && builtInEngine.needsReload(asset)
-            if (filename != asset.filename || session == null || reload || provider !== residentProvider) {
+            if (team.sopa.boar.engine.models.ResidentReload.needed(filename == asset.filename, session != null, reload, provider === residentProvider, staleSettings, session?.isGenerating == true)) {
                 settleJob?.cancel(); settleJob = null
+                // Loaded below with the settings as they are now.
+                staleSettings = false
                 // Switching models: the one going out didn't kill the app (an engine without a marker must not inherit it).
                 if (session != null) { residentId?.let(loadGuard::settled); session?.close(); DebugLog.modelUnload(residentId) }
                 session = null
@@ -420,6 +427,7 @@ class BoarServices private constructor(private val context: Context) {
             val s = session ?: return@withLock
             if (s.isGenerating) return@withLock
             val id = residentId
+            staleSettings = false
             s.close()
             session = null
             filename = null
@@ -445,6 +453,7 @@ class BoarServices private constructor(private val context: Context) {
         suspend fun unload(onlyIfIdle: Boolean = false) = lock.withLock {
             if (onlyIfIdle && session?.isGenerating == true) return@withLock
             val id = residentId
+            staleSettings = false
             // Unloaded on purpose (free memory, Close BOAR): the model didn't kill the app, so its load marker goes.
             settleJob?.cancel(); settleJob = null
             id?.let(loadGuard::settled)
@@ -506,9 +515,10 @@ class BoarServices private constructor(private val context: Context) {
      * An answer being written stops first (validator Q-5). In the services' own scope, so leaving the page that made the
      * change doesn't cancel it (CodeRabbit on 2.1.0).
      */
-    // Unloaded only if idle under the host's lock: an answer that started after the wait keeps its model (BOAR-97, CodeRabbit),
-    // and the new setup applies from the next load.
-    fun reloadForTweaks() { lifeScope.launch { if (stopAnswersAndWait()) host.unload(onlyIfIdle = true) } }
+    // Unloaded only if idle under the host's lock: an answer that started after the wait keeps its model (BOAR-97, CodeRabbit).
+    // The change is marked on the host first, so that kept model (or one an answer that wouldn't stop held) reloads at the
+    // next load that finds it idle, instead of being reused with the old setup (CodeRabbit).
+    fun reloadForTweaks() { host.settingsChanged(); lifeScope.launch { if (stopAnswersAndWait()) host.unload(onlyIfIdle = true) } }
 
     fun stopAnswersAndWait(timeoutMs: Long = 15_000): Boolean {
         stoppers.forEach { runCatching { it() } }
