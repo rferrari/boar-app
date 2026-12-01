@@ -66,7 +66,7 @@ pick_pkg() {  # sets PKG: release, debug or Labs id
 }
 
 # ---- Build -------------------------------------------------------------------------------------------------------
-build-release() { say "Release APK, Boar Labs included (signed with the key in ~/.gradle/gradle.properties, else debug-signed)"
+build-release() { say "BOAR release APK, as published: Plugins in Settings, released labs only (signed with the key in ~/.gradle/gradle.properties, else debug-signed)"
                   gradle assembleRelease -Pboar.experimentalFeatures=true && ls -l "$APK_DIR"/release/*.apk; }
 build-debug()   { say "Debug APK (team.sopa.aoair.native, installs beside the release BOAR)"
                   gradle assembleDebug && ls -l "$APK_DIR"/debug/*.apk; }
@@ -158,9 +158,9 @@ engine-updates() { say "New commits from llama.cpp, zstd and the labs' engines (
 
 # ---- Menu --------------------------------------------------------------------------------------------------------
 MENU=(
-    "build-release|Build: release APK with Boar Labs (team.sopa.aoair)"
+    "build-release|Build: BOAR release APK (team.sopa.aoair), as published"
     "build-debug|Build: debug APK (team.sopa.aoair.native, beside the release)"
-    "build-labs|Build: Labs APK (team.sopa.aoair.labs, every lab)"
+    "build-labs|Build: BOAR Labs APK (team.sopa.aoair.labs, separate app, every lab)"
     "pack-test|Build: knowledge pack, 200-article check"
     "pack-full|Build: knowledge pack, full (hours)"
     "list-devices|Phone: list devices with their names"
