@@ -49,6 +49,9 @@ class ScorecardTest {
         // X6, 30 Nov (adam): a formula has no words to tell its language; that isn't a wrong language (pt-sug-q3).
         val formula = row("""{"query":"Quanto é 30 °C em Fahrenheit?","answer":"30 °C = 86 °F (°F = °C × 9/5 + 32).","retrievedTitles":[]}""")
         assertTrue(Scorecard.check(formula, TopicRules(language = "pt")).toString(), Scorecard.check(formula, TopicRules(language = "pt")).all { it.ok == true })
+        // PR #138: an empty answer (a search-only row, a failed run) doesn't pass the language check.
+        val empty = row("""{"query":"Quanto é 30 °C em Fahrenheit?","answer":"","retrievedTitles":[]}""")
+        assertTrue(Scorecard.check(empty, TopicRules(language = "pt")).single { it.rule == "language" }.ok == false)
         assertEquals(listOf(27000.0, 3.7), Scorecard.numbersIn("27.000 mAh a 3,7 V"))
         val short = TopicRules(keptShort = true)
         assertEquals(true, Scorecard.check(row("""{"personalityId":"succinct","answer":"x"}"""), short).single().ok)

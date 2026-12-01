@@ -217,4 +217,12 @@ class AnswerLanguageValidatorTest {
         // A name alone ("São") isn't Portuguese text: this one stays as it was (undecided, the app's language decides).
         assertTrue(AnswerLanguage.clear("Compare São Paulo and Rio de Janeiro by population") != Lang.PT)
     }
+
+    // PR #138, CodeRabbit + validator: an English question naming a Portuguese person (Camões, Gonçalves, Simões) isn't Portuguese.
+    @Test fun `an English question naming a person with a Portuguese ending stays English`() {
+        for (q in listOf("Who influenced Camões?", "What did Gonçalves write?", "When did Simões die?"))
+            assertTrue(q, AnswerLanguage.clear(q) != Lang.PT)
+        assertEquals(AnswerLanguage.clear("Who was Pedro Álvares Cabral?"), AnswerLanguage.clear("Who was Pedro Álvares Cabral?"))
+        assertEquals(Lang.PT, AnswerLanguage.clear("Compare as eleições de 1989 e 2002"))
+    }
 }

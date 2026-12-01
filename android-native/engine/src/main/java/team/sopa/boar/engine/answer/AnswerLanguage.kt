@@ -90,8 +90,14 @@ object AnswerLanguage {
     private val WORD = Regex("""\p{L}+""")
     /** Endings only Portuguese words have: Revolução, eleições, opiniões. A word scan, linear on a long degenerate text (B-7). */
     private val PT_ENDINGS = listOf("ção", "ções", "ões")
-    /** A Portuguese-only word ending with at most one English word beside it (search uses it too, RagPure.searchesInPortuguese). */
-    fun ptByEnding(t: String): Boolean = hasPtEnding(t) && distinct(EN_WORDS, t) <= 1
+    /** A Portuguese-only word ending, a Portuguese small word, and at most one English word beside them (search uses it too, RagPure.searchesInPortuguese). */
+    fun ptByEnding(t: String): Boolean = hasPtEnding(t) && distinct(EN_WORDS, t) <= 1 && PT_FUNCTION.containsMatchIn(t)
+
+    /**
+     * Portuguese small words: the ending rule needs one, so a Portuguese name in an English question ("Who influenced
+     * Camões?") stays English (PR #138, CodeRabbit).
+     */
+    private val PT_FUNCTION = Regex("""(?<![\p{L}])(a|as|o|os|e|de|da|do|dos|das|em|no|na|nos|nas|um|uma|que|com|por|para|entre)(?![\p{L}])""", RegexOption.IGNORE_CASE)
     private fun hasPtEnding(t: String) = WORD.findAll(t).any { w -> w.value.length > 4 && PT_ENDINGS.any { w.value.lowercase().endsWith(it) } }
     /** Portuguese small words a title in English sits among: "Resumo de The Matrix". */
     private val PT_SMALL = Regex("""(?<![\p{L}])(de|do|da|dos|das|em|no|na|para|sobre|resumo|letra|significado|tradução)(?![\p{L}])""", RegexOption.IGNORE_CASE)
