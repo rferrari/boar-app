@@ -33,7 +33,7 @@ class VoiceStopTest {
     @Test fun `the retry waits for the first session to close`() {
         assertTrue(VoiceStop.RETRY_DELAY_MS >= 300)
         val voice = File("../app/src/main/java/team/sopa/boar/voice/VoiceInput.kt").readText()
-        assertTrue(voice.contains("main.postDelayed({ listen(null, onPartial, onResult, onEnd) }, team.sopa.boar.engine.chat.VoiceStop.RETRY_DELAY_MS)"))
+        assertTrue(voice.contains("listen(null, onPartial, onResult, onEnd) }, team.sopa.boar.engine.chat.VoiceStop.RETRY_DELAY_MS)"))
         assertTrue(voice.contains("VoiceStop.recognizerLanguage("))
     }
 
@@ -59,5 +59,23 @@ class VoiceStopTest {
             val s = File("../app/src/main/res/$d/strings_native.xml").readText()
             for (k in listOf("heardNothing", "permission", "language", "audio", "busy", "other")) assertTrue("$d $k", s.contains("name=\"native_voice_stop_$k\""))
         }
+    }
+
+    // CodeRabbit: the phone-language retry was posted 500 ms later and finish(r) had cleared the recognizer, so stop()
+    // couldn't cancel it: listening came back after stop() (or the chat closed) or ran over a newer start().
+    @Test fun `a retry queued before a stop or a new start doesn't listen`() {
+        val sessions = VoiceStop.Sessions()
+        sessions.next() // start
+        val queued = sessions.current
+        assertTrue(sessions.isCurrent(queued))
+        sessions.next() // stop, or a new start (which stops first)
+        assertFalse(sessions.isCurrent(queued))
+        val voice = File("../app/src/main/java/team/sopa/boar/voice/VoiceInput.kt").readText()
+        assertTrue(voice.contains("main.postDelayed({ if (sessions.isCurrent(session)) listen(null, onPartial, onResult, onEnd) }"))
+        val marker = "fun stop() {"
+        assertTrue(voice.contains(marker))
+        assertTrue(voice.substringAfter(marker).substringBefore("}").contains("sessions.next()"))
+        val start = voice.substringAfter("fun start(").substringBefore("\n    }\n")
+        assertTrue(start.contains("stop()"))
     }
 }

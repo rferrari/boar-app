@@ -15,6 +15,8 @@ import android.speech.SpeechRecognizer
  */
 class VoiceInput(private val context: Context) {
     private var recognizer: SpeechRecognizer? = null
+    /** Moved on by every stop (start stops first): a queued retry from an older session doesn't run. */
+    private val sessions = team.sopa.boar.engine.chat.VoiceStop.Sessions()
 
     val available: Boolean get() = Companion.available(context)
 
@@ -39,7 +41,12 @@ class VoiceInput(private val context: Context) {
                 android.util.Log.w("BOAR_VOICE", "recognizer error $error (language ${language ?: "phone's"})")
                 finish(r)
                 // No on-device pack for the app's language: once more in the phone's own.
-                if (team.sopa.boar.engine.chat.VoiceStop.retryInPhoneLanguage(error, language != null)) main.postDelayed({ listen(null, onPartial, onResult, onEnd) }, team.sopa.boar.engine.chat.VoiceStop.RETRY_DELAY_MS)
+                // The retry runs only if no stop or start came in between: finish(r) already cleared the recognizer, so
+                // stop() has nothing to cancel, and the session id is what keeps it from listening (CodeRabbit).
+                if (team.sopa.boar.engine.chat.VoiceStop.retryInPhoneLanguage(error, language != null)) {
+                    val session = sessions.current
+                    main.postDelayed({ if (sessions.isCurrent(session)) listen(null, onPartial, onResult, onEnd) }, team.sopa.boar.engine.chat.VoiceStop.RETRY_DELAY_MS)
+                }
                 else onEnd(error)
             }
             override fun onResults(results: Bundle?) {
@@ -73,6 +80,7 @@ class VoiceInput(private val context: Context) {
     }
 
     fun stop() {
+        sessions.next()
         recognizer?.runCatching { cancel(); destroy() }
         recognizer = null
     }

@@ -34,6 +34,20 @@ object VoiceStop {
     fun retryInPhoneLanguage(error: Int, askedLanguage: Boolean): Boolean =
         askedLanguage && (error == LANGUAGE_NOT_SUPPORTED || error == LANGUAGE_UNAVAILABLE)
 
+    /**
+     * Which listening session is current: every start and stop moves it on, so the phone-language retry an older session
+     * queued (after [RETRY_DELAY_MS]) sees it is stale and doesn't listen after a stop or over a newer start (CodeRabbit).
+     * Used on the main thread.
+     */
+    class Sessions {
+        var current = 0L
+            private set
+
+        fun next(): Long = ++current
+
+        fun isCurrent(id: Long) = id == current
+    }
+
     /** The line to show, or null: a normal end, or [CLIENT] (what a tap on stop gives). */
     fun noteKey(error: Int?): String? = when (error) {
         null, CLIENT -> null
