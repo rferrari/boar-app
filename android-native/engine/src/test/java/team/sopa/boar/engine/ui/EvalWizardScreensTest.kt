@@ -56,7 +56,7 @@ class EvalScreensFeedbackTest {
 
     @Test fun `each saved run shows its score and trend`() {
         assertTrue(vm.contains("val savedScores: Map<String, Scorecard.RunScore> = emptyMap()"))
-        assertTrue(vm.contains("Scorecard.runScore(Scorecard.of(rows, topicsById), prev)"))
+        assertTrue(vm.contains("Scorecard.runScore(Scorecard.of(runner.store.rows(run.runId), topicsById), prev)"))
         val home = File(dir, "EvalHome.kt").readText()
         assertTrue(home.contains("SavedRunRow(run, current = false, enabled = !state.running, score = state.savedScores[run.runId], topics = topicsById)"))
         assertTrue(File(dir, "EvaluationScreen.kt").readText().contains("t(\"native.eval.saved.score\", \"passed\" to s.passed, \"checked\" to s.checked)"))

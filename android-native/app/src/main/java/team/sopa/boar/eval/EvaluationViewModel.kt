@@ -24,6 +24,7 @@ import team.sopa.boar.engine.eval.EvalQuery
 import team.sopa.boar.engine.eval.EvalSets
 import team.sopa.boar.engine.eval.ModelRef
 import team.sopa.boar.engine.eval.RunMeta
+import team.sopa.boar.engine.eval.RunScoreCache
 import team.sopa.boar.engine.eval.Scorecard
 import team.sopa.boar.engine.routing.Classify
 import team.sopa.boar.engine.routing.TaskType
@@ -212,15 +213,15 @@ class EvaluationViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private val scoreCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Int, Scorecard.RunScore>>()
+    /** Keyed on the run's rows and the run it is compared with: deleting that one computes the trend again (CodeRabbit). */
+    private val scoreCache = RunScoreCache<Scorecard.RunScore>()
 
     private fun scoreOf(run: RunMeta, all: List<RunMeta>): Scorecard.RunScore {
-        scoreCache[run.runId]?.takeIf { it.first == run.rows }?.let { return it.second }
-        val rows = runner.store.rows(run.runId)
-        val prev = runner.store.previous(run, all)?.let { p -> Scorecard.of(runner.store.rows(p.runId), topicsById) }
-        val score = Scorecard.runScore(Scorecard.of(rows, topicsById), prev)
-        scoreCache[run.runId] = run.rows to score
-        return score
+        val previous = runner.store.previous(run, all)
+        return scoreCache.get(run, previous) {
+            val prev = previous?.let { p -> Scorecard.of(runner.store.rows(p.runId), topicsById) }
+            Scorecard.runScore(Scorecard.of(runner.store.rows(run.runId), topicsById), prev)
+        }
     }
 
     fun run() {
