@@ -12,13 +12,14 @@ import org.junit.Test
 class AboutSelfTest {
     @Test fun `questions to BOAR about itself are about BOAR, in English and Portuguese`() {
         for (q in listOf("Who are you?", "What are you?", "What can you do?", "How can you help me?", "How do you work?",
-            "Are you an AI?", "Are you offline?", "What is your name?", "Can you draw?", "How do I turn on plugins?",
+            "Are you an AI?", "Are you offline?", "What is your name?", "Can you draw?", "How do I turn on plugins?", "How do I turn on plugins in BOAR?",
             "Quem é você?", "O que você é?", "O que você pode fazer?", "Como você funciona?", "Você é uma IA?", "Qual é o seu nome?"))
             assertTrue(q, BoarPack.aboutBoar(q))
     }
 
     @Test fun `look-alikes stay ordinary questions`() {
-        for (q in listOf("Who are you, Mozi?", "Who Are You (album)", "What can you do about a nosebleed?", "Who are you voting for in the poem?"))
+        for (q in listOf("Who are you, Mozi?", "Who Are You (album)", "What can you do about a nosebleed?", "Who are you voting for in the poem?",
+            "How do I turn on plugins in WordPress?", "How do I enable plugins in Chrome?"))
             assertFalse(q, BoarPack.aboutBoar(q))
     }
 

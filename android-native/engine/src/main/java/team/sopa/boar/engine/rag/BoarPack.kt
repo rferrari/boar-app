@@ -96,7 +96,8 @@ object BoarPack {
 
     fun selfQuestion(query: String): Boolean = team.sopa.boar.engine.routing.SmallTalk.aboutSelf(query) || PLUGINS_ON.containsMatchIn(query)
 
-    private val PLUGINS_ON = Regex("""$B(?:turn on (?:the )?plugins|turn (?:the )?plugins on|enable (?:the )?plugins|ligar (?:os )?plugins|ativar (?:os )?plugins|ligo (?:os )?plugins|ativo (?:os )?plugins)$E""", RegexOption.IGNORE_CASE)
+    // The whole question, or one naming BOAR: "How do I turn on plugins in WordPress?" is about WordPress (CodeRabbit).
+    private val PLUGINS_ON = Regex("""$B(?:turn on (?:the )?plugins|turn (?:the )?plugins on|enable (?:the )?plugins|ligar (?:os )?plugins|ativar (?:os )?plugins|ligo (?:os )?plugins|ativo (?:os )?plugins)(?:\s+(?:in|on|no|do|em)\s+(?:the\s+|o\s+)?(?:boar|this app|the app|o app|o aplicativo))?\s*[?.!]?\s*\z""", RegexOption.IGNORE_CASE)
 
     private const val B = """(?<![\p{L}\p{N}_])"""
     private const val E = """(?![\p{L}\p{N}_])"""
