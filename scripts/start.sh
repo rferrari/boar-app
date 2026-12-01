@@ -97,12 +97,13 @@ install() {
     pick_device || return 1
     say "Installing $(basename "$apk") ($(pkg_of_apk "$apk")) on $SERIAL, keeping its data (adb install -r)"
     echo "Don't do this while BOAR is downloading a model on that phone. The phone may ask you to tap Allow."
-    local out; out=$(adb -s "$SERIAL" install -r "$apk" 2>&1); echo "$out"
+    local out rc; out=$(adb -s "$SERIAL" install -r "$apk" 2>&1); rc=$?; echo "$out"
     if grep -q INSTALL_FAILED_UPDATE_INCOMPATIBLE <<<"$out"; then
         echo "Signed with another key than the installed BOAR. Uninstalling would delete its models and chats, so this"
         echo "menu won't do it. Build with the right key, or install the debug or Labs build beside it."
         return 1
     fi
+    return $rc
 }
 mirror()  { have scrcpy || { fail "scrcpy isn't installed (dnf install scrcpy)."; return 1; }; pick_device && scrcpy -s "$SERIAL"; }
 logcat()  { pick_device || return 1; pick_pkg; say "BOAR's log on $SERIAL (Ctrl-C to stop)"
@@ -153,7 +154,7 @@ desktop-runner() {
     [[ -n "$req" ]] || read -rp "Request JSON: " req
     [[ -n "$out" ]] || read -rp "Output folder: " out
     say "Desktop runner (CPU unless BOAR_DESKTOP_SERVER points at a llama-server; see engine/desktop/)"
-    (cd "$AN" && "$d/run.sh" "$req" "$out"); (cd "$AN" && ./gradlew --stop -q)
+    (cd "$AN" && "$d/run.sh" "$req" "$out"); local rc=$?; (cd "$AN" && ./gradlew --stop -q); return $rc
 }
 
 # ---- Checks ------------------------------------------------------------------------------------------------------
