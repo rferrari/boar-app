@@ -25,6 +25,7 @@ object SetupModel {
     fun heavyForPhone(model: CatalogAsset, totalRamBytes: Long): Boolean = when {
         model.answerTier == AnswerTier.COMPACT || totalRamBytes <= 0 -> false
         model.answerTier == AnswerTier.DEFAULT || model.pick != null -> totalRamBytes < RECOMMEND_DEFAULT_MIN_RAM_BYTES
+        model.fineFromRamGiB != null -> totalRamBytes < model.fineFromRamGiB * 1024L * 1024 * 1024
         else -> model.sizeBytes > totalRamBytes / 4
     }
 

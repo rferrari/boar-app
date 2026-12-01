@@ -732,16 +732,16 @@ class DeviceEvalRunner(
     )
 
     /**
-     * A Boar Staged Answers row: the same fields as [answerRow], plus when each step showed up (ms from the start, the
-     * model already loaded: stagedSourcesMs, stagedIntroFirstMs, stagedIntroDoneMs, stagedResearchMs, stagedDetailsFirstMs),
-     * the passages the research step added, and the numbers no source has. ttftMs is the intro's first word.
+     * A Boar Staged Answers row, the chat's path (StagedAnswer, one generation since Dec 1): the same fields as [answerRow],
+     * plus when each step showed up (ms from the start, the model already loaded: stagedSourcesMs, stagedIntroFirstMs for
+     * the answer's first word, stagedIntroDoneMs for its end), and the numbers no source has. ttftMs is the first word.
      */
     private suspend fun stagedRow(
         s: team.sopa.boar.engine.TextModel, retrieve: (String, Int) -> List<team.sopa.boar.engine.rag.Chunk>, runId: String, config: EvalConfig.Model, q: EvalQuery,
         personalityId: String, systemPrompt: String, styleReminder: String?, maxTokens: Int, residency: String, loadMs: Double,
         mode: team.sopa.boar.engine.rag.RetrievalMode, tool: ToolResult?,
     ): JsonObject {
-        val introReminder = Personalities.parse(asset("personalities.json")).promptFor("succinct", null).second
+        val shortReminder = Personalities.parse(asset("personalities.json")).promptFor("succinct", null).second
         val peak = PeakRss().apply { start() }
         val start = System.nanoTime()
         var tokens = 0
@@ -749,7 +749,7 @@ class DeviceEvalRunner(
         var error: String? = null
         try {
             team.sopa.boar.engine.answer.StagedAnswer(retrieve, classify, retrievalIrrelevant)
-                .answer(team.sopa.boar.engine.answer.StagedRequest(q.query, systemPrompt, introReminder, styleReminder.takeIf { personalityId != "succinct" }, maxTokens,
+                .answer(team.sopa.boar.engine.answer.StagedRequest(q.query, systemPrompt, shortReminder, styleReminder.takeIf { personalityId != "succinct" }, maxTokens,
                     note = if (team.sopa.boar.engine.rag.BoarPack.selfQuestion(q.query)) runCatching { team.sopa.boar.labs.LabHooks.pluginsNote(context,
                         team.sopa.boar.engine.answer.AnswerLanguage.of(q.query) == team.sopa.boar.engine.answer.AnswerLanguage.Lang.PT) }.getOrNull() else null),
                     load = { s }, shouldStop = { stopRequested })
@@ -789,8 +789,7 @@ class DeviceEvalRunner(
             "timedOut" to false, "createdAt" to System.currentTimeMillis(), "engine" to "native", "appVersion" to appVersion,
             "tool" to tool?.tool, "inferenceEngine" to config.engine, "retrievalMode" to mode.name.lowercase(),
             "path" to "staged", "stagedSourcesMs" to t?.sourcesMs, "stagedIntroFirstMs" to t?.introFirstMs, "stagedIntroDoneMs" to t?.introDoneMs,
-            "stagedResearchMs" to t?.researchMs, "stagedDetailsFirstMs" to t?.detailsFirstMs,
-            "stagedKeyFacts" to d?.keyFacts?.size, "stagedSources" to d?.sources?.size, "stagedIntro" to d?.intro,
+            "stagedKeyFacts" to d?.keyFacts?.size, "stagedSources" to d?.sources?.size,
             "unsupportedNumbers" to d?.unsupported,
             // The user's own files among the sources (a custom collection), for the scorecard's noFileSources rule.
             "fileSources" to d?.sources.orEmpty().filter { it.collectionId != null }.map { it.title },

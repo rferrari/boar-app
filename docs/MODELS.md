@@ -16,6 +16,7 @@ Face URLs pinned to a commit), size, SHA-256 and license.
 | [LFM2.5-8B-A1B](https://huggingface.co/LiquidAI/LFM2.5-8B-A1B-GGUF) | 8B mixture of experts, about 1B active | Q4_K_M | 5.16 GB | LFM Open License v1.0 | On 12 GB phones: "Recommended · fast" |
 | [Qwen3-1.7B](https://huggingface.co/unsloth/Qwen3-1.7B-GGUF) | 1.7B dense, thinking off | Q4_K_M | 1.11 GB | Apache-2.0 | Setup default on phones under 12 GB: "Recommended · light" |
 | [Qwen2.5-1.5B-Instruct](https://huggingface.co/bartowski/Qwen2.5-1.5B-Instruct-GGUF) | 1.5B dense | Q4_K_M | 0.99 GB | Apache-2.0 | Listed; the earlier compact model |
+| [Ling-3.0-tiny](https://huggingface.co/bartowski/Ling-3.0-tiny-GGUF) ([inclusionAI](https://huggingface.co/inclusionAI/Ling-3.0-tiny)) | 7.9B mixture of experts, about 1.3B active | Q4_0 | 4.62 GB | MIT | Listed, no badge; an option for 12 GB phones |
 | [Gemma 4 E4B](https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf) | about 4B effective | QAT Q4_0 | 5.15 GB | Apache-2.0 | Listed, no badge |
 | [Qwen2.5-7B-Instruct](https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF) | 7B dense | Q4_K_M | 4.68 GB | Apache-2.0 | Listed, no badge |
 | [Phi-3.5-mini-instruct](https://huggingface.co/bartowski/Phi-3.5-mini-instruct-GGUF) | 3.8B dense | Q4_K_M | 2.39 GB | MIT | Hidden from the catalog |

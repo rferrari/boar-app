@@ -1,6 +1,7 @@
 package team.sopa.boar.engine.models
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -51,5 +52,28 @@ class CatalogTest {
     @Test fun `Phi-3_5-mini is no longer suggested, and nothing setup needs is hidden`() {
         assertEquals(listOf("phi-3.5-mini-instruct-q4km"), catalog.models.filter { it.hidden }.map { it.id })
         (catalog.requiredModels + catalog.answerModels).forEach { assertTrue(it.id, !it.hidden) }
+    }
+
+    @Test fun `Ling-3_0-tiny is in the catalog for 12 GB phones, pinned, and never the recommended model`() {
+        val id = "hf-bartowski-ling-3-0-tiny-gguf-ling-3-0-tiny-q4-0-gguf"
+        val ling = catalog.models.single { it.id == id }
+        assertEquals(AssetKind.LLM, ling.kind)
+        assertEquals(4623917248L, ling.sizeBytes)
+        assertEquals("c1a548fd60cfb5a46d6e5fd7635224dec473664c9320a656132106bf7ce23cfb", ling.sha256)
+        assertEquals("https://huggingface.co/bartowski/Ling-3.0-tiny-GGUF/resolve/ea072726af0d2e8ba325b2f90fc0efa762105a91/Ling-3.0-tiny-Q4_0.gguf", ling.sourceUrl)
+        // The same file name Discover gives it, so a phone that added it by hand lists it once.
+        assertEquals("models/$id.gguf", ling.filename)
+        assertEquals("MIT", ling.license)
+        assertTrue(ling.description.contains("inclusionAI") && ling.description.contains("bartowski"))
+        assertTrue(!ling.hidden && !ling.required && ling.answerTier == null && ling.pick == null)
+        assertTrue(ling.id in catalog.setupModels.map { it.id })
+        // The 12 GB recommendation and badges stay as they were.
+        val gb = 1024L * 1024 * 1024
+        assertEquals("qwen3-4b-instruct-2507-q4km", SetupModel.recommended(catalog.setupModels, 10L * gb + gb * 7 / 10)?.id)
+        assertEquals("qwen3-1.7b-q4km", SetupModel.recommended(catalog.setupModels, 7L * gb)?.id)
+        assertEquals(listOf("lfm2.5-8b-a1b-q4km"), catalog.models.filter { SetupModel.picked(it, 11L * gb) }.map { it.id })
+        // Measured on the X6 (12 GB): no "may be slow" there; still flagged on an 8 GB phone.
+        assertFalse(SetupModel.heavyForPhone(ling, 10L * gb + gb * 7 / 10))
+        assertTrue(SetupModel.heavyForPhone(ling, 7L * gb))
     }
 }

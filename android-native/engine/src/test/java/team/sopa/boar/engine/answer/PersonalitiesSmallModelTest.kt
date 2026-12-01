@@ -14,10 +14,10 @@ class PersonalitiesSmallModelTest {
         val (big, _) = p.promptFor("detailed", null, smallModel = false)
         assertFalse(small.contains("Always do what the user asks"))
         assertTrue(big.contains("Always do what the user asks"))
-        // Prompt v2.1 (adam, 1 Dec): both start with who BOAR is, the same rules; only the big model keeps "do what the user asks".
+        // Prompt v2.1, then arm D (adam, 1 Dec): both start with who BOAR is, the same rules; only the big model keeps "do what the user asks".
         assertTrue(small.startsWith("You are Boar, an offline research assistant on this phone."))
         assertTrue(big.startsWith(small))
-        assertTrue(smallReminder!!.startsWith("Direct answer first. 100–200 words."))
+        assertTrue(smallReminder!!.startsWith("Direct answer first. Only what the sources support, at most 150 words."))
     }
 
     @Test fun `styles without small-model texts are the same for every model`() {

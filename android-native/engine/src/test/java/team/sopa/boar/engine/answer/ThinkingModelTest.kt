@@ -148,35 +148,31 @@ class ThinkingModelTest {
     }
 
     private fun staged() = StagedAnswer({ _, _ -> listOf(canberra) }, { "explanation" }, { false })
-    private val req = StagedRequest("Why was Canberra built?", "You are BOAR.", "Keep it short.", "Be thorough.", 1024)
+    private val shortReq = StagedRequest("Why was Canberra built?", "You are BOAR.", "Keep it short.", null, 1024)
+    private val detailedReq = StagedRequest("Why was Canberra built?", "You are BOAR.", "Keep it short.", "Be thorough.", 1024)
 
     @Test fun `Staged writes the whole answer when the short one was only reasoning`() = runBlocking {
         val model = ThinkingModel(500, "Canberra was a compromise between Sydney and Melbourne [1].")
-        val events = staged().answer(req, { model }, { false }).toList()
+        val events = staged().answer(shortReq, { model }, { false }).toList()
         assertEquals(listOf(StagedAnswer.INTRO_TOKENS, 1024), model.budgets)
         assertEquals(1, events.count { it is StagedEvent.Restart })
         val done = events.filterIsInstance<StagedEvent.Done>().single()
         assertEquals("Canberra was a compromise between Sydney and Melbourne [1].", done.text)
-        // The redo is the whole answer: no details step after it.
-        assertFalse(events.filterIsInstance<StagedEvent.Step>().any { it.step == StagedStep.DETAILS })
     }
 
-    @Test fun `Staged with a model that doesn't reason makes the same calls as before`() = runBlocking {
+    @Test fun `Staged with a model that doesn't reason makes one short call`() = runBlocking {
         val model = ThinkingModel(0, "Canberra was a compromise [1].")
-        val events = staged().answer(req, { model }, { false }).toList()
-        assertEquals(listOf(StagedAnswer.INTRO_TOKENS, 1024), model.budgets)
+        val events = staged().answer(shortReq, { model }, { false }).toList()
+        assertEquals(listOf(StagedAnswer.INTRO_TOKENS), model.budgets)
         assertEquals(0, events.count { it is StagedEvent.Restart })
-        assertTrue(events.filterIsInstance<StagedEvent.Step>().any { it.step == StagedStep.DETAILS })
     }
 
-    @Test fun `streamed pieces read as running text, one break between intro and details`() {
-        val intro = StringBuilder(); val details = StringBuilder()
-        var shown = ""
-        for (p in listOf("Ke", "ih", "ans", "hin ", "is ", "short.")) { intro.append(p); shown = StagedAnswer.join(intro.toString(), details.toString()) }
-        assertEquals("Keihanshin is short.", shown)
-        for (p in listOf("More", " details", " here.")) { details.append(p); shown = StagedAnswer.join(intro.toString(), details.toString()) }
-        assertEquals("Keihanshin is short.\n\nMore details here.", shown)
-        assertEquals(1, Regex("\n\n").findAll(shown).count())
+    @Test fun `a Detailed staged answer has the whole budget from the start, so a reasoning model is never redone`() = runBlocking {
+        val model = ThinkingModel(500, "Canberra was a compromise [1].")
+        val events = staged().answer(detailedReq, { model }, { false }).toList()
+        assertEquals(listOf(1024), model.budgets)
+        assertEquals(0, events.count { it is StagedEvent.Restart })
+        assertEquals("Canberra was a compromise [1].", events.filterIsInstance<StagedEvent.Done>().single().text)
     }
 
     @Test fun `F-1 the validator's two probes`() {

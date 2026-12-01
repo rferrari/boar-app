@@ -36,9 +36,9 @@ class AnswerLanguageTest {
         assertEquals(q, RagPure.assembleChatMessages(q, src).last().content)
     }
 
-    @Test fun `Staged's details step reads the language from the real question, not its English ask`() {
+    @Test fun `an ask in the app's own English words reads the language from the real question`() {
         val h = ConversationHistory(null, listOf(ConversationTurn("user", "Por que o mar é salgado?"), ConversationTurn("assistant", "Porque os rios…")))
-        val details = RagPure.assembleChatMessages(StagedAnswer.DETAILS_ASK, src, history = h, languageOf = "Por que o mar é salgado?").last().content
+        val details = RagPure.assembleChatMessages("Now add what the context says, citing [n].", src, history = h, languageOf = "Por que o mar é salgado?").last().content
         assertTrue(details.endsWith(AnswerLanguage.PT_WITH_SOURCES))
     }
 

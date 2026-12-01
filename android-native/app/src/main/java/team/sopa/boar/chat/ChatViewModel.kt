@@ -89,8 +89,9 @@ data class UiMessage(
 
 /**
  * What a staged answer shows over its text (team.sopa.boar.engine.answer.StagedAnswer): the step running now, the
- * sentences from the sources that answer (each with its passage), the passages the research step added, the numbers no
- * source has, and when each step happened. Kept with the answer, so a reopened chat shows it too.
+ * sentences from the sources that answer (each with its passage), the numbers no source has, and when each step
+ * happened. Kept with the answer, so a reopened chat shows it too. [added]: the passages the research step added, in
+ * answers saved before Dec 1 (the step went with the details turn); kept so those chats show as they did.
  */
 data class StagedView(
     val step: team.sopa.boar.engine.answer.StagedStep? = null,
@@ -101,7 +102,7 @@ data class StagedView(
     val stopped: Boolean = false,
     /** A health question: each sentence shows with its passage, never alone. */
     val withPassages: Boolean = false,
-    /** The other sources (not among [keyFacts], and what the research step added), behind "+N sources" (adam, Nov 10). */
+    /** The other sources (not among [keyFacts]; in answers saved before Dec 1, also what the research step added), behind "+N sources" (adam, Nov 10). */
     val more: List<KeyFactView> = emptyList(),
 )
 
@@ -987,17 +988,15 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 } else if (staged) {
                     path = "staged"
-                    val (introReminder, detailsReminder) = stagedReminders(style, smallModel)
+                    val (shortReminder, styleReminder) = stagedReminders(style, smallModel)
                     var view = StagedView(withPassages = shortReason != null)
-                    val stagedIntro = StringBuilder()
-                    val stagedDetails = StringBuilder()
                     fun show(v: StagedView, shownSources: List<Source>? = null) {
                         view = v
                         stagedView = v
                         _state.update { s -> s.copy(messages = s.messages.map { if (it.id == answerId) it.copy(staged = v, sources = shownSources ?: it.sources) else it }) }
                     }
                     StagedAnswer(services::search, { Classify.classifyTask(it).value }, { Classify.isRetrievalIrrelevant(TaskType.of(it)) })
-                        .answer(StagedRequest(q, toolPrompt, introReminder, detailsReminder, budget, history, settings.engineTweaks.thinkingEnabled,
+                        .answer(StagedRequest(q, toolPrompt, shortReminder, styleReminder, budget, history, settings.engineTweaks.thinkingEnabled,
                             note = selfNote(q)),
                             load = {
                                 services.activeSession()?.also {
@@ -1020,23 +1019,15 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                                     show(view.copy(keyFacts = keyFactViews(e.keyFacts, e.sources),
                                         more = e.sources.filterIndexed { i, _ -> i !in shownAt }.map { factView(q, it) }), groupSources(e.sources))
                                 }
-                                is StagedEvent.Piece -> {
-                                    // The intro and the details kept apart and shown joined, as they're saved: one paragraph
-                                    // break between them, not one per piece (one token per line, X6, Nov 9).
-                                    if (e.step == StagedStep.DETAILS) stagedDetails.append(e.text) else stagedIntro.append(e.text)
-                                    onText { it.setLength(0); it.append(team.sopa.boar.engine.answer.StagedAnswer.join(stagedIntro.toString(), stagedDetails.toString())) }
-                                }
-                                is StagedEvent.Restart -> { stagedIntro.setLength(0); stagedDetails.setLength(0); restartText() }
-                                is StagedEvent.MoreSources -> {
-                                    sources = sources + e.added
-                                    show(view.copy(added = view.added + e.added.size, more = view.more + e.added.map { factView(q, it) }), groupSources(sources))
-                                }
+                                // One generation since Dec 1 (no details turn): the pieces are the answer as it's written.
+                                is StagedEvent.Piece -> onPiece(e.text)
+                                is StagedEvent.Restart -> restartText()
                                 is StagedEvent.Checked -> show(view.copy(unsupported = e.unsupported))
                                 is StagedEvent.Done -> {
                                     sources = e.sources
                                     metrics = e.metrics
                                     stagedTimes = e.times.toMap()
-                                    // The saved text: the intro, then the details, thinking left out (as the TS stores it).
+                                    // The saved text, thinking left out (as the TS stores it).
                                     text.setLength(0); text.append(e.text)
                                     show(view.copy(step = null, times = e.times.toMap(), stopped = e.stopped))
                                     if (e.noModel) _state.update { it.copy(noModel = true, error = team.sopa.boar.engine.UserErrors.NO_MODEL) }
@@ -1432,7 +1423,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         chunks.getOrNull(f.source)?.let { c -> KeyFactView(f.sentence, c.body, Source(c.title, c.source, c.relevance, c.similarity, c.docId, c.body)) }
     }
 
-    /** The intro's style line (Succinct's) and the details' (the style picked; none when the answer is kept short). */
+    /** Succinct's style line, for a short answer, and the picked style's (none when the answer is kept short). */
     private fun stagedReminders(style: String, smallModel: Boolean): Pair<String?, String?> {
         val succinct = services.personalities.promptFor("succinct", null, smallModel).second
         val picked = services.personalities.promptFor(style, services.settings.customSystemPrompt, smallModel).second
