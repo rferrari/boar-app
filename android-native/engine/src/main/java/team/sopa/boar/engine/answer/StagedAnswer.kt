@@ -46,6 +46,11 @@ data class StagedRequest(
     val maxTokens: Int,
     val history: ConversationHistory? = null,
     val enableThinking: Boolean = false,
+    /**
+     * Drop the details' sentences that repeat the short answer (RepeatedSentences). On by default since prompt v2.1
+     * (adam, 1 Dec: 0 repeated answers of 60 against 5, files/boar-bench-commonplace-20261130/f3-prompt-v2/SCORE.md).
+     */
+    val dropRepeats: Boolean = true,
 )
 
 sealed interface StagedEvent {
@@ -179,7 +184,7 @@ class StagedAnswer(
             }
         }
 
-        val detailsText = AnswerText.stripThinking(details.toString()).trim()
+        val detailsText = AnswerText.stripThinking(details.toString()).trim().let { d -> if (req.dropRepeats) RepeatedSentences.drop(introText, d) else d }
         var unsupported: List<String>? = null
         val written = listOf(introText, detailsText).filter { it.isNotEmpty() }.joinToString("\n\n")
         if (written.isNotEmpty() && sources.isNotEmpty()) {
@@ -232,7 +237,10 @@ class StagedAnswer(
         const val KEY_FACTS = 3
         private const val KEY_FACT_CHARS = 280
         /** The details' turn: the intro above is the model's own. */
-        const val DETAILS_ASK = "Now give the details your short answer above left out, from the context, citing [n]. Don't repeat the short answer."
+        // Prompt v2.1 (adam, 1 Dec): builds on the short answer, the context's exact terms; what it lacks said once.
+        const val DETAILS_ASK = "Build directly on the direct answer above. Do not restate, rephrase, or repeat the direct answer. " +
+            "Now add what the context says that your short answer above left out, citing [n]. Use its exact " +
+            "names, terms and numbers. If the context doesn't cover part of the question, say so in one sentence."
 
         /**
          * One source's line for the "+N sources" list (adam, Nov 10): its best answering sentence, or its first sentence
