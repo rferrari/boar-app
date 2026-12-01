@@ -898,7 +898,12 @@
     <string name="native_eval_run_useSetupDone" formatted="false">O chat agora usa esta configuração.</string>
     <string name="native_eval_stopFirst" formatted="false">Pare a avaliação primeiro</string>
     <string name="native_bench_title" formatted="false">Executor de testes</string>
-    <string name="native_bench_timing" formatted="false">Tempo do motor (só nesta tela)</string>
-    <string name="native_bench_timingSummary" formatted="false">Não usado nas avaliações</string>
-    <string name="native_bench_timingNote" formatted="false">Estes controles medem o motor à mão aqui (pp512 / tg128, Perguntar). As avaliações iniciadas pelo adb usam os ajustes do motor em Ajustes do aparelho, não estes.</string>
+    <string name="native_bench_timing" formatted="false">Teste de velocidade</string>
+    <string name="native_bench_timingSummary" formatted="false">Quão rápido este celular roda um modelo</string>
+    <string name="native_bench_timingNote" formatted="false">Mede quão rápido este celular lê um prompt de 512 tokens e escreve 128, com o modelo e os ajustes que você escolher abaixo. As avaliações não usam estes ajustes.</string>
+    <string name="native_bench_thisRun" formatted="false">Esta avaliação</string>
+    <string name="native_bench_model" formatted="false">Modelo</string>
+    <string name="native_bench_engine" formatted="false">Ajustes do motor</string>
+    <string name="native_bench_speedButton" formatted="false">Rodar o teste de velocidade</string>
+    <string name="native_bench_askButton" formatted="false">Fazer uma pergunta de teste</string>
 </resources>

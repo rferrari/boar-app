@@ -898,7 +898,12 @@
     <string name="native_eval_run_useSetupDone" formatted="false">The chat now uses this setup.</string>
     <string name="native_eval_stopFirst" formatted="false">Stop the evaluation first</string>
     <string name="native_bench_title" formatted="false">Bench runner</string>
-    <string name="native_bench_timing" formatted="false">Engine timing (this screen only)</string>
-    <string name="native_bench_timingSummary" formatted="false">Not used by evaluation runs</string>
-    <string name="native_bench_timingNote" formatted="false">These controls time the engine by hand here (pp512 / tg128, Ask). Evaluation runs started over adb use Device setup\'s engine settings, not these.</string>
+    <string name="native_bench_timing" formatted="false">Speed test</string>
+    <string name="native_bench_timingSummary" formatted="false">How fast this phone runs a model</string>
+    <string name="native_bench_timingNote" formatted="false">Measures how fast this phone reads a prompt of 512 tokens and writes 128, with the model and settings you pick below. Evaluations don\'t use these settings.</string>
+    <string name="native_bench_thisRun" formatted="false">This run</string>
+    <string name="native_bench_model" formatted="false">Model</string>
+    <string name="native_bench_engine" formatted="false">Engine settings</string>
+    <string name="native_bench_speedButton" formatted="false">Run the speed test</string>
+    <string name="native_bench_askButton" formatted="false">Ask a test question</string>
 </resources>

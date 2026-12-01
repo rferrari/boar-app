@@ -17,6 +17,10 @@ data class BenchRunState(
     val error: String? = null,
     /** When the run ended, as the phone's local time ("14:02"); null while it runs. */
     val endedAt: String? = null,
+    /** The model the run answers with (its id), shown read-only on the Bench runner (adam, 1 Dec). */
+    val model: String? = null,
+    /** The run's engine setup as [setupLine] writes it. */
+    val setup: String? = null,
 ) {
     /** Done or failed: the header stops counting "last line N ago". */
     val ended: Boolean get() = state == DONE || state == FAILED
@@ -44,6 +48,11 @@ data class BenchRunState(
     }
 
     companion object {
+        /** The engine setup a run loads models with, in words: Auto or Custom, then threads, cores, context, batch, KV cache, flash attention. */
+        fun setupLine(p: team.sopa.boar.engine.EngineParams, auto: Boolean): String =
+            (if (auto) "Auto" else "Custom") + " · ${p.threads} threads on " + (if (p.cpus.isBlank()) "any core" else "cores ${p.cpus}") +
+                " · context ${p.nCtx} · prompt batch ${p.nBatch} · KV cache ${p.typeK.name} · flash attention ${p.flashAttn.name}"
+
         const val DONE = "done"
         const val FAILED = "failed"
     }

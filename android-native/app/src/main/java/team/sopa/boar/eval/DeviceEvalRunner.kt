@@ -106,9 +106,11 @@ class DeviceEvalRunner(
             val m = fields.toMap()
             val state = m["state"] as? String ?: return@let
             val ended = state == BenchRunState.DONE || state == BenchRunState.FAILED
+            val model = (m["configs"] as? List<*>)?.joinToString(", ") { it.toString().removePrefix("model:") }
             listen(BenchRunState(state, (m["completed"] as? Number)?.toInt() ?: 0, (m["total"] as? Number)?.toInt() ?: 0,
                 runFailures, m["stopped"] as? Boolean ?: false, m["error"] as? String,
-                if (ended) java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date()) else null))
+                if (ended) java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date()) else null,
+                model = model, setup = runSetup))
         }
         requestsDir.mkdirs()
         val all = listOf<Pair<String, Any?>>("requestId" to requestId) + fields.toList() + listOf("updatedAt" to System.currentTimeMillis())
@@ -320,6 +322,8 @@ class DeviceEvalRunner(
 
     /** The engine setup models load with in the run going now. */
     @Volatile private var runTweaks = EngineTweaks()
+    /** The run's engine setup in words (BenchRunState.setupLine), for the Bench runner. */
+    @Volatile private var runSetup: String? = null
 
     @Volatile private var stopRequested = false
     @Volatile private var running: team.sopa.boar.engine.TextModel? = null
@@ -370,6 +374,8 @@ class DeviceEvalRunner(
         val retrieval = openRetrieval(topology)
         // The context every model is opened with here (Auto), which Personal Files' whole parts must fit.
         runTweaks = info.tweaks ?: EngineTweaks()
+        // What the Bench runner shows, read-only: an adb run loads Auto unless the request brings a setup (adam, 1 Dec).
+        runSetup = BenchRunState.setupLine(runTweaks.resolve(topology, totalRam).params, runTweaks.isAuto)
         val contextSize = runTweaks.resolve(topology, totalRam).params.nCtx
         val topics = plan?.let { _ -> info.topics.ifEmpty { this@DeviceEvalRunner.topics() } }
         var meta = RunMeta(runId, System.currentTimeMillis(), appVersion, configs.mapNotNull { (it as? EvalConfig.Model)?.modelId ?: it.id },

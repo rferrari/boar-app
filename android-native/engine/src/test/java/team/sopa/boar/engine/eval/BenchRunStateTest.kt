@@ -44,4 +44,13 @@ class BenchRunStateTest {
         assertNull(BenchRunState("accepted").progress)
         assertNull(BenchRunState("accepted").progressLine())
     }
+
+    // adam, 1 Dec: show what the run uses, read-only, in words a user can follow.
+    @Test fun `the run's engine setup reads as one plain line`() {
+        val p = team.sopa.boar.engine.EngineParams(nCtx = 4096, nBatch = 512, threads = 4, cpus = "4-7")
+        assertEquals("Auto · 4 threads on cores 4-7 · context 4096 · prompt batch 512 · KV cache F16 · flash attention AUTO",
+            BenchRunState.setupLine(p, auto = true))
+        assertEquals("Custom · 2 threads on any core · context 2048 · prompt batch 128 · KV cache F16 · flash attention AUTO",
+            BenchRunState.setupLine(team.sopa.boar.engine.EngineParams(nCtx = 2048, nBatch = 128, threads = 2), auto = false))
+    }
 }

@@ -311,15 +311,22 @@ private fun BenchScreen(
             // The model, engine and Run controls time the engine by hand on this screen only; evaluation runs over adb use
             // Device setup's engine settings (adam, 1 Dec: "read only for user?"). Folded, with that said, so they don't
             // read as the run's settings.
+            // An adb run: what it uses, read-only (adam, 1 Dec: "just show what is being used to test in read only").
+            if (runState != null) team.sopa.boar.ui.BoarSection(t("native.bench.thisRun")) {
+                team.sopa.boar.ui.settings.SettingRow(t("native.bench.model")) { team.sopa.boar.ui.settings.RowValue(runState.model ?: "-") }
+                Text(t("native.bench.engine"), style = type.body, color = c.textPrimary)
+                Text(runState.setup ?: "-", style = type.subtext, color = c.textSecondary)
+            }
+            // No adb run: the speed test by hand, in plain words, folded.
             var timing by remember { mutableStateOf(false) }
-            team.sopa.boar.ui.BoarSection(t("native.bench.timing"), timing, { timing = !timing }, summary = t("native.bench.timingSummary")) {
+            if (runState == null) team.sopa.boar.ui.BoarSection(t("native.bench.timing"), timing, { timing = !timing }, summary = t("native.bench.timingSummary")) {
                 Text(t("native.bench.timingNote"), style = type.subtext, color = c.textSecondary)
             }
-            if (timing) team.sopa.boar.ui.BoarSection("Model") {
+            if (runState == null && timing) team.sopa.boar.ui.BoarSection("Model") {
                 if (models.isEmpty()) Text("Push a .gguf to Android/data/<package>/files/models", style = type.subtext, color = c.textAccentAmber)
                 else team.sopa.boar.ui.settings.Choices(null, models.map { it to "${it.name} · ${it.length() / 1_000_000} MB" }, model) { model = it }
             }
-            if (timing) team.sopa.boar.ui.BoarSection("Engine") {
+            if (runState == null && timing) team.sopa.boar.ui.BoarSection("Engine") {
                 Text("Threads: ${threads.toInt()}", style = type.caption, color = c.textSecondary, fontWeight = FontWeight.SemiBold)
                 Slider(value = threads, onValueChange = { threads = it }, valueRange = 1f..topology.cores.size.coerceAtLeast(1).toFloat(),
                     steps = (topology.cores.size - 2).coerceAtLeast(0), colors = SliderDefaults.colors(thumbColor = c.emerald500, activeTrackColor = c.emerald500, inactiveTrackColor = c.bgSubtle))
@@ -331,9 +338,9 @@ private fun BenchScreen(
                 team.sopa.boar.ui.settings.Choices("KV cache", KvType.entries.map { it to it.name }, kv) { kv = it }
                 team.sopa.boar.ui.settings.Choices("Flash attention", FlashAttn.entries.map { it to it.name }, fa) { fa = it }
             }
-            if (timing) team.sopa.boar.ui.BoarSection("Run") {
-                team.sopa.boar.ui.settings.LinkButton("Bench pp512 / tg128") { onRun("bench", model, params()) }
-                team.sopa.boar.ui.settings.LinkButton("Ask") { onRun("ask", model, params()) }
+            if (runState == null && timing) team.sopa.boar.ui.BoarSection("Run") {
+                team.sopa.boar.ui.settings.LinkButton(t("native.bench.speedButton")) { onRun("bench", model, params()) }
+                team.sopa.boar.ui.settings.LinkButton(t("native.bench.askButton")) { onRun("ask", model, params()) }
             }
         }
     }
