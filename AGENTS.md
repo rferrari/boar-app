@@ -77,6 +77,15 @@ branch and the tag `expo-final`.
 - The iPhone and Mac app is its own repository:
   [sopa-agency/boar-ios-app](https://github.com/sopa-agency/boar-ios-app).
 
+## `make start`
+
+`make start` at the repo root opens a numbered menu of the commands below (build, install on a phone or the emulator,
+logcat, pull eval-out, bench presets, the dashboard, the checks) and comes back to it after each one. Every entry is
+also a plain target for scripts and agents: `make help` lists them (`make build-debug`, `make install SERIAL=5485cf25`,
+`make bench-preset PRESET=fast PKG=team.sopa.aoair.native`, `make test`). The actions live in `scripts/start.sh`.
+Nothing there uninstalls, wipes app data or pushes; an install that hits `INSTALL_FAILED_UPDATE_INCOMPATIBLE` stops and
+explains instead of uninstalling. Phone names come from `scripts/phones.local.json` (`{"<serial>": "X6"}`, gitignored).
+
 ## Prerequisites
 
 - JDK 17.

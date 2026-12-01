@@ -97,6 +97,9 @@ Without the release key the APK is debug-signed. That is fine for your own phone
 
 Exact commands, build flags, signing and tests: [AGENTS.md](AGENTS.md).
 
+Or run `make start` at the repo root: a numbered menu to build the APKs, install on a USB phone or the emulator,
+read BOAR's log, run a benchmark and run the checks. `make help` lists the same actions as plain targets.
+
 ## Boar Labs
 
 Boar Labs, the plugins, exists only in builds made with `EXPERIMENTAL_FEATURES=true`, as 2.0.0
