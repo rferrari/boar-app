@@ -30,8 +30,8 @@ import team.sopa.boar.ui.theme.Boar
 
 /**
  * Boar Staged answers, over the answer's text: the sentences from the sources that answer (quotes, never BOAR's own
- * words; a tap shows the passage and opens the article), the step running now, what the research step added and the
- * number check. While the answer is written the facts are open; once it's done they fold into one line.
+ * words; a tap shows the passage and opens the article), the step running now and the number check (and, for an answer
+ * saved before Dec 1, what its research step added). While the answer is written the facts are open; once it's done they fold into one line.
  */
 @Composable
 internal fun StagedCard(v: StagedView, streaming: Boolean, written: Boolean, onRead: (Source) -> Unit, key: String? = null) {
@@ -64,6 +64,7 @@ internal fun StagedCard(v: StagedView, streaming: Boolean, written: Boolean, onR
                 Text(t("native.staged.step.${step.name.lowercase()}"), style = Boar.type.subtext, color = c.textMuted)
             }
         }
+        // Only answers saved before Dec 1 have it: the research step went with the details turn.
         if (v.added > 0) Text(t("native.staged.added", "count" to v.added), style = Boar.type.subtext, color = c.textSecondary)
     }
 }

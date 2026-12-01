@@ -5,7 +5,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import team.sopa.boar.engine.ChatMessage
@@ -16,7 +15,7 @@ import team.sopa.boar.engine.Sampling
 import team.sopa.boar.engine.TextModel
 import team.sopa.boar.engine.rag.Chunk
 
-/** Boar Staged answers: the steps' order, Stop between them, the research step and the number check. */
+/** Boar Staged answers: the steps' order, Stop, one generation and the number check. */
 class StagedAnswerTest {
     private class Model(private vararg val replies: String) : TextModel {
         val prompts = ArrayList<String>()
@@ -38,44 +37,36 @@ class StagedAnswerTest {
     private fun staged(found: (String) -> List<Chunk>) = StagedAnswer({ s, _ -> found(s) }, { "explanation" }, { false })
 
     @Test fun `the cards come before the model loads`() = runBlocking {
-        val model = Model("Magma rises [1].", "Etna is 3,357 m [1].")
+        val model = Model("Magma rises [1]. Etna is 3,357 m [1].")
         var loadedAfterCards = false
         var cards = false
         val events = staged { listOf(volcano) }.answer(req(), { loadedAfterCards = cards; model }, { false }).onEachCards { cards = true }.toList()
         assertTrue(loadedAfterCards)
-        assertEquals(listOf(StagedStep.SOURCES, StagedStep.INTRO, StagedStep.RESEARCH, StagedStep.DETAILS, StagedStep.CHECK),
-            events.filterIsInstance<StagedEvent.Step>().map { it.step })
+        assertEquals(listOf(StagedStep.SOURCES, StagedStep.ANSWER, StagedStep.CHECK), events.filterIsInstance<StagedEvent.Step>().map { it.step })
         val done = events.filterIsInstance<StagedEvent.Done>().single()
-        assertEquals("Magma rises [1].\n\nEtna is 3,357 m [1].", done.text)
+        assertEquals("Magma rises [1]. Etna is 3,357 m [1].", done.text)
         assertEquals(emptyList<String>(), done.unsupported)
-        // The details go on from the intro, the model's own turn.
-        assertTrue(model.prompts[1].contains("Magma rises [1]."))
-        assertTrue(model.prompts[1].contains(StagedAnswer.DETAILS_ASK))
+        // One generation (no details turn since Dec 1), at the style's reminder.
+        assertEquals(1, model.prompts.size)
+        assertTrue(model.prompts[0].contains("(Response style: Be thorough.)"))
     }
 
-    @Test fun `the research step adds passages from articles not yet read, numbered after the first`() = runBlocking {
-        val model = Model("Magma rises at plate boundaries.", "More [3].")
-        val done = staged { s -> if (s == q) listOf(volcano) else listOf(volcano, plate) }.answer(req(), { model }, { false })
-            .toList().filterIsInstance<StagedEvent.Done>().single()
-        assertEquals(listOf("volcano", "plates"), done.sources.map { it.docId })
-        assertTrue(model.prompts[1].contains("[2] Plate tectonics"))
-    }
-
-    @Test fun `stop after the intro keeps the intro and skips the details`() = runBlocking {
-        val model = Model("Magma rises [1].", "never")
+    @Test fun `stop while the answer is written keeps what was written`() = runBlocking {
+        val model = Model("Magma rises [1].")
         var stop = false
-        val done = staged { listOf(volcano) }.answer(req(), { model }, { stop }).onEachIntro { stop = true }
+        val done = staged { listOf(volcano) }.answer(req(), { model }, { stop }).onEachAnswer { stop = true }
             .toList().filterIsInstance<StagedEvent.Done>().single()
         assertEquals("Magma rises [1].", done.text)
         assertTrue(done.stopped)
         assertEquals(1, model.prompts.size)
     }
 
-    @Test fun `a health question kept short is the intro alone`() = runBlocking {
+    @Test fun `a health question kept short is one short answer`() = runBlocking {
         val model = Model("Cool the burn under running water [1].")
         val done = staged { listOf(volcano) }.answer(req(details = null), { model }, { false }).toList().filterIsInstance<StagedEvent.Done>().single()
         assertEquals(1, model.prompts.size)
-        assertNull(done.times.detailsFirstMs)
+        assertTrue(model.prompts[0].contains("(Response style: Keep it short.)"))
+        assertEquals("Cool the burn under running water [1].", done.text)
     }
 
     @Test fun `no model leaves the cards`() = runBlocking {
@@ -98,7 +89,7 @@ class StagedAnswerTest {
     }
 
     private fun Flow<StagedEvent>.onEachCards(f: () -> Unit) = kotlinx.coroutines.flow.flow { collect { if (it is StagedEvent.Cards) f(); emit(it) } }
-    private fun Flow<StagedEvent>.onEachIntro(f: () -> Unit) = kotlinx.coroutines.flow.flow { collect { emit(it); if (it is StagedEvent.Piece && it.step == StagedStep.INTRO) f() } }
+    private fun Flow<StagedEvent>.onEachAnswer(f: () -> Unit) = kotlinx.coroutines.flow.flow { collect { emit(it); if (it is StagedEvent.Piece && it.step == StagedStep.ANSWER) f() } }
 
     @Test fun `a source outside the quotes gets its best sentence, or its first`() {
         val q = "How do volcanoes form?"

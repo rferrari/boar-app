@@ -31,8 +31,10 @@ class StagedCoreTest {
         assertTrue(services.contains("AnswerModes.staged = { settings.stagedQuotes }") && services.contains("StagedMigration.settingFrom("))
     }
 
-    @Test fun `the chat shows Staged's text through the join that keeps it running text (the one-word-per-line bug)`() {
+    @Test fun `the chat shows Staged's pieces as running text, adding nothing between them (the one-word-per-line bug)`() {
+        // One generation since Dec 1: each piece is appended as it comes, with no break of its own.
         val vm = java.io.File("../app/src/main/java/team/sopa/boar/chat/ChatViewModel.kt").readText()
-        assertTrue(vm.contains("StagedAnswer.join("))
+        assertTrue(vm.contains("is StagedEvent.Piece -> onPiece(e.text)"))
+        assertTrue(vm.contains("fun onPiece(piece: String) = onText { it.append(piece) }"))
     }
 }

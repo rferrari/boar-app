@@ -15,7 +15,7 @@ Type a question at the bottom of the chat and tap send. Ask in English or Portug
 ## Answer styles
 The style button left of where you type picks how BOAR answers:
 - Succinct & Direct: short replies.
-- Thorough & Detailed: full explanations. This is the default.
+- Thorough & Detailed: full explanations. This is the default. A direct answer first, then only the detail the sources support, in at most about 150 words.
 - Local Files: answers only from your own files.
 The style applies to the next questions until you change it. Health and seed-phrase questions always get a short answer, with a note under it, and greetings get a short reply. Max output tokens, the longest an answer can be, is Auto by style (Evaluation → Device setup → Answering); if an answer stops at that limit, it offers to allow more and redo it.
 
@@ -55,7 +55,7 @@ Settings → Display & theme changes the theme, the text size (Compact, Standard
 ## Boarverse and Boar Avatars
 Boarverse is an optional, playful layer, off by default: Settings → Display & theme → Boarverse. With it on, using BOAR unlocks Boar Avatars, characters you can use as BOAR's picture in the chat and the menu. Some avatars also bring new themes. When you unlock one, BOAR says "New avatar unlocked". Pick one under Boar Avatar in Settings → Display & theme, which shows a few; the last box, All, opens every avatar with its clue. Everything is counted on the phone and never leaves it. Turning Boarverse off brings back BOAR's own picture; your avatars stay waiting.
 
-Answers come in steps (Staged answers, built in): the quotes from the sources first, then a short answer, the details and a check of the numbers. Stop when you have enough. Staged quotes, in Evaluation's Device setup (Model Catalog → Evaluation), turns it off.
+Answers come in steps (Staged answers, built in): the quotes from the sources first, then the answer, written in one go, and a check of the numbers. Stop when you have enough. Staged quotes, in Evaluation's Device setup (Model Catalog → Evaluation), turns it off.
 
 ## Plugins
 Plugins are extra tools in the menu and under answers. Open Plugins in the menu: one row per plugin with what it does and a switch to turn it on or off right there. Tap a plugin for its page and its own settings; Show as tiles shows them as a grid. The tested plugins start on (Vitals, Designer, Press, Calculator, Distance, Facts, Cohazard, Cards); the rest start off. Each plugin's page has its own on/off switch at the top, and the plugin button at the top of the chat lists the plugins you used last and, under OFF, the ones you switched off from their pages, so you can turn them back on. Cohazard, the carbon monoxide safety card, can be switched off only after BOAR asks. Some plugins answer instantly without the model, and then the answer offers "Ask BOAR instead". Plugins with actions add them to 🧩 under answers. Settings → Plugins has the Plugins switch for all of them and picks the waiting animation: Boar trail or Matrix rain.

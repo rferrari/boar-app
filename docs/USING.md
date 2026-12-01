@@ -15,7 +15,8 @@ privacy and plugins.
 
 Pick a style with the style button next to where you type:
 
-- **Thorough & Detailed**, the default: full explanations.
+- **Thorough & Detailed**, the default: a direct answer in a sentence or two, then only the
+  detail the sources support, at most about 150 words, written in one go.
 - **Succinct & Direct**: quick replies.
 - **Local Files**: answers only from your own files (notes, PDFs, spreadsheets), the
   exact fact first, quoted as the file writes it, then a few sentences. If your files don't

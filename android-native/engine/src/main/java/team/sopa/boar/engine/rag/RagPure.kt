@@ -219,7 +219,7 @@ object RagPure {
     /**
      * The answer's language, next to the question (AnswerLanguage, t9 0420): nothing for English, so its prompt is as it
      * was; r4to's Portuguese line for a Portuguese question. [languageOf]: the text that decides, when the query is the
-     * app's own (Staged's details ask).
+     * app's own words.
      */
     private fun languageSection(languageOf: String, history: ConversationHistory?, withSources: Boolean, filesOnly: Boolean): String {
         val lang = team.sopa.boar.engine.answer.AnswerLanguage.of(languageOf, history?.turns.orEmpty().filter { it.role == "user" }.map { it.text })

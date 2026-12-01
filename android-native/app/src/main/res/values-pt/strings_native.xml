@@ -69,9 +69,7 @@
     <string name="native_staged_readArticle" formatted="false">Ler o artigo inteiro ›</string>
     <string name="native_staged_added" formatted="false">+{{count}} fontes encontradas durante a resposta</string>
     <string name="native_staged_step_sources" formatted="false">Buscando na biblioteca…</string>
-    <string name="native_staged_step_intro" formatted="false">Escrevendo uma resposta curta…</string>
-    <string name="native_staged_step_research" formatted="false">Procurando mais fontes…</string>
-    <string name="native_staged_step_details" formatted="false">Acrescentando os detalhes…</string>
+    <string name="native_staged_step_answer" formatted="false">Escrevendo a resposta…</string>
     <string name="native_staged_step_check" formatted="false">Conferindo os números…</string>
     <string name="native_staged_checkOk" formatted="false">Todos os números desta resposta estão nas fontes.</string>
     <string name="native_staged_checkMissing" formatted="false">Não encontrado nas fontes: {{numbers}}. Confira antes de confiar.</string>
