@@ -147,6 +147,7 @@
       "sizeBytes": 4623917248,
       "sha256": "c1a548fd60cfb5a46d6e5fd7635224dec473664c9320a656132106bf7ce23cfb",
       "sourceUrl": "https://huggingface.co/bartowski/Ling-3.0-tiny-GGUF/resolve/ea072726af0d2e8ba325b2f90fc0efa762105a91/Ling-3.0-tiny-Q4_0.gguf",
+      "fineFromRamGiB": 10,
       "license": "MIT",
       "description": "Mixture of experts from inclusionAI: 7.9B in total, about 1.3B active for each word. An option for phones with 12 GB of memory. Ling-3.0-tiny by inclusionAI, MIT License; Q4_0 quantization by bartowski, made with llama.cpp.",
       "required": false,

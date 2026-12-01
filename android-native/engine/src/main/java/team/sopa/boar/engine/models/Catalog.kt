@@ -100,6 +100,11 @@ data class CatalogAsset(
     val architecture: String? = null,
     /** A second suggestion at setup, with its own badge ("fast"), on phones that run it well (SetupModel.picked). */
     val pick: String? = null,
+    /**
+     * Measured to run well on a phone with at least this much RAM (GiB, as Android reports it), so it isn't flagged
+     * "may be slow" there (SetupModel.heavyForPhone); under it, it is. Ling-3.0-tiny: 10, from the X6 (12 GB), 1 Dec.
+     */
+    val fineFromRamGiB: Int? = null,
 ) {
     /**
      * Short UI name ("Qwen3 4B"), falling back to the technical label (manifest.ts displayNameOf); a model added from

@@ -1,6 +1,7 @@
 package team.sopa.boar.engine.models
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -71,5 +72,8 @@ class CatalogTest {
         assertEquals("qwen3-4b-instruct-2507-q4km", SetupModel.recommended(catalog.setupModels, 10L * gb + gb * 7 / 10)?.id)
         assertEquals("qwen3-1.7b-q4km", SetupModel.recommended(catalog.setupModels, 7L * gb)?.id)
         assertEquals(listOf("lfm2.5-8b-a1b-q4km"), catalog.models.filter { SetupModel.picked(it, 11L * gb) }.map { it.id })
+        // Measured on the X6 (12 GB): no "may be slow" there; still flagged on an 8 GB phone.
+        assertFalse(SetupModel.heavyForPhone(ling, 10L * gb + gb * 7 / 10))
+        assertTrue(SetupModel.heavyForPhone(ling, 7L * gb))
     }
 }

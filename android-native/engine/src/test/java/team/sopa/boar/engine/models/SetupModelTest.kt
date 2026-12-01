@@ -55,4 +55,11 @@ class SetupModelTest {
         assertEquals(big, SetupModel.toInstall(models, emptySet(), ram(10.7)))
         assertEquals(small, SetupModel.toInstall(models, emptySet(), ram(7.3)))
     }
+
+    @Test fun `a model measured fine from 12 GB is not flagged there, but is under`() {
+        // Ling-3.0-tiny (4.6 GB) on the X6, 1 Dec: 11 to 17 tok/s, 4.5 GB peak, faster than the recommended 4B.
+        val ling = CatalogAsset("ling", AssetKind.LLM, "ling", null, "models/ling.gguf", (4.3 * gb).toLong(), "", "", "", "", false, fineFromRamGiB = 10)
+        assertFalse(SetupModel.heavyForPhone(ling, ram(10.7)))
+        assertTrue(SetupModel.heavyForPhone(ling, ram(7.3)))
+    }
 }
