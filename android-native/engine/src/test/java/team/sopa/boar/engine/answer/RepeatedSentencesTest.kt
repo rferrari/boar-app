@@ -28,4 +28,20 @@ class RepeatedSentencesTest {
         val details = "Mosquitoes spread diseases such as malaria, dengue fever, yellow fever, chikungunya, and Japanese encephalitis, transmitted through bites or feces, and do not transmit HIV. [1] Additionally, mosquitoes are vectors for Trypanosoma species causing African trypanosomiasis. [1]"
         assertEquals("Additionally, mosquitoes are vectors for Trypanosoma species causing African trypanosomiasis. [1]", RepeatedSentences.drop(intro, details))
     }
+
+    // CodeRabbit: the details' own line breaks and lists stay; only the repeated sentences go.
+    @Test fun `nothing repeated leaves the details exactly as written, lists and paragraphs too`() {
+        val details = "The main points:\n\n- Nairobi became the capital in 1907. [4]\n- Swahili is a Bantu language. [2]"
+        assertEquals(details, RepeatedSentences.drop(intro, details))
+        val paragraphs = "Nairobi became the capital in 1907. [4]\n\nSwahili is a Bantu language native to East Africa. [2]"
+        assertEquals(paragraphs, RepeatedSentences.drop(intro, paragraphs))
+        val withRepeat = "Kenya is located in East Africa, with its capital in Nairobi.\n\n- Nairobi became the capital in 1907. [4]"
+        assertEquals("- Nairobi became the capital in 1907. [4]", RepeatedSentences.drop(intro, withRepeat))
+    }
+
+    // CodeRabbit: a sentence that adds a number or a name the short answer doesn't have is new, even if its words overlap.
+    @Test fun `a near repeat that adds a number or a name stays`() {
+        val details = "Kenya is located in East Africa, with its capital in Nairobi, and has about 56 million people. [1]"
+        assertEquals(details, RepeatedSentences.drop(intro, details))
+    }
 }

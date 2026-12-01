@@ -31,22 +31,44 @@ object RepeatedSentences {
     private const val MIN_CONTENT = 6
     private const val SAME_SHARE = 0.8
 
+    /** Numbers and capitalised words: a sentence that brings one the short answer lacks says something new. */
+    private val FACT = Regex("""\p{N}[\p{N}.,]*|\p{Lu}[\p{L}]+""")
+    private fun facts(s: String) = FACT.findAll(CITATION.replace(s, " ")).map { it.value.lowercase().trimEnd('.', ',') }.toSet()
+
     fun drop(intro: String, details: String): String {
         val seen = intro.split(SPLIT).map(::words).filter { it.isNotEmpty() }
         if (seen.isEmpty()) return details
-        // The short answer's content words, all its sentences together: a details sentence can merge two of them.
+        // The short answer's content words and facts, all its sentences together: a details sentence can merge two of them.
         val introContent = content(seen.flatten())
-        // A citation-only piece ("[1]") after a dropped sentence goes with it.
-        val kept = ArrayList<String>()
+        val introFacts = facts(intro)
+        // The details' sentences with their places in the text, so what stays keeps its own line breaks and lists.
+        val pieces = ArrayList<IntRange>()
+        var from = 0
+        for (m in SPLIT.findAll(details)) { if (m.range.first > from) pieces += from until m.range.first; from = m.range.last + 1 }
+        if (from < details.length) pieces += from until details.length
+        val drop = HashSet<Int>()
         var droppedLast = false
-        for (s in details.split(SPLIT).map { it.trim() }.filter { it.isNotEmpty() }) {
-            val w = words(s)
-            if (w.isEmpty()) { if (!droppedLast) kept += s; continue }
+        for ((i, r) in pieces.withIndex()) {
+            val text = details.substring(r)
+            val w = words(text)
+            // A citation-only piece ("[1]") after a dropped sentence goes with it.
+            if (w.isEmpty()) { if (droppedLast) drop += i; continue }
             val cw = content(w)
             droppedLast = seen.any { same(it, w) } ||
-                (cw.size >= MIN_CONTENT && cw.count { it in introContent }.toDouble() / cw.size >= SAME_SHARE)
-            if (!droppedLast) kept += s
+                (cw.size >= MIN_CONTENT && cw.count { it in introContent }.toDouble() / cw.size >= SAME_SHARE && (facts(text) - introFacts).isEmpty())
+            if (droppedLast) drop += i
         }
-        return kept.joinToString(" ")
+        if (drop.isEmpty()) return details
+        val out = StringBuilder()
+        var keepFrom = 0
+        for ((i, r) in pieces.withIndex()) if (i in drop) {
+            out.append(details, keepFrom, r.first)
+            // The space after a dropped sentence goes with it.
+            var next = r.last + 1
+            while (next < details.length && details[next].isWhitespace()) next++
+            keepFrom = next
+        }
+        out.append(details, keepFrom, details.length)
+        return out.toString().trim()
     }
 }
