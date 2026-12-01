@@ -53,6 +53,15 @@ class StagedAnswerTest {
         assertTrue(model.prompts[1].contains(StagedAnswer.DETAILS_ASK))
     }
 
+    // adam, 1 Dec: a question to BOAR about itself reads this phone's plugins with its sources, in both turns.
+    @Test fun `a note reaches the intro and the details prompts`() = runBlocking {
+        val model = Model("I can draw with Designer.", "Designer is off: turn it on in Menu › Plugins.")
+        val note = "BOAR's plugins on this phone:\n- Designer (off): Draws a picture."
+        staged { listOf(volcano) }.answer(req().copy(note = note), { model }, { false }).toList()
+        assertTrue(model.prompts[0].contains("- Designer (off): Draws a picture."))
+        assertTrue(model.prompts[1].contains("- Designer (off): Draws a picture."))
+    }
+
     @Test fun `the research step adds passages from articles not yet read, numbered after the first`() = runBlocking {
         val model = Model("Magma rises at plate boundaries.", "More [3].")
         val done = staged { s -> if (s == q) listOf(volcano) else listOf(volcano, plate) }.answer(req(), { model }, { false })
