@@ -27,6 +27,9 @@ data class BenchTopic(
     val deepResearch: Boolean = false,
     val questions: List<TopicQuestion>,
 ) {
+    /** Its title in the app's language: the Portuguese one when [pt] and the topic has it, else the English one. */
+    fun titleFor(pt: Boolean): String = (if (pt) titlePt else null) ?: title
+
     /** The set version its own questions' rows carry: "plugins-v1". */
     val setVersion get() = "$id-v$version"
 

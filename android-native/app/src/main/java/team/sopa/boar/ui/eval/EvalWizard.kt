@@ -88,7 +88,7 @@ private fun HowStep(state: EvaluationState, w: EvalWizard, vm: EvaluationViewMod
     Text(t("native.eval.topic.title"), style = Boar.type.subtext, color = c.textHeading, fontWeight = FontWeight.Bold)
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Chip(t("native.eval.wizard.allTopics"), w.topics.isEmpty(), true) { vm.wizard { it.allTopics() } }
-        state.topics.forEach { tp -> Chip((if (pt) tp.titlePt else null) ?: tp.title, tp.id in w.topics, true) { vm.wizard { it.toggleTopic(tp.id) } } }
+        state.topics.forEach { tp -> Chip(tp.titleFor(pt), tp.id in w.topics, true) { vm.wizard { it.toggleTopic(tp.id) } } }
     }
 }
 
@@ -116,11 +116,13 @@ private fun SetupStep(w: EvalWizard, vm: EvaluationViewModel) {
 @Composable
 private fun ReadyStep(state: EvaluationState, w: EvalWizard, chatBusy: Boolean) {
     val c = Boar.colors
+    // Topics in the app's language, as the How step shows them (CodeRabbit).
+    val pt = LocalContext.current.resources.configuration.locales[0]?.language == "pt"
     val plan = state.plan
     if (plan == null) { state.error?.let { Meta(it, c.crimson400) }; return }
     Meta(t("native.eval.wizard.ready.models", "models" to plan.models.joinToString(", ") { it.label }), c.textPrimary)
     Meta(t("native.eval.wizard.ready.depth", "depth" to t("native.eval.depth.${w.depth.id}"),
-        "topics" to if (w.topics.isEmpty()) t("native.eval.wizard.allTopics") else state.topics.filter { it.id in w.topics }.joinToString(", ") { it.title }), c.textPrimary)
+        "topics" to if (w.topics.isEmpty()) t("native.eval.wizard.allTopics") else state.topics.filter { it.id in w.topics }.joinToString(", ") { it.titleFor(pt) }), c.textPrimary)
     Text(t(if (plan.models.size == 1) "native.eval.wizard.ready.sumOne" else "native.eval.wizard.ready.sum", "models" to plan.models.size, "questions" to plan.queries.size, "answers" to plan.answers),
         style = Boar.type.title, color = c.textHeading, fontWeight = FontWeight.Bold)
     state.estimate?.let { e ->

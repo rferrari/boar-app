@@ -118,4 +118,18 @@ class EvalWizardTest {
         val wizard = File("../app/src/main/java/team/sopa/boar/ui/eval/EvalWizard.kt").readText()
         assertTrue(wizard.contains("enabled = !chatBusy && state.plan != null) { vm.run() }"))
     }
+
+    // CodeRabbit: in Portuguese the How step showed a topic's titlePt and Ready its English title.
+    @Test fun `a topic's title follows the app's language, on How and on Ready`() {
+        val t = BenchTopic("research", 2, title = "Research", titlePt = "Pesquisa", questions = emptyList())
+        assertEquals("Pesquisa", t.titleFor(pt = true))
+        assertEquals("Research", t.titleFor(pt = false))
+        assertEquals("Cards", t.copy(title = "Cards", titlePt = null).titleFor(pt = true))
+        val ui = File("../app/src/main/java/team/sopa/boar/ui/eval/EvalWizard.kt").readText()
+        val marker = "private fun ReadyStep("
+        assertTrue(ui.contains(marker))
+        val ready = ui.substringAfter(marker)
+        assertTrue(ready.contains("joinToString(\", \") { it.titleFor(pt) }") && !ready.contains("{ it.title }"))
+        assertTrue(ui.substringBefore(marker).contains("Chip(tp.titleFor(pt)"))
+    }
 }

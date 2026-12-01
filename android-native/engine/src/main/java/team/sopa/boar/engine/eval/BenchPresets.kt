@@ -191,7 +191,7 @@ object BenchPresets {
     /** A saved run's topics by title, core left out ("Quick questions + Health and safety"); a topic no longer on the phone by its id. */
     fun topicTitles(ids: List<String>, topics: Map<String, BenchTopic>, pt: Boolean): String? =
         ids.filter { it != CORE }.takeIf { it.isNotEmpty() }?.joinToString(" + ") { id ->
-            topics[id]?.let { t -> (if (pt) t.titlePt else null) ?: t.title } ?: id
+            topics[id]?.titleFor(pt) ?: id
         }
 
     /** A row's pass: "deep" for Deep Research, else its style ("succinct"; the default style when it says none). */
