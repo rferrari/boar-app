@@ -898,4 +898,7 @@
     <string name="native_eval_run_useSetupDone" formatted="false">The chat now uses this setup.</string>
     <string name="native_eval_stopFirst" formatted="false">Stop the evaluation first</string>
     <string name="native_bench_title" formatted="false">Bench runner</string>
+    <string name="native_bench_timing" formatted="false">Engine timing (this screen only)</string>
+    <string name="native_bench_timingSummary" formatted="false">Not used by evaluation runs</string>
+    <string name="native_bench_timingNote" formatted="false">These controls time the engine by hand here (pp512 / tg128, Ask). Evaluation runs started over adb use Device setup\'s engine settings, not these.</string>
 </resources>
