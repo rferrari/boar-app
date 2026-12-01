@@ -91,6 +91,9 @@ object BoarPack {
      * always start with the guide's "What BOAR is" and "Plugins" ([forSelfQuestion]), so "What can you do?" can say it draws,
      * makes PDFs and where the plugins' switch is.
      */
+    /** Searches BOAR's passages even when the task type skips the search ("Who are you?" is a conversation; X6, 1 Dec). */
+    fun searchesAnyway(query: String): Boolean = selfQuestion(query)
+
     fun selfQuestion(query: String): Boolean = team.sopa.boar.engine.routing.SmallTalk.aboutSelf(query) || PLUGINS_ON.containsMatchIn(query)
 
     private val PLUGINS_ON = Regex("""$B(?:turn on (?:the )?plugins|turn (?:the )?plugins on|enable (?:the )?plugins|ligar (?:os )?plugins|ativar (?:os )?plugins|ligo (?:os )?plugins|ativo (?:os )?plugins)$E""", RegexOption.IGNORE_CASE)
@@ -107,11 +110,15 @@ object BoarPack {
     private val PIN = Regex("""$B(?:PIN|pin lock|pin code|bloqueio por pin|c[óo]digo pin)$E""")
 
     /** The guide sections a self-question always reads, by language: what BOAR is, then its plugins. */
-    private val SELF_SECTIONS = mapOf("en" to listOf("What BOAR is", "Plugins"), "pt" to listOf("O que é o BOAR", "Plugins"))
+    private val SELF_SECTIONS = mapOf("en" to listOf("What BOAR is", "The plugins", "Plugins"), "pt" to listOf("O que é o BOAR", "Os plugins", "Plugins"))
 
-    /** BOAR's passages for a [selfQuestion]: "What BOAR is" and "Plugins" in [lang] first, then [rank]'s best others, [max] in all. */
+    /** BOAR's passages for a [selfQuestion]: "What BOAR is", "The plugins" (each part) and "Plugins" in [lang] first, then [rank]'s best others, [max] in all. */
     fun forSelfQuestion(hits: List<Chunk>, lang: String, max: Int): List<Chunk> {
-        val pinned = SELF_SECTIONS[lang].orEmpty().mapNotNull { h -> hits.firstOrNull { langOf(it.chunkId) == lang && it.title.endsWith(" · $h") } }
+        // A long section comes in parts ("The plugins (2)"): each part counts, so the plugin that draws (Designer) is in.
+        val pinned = SELF_SECTIONS[lang].orEmpty().flatMap { h ->
+            hits.filter { langOf(it.chunkId) == lang && (it.title.endsWith(" · $h") || Regex(" · ${Regex.escape(h)} \\(\\d+\\)$").containsMatchIn(it.title)) }
+                .sortedBy { it.title }
+        }.distinctBy { it.chunkId }
         val ids = pinned.map { it.chunkId }.toSet()
         return (pinned + rank(hits, lang).filter { it.chunkId !in ids }).take(max)
     }

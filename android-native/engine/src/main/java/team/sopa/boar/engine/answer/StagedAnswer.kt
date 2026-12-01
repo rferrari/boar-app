@@ -105,7 +105,8 @@ class StagedAnswer(
         var retrievalMs: Double? = null
         // The question found sources with its own words (not the earlier question's): it is on its own topic.
         var foundOwn = false
-        if (!retrievalIrrelevant(task)) {
+        // A question to BOAR about itself searches its guide even as a "conversation" (X6, 1 Dec).
+        if (!retrievalIrrelevant(task) || team.sopa.boar.engine.rag.BoarPack.searchesAnyway(req.query)) {
             emit(StagedEvent.Step(StagedStep.SOURCES))
             val found = FollowUp.search(req.query, req.history, { c: Chunk -> "${c.title} ${c.body}" }) { retrieve(it, AnswerPipeline.ANSWER_CONTEXT_CHUNKS) }
             sources = Compress.forAnswer(found.searchedFor, found.chunks, task).chunks

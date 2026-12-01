@@ -29,6 +29,17 @@ class AboutSelfTest {
             c("BOAR Guide · Privacy", 0.7), c("Guia do BOAR · O que é o BOAR", 0.9, "pt"))
         assertEquals(listOf("BOAR Guide · What BOAR is", "BOAR Guide · Plugins", "BOAR Guide · Answer styles"),
             BoarPack.forSelfQuestion(hits, "en", 3).map { it.title })
+        // X6, 1 Dec: "Can you draw?" missed Designer, named in "The plugins" (its later part too).
+        val more = hits + c("BOAR Guide · The plugins", 0.5) + c("BOAR Guide · The plugins (2)", 0.4)
+        assertEquals(listOf("BOAR Guide · What BOAR is", "BOAR Guide · The plugins", "BOAR Guide · The plugins (2)", "BOAR Guide · Plugins", "BOAR Guide · Answer styles"),
+            BoarPack.forSelfQuestion(more, "en", 5).map { it.title })
         assertEquals("Guia do BOAR · O que é o BOAR", BoarPack.forSelfQuestion(hits, "pt", 3).first().title)
+    }
+
+    // X6, 1 Dec: "Who are you?" and "What can you do?" are classed as conversation, which skips the search entirely.
+    @Test fun `a self question searches even when its task type would skip the search`() {
+        assertTrue(BoarPack.searchesAnyway("Who are you?"))
+        assertTrue(BoarPack.searchesAnyway("What can you do?"))
+        org.junit.Assert.assertFalse(BoarPack.searchesAnyway("hello"))
     }
 }
