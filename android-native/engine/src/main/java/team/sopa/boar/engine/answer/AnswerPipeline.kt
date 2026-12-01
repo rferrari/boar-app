@@ -77,7 +77,8 @@ class AnswerPipeline(
         var retrievalMs: Double? = null
         var before: Int? = null
         var after: Int? = null
-        val retrieved = !retrievalIrrelevant(task)
+        // A question to BOAR about itself searches its guide even as a "conversation" (X6, 1 Dec).
+        val retrieved = !retrievalIrrelevant(task) || team.sopa.boar.engine.rag.BoarPack.searchesAnyway(req.query)
         if (retrieved) {
             emit(AnswerEvent.Stage(AnswerStage.RETRIEVING))
             val t0 = clock()

@@ -110,10 +110,15 @@ object RagPure {
         "ao", "aos", "sem", "se", "seu", "sua", "qual", "quais", "quando", "onde", "porque", "entre", "sobre",
     )
 
+    /** Whether search treats [query] as Portuguese: the English names it mentions are looked up, its function words dropped. */
+    fun searchesInPortuguese(query: String): Boolean =
+        // Also a Portuguese-only word ending (AnswerLanguage.ptByEnding): "Compare a Revolução Francesa e a Revolução Industrial." found no sources (X6, 30 Nov).
+        PtLexicon.looksPortuguese(query) || team.sopa.boar.engine.answer.AnswerLanguage.ptByEnding(query)
+
     fun buildLexicalQuery(query: String): LexicalQuery? {
         val seen = HashSet<String>()
         val terms = ArrayList<LexicalTerm>()
-        val pt = (PtLexicon.looksPortuguese(query) || team.sopa.boar.engine.routing.QueryContext.isPortugueseQuestion(query)) && !EN_QUESTION.containsMatchIn(query)
+        val pt = (searchesInPortuguese(query) || team.sopa.boar.engine.routing.QueryContext.isPortugueseQuestion(query)) && !EN_QUESTION.containsMatchIn(query)
         for (token in tokenize(query)) {
             if (token.length < 2 || token in STOPWORDS || (pt && token in PT_STOPWORDS)) continue
             val forms = listOf(token) + singularsOf(token)

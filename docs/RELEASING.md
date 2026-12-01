@@ -33,7 +33,16 @@ models.
    `versionCode` 4, 2.0.0-rc2 is 5, 2.0.0 is 8). The version name is 2.0.0 unless the build
    command gives another, and the release APK is named after it (`boar-2.0.0.apk`).
 
-2. **Build.** No `.env` with `EVAL_SHARING=true`: the release has no Share button and never
+2. **Review the prompts and the guide** (adam, 30 Nov; Caldo BOAR-116 logs each review). Before the build, read
+   these against what this release changed (new or renamed features and settings, removed screens, new plugins):
+   - the answer prompts (`android-native/app/src/main/assets/boar-data/personalities.json`, and RagPure.kt's context and
+     grounding instructions);
+   - the BOAR guide (`assets/boar-guide/en.md`, `pt.md`).
+
+   Then ask the release candidate "What is BOAR?", "What can you do?", "Quem é você?" and "How do I turn on plugins?".
+   The answers must match the release. A changed prompt ships only after a bench run.
+
+3. **Build.** No `.env` with `EVAL_SHARING=true`: the release has no Share button and never
    contacts the results server.
 
    ```bash
@@ -42,7 +51,7 @@ models.
    ./gradlew --stop
    ```
 
-3. **Check the signer.** The certificate SHA-256 must be the release key's,
+4. **Check the signer.** The certificate SHA-256 must be the release key's,
    `7cf514f9ab8253cbd78eb7d112d66fd05c2ad27e6fc987bf8f3276a7eedf1f01`:
 
    ```bash
@@ -52,14 +61,14 @@ models.
    `scripts/check-release-apk.sh <apk>` checks the same signer, the application id
    (`team.sopa.aoair`) and the `versionCode`, and exits 1 on any mismatch.
 
-4. **Name it and hash it.**
+5. **Name it and hash it.**
 
    ```bash
    cp app/build/outputs/apk/release/boar-2.0.0.apk boar-v2.0.0-arm64.apk
    sha256sum boar-v2.0.0-arm64.apk > boar-v2.0.0-arm64.apk.sha256
    ```
 
-5. **Install it on a phone over the previous release** (no uninstall), and check that
+6. **Install it on a phone over the previous release** (no uninstall), and check that
    setup, a chat answer and About (version, commit, build date) work.
 
    **Offline APKs.** Rebase `feat/offline-bundle` on the release commit, then, from the repository root of that branch (not `android-native/`), build each one
@@ -85,7 +94,7 @@ models.
    (`cr review --agent --base main`), run a CodeRabbit Deep Scan on the release pull request,
    and fix what holds up before tagging.
 
-6. **Tag and publish.**
+7. **Tag and publish.**
 
    ```bash
    git tag v2.0.0 <commit>

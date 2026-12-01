@@ -123,7 +123,12 @@ object Scorecard {
         for (s in r.answerHasNot) out += Check("answerHasNot", s.lowercase() !in lower, s)
         r.language?.let { want ->
             val got = AnswerLanguage.clear(answer)?.name?.lowercase()
-            out += Check("language", got == want.lowercase(), got ?: "unclear")
+            // A formula or a number has no words to tell its language ("30 °C = 86 °F (°F = °C × 9/5 + 32)."): not a wrong
+            // language (X6, 30 Nov, adam). Fewer than 3 words of 2+ letters and no clear language: passes, said so.
+            val words = Regex("""\p{L}{2,}""").findAll(answer).count()
+            // Not an empty answer, though: a search-only or failed row has no language at all (PR #138, CodeRabbit).
+            if (got == null && words < 3 && answer.isNotBlank()) out += Check("language", true, "too few words to tell")
+            else out += Check("language", got == want.lowercase(), got ?: "unclear")
         }
         val sources = row.list("retrievedTitles")
         if (r.citesOnlyRealSources) {
