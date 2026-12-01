@@ -48,6 +48,12 @@ data class EvalWizard(
     /** The setup this run uses: the draft on Custom; null on Auto (the chat's own). */
     val setup: EngineTweaks? get() = if (customSetup) draft else null
 
+    /**
+     * [other] plans the same run: the same models, depth and topics (the step and the setup don't change the plan). A plan
+     * made for a wizard that doesn't plan the same is not the one on screen, so Start waits for the new one (CodeRabbit).
+     */
+    fun plansSameAs(other: EvalWizard?): Boolean = other != null && models == other.models && depth == other.depth && topics == other.topics
+
     /** The run's plan: the ticked models from [all] in its order, the depth, the ticked topics in [topicFiles]' order. */
     fun plan(all: List<ModelRef>, topicFiles: Map<String, BenchTopic>, sets: EvalSets, labs: List<String>? = null): BenchPresets.Planned =
         BenchPresets.wizardPlan(all.filter { it.id in models }, depth, topicFiles.keys.filter { it in topics }, topicFiles, sets, labs)

@@ -155,7 +155,7 @@ class EvaluationViewModel(app: Application) : AndroidViewModel(app) {
                 WizardModel(m.id, m.label, size, m.id == rec, heavy)
             }.sortedBy { if (it.recommended) 0 else 1 }
             _state.update { it.copy(wizard = team.sopa.boar.engine.eval.EvalWizard.start(cards.map { c -> ModelRef(c.id, c.label) }, rec),
-                wizardModels = cards, level = null, opened = null, rows = emptyList(), runId = null, scorecard = null, error = null) }
+                wizardModels = cards, level = null, plan = null, estimate = null, opened = null, rows = emptyList(), runId = null, scorecard = null, error = null) }
             replanWizard()
         }
     }
@@ -165,8 +165,11 @@ class EvaluationViewModel(app: Application) : AndroidViewModel(app) {
         val before = _state.value.wizard ?: return
         if (_state.value.running) return
         val after = change(before)
-        _state.update { it.copy(wizard = after, plan = if (after == null) null else it.plan, estimate = if (after == null) null else it.estimate) }
-        if (after != null && (after.models != before.models || after.depth != before.depth || after.topics != before.topics)) replanWizard()
+        // A change to what runs drops the plan until replanWizard() makes the new one: Start (and run()) need a plan, so
+        // the old selection's plan can't run while the new one is on screen (CodeRabbit).
+        val same = after != null && after.plansSameAs(before)
+        _state.update { it.copy(wizard = after, plan = if (same) it.plan else null, estimate = if (same) it.estimate else null) }
+        if (after != null && !same) replanWizard()
     }
 
     /** Phone setup › Custom: a draft that starts from the chat's setup (BOAR-82); the chat's own is not changed. */
@@ -189,7 +192,7 @@ class EvaluationViewModel(app: Application) : AndroidViewModel(app) {
             }.toMap()
             // A later change replans again: a plan for a choice no longer on screen is dropped.
             _state.update { val now = it.wizard
-                if (now == null || now.models != w.models || now.depth != w.depth || now.topics != w.topics) it
+                if (!w.plansSameAs(now)) it
                 else it.copy(plan = plan, estimate = plan?.let { p -> BenchPresets.estimate(p, last, deepRows = deep) }, depthPlans = depths,
                     error = (planned as? BenchPresets.Planned.Err)?.error?.takeIf { w.models.isNotEmpty() }) }
         }
@@ -270,7 +273,7 @@ class EvaluationViewModel(app: Application) : AndroidViewModel(app) {
     fun runAgain() {
         val w = lastWizard ?: return
         if (_state.value.running) return
-        _state.update { it.copy(wizard = w.copy(step = team.sopa.boar.engine.eval.EvalWizard.Step.READY), opened = null) }
+        _state.update { it.copy(wizard = w.copy(step = team.sopa.boar.engine.eval.EvalWizard.Step.READY), plan = null, estimate = null, opened = null) }
         replanWizard()
     }
 

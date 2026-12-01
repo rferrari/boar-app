@@ -95,4 +95,27 @@ class EvalWizardTest {
         val p = (w.plan(models, topics, sets) as BenchPresets.Planned.Ok).plan
         assertEquals(2 * p.queries.size * 2, p.answers)
     }
+
+    // CodeRabbit: a selection change kept the old plan until replanWizard() finished, and run() takes any plan, so model
+    // A's plan could run while B was ticked. A change to what runs drops the plan; Start waits for the new one.
+    @Test fun `a plan stands only for the same models, depth and topics`() {
+        val w = EvalWizard.start(listOf(ModelRef("a", "A"), ModelRef("b", "B")), "a")
+        assertTrue(w.plansSameAs(w.next()))
+        assertTrue(w.plansSameAs(w.custom(EngineTweaks())))
+        assertFalse(w.plansSameAs(w.toggleModel("b")))
+        assertFalse(w.plansSameAs(w.setDepth(BenchDepth.entries.last { it != w.depth })))
+        assertFalse(w.plansSameAs(w.toggleTopic("quick")))
+        assertFalse(w.plansSameAs(null))
+    }
+
+    @Test fun `a change to what runs drops the plan, so Start waits for the new one`() {
+        val vm = File("../app/src/main/java/team/sopa/boar/eval/EvaluationViewModel.kt").readText()
+        val marker = "fun wizard(change: (team.sopa.boar.engine.eval.EvalWizard) -> team.sopa.boar.engine.eval.EvalWizard?) {"
+        assertTrue(vm.contains(marker))
+        val body = vm.substringAfter(marker).substringBefore("\n    }\n")
+        assertTrue(body.contains("plan = if (same) it.plan else null"))
+        assertTrue(vm.contains("level = null, plan = null, estimate = null, opened = null"))
+        val wizard = File("../app/src/main/java/team/sopa/boar/ui/eval/EvalWizard.kt").readText()
+        assertTrue(wizard.contains("enabled = !chatBusy && state.plan != null) { vm.run() }"))
+    }
 }
