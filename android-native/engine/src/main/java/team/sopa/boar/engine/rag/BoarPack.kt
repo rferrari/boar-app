@@ -83,7 +83,17 @@ object BoarPack {
      * A question about BOAR itself, EN or PT (t9 0225 item 3): BOAR named, the app itself, or a feature only BOAR has a
      * name for. "Advanced settings" too (2.1.0): they moved to Evaluation, and the guide says where. Generic words alone ("models", "offline", "battery") don't count: "models of the atom" isn't about BOAR.
      */
-    fun aboutBoar(query: String): Boolean = BOAR.containsMatchIn(query) || APP.containsMatchIn(query) || FEATURE.containsMatchIn(query) || PIN.containsMatchIn(query)
+    fun aboutBoar(query: String): Boolean = BOAR.containsMatchIn(query) || APP.containsMatchIn(query) || FEATURE.containsMatchIn(query) || PIN.containsMatchIn(query) ||
+        selfQuestion(query)
+
+    /**
+     * A question to BOAR about itself or about turning its plugins on (adam, 30 Nov: "richer about replies"): its sources
+     * always start with the guide's "What BOAR is" and "Plugins" ([forSelfQuestion]), so "What can you do?" can say it draws,
+     * makes PDFs and where the plugins' switch is.
+     */
+    fun selfQuestion(query: String): Boolean = team.sopa.boar.engine.routing.SmallTalk.aboutSelf(query) || PLUGINS_ON.containsMatchIn(query)
+
+    private val PLUGINS_ON = Regex("""$B(?:turn on (?:the )?plugins|turn (?:the )?plugins on|enable (?:the )?plugins|ligar (?:os )?plugins|ativar (?:os )?plugins|ligo (?:os )?plugins|ativo (?:os )?plugins)$E""", RegexOption.IGNORE_CASE)
 
     private const val B = """(?<![\p{L}\p{N}_])"""
     private const val E = """(?![\p{L}\p{N}_])"""
@@ -95,6 +105,16 @@ object BoarPack {
     )
     /** The app's PIN, written as such (not "pin a message"). */
     private val PIN = Regex("""$B(?:PIN|pin lock|pin code|bloqueio por pin|c[óo]digo pin)$E""")
+
+    /** The guide sections a self-question always reads, by language: what BOAR is, then its plugins. */
+    private val SELF_SECTIONS = mapOf("en" to listOf("What BOAR is", "Plugins"), "pt" to listOf("O que é o BOAR", "Plugins"))
+
+    /** BOAR's passages for a [selfQuestion]: "What BOAR is" and "Plugins" in [lang] first, then [rank]'s best others, [max] in all. */
+    fun forSelfQuestion(hits: List<Chunk>, lang: String, max: Int): List<Chunk> {
+        val pinned = SELF_SECTIONS[lang].orEmpty().mapNotNull { h -> hits.firstOrNull { langOf(it.chunkId) == lang && it.title.endsWith(" · $h") } }
+        val ids = pinned.map { it.chunkId }.toSet()
+        return (pinned + rank(hits, lang).filter { it.chunkId !in ids }).take(max)
+    }
 
     /** The floor for a BOAR passage: the semantic search's, not the answer gate's 0.7 (a PT question reads PT text lower). */
     const val MIN_SIMILARITY = RagPure.MIN_SEMANTIC_SIMILARITY
