@@ -135,7 +135,6 @@ class StagedAnswer(
             written.append(piece)
             emit(StagedEvent.Piece(StagedStep.ANSWER, piece))
         }
-        times = times.copy(introDoneMs = now())
         var text = AnswerText.stripThinking(written.toString()).trim()
         // Only reasoning came back within the short budget (LFM2.5 spent the 160 tokens inside <think>, X6, Nov 10):
         // write it again with the whole budget.
@@ -148,6 +147,8 @@ class StagedAnswer(
             }
             text = AnswerText.stripThinking(written.toString()).trim()
         }
+        // After a retry too, so the answer's end is the written answer's (CodeRabbit).
+        times = times.copy(introDoneMs = now())
 
         var unsupported: List<String>? = null
         if (text.isNotEmpty() && sources.isNotEmpty()) {
