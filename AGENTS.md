@@ -79,10 +79,10 @@ branch and the tag `expo-final`.
 
 ## `make start`
 
-`make start` at the repo root opens a numbered menu of the commands below (build, install on a phone or the emulator,
+`make start` at the repo root opens a numbered menu of the commands below (Build, Check and Knowledge packs submenus, install on a phone or the emulator,
 logcat, pull eval-out, bench presets, the dashboard, the checks) and comes back to it after each one. Every entry is
 also a plain target for scripts and agents: `make help` lists them (`make build-debug`, `make install SERIAL=5485cf25`,
-`make bench-preset PRESET=fast PKG=team.sopa.aoair.native`, `make test`). The actions live in `scripts/start.sh`.
+`make bench-preset PRESET=fast PKG=team.sopa.aoair.debug`, `make test`). The actions live in `scripts/start.sh`.
 Nothing there uninstalls, wipes app data or pushes; an install that hits `INSTALL_FAILED_UPDATE_INCOMPATIBLE` stops and
 explains instead of uninstalling. Phone names come from `scripts/phones.local.json` (`{"<serial>": "X6"}`, gitignored).
 

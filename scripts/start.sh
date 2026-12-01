@@ -47,9 +47,11 @@ pick_device() {  # sets SERIAL: the one device, or asks
     echo "Device: $SERIAL ($(phone_name "$SERIAL"))"
 }
 
-pkg_of_apk() {  # application id from the APK's file path: release, debug (.native) or Labs (.labs)
+pkg_of_apk() {  # the APK's application id (aapt2 when the SDK has it; Labs and release share the release folder)
+    local aapt; aapt=$(ls -d "${ANDROID_HOME:-$HOME/Android/Sdk}"/build-tools/*/aapt2 2>/dev/null | tail -1)
+    if [[ -x "$aapt" ]]; then "$aapt" dump badging "$1" 2>/dev/null | sed -n "s/^package: name='\([^']*\)'.*/\1/p" | head -1; return; fi
     case "$1" in
-        */debug/*) echo team.sopa.aoair.native ;;
+        */debug/*) echo team.sopa.aoair.debug ;;
         */devtest/*) echo team.sopa.aoair.devtest ;;
         *) echo "${PKG:-team.sopa.aoair}" ;;
     esac
@@ -60,7 +62,7 @@ last_apk() { ls -t "$APK_DIR"/*/*.apk 2>/dev/null | head -1; }
 pick_pkg() {  # sets PKG: release, debug or Labs id
     [[ -n "${PKG:-}" ]] && return 0
     say "Which BOAR?"
-    select p in team.sopa.aoair "team.sopa.aoair.native (debug)" "team.sopa.aoair.labs (Labs)"; do
+    select p in team.sopa.aoair "team.sopa.aoair.debug (debug)" "team.sopa.aoair.labs (Labs)"; do
         [[ -n "$p" ]] && PKG=${p%% *} && break
     done
 }
@@ -68,7 +70,7 @@ pick_pkg() {  # sets PKG: release, debug or Labs id
 # ---- Build -------------------------------------------------------------------------------------------------------
 build-release() { say "BOAR release APK, as published: Plugins in Settings, released labs only (signed with the key in ~/.gradle/gradle.properties, else debug-signed)"
                   gradle assembleRelease -Pboar.experimentalFeatures=true && ls -l "$APK_DIR"/release/*.apk; }
-build-debug()   { say "Debug APK (team.sopa.aoair.native, installs beside the release BOAR)"
+build-debug()   { say "Debug APK (team.sopa.aoair.debug, installs beside the release BOAR)"
                   gradle assembleDebug && ls -l "$APK_DIR"/debug/*.apk; }
 build-labs()    { say "Labs APK (team.sopa.aoair.labs, every lab, installs beside BOAR with its own data)"
                   gradle assembleRelease -Pboar.experimentalFeatures=true -Pboar.appIdSuffix=.labs -Pboar.labs.released=false \
@@ -77,6 +79,14 @@ pack-test()     { say "Knowledge pack, quick pipeline check (200 articles, id te
                   npm --prefix "$ROOT/scripts" install --silent && (cd "$ROOT" && npm --prefix scripts run pack:build -- --limit 200 --id test-pack); }
 pack-full()     { say "Knowledge pack, full Vital Articles level 5 (hours; resumes from build/knowledge-pack/)"
                   npm --prefix "$ROOT/scripts" install --silent && (cd "$ROOT" && npm --prefix scripts run pack:build); }
+
+pack-push()     { local f="${PACK:-}"
+                  [[ -n "$f" ]] || { local packs=($(ls -t "$ROOT"/build/knowledge-pack/*.sqlite 2>/dev/null))
+                      [[ ${#packs[@]} -gt 0 ]] || { fail "No pack in build/knowledge-pack/. Build one first."; return 1; }
+                      say "Which pack?"; select f in "${packs[@]}"; do [[ -n "$f" ]] && break; done; }
+                  pick_device || return 1; pick_pkg
+                  say "Copying $(basename "$f") to $PKG on $SERIAL (needs a debuggable build: debug or Labs)"
+                  (cd "$ROOT" && npm --prefix scripts run pack:push -- "$f" --package "$PKG" --serial "$SERIAL"); }
 
 # ---- Phone (USB) -------------------------------------------------------------------------------------------------
 list-devices() { say "Devices"; local s; for s in $(devices); do echo "$s  $(phone_name "$s")"; done
@@ -157,12 +167,11 @@ offline-proof() { local apk="${APK:-$(last_apk)}"; [[ -f "$apk" ]] || { fail "No
 engine-updates() { say "New commits from llama.cpp, zstd and the labs' engines (reads only)"; "$ROOT/scripts/engine-updates.sh"; }
 
 # ---- Menu --------------------------------------------------------------------------------------------------------
+# "action|label" runs an action; ">NAME|label" opens the submenu NAME.
 MENU=(
-    "build-release|Build: BOAR release APK (team.sopa.aoair), as published"
-    "build-debug|Build: debug APK (team.sopa.aoair.native, beside the release)"
-    "build-labs|Build: BOAR Labs APK (team.sopa.aoair.labs, separate app, every lab)"
-    "pack-test|Build: knowledge pack, 200-article check"
-    "pack-full|Build: knowledge pack, full (hours)"
+    ">BUILD|Build ▸"
+    ">CHECK|Check ▸"
+    ">PACKS|Knowledge packs ▸"
     "list-devices|Phone: list devices with their names"
     "install|Phone: install the last built APK, keeping data"
     "mirror|Phone: mirror the screen (scrcpy)"
@@ -171,34 +180,69 @@ MENU=(
     "list-avds|Emulator: list emulators"
     "start-emulator|Emulator: start one"
     "install-emulator|Emulator: install the debug APK on it"
-    "bench-preset|Bench: run a preset on a phone and print the scorecard"
-    "eval-summary|Bench: summarize a results .jsonl"
-    "dashboard|Bench: rebuild the evaluation dashboard"
-    "desktop-runner|Bench: answer a question set on this computer"
-    "unit-test|Check: engine unit tests"
-    "compile|Check: the app compiles"
-    "check-release|Check: release APK (id, versionCode, signer)"
-    "offline-proof|Check: an APK's network audit"
-    "engine-updates|Check: new upstream engine commits"
+    ">BENCH|Benchmark ▸"
+)
+BUILD=(
+    "build-release|BOAR release APK (team.sopa.aoair), as published"
+    "build-debug|Debug APK (team.sopa.aoair.debug, beside the release)"
+    "build-labs|BOAR Labs APK (team.sopa.aoair.labs, separate app, every lab)"
+)
+CHECK=(
+    "unit-test|Engine unit tests"
+    "compile|The app compiles"
+    "check-release|Release APK (id, versionCode, signer)"
+    "offline-proof|An APK's network audit"
+    "engine-updates|New upstream engine commits"
+)
+PACKS=(
+    "pack-test|Build a 200-article test pack (quick pipeline check)"
+    "pack-full|Build the full Vital Articles pack (hours, resumes)"
+    "pack-push|Copy a built pack to a phone (debug or Labs build)"
+)
+BENCH=(
+    "bench-preset|Run a preset on a phone and print the scorecard"
+    "eval-summary|Summarize a results .jsonl"
+    "dashboard|Rebuild the evaluation dashboard"
+    "desktop-runner|Answer a question set on this computer"
 )
 
-menu() {
+menu() {  # menu TITLE ARRAY-NAME; q quits the top menu, b goes back from a submenu
+    local title="$1" back="q to quit"; local -n items="$2"
+    [[ "$2" != MENU ]] && back="b back, q quit"
     while true; do
-        say "BOAR: make start (q to quit)"
+        say "$title ($back)"
         local i=1 e
-        for e in "${MENU[@]}"; do printf '%3d) %s\n' $i "${e#*|}"; i=$((i+1)); done
-        local pick; read -rp "> " pick || break
-        [[ "$pick" == q || "$pick" == quit ]] && break
-        if [[ "$pick" =~ ^[0-9]+$ ]] && (( pick >= 1 && pick <= ${#MENU[@]} )); then
-            local cmd=${MENU[$((pick-1))]%%|*}
-            ( SERIAL="" PKG=""; "$cmd" ) || echo "(that step failed; back to the menu)"
-        else
-            echo "Pick a number from 1 to ${#MENU[@]}, or q."
+        for e in "${items[@]}"; do printf '%3d) %s\n' $i "${e#*|}"; i=$((i+1)); done
+        local pick; read -rp "> " pick || return 1
+        case "$pick" in
+            q|quit) return 1 ;;
+            b|back) [[ "$2" != MENU ]] && return 0 ;;
+        esac
+        if [[ "$pick" =~ ^[0-9]+$ ]] && (( pick >= 1 && pick <= ${#items[@]} )); then
+            local e=${items[$((pick-1))]} cmd=${items[$((pick-1))]%%|*}
+            if [[ "$cmd" == ">"* ]]; then local t=${e#*|}; menu "${t% ▸}" "${cmd#>}" || return 1
+            else ( SERIAL="" PKG=""; "$cmd" ) || echo "(that step failed; back to the menu)"; fi
+        elif [[ "$pick" != b && "$pick" != back ]]; then
+            echo "Pick a number from 1 to ${#items[@]}, or ${back% *}."
         fi
     done
 }
 
-if [[ $# -eq 0 ]]; then menu
+help() {  # every action as a make target, by group
+    local g e
+    for g in BUILD CHECK PACKS MAIN BENCH; do
+        local -n arr=$g 2>/dev/null; [[ $g == MAIN ]] && local -n arr=MENU
+        printf '\n%s\n' "$(case $g in BUILD) echo Build;; CHECK) echo Check;; PACKS) echo "Knowledge packs";; MAIN) echo "Phone and emulator";; BENCH) echo Benchmark;; esac)"
+        for e in "${arr[@]}"; do [[ "$e" == ">"* ]] && continue; local t=${e%%|*}; [[ $t == unit-test ]] && t=test
+            printf '  make %-18s %s\n' "$t" "${e#*|}"; done
+        unset -n arr
+    done
+}
+
+ACTIONS=("${BUILD[@]%%|*}" "${CHECK[@]%%|*}" "${PACKS[@]%%|*}" "${BENCH[@]%%|*}")
+for e in "${MENU[@]}"; do [[ "$e" == ">"* ]] || ACTIONS+=("${e%%|*}"); done
+
+if [[ $# -eq 0 ]]; then menu "BOAR: make start" MENU; exit 0
 elif declare -F "$1" >/dev/null && [[ "$1" != menu ]]; then "$@"
-else echo "Unknown action: $1. Actions: $(printf '%s ' "${MENU[@]%%|*}")" >&2; exit 2
+else echo "Unknown action: $1. Actions: ${ACTIONS[*]}" >&2; exit 2
 fi
