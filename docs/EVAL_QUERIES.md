@@ -9,6 +9,10 @@ their answers and costs can be compared side by side.
 There is no automated judge. The harness produces structured results
 (JSONL/CSV) that you grade by hand, using the grading notes below.
 
+Expected answers, to read beside BOAR's: [English](eval/english.html) (the 60 boar-bench v0.1 questions, each with its
+frozen Opus + web reference and the rubric the judge reads) and [Portuguese](eval/portuguese.html) (the 29 questions of
+the `portuguese.v1` topic, greeting left out, each with an Opus + web expected answer and its sources).
+
 ## The evaluation set (v1)
 
 Source of truth: `android-native/app/src/main/assets/boar-data/eval-set.json` (`evalSet`; extra sets in `extraSets`). Bump the
