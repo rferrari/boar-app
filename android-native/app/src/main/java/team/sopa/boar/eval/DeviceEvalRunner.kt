@@ -167,10 +167,11 @@ class DeviceEvalRunner(
     fun installedModels(): List<Pair<ModelRef, File>> {
         val catalog = team.sopa.boar.engine.models.Catalog.parse(asset("catalog.json"))
         // Then the bench-only models (bench-models.json, t9 0443): read here and nowhere else, so no user list has them.
-        return BenchModels.llms(catalog, benchOnlyModels()).mapNotNull { m ->
+        // distinctBy: a catalog model with a hand-added id (Llama 3.2 3B, the same file as Discover's) is listed once.
+        return (BenchModels.llms(catalog, benchOnlyModels()).mapNotNull { m ->
             val f = if (m.testOnly) benchFileOf(m) else File(files, m.filename)
             if (team.sopa.boar.engine.models.StartLoad.complete(f.isFile, f.length(), m.sizeBytes)) ModelRef(m.id, m.label) to f else null
-        } + discoveredModels() + labEngineModels()
+        } + discoveredModels() + labEngineModels()).distinctBy { it.first.id }
     }
 
     private fun benchOnlyModels() = runCatching { BenchModels.parse(asset(BenchModels.ASSET)) }
