@@ -31,7 +31,9 @@ class Retriever(
             if (!BoarPack.aboutBoar(query)) return OwnFiles.dropCoveredCards(retrieveAll(query, topK, queryVec, includeWikiPacks, params))
             val vec = queryVec ?: embed(query)
             val lang = if (team.sopa.boar.engine.answer.AnswerLanguage.of(query) == team.sopa.boar.engine.answer.AnswerLanguage.Lang.PT) "pt" else "en"
-            val boar = BoarPack.rank(kb.boarSearch(query, vec, topK * 2), lang).take(BOAR_MAX)
+            // A question to BOAR about itself reads "What BOAR is" and "Plugins" first (adam, 30 Nov): every BOAR passage is a candidate.
+            val boar = if (BoarPack.selfQuestion(query)) BoarPack.forSelfQuestion(kb.boarSearch(query, vec, SELF_CANDIDATES), lang, SELF_MAX)
+                else BoarPack.rank(kb.boarSearch(query, vec, topK * 2), lang).take(BOAR_MAX)
             val rest = OwnFiles.dropCoveredCards(retrieveAll(query, topK, vec, includeWikiPacks, params))
             return (boar + rest).distinctBy { it.chunkId }.take(topK)
         }
@@ -133,6 +135,10 @@ class Retriever(
     companion object {
         /** BOAR's own passages an answer about it gets at most, before the rest of the search. */
         const val BOAR_MAX = 3
+        /** A self-question looks at all of BOAR's passages (guide and FAQ, a few hundred) to find its pinned sections. */
+        const val SELF_CANDIDATES = 1000
+        /** A self-question's BOAR passages: the pinned sections (what BOAR is, the plugins, how to turn them on) and the search's best. */
+        const val SELF_MAX = 5
         private val DISAMBIG_TITLE = Regex("(?i)\\(disambiguation\\)\\z")
         private val REFERS = Regex("(?i)${Js.B0}may (also )?refer to${Js.B1}")
 
