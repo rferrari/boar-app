@@ -10,9 +10,10 @@ Evaluation screen; the computer pulls the results.
 `android.permission.DUMP`, which adb's shell holds and other apps don't, so only adb
 (USB or wireless debugging) can start it. It works on release builds.
 
-**On the phone.** Settings › Advanced tweaks › Evaluation (or the side menu in builds with
-`SHOW_EVAL_IN_MENU`). Tick the models, tap Run, and export JSONL or
-CSV through the share sheet when it's done.
+**On the phone.** Model Catalog › Models Evaluation (or the side menu in builds with
+`SHOW_EVAL_IN_MENU`) › New evaluation: pick the models, how deep and which topics, the phone
+setup (Auto, or Custom for this run only), then Start. When it's done, save the run as JSONL or
+CSV on the phone. Every run stays under Saved runs, with its score.
 
 Both run the same evaluation code (`android-native/app/src/main/java/team/sopa/boar/eval/`
 and `android-native/engine/src/main/java/team/sopa/boar/engine/eval/`), so results are

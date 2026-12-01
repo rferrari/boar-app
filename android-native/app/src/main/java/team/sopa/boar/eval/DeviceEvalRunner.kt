@@ -27,6 +27,7 @@ import team.sopa.boar.engine.eval.BenchModels
 import team.sopa.boar.engine.eval.BenchPass
 import team.sopa.boar.engine.eval.BenchPlan
 import team.sopa.boar.engine.eval.BenchPresets
+import team.sopa.boar.engine.eval.BenchRunState
 import team.sopa.boar.engine.eval.BenchTopic
 import team.sopa.boar.engine.eval.DeviceEval
 import team.sopa.boar.engine.eval.RunMeta
@@ -92,7 +93,25 @@ class DeviceEvalRunner(
         runCatching { if (f.isFile) f.copyTo(File(out, f.relativeTo(evalDir).path), overwrite = true) }
     }
 
+    /**
+     * Each status written, as the Engine bench's Log header reads it (t9 1425): "Finished" or "Stopped" once the run
+     * ends, in place of "last line N ago". Null: nobody listens.
+     */
+    @Volatile var onStatus: ((BenchRunState) -> Unit)? = null
+    /** Rows of the running request whose outcome isn't success. */
+    @Volatile private var runFailures = 0
+
     private fun writeStatus(requestId: String, vararg fields: Pair<String, Any?>) {
+        onStatus?.let { listen ->
+            val m = fields.toMap()
+            val state = m["state"] as? String ?: return@let
+            val ended = state == BenchRunState.DONE || state == BenchRunState.FAILED
+            val model = (m["configs"] as? List<*>)?.joinToString(", ") { it.toString().removePrefix("model:") }
+            listen(BenchRunState(state, (m["completed"] as? Number)?.toInt() ?: 0, (m["total"] as? Number)?.toInt() ?: 0,
+                runFailures, m["stopped"] as? Boolean ?: false, m["error"] as? String,
+                if (ended) java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date()) else null,
+                model = model, setup = runSetup))
+        }
         requestsDir.mkdirs()
         val all = listOf<Pair<String, Any?>>("requestId" to requestId) + fields.toList() + listOf("updatedAt" to System.currentTimeMillis())
         val o = json(*all.toTypedArray())
@@ -150,10 +169,11 @@ class DeviceEvalRunner(
     fun installedModels(): List<Pair<ModelRef, File>> {
         val catalog = team.sopa.boar.engine.models.Catalog.parse(asset("catalog.json"))
         // Then the bench-only models (bench-models.json, t9 0443): read here and nowhere else, so no user list has them.
-        return BenchModels.llms(catalog, benchOnlyModels()).mapNotNull { m ->
+        // distinctBy: a catalog model with a hand-added id (Llama 3.2 3B, the same file as Discover's) is listed once.
+        return (BenchModels.llms(catalog, benchOnlyModels()).mapNotNull { m ->
             val f = if (m.testOnly) benchFileOf(m) else File(files, m.filename)
             if (team.sopa.boar.engine.models.StartLoad.complete(f.isFile, f.length(), m.sizeBytes)) ModelRef(m.id, m.label) to f else null
-        } + discoveredModels() + labEngineModels()
+        } + discoveredModels() + labEngineModels()).distinctBy { it.first.id }
     }
 
     private fun benchOnlyModels() = runCatching { BenchModels.parse(asset(BenchModels.ASSET)) }
@@ -253,6 +273,7 @@ class DeviceEvalRunner(
             "preset" to plan?.preset?.name)
         log("[EVAL] device request ${request.requestId}: ${configs.joinToString(", ")} x ${runQueries.size} queries" + (plan?.let { " (preset ${it.preset.name})" } ?: ""))
         var completed = 0
+        runFailures = 0
         var runId: String? = null
         try {
             val info = RunInfo(source = "adb", requestId = request.requestId, plan = plan, topics = topics)
@@ -262,6 +283,7 @@ class DeviceEvalRunner(
                     "completed" to completed, "current" to "${p.config.id} / ${p.query.id}", "installedModels" to installedIds, "runId" to runId)
                 override fun onRow(row: JsonObject) {
                     completed++
+                    if ((row["outcome"] as? JsonPrimitive)?.content != "success") runFailures++
                     writeStatus(request.requestId, "state" to "running", "configs" to configs, "total" to total, "completed" to completed,
                         "installedModels" to installedIds, "runId" to runId)
                 }
@@ -294,7 +316,14 @@ class DeviceEvalRunner(
         val plan: BenchPlan? = null,
         /** The topic files, for the scorecard; empty: read them here. */
         val topics: Map<String, BenchTopic> = emptyMap(),
+        /** The wizard's Custom setup for this run (BOAR-82); null: Auto, as before. The chat's own is not touched. */
+        val tweaks: EngineTweaks? = null,
     )
+
+    /** The engine setup models load with in the run going now. */
+    @Volatile private var runTweaks = EngineTweaks()
+    /** The run's engine setup in words (BenchRunState.setupLine), for the Bench runner. */
+    @Volatile private var runSetup: String? = null
 
     @Volatile private var stopRequested = false
     @Volatile private var running: team.sopa.boar.engine.TextModel? = null
@@ -344,11 +373,14 @@ class DeviceEvalRunner(
         }.getOrDefault(0L)
         val retrieval = openRetrieval(topology)
         // The context every model is opened with here (Auto), which Personal Files' whole parts must fit.
-        val contextSize = EngineTweaks().resolve(topology, totalRam).params.nCtx
+        runTweaks = info.tweaks ?: EngineTweaks()
+        // What the Bench runner shows, read-only: an adb run loads Auto unless the request brings a setup (adam, 1 Dec).
+        runSetup = BenchRunState.setupLine(runTweaks.resolve(topology, totalRam).params, runTweaks.isAuto)
+        val contextSize = runTweaks.resolve(topology, totalRam).params.nCtx
         val topics = plan?.let { _ -> info.topics.ifEmpty { this@DeviceEvalRunner.topics() } }
         var meta = RunMeta(runId, System.currentTimeMillis(), appVersion, configs.mapNotNull { (it as? EvalConfig.Model)?.modelId ?: it.id },
             plan?.preset?.level?.id, plan?.preset?.topics.orEmpty(), plan?.preset?.topics.orEmpty().mapNotNull { t -> topics?.get(t)?.let { t to it.version } }.toMap(),
-            passes.map { it.key }, info.source, info.requestId)
+            passes.map { it.key }, info.source, info.requestId, tweaks = info.tweaks)
         fun saveMeta(m: RunMeta) { meta = m; store.writeMeta(m); mirror(store.metaFile(runId)) }
         saveMeta(meta)
         listener.onStart(runId)
@@ -456,7 +488,7 @@ class DeviceEvalRunner(
         systemPrompt: String, maxTokens: Int, residency: String, loadMs: Double, mode: team.sopa.boar.engine.rag.RetrievalMode,
     ): JsonObject {
         val params = mode.params()
-        val tweaks = EngineTweaks()
+        val tweaks = runTweaks
         val peak = PeakRss().apply { start() }
         val start = System.nanoTime()
         var firstToken = 0L
@@ -543,9 +575,10 @@ class DeviceEvalRunner(
      * the mapped file instead of repacked weights, or Boar Labs' Big Boar (its own process) at the same settings.
      */
     private suspend fun load(config: EvalConfig.Model, file: File, topology: CpuTopology, totalRam: Long): team.sopa.boar.engine.TextModel? {
-        val auto = EngineTweaks().resolve(topology, totalRam).params
+        // The run's setup: Auto, or the wizard's Custom draft.
+        val auto = runTweaks.resolve(topology, totalRam).params
         return when (config.engine) {
-            EvalConfig.MAPPED -> LlamaSession.load(file.absolutePath, EngineTweaks(weightRepack = false).resolve(topology, totalRam).params)
+            EvalConfig.MAPPED -> LlamaSession.load(file.absolutePath, runTweaks.copy(weightRepack = false).resolve(topology, totalRam).params)
             EvalConfig.BIG_BOAR -> {
                 // Started from BenchActivity, Boar Labs wasn't set up: Big Boar needs the app context and the Labs prefs.
                 team.sopa.boar.labs.LabPrefs.init(context)

@@ -1,6 +1,5 @@
 package team.sopa.boar.ui.eval
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,7 +13,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import team.sopa.boar.app.BoarServices
@@ -26,11 +24,15 @@ import team.sopa.boar.engine.KvType
 import team.sopa.boar.engine.LazyMode
 import team.sopa.boar.engine.LoadMode
 import team.sopa.boar.engine.settings.AppSettings
+import team.sopa.boar.ui.settings.AutoSliderRow
 import team.sopa.boar.ui.settings.Choices
 import team.sopa.boar.ui.settings.LinkButton
 import team.sopa.boar.ui.settings.Note
+import team.sopa.boar.ui.settings.RowButton
+import team.sopa.boar.ui.settings.RowGroupTitle
 import team.sopa.boar.ui.settings.Section
 import team.sopa.boar.ui.settings.SwitchRow
+import team.sopa.boar.ui.settings.ValueRow
 import team.sopa.boar.ui.t
 import team.sopa.boar.ui.theme.Boar
 
@@ -94,16 +96,20 @@ internal fun MemoryRows(services: BoarServices) {
     Note(t("native.tweaks.freeMemoryAfterNote"))
 }
 
-/** The engine's knobs (Advanced tweaks until 2.1.0): presets first, then each knob, Auto by default; Reset all. */
+/**
+ * The engine's knobs (Advanced tweaks until 2.1.0): presets first, then each knob, Auto by default; Reset all. With
+ * [onDraft], the Evaluation wizard's Custom setup (BOAR-82): the rows edit [draft] for one run, and never the chat's.
+ */
 @Composable
-internal fun EngineRows(services: BoarServices) {
+internal fun EngineRows(services: BoarServices, draft: EngineTweaks? = null, onDraft: ((EngineTweaks) -> Unit)? = null) {
     val s = services.settings
-    var tw by remember { mutableStateOf(s.engineTweaks) }
+    var tw by remember { mutableStateOf(draft ?: s.engineTweaks) }
     val topology = services.topology
     val resolved = tw.resolve(topology, services.totalRamBytes)
     val auto = EngineTweaks().resolve(topology, services.totalRamBytes).params
     val features = remember { CpuVariants.readFeatures() }
     fun save(next: EngineTweaks) {
+        if (onDraft != null) { tw = next; onDraft(next); return }
         tw = next
         s.engineTweaks = next
         if (!next.isAuto) services.vault.record { f -> f.copy(tweaksChanged = true) }
@@ -113,17 +119,19 @@ internal fun EngineRows(services: BoarServices) {
         services.reloadForTweaks()
     }
     val autoLabel = t("native.tweaks.auto")
-    @Composable fun autoOf(value: Any) = t("native.tweaks.autoValue", "value" to value)
+    // Choices name their Auto value first ("F16 (Auto)"); numbers say "Auto · 4" beside an Auto switch (adam's mock-up,
+    // 30 Nov: files/settings-mockup/phone-setup-custom.html). Same fields, same values as the chips they replace.
+    @Composable fun autoOf(value: Any) = t("native.tweaks.valueAuto", "value" to value)
     Note(t("native.tweaks.intro"))
-    // Presets first: one tap sets the knobs below; any knob changed by hand afterwards makes it Custom.
+    // The preset first: one tap sets the rows below; any row changed by hand afterwards makes it Custom.
     val preset = team.sopa.boar.engine.TweakPreset.of(tw)
     var runCard by remember { mutableStateOf(false) }
-    Choices(
-        t("native.tweaks.presets"),
-        team.sopa.boar.engine.TweakPreset.entries.map<team.sopa.boar.engine.TweakPreset, Pair<team.sopa.boar.engine.TweakPreset?, String>> { it to "${it.emoji} ${t("native.tweaks.preset.${it.key}")}" },
-        preset,
+    ValueRow(
+        t("native.tweaks.presets"), null,
+        team.sopa.boar.engine.TweakPreset.MENU.map<team.sopa.boar.engine.TweakPreset, Pair<team.sopa.boar.engine.TweakPreset?, String>> { it to t("native.tweaks.preset.${it.key}") },
+        preset, otherwise = t("native.tweaks.presetCustomName"),
     ) { p ->
-        // Run Boar Run picked by hand for the first time: say what it costs before switching (once).
+        // Fastest picked by hand for the first time: say what it costs before switching (once).
         if (p == team.sopa.boar.engine.TweakPreset.RUN && !s.runPresetWarned) runCard = true
         else p?.let { save(it.applyTo(tw)) }
     }
@@ -146,48 +154,55 @@ internal fun EngineRows(services: BoarServices) {
         )
     }
     Note(preset?.let { t("native.tweaks.preset.${it.key}Note") } ?: t("native.tweaks.presetCustom"))
-    val cpuAuto = CpuVariants.auto(features)?.let { n -> CpuVariants.ALL.first { it.name == n }.label } ?: t("native.tweaks.cpuBest")
-    Choices(
-        t("native.tweaks.cpuBuild"),
+
+    RowGroupTitle(t("native.tweaks.groupSpeed"))
+    val n = topology.cores.size
+    val coreSteps = (1..n).map { it to "$it" }
+    AutoSliderRow(t("native.tweaks.threads"), coreSteps, auto.threads, "${auto.threads}", tw.threads) { save(tw.copy(threads = it)) }
+    Note(t("native.tweaks.threadsNote"))
+    AutoSliderRow(t("native.tweaks.threadsBatch"), coreSteps, auto.threadsBatch, "${auto.threadsBatch}", tw.threadsBatch) { save(tw.copy(threadsBatch = it)) }
+    ValueRow(t("native.tweaks.cores"), null, listOf(EngineTweaks.AUTO to autoOf(t("native.tweaks.coresFast")), EngineTweaks.ALL to t("native.tweaks.coresAll")), tw.cores,
+        otherwise = tw.cores) { save(tw.copy(cores = it)) }
+    SwitchRow(t("native.tweaks.strict"), null, tw.strictCpu) { save(tw.copy(strictCpu = it)) }
+    val cpuAuto = CpuVariants.auto(features)?.let { v -> CpuVariants.ALL.first { it.name == v }.label } ?: t("native.tweaks.cpuBest")
+    ValueRow(
+        t("native.tweaks.cpuBuild"), null,
         listOf(CpuVariants.AUTO to autoOf(cpuAuto), CpuVariants.BEST to t("native.tweaks.cpuBest")) + CpuVariants.supported(features).map { it.name to it.label },
-        tw.cpuBuild,
+        tw.cpuBuild, otherwise = tw.cpuBuild,
     ) { save(tw.copy(cpuBuild = it)) }
     Note(t("native.tweaks.cpuBuildNote") + " " + t("native.tweaks.appliesRestart") + " (" + (BoarEngine.loadedVariant ?: "—") + ")")
-    val n = topology.cores.size
-    Choices(t("native.tweaks.threads"), listOf<Pair<Int?, String>>(null to autoOf(auto.threads)) + (1..n).map { it to "$it" }, tw.threads) { save(tw.copy(threads = it)) }
-    Note(t("native.tweaks.threadsNote"))
-    Choices(t("native.tweaks.threadsBatch"), listOf<Pair<Int?, String>>(null to autoOf(auto.threadsBatch)) + (1..n).map { it to "$it" }, tw.threadsBatch) { save(tw.copy(threadsBatch = it)) }
-    Choices(t("native.tweaks.cores"), listOf(EngineTweaks.AUTO to autoOf(t("native.tweaks.coresFast")), EngineTweaks.ALL to t("native.tweaks.coresAll")), tw.cores) { save(tw.copy(cores = it)) }
-    SwitchRow(t("native.tweaks.strict"), null, tw.strictCpu) { save(tw.copy(strictCpu = it)) }
-    Choices(t("native.tweaks.context"), listOf<Pair<Int?, String>>(null to autoOf(auto.nCtx)) + listOf(2048, 3072, 4096, 8192, 16384).map { it to "$it" }, tw.contextTokens) { save(tw.copy(contextTokens = it)) }
-    Choices(t("native.tweaks.batch"), listOf<Pair<Int?, String>>(null to autoOf(auto.nBatch)) + listOf(128, 256, 512, 1024, 2048).map { it to "$it" }, tw.batch) { save(tw.copy(batch = it)) }
-    Choices(t("native.tweaks.microBatch"), listOf<Pair<Int?, String>>(null to autoOf(auto.nUbatch)) + listOf(64, 128, 256, 512).map { it to "$it" }, tw.microBatch) { save(tw.copy(microBatch = it)) }
-    Choices(t("native.tweaks.kv"), listOf<Pair<KvType?, String>>(null to autoOf(auto.typeK.name)) + KvType.entries.map { it to it.name }, tw.kvCache) { save(tw.copy(kvCache = it)) }
+
+    RowGroupTitle(t("native.tweaks.groupMemory"))
+    AutoSliderRow(t("native.tweaks.context"), listOf(2048, 3072, 4096, 8192, 16384).map { it to "$it" }, auto.nCtx, "${auto.nCtx}", tw.contextTokens) { save(tw.copy(contextTokens = it)) }
+    AutoSliderRow(t("native.tweaks.batch"), listOf(128, 256, 512, 1024, 2048).map { it to "$it" }, auto.nBatch, "${auto.nBatch}", tw.batch) { save(tw.copy(batch = it)) }
+    AutoSliderRow(t("native.tweaks.microBatch"), listOf(64, 128, 256, 512).map { it to "$it" }, auto.nUbatch, "${auto.nUbatch}", tw.microBatch) { save(tw.copy(microBatch = it)) }
+    ValueRow(t("native.tweaks.kv"), null, listOf<Pair<KvType?, String>>(null to autoOf(auto.typeK.name)) + KvType.entries.map { it to it.name }, tw.kvCache) { save(tw.copy(kvCache = it)) }
     Note(t("native.tweaks.kvNote"))
-    Choices(t("native.tweaks.flash"), listOf(FlashAttn.AUTO to autoLabel, FlashAttn.ON to t("native.tweaks.on"), FlashAttn.OFF to t("native.tweaks.off")), tw.flashAttention) { save(tw.copy(flashAttention = it)) }
-    Choices(
-        t("native.tweaks.load"),
+    ValueRow(t("native.tweaks.flash"), null, listOf(FlashAttn.AUTO to autoLabel, FlashAttn.ON to t("native.tweaks.on"), FlashAttn.OFF to t("native.tweaks.off")), tw.flashAttention) { save(tw.copy(flashAttention = it)) }
+    ValueRow(
+        t("native.tweaks.load"), null,
         listOf<Pair<LoadMode?, String>>(null to autoOf(t("native.tweaks.loadMmap")), LoadMode.MMAP_MLOCK to t("native.tweaks.loadLock"), LoadMode.NONE to t("native.tweaks.loadRead")),
         tw.loadMode,
     ) { save(tw.copy(loadMode = it)) }
-    Choices(t("native.tweaks.repack"), listOf<Pair<Boolean?, String>>(null to autoOf(t("native.tweaks.on")), true to t("native.tweaks.on"), false to t("native.tweaks.off")), tw.weightRepack) { save(tw.copy(weightRepack = it)) }
+    ValueRow(t("native.tweaks.repack"), null, listOf<Pair<Boolean?, String>>(null to autoOf(t("native.tweaks.on")), true to t("native.tweaks.on"), false to t("native.tweaks.off")), tw.weightRepack) { save(tw.copy(weightRepack = it)) }
     Note(t("native.tweaks.repackNote"))
-    Choices(t("native.tweaks.thinking"), listOf<Pair<Boolean?, String>>(null to autoOf(t("native.tweaks.off")), true to t("native.tweaks.on"), false to t("native.tweaks.off")), tw.thinking) { save(tw.copy(thinking = it)) }
+
+    RowGroupTitle(t("native.tweaks.groupAnswers"))
+    ValueRow(t("native.tweaks.thinking"), null, listOf<Pair<Boolean?, String>>(null to autoOf(t("native.tweaks.off")), true to t("native.tweaks.on"), false to t("native.tweaks.off")), tw.thinking) { save(tw.copy(thinking = it)) }
     Note(t("native.tweaks.thinkingNote"))
-    Choices(t("native.tweaks.moe"), listOf<Pair<LazyMode?, String>>(null to autoOf(t("native.tweaks.off")), LazyMode.AUTO to t("native.tweaks.moeWhenNeeded"), LazyMode.ON to t("native.tweaks.on")), tw.lazyExperts) { save(tw.copy(lazyExperts = it)) }
-    val autoMin = (EngineTweaks.autoStageTimeoutMs(s.maxTokens) / 60_000.0).let { "%.0f".format(it) }
-    Choices(
+    ValueRow(t("native.tweaks.moe"), null, listOf<Pair<LazyMode?, String>>(null to autoOf(t("native.tweaks.off")), LazyMode.AUTO to t("native.tweaks.moeWhenNeeded"), LazyMode.ON to t("native.tweaks.on")), tw.lazyExperts) { save(tw.copy(lazyExperts = it)) }
+    val autoSec = (EngineTweaks.autoStageTimeoutMs(s.maxTokens) / 1000).toInt()
+    val autoMin = (autoSec / 60.0).let { "%.0f".format(it) }
+    AutoSliderRow(
         t("native.tweaks.timeout"),
-        listOf<Pair<Int?, String>>(null to autoOf(t("native.tweaks.minutes", "n" to autoMin))) + listOf(2, 5, 10, 20).map { it * 60 to t("native.tweaks.minutes", "n" to it) } + listOf(0 to t("native.tweaks.noLimit")),
-        tw.stageTimeoutSeconds,
+        listOf(2, 5, 10, 20).map { it * 60 to t("native.tweaks.minutes", "n" to it) } + listOf(0 to t("native.tweaks.noLimit")),
+        autoSec, t("native.tweaks.minutes", "n" to autoMin), tw.stageTimeoutSeconds,
     ) { save(tw.copy(stageTimeoutSeconds = it)) }
     Note(t("native.tweaks.timeoutNote"))
     if (resolved.notes.isNotEmpty()) Note(t("native.tweaks.adjusted", "notes" to resolved.notes.joinToString("; ")))
-    Note(t("native.tweaks.appliesNext"))
-    if (!tw.isAuto) Text(
-        t("native.tweaks.resetAll"), style = Boar.type.body, color = Boar.colors.textAccentEmerald, fontWeight = FontWeight.Bold,
-        modifier = Modifier.clickable { save(EngineTweaks()) }.padding(vertical = 6.dp),
-    )
+    Note(if (onDraft != null) t("native.eval.wizard.setup.draftNote") else t("native.tweaks.appliesNext"))
+    // Off while everything is Auto: there is nothing to reset.
+    Row(Modifier.padding(top = 4.dp)) { RowButton(t("native.tweaks.resetAll"), enabled = !tw.isAuto) { save(EngineTweaks()) } }
 }
 
 /** UsageStatsContent / SystemMonitor: this phone's hardware, what BOAR uses now, and the evaluations it ran. Read only (Diagnostics). */
@@ -216,15 +231,17 @@ internal fun TelemetryRows(services: BoarServices) {
     val evals = remember {
         java.io.File(ctx.filesDir, "eval").listFiles { f -> f.name.endsWith(".jsonl") }.orEmpty().sortedBy { it.lastModified() }
     }
-    val last = remember(evals) {
+    // Read off the screen's thread (BOAR-97, CodeRabbit): a run's JSONL can be a few MB.
+    val none = team.sopa.boar.ui.I18n.t(ctx, "native.telemetry.none")
+    val last by androidx.compose.runtime.produceState(none, evals) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         evals.lastOrNull()?.let { f ->
             val rows = f.readLines().filter { it.isNotBlank() }.mapNotNull { runCatching { kotlinx.serialization.json.Json.parseToJsonElement(it) as kotlinx.serialization.json.JsonObject }.getOrNull() }
             val tps = rows.mapNotNull { (it["tokPerSec"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull() }.sorted()
             val ok = rows.count { (it["outcome"] as? kotlinx.serialization.json.JsonPrimitive)?.content == "success" }
             team.sopa.boar.ui.I18n.t(ctx, "native.telemetry.lastEvalValue", "ok" to ok, "n" to rows.size, "tps" to (if (tps.isEmpty()) "—" else String.format(java.util.Locale.US, "%.1f", tps[tps.size / 2])),
                 "date" to java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(f.lastModified())))
-        } ?: team.sopa.boar.ui.I18n.t(ctx, "native.telemetry.none")
-    }
+        } ?: none
+    } }
     // Decimal GB, like the catalog's model sizes and the drawer.
     fun gb(b: Long) = String.format(java.util.Locale.US, "%.1f GB", b / 1e9)
     run {

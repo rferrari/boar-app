@@ -9,7 +9,7 @@ class TweakPresetsTest {
     /** Dimensity 8300 (X6 Pro): 4 little, then 1 prime + 3 big. */
     private val x6 = CpuTopology(List(4) { CpuTopology.Core(it, 2_200_000) } + listOf(CpuTopology.Core(4, 3_350_000)) + List(3) { CpuTopology.Core(5 + it, 3_200_000) })
 
-    @Test fun `Boar's Path is Auto`() {
+    @Test fun `Balanced (Auto) is Auto`() {
         assertTrue(TweakPreset.PATH.applyTo(EngineTweaks()).isAuto)
         assertEquals(TweakPreset.PATH, TweakPreset.of(EngineTweaks()))
     }
@@ -31,7 +31,7 @@ class TweakPresetsTest {
         assertNull(TweakPreset.of(EngineTweaks(kvCache = KvType.Q8_0)))
     }
 
-    @Test fun `Run Boar Run keeps Auto's threads on the fast cores and adds no slow ones`() {
+    @Test fun `Fastest keeps Auto's threads on the fast cores and adds no slow ones`() {
         val r = TweakPreset.RUN.applyTo(EngineTweaks()).resolve(x6)
         assertEquals(4, r.params.threads)
         assertEquals("4,5,6,7", r.params.cpus)

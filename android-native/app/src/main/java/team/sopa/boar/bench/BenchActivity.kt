@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -40,11 +41,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import org.json.JSONObject
+import team.sopa.boar.ui.t
 import team.sopa.boar.engine.BoarEngine
 import team.sopa.boar.engine.CpuVariants
 import team.sopa.boar.engine.routing.Classify
@@ -73,6 +76,8 @@ class BenchActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         BoarEngine.init(applicationInfo.nativeLibraryDir, intent.getStringExtra("variant") ?: CpuVariants.AUTO)
         val topology = CpuTopology.read()
+        // The adb run's status, for the Log header's "Finished" / "Stopped" (t9 1425); null: no adb run here.
+        val runState = mutableStateOf<team.sopa.boar.engine.eval.BenchRunState?>(null)
         val log = mutableStateOf("${BoarEngine.systemInfo()}\ncores: ${topology.cores.joinToString { "${it.id}@${it.maxKhz / 1000}MHz" }}\nbig: ${topology.bigCores}\n")
         val models = modelFiles()
 
@@ -113,6 +118,7 @@ class BenchActivity : ComponentActivity() {
                 retrievalIrrelevant = { t -> Classify.isRetrievalIrrelevant(TaskType.of(t)) },
                 log = { line -> log.value += line + "\n"; Log.i(team.sopa.boar.eval.DeviceEvalRunner.TAG, line) },
             )
+            runner.onStatus = { runState.value = it }
             val waitMs = intent.getIntExtra("waitmin", 10) * 60_000L
             // A release build can't be reached with run-as: the request can come base64 in the intent (request64), and
             // the results are then copied to Android/data/<pkg>/files/eval-out, where adb can pull them.
@@ -142,7 +148,7 @@ class BenchActivity : ComponentActivity() {
             // The phone's own BOAR theme and text size.
             val st = team.sopa.boar.app.BoarServices.get(this).settings
             team.sopa.boar.ui.theme.BoarTheme(st.themeId, st.fontScale) {
-                BenchScreen(models, topology, log.value, onLog = { log.value += it + "\n" }, onRun = { run, model, params -> lifecycleScope.launch { runHeadless(run, model, params, log) } },
+                BenchScreen(models, topology, log.value, runState.value, onLog = { log.value += it + "\n" }, onRun = { run, model, params -> lifecycleScope.launch { runHeadless(run, model, params, log) } },
                     onBack = { finish() })
             }
         }
@@ -240,6 +246,7 @@ private fun BenchScreen(
     models: List<File>,
     topology: CpuTopology,
     log: String,
+    runState: team.sopa.boar.engine.eval.BenchRunState?,
     onLog: (String) -> Unit,
     onRun: (String, File?, EngineParams) -> Unit,
     onBack: () -> Unit,
@@ -268,7 +275,7 @@ private fun BenchScreen(
     Column(Modifier.fillMaxSize().background(c.bgTerminal).statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().background(c.bgSurface).padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("←", style = type.titleLg, color = c.textPrimary, modifier = Modifier.clickable(onClick = onBack).padding(4.dp))
-            Text("Engine bench", style = type.titleLg, color = c.textHeading, modifier = Modifier.weight(1f))
+            Text(t("native.bench.title"), style = type.titleLg, color = c.textHeading, modifier = Modifier.weight(1f))
             Text("ADB ONLY", style = type["mono.xs"], color = c.textAccentCyan, fontWeight = FontWeight.ExtraBold,
                 modifier = Modifier.background(c.cyanBgSubtle, RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 3.dp))
         }
@@ -283,14 +290,43 @@ private fun BenchScreen(
                 var now by remember { mutableStateOf(System.currentTimeMillis()) }
                 androidx.compose.runtime.LaunchedEffect(log) { lastAt = System.currentTimeMillis() }
                 androidx.compose.runtime.LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); kotlinx.coroutines.delay(1_000) } }
-                Text(BenchLog.since(now - lastAt), style = type["mono.xs"], color = c.textAccentEmerald, fontWeight = FontWeight.Bold)
+                // Yellow "last line N ago" only while a run goes; a run that ended says so (t9 1425: a finished run read as stalled).
+                val ended = runState?.header()
+                // The dot in a fixed status color: some themes repaint emerald as amber, and a finished run must not look like a running one.
+                if (ended != null) Text(androidx.compose.ui.text.buildAnnotatedString {
+                    withStyle(androidx.compose.ui.text.SpanStyle(color = if (runState.finished) androidx.compose.ui.graphics.Color(0xFF22C55E) else androidx.compose.ui.graphics.Color(0xFFEF4444))) { append(ended.substringBefore(' ')) }
+                    append(ended.substring(ended.indexOf(' ').coerceAtLeast(0)))
+                }, style = type["mono.xs"], color = c.textAccentEmerald, fontWeight = FontWeight.Bold)
+                else Text(BenchLog.since(now - lastAt), style = type["mono.xs"], color = c.textAccentEmerald, fontWeight = FontWeight.Bold)
+                // The run's progress, from the runner's own status (adam, 30 Nov: "i miss a progress bar there").
+                runState?.progress?.let { p ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        androidx.compose.material3.LinearProgressIndicator(progress = { p }, modifier = Modifier.weight(1f).then(Modifier.height(6.dp)),
+                            color = c.emerald500, trackColor = c.bgSubtle, strokeCap = androidx.compose.ui.graphics.StrokeCap.Round)
+                        Text(runState.progressLine().orEmpty(), style = type["mono.xs"], color = c.textSecondary)
+                    }
+                }
                 Text(lines, style = type["mono.xs"], color = c.textSecondary, modifier = Modifier.fillMaxWidth().background(c.bgTerminal, RoundedCornerShape(8.dp)).padding(10.dp))
             }
-            team.sopa.boar.ui.BoarSection("Model") {
+            // The model, engine and Run controls time the engine by hand on this screen only; evaluation runs over adb use
+            // Device setup's engine settings (adam, 1 Dec: "read only for user?"). Folded, with that said, so they don't
+            // read as the run's settings.
+            // An adb run: what it uses, read-only (adam, 1 Dec: "just show what is being used to test in read only").
+            if (runState != null) team.sopa.boar.ui.BoarSection(t("native.bench.thisRun")) {
+                team.sopa.boar.ui.settings.SettingRow(t("native.bench.model")) { team.sopa.boar.ui.settings.RowValue(runState.model ?: "-") }
+                Text(t("native.bench.engine"), style = type.body, color = c.textPrimary)
+                Text(runState.setup ?: "-", style = type.subtext, color = c.textSecondary)
+            }
+            // No adb run: the speed test by hand, in plain words, folded.
+            var timing by remember { mutableStateOf(false) }
+            if (runState == null) team.sopa.boar.ui.BoarSection(t("native.bench.timing"), timing, { timing = !timing }, summary = t("native.bench.timingSummary")) {
+                Text(t("native.bench.timingNote"), style = type.subtext, color = c.textSecondary)
+            }
+            if (runState == null && timing) team.sopa.boar.ui.BoarSection("Model") {
                 if (models.isEmpty()) Text("Push a .gguf to Android/data/<package>/files/models", style = type.subtext, color = c.textAccentAmber)
                 else team.sopa.boar.ui.settings.Choices(null, models.map { it to "${it.name} · ${it.length() / 1_000_000} MB" }, model) { model = it }
             }
-            team.sopa.boar.ui.BoarSection("Engine") {
+            if (runState == null && timing) team.sopa.boar.ui.BoarSection("Engine") {
                 Text("Threads: ${threads.toInt()}", style = type.caption, color = c.textSecondary, fontWeight = FontWeight.SemiBold)
                 Slider(value = threads, onValueChange = { threads = it }, valueRange = 1f..topology.cores.size.coerceAtLeast(1).toFloat(),
                     steps = (topology.cores.size - 2).coerceAtLeast(0), colors = SliderDefaults.colors(thumbColor = c.emerald500, activeTrackColor = c.emerald500, inactiveTrackColor = c.bgSubtle))
@@ -302,9 +338,9 @@ private fun BenchScreen(
                 team.sopa.boar.ui.settings.Choices("KV cache", KvType.entries.map { it to it.name }, kv) { kv = it }
                 team.sopa.boar.ui.settings.Choices("Flash attention", FlashAttn.entries.map { it to it.name }, fa) { fa = it }
             }
-            team.sopa.boar.ui.BoarSection("Run") {
-                team.sopa.boar.ui.settings.LinkButton("Bench pp512 / tg128") { onRun("bench", model, params()) }
-                team.sopa.boar.ui.settings.LinkButton("Ask") { onRun("ask", model, params()) }
+            if (runState == null && timing) team.sopa.boar.ui.BoarSection("Run") {
+                team.sopa.boar.ui.settings.LinkButton(t("native.bench.speedButton")) { onRun("bench", model, params()) }
+                team.sopa.boar.ui.settings.LinkButton(t("native.bench.askButton")) { onRun("ask", model, params()) }
             }
         }
     }

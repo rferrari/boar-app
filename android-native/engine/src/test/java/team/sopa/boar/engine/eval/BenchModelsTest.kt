@@ -125,7 +125,8 @@ class BenchModelsTest {
         val compact = ModelRef("qwen3-1.7b-q4km", "Qwen3-1.7B (Q4_K_M)")
         val plan = (BenchPresets.plan(preset, listOf(compact, small), topics, sets, listOf(small, compact)) as BenchPresets.Planned.Ok).plan
         assertEquals(listOf(small, compact), plan.models)
-        assertEquals(17 + 30 + 5, plan.queries.size)
+        // health v2 adds the far-UVC question, one of the 6 extra spread by subject (wizard spec, 2.2.0).
+        assertEquals(17 + 30 + 5 + 1, plan.queries.size)
         assertEquals(listOf("succinct", "detailed"), plan.passes.map { it.key })
     }
 }

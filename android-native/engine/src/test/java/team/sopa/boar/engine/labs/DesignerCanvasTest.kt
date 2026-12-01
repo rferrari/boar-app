@@ -92,16 +92,18 @@ class DesignerCanvasTest {
         val screen = src("ImageLabScreen.kt")
         val canvas = screen.substringAfter("fun DesignerCanvasScreen(").substringBefore("\n}\n")
         assertTrue(canvas.contains("team.sopa.boar.ui.chat.PromptBar(subject, { subject = it }, answering = busy,"))
-        assertTrue(canvas.contains("onSend = { vm.generate(subject); keyboard?.hide(); focus.clearFocus() }, onStop = { vm.cancel() }, voiceEnabled = voiceEnabled"))
+        // While it draws, Send queues the words (adam, 27 Nov); Stop when nothing is typed.
+        assertTrue(canvas.contains("onSend = { if (busy) { vm.enqueue(subject); subject = \"\" } else vm.generate(subject); keyboard?.hide(); focus.clearFocus() }, onStop = { vm.cancel() }, voiceEnabled = voiceEnabled"))
         // The chat's own send icon, not a pencil (adam, 26 Nov); it still says Draw to TalkBack.
-        assertTrue(canvas.contains("sendLabel = t(\"native.labs.image.generate\"), queues = false, enabled = ready") && !canvas.contains("sendIcon ="))
+        assertTrue(canvas.contains("sendLabel = t(\"native.labs.image.generate\"), queues = true, enabled = ready") && !canvas.contains("sendIcon ="))
         assertTrue(canvas.contains("placeholder = t(\"native.labs.image.placeholder\")") && canvas.contains("settings.voiceInputEnabled"))
         // Its own copy is gone: one bar for both.
         assertTrue(!screen.contains("private fun PromptBar(") && !screen.contains("BasicTextField("))
         val bar = java.io.File("../app/src/main/java/team/sopa/boar/ui/chat/PromptBar.kt").readText()
         // Voice fills the prompt: the mic writes what was said into the same text (onText), as in the chat.
         assertTrue(bar.contains("if (voiceEnabled) MicButton(text, onText, enabled = !answering && enabled, size = 34.dp)"))
-        assertTrue(bar.contains("voice.start(onPartial = { onText(join(it)) }, onResult = { onText(join(it)) }, onEnd = { listening = false })"))
+        // A stop on its own says why since Nov 28 (VoiceStopTest).
+        assertTrue(bar.contains("voice.start(onPartial = { onText(join(it)) }, onResult = { onText(join(it)) }, onEnd = { error ->"))
         // Without the queue (Designer), the button is Stop all the while it draws; Draw with the words otherwise.
         assertTrue(bar.contains("val stops = answering && (!canSend || !queues)"))
         assertTrue(bar.contains("if (stops) onStop() else { onSend(); resting = true }") && bar.contains("private const val SEND_REST_MS = 500L"))
@@ -143,6 +145,21 @@ class DesignerCanvasTest {
         assertEquals(listOf(0), handed)
     }
 
+    // CodeRabbit (Stop with a drawing queued): sd-cli's lines still read after Stop killed it set the phase again, so with
+    // nothing queued Designer stayed "drawing" for good. Every phase line checks its run is active, inside the update.
+    @Test fun `a stopped drawing's late phase lines can't mark Designer busy again`() {
+        val lab = src("ImageLab.kt")
+        val guarded = "{ ph -> _state.update { if (isActive) it.copy(phase = ph) else it } }"
+        for (fn in listOf("fun generate(subject: String) {", "fun variations() {")) {
+            assertTrue(fn, lab.contains(fn))
+            val body = lab.substringAfter(fn).substringBefore("\n    }\n")
+            assertTrue(fn, body.contains(guarded) && !body.contains("{ ph -> _state.update { it.copy(phase = ph) } }"))
+        }
+        // The next drawing's sd-cli waits for the stopped one's cleanup: one process at a time, under SdRunner's lock.
+        val runner = src("SdRunner.kt")
+        assertTrue(runner.contains("= lock.withLock {") && runner.contains("if (!done) { p.destroy(); out.delete() }"))
+    }
+
     @Test fun `variations use Illustrate's memory gate, and every draw path checks ImageSafety`() {
         val lab = src("ImageLab.kt")
         val vari = lab.substringAfter("fun variations() {").substringBefore("\n    }\n")
@@ -159,7 +176,7 @@ class DesignerCanvasTest {
     @Test fun `the page is a full canvas, its settings in a sheet, Back stops a drawing`() {
         val screen = src("ImageLabScreen.kt")
         assertTrue(screen.contains("override val fullPage = true"))
-        assertTrue(screen.contains("if (state.phase != null) androidx.activity.compose.BackHandler { vm.cancel() }"))
+        assertTrue(screen.contains("if (state.phase != null) androidx.activity.compose.BackHandler { vm.clearQueue(); vm.cancel() }"))
         val canvas = screen.substringAfter("fun DesignerCanvasScreen(").substringBefore("\n}\n")
         assertTrue(!canvas.contains("removeModel") && canvas.contains("SettingsSheet(state, vm)"))
         val settings = screen.substringAfter("private fun SettingsSheet(").substringBefore("\n}\n")

@@ -238,22 +238,6 @@ data class TextSpec(val family: String, val size: Float, val lineHeight: Float?,
 
 object TypeTokens {
     val scales = listOf("compact", "standard", "large")
-    val compact = mapOf(
-        "mono.xs" to TextSpec("monospace", 9.25f, 13f, 400, 0.5f),
-        "mono.sm" to TextSpec("monospace", 10.875f, 14.5f, 400, 0.25f),
-        "mono.base" to TextSpec("monospace", 11.5f, 16f, 400, null),
-        "mono.md" to TextSpec("monospace", 13.5f, 18f, 600, null),
-        "mono.lg" to TextSpec("monospace", 16.5f, 22f, 700, null),
-        "ui.micro" to TextSpec("sans-serif", 9.25f, 12f, 600, null),
-        "ui.caption" to TextSpec("sans-serif", 10f, 13.5f, 500, null),
-        "ui.subtext" to TextSpec("sans-serif", 11f, 14f, 400, null),
-        "ui.body" to TextSpec("sans-serif", 12.5f, 19f, 400, null),
-        "ui.bodyLg" to TextSpec("sans-serif", 13.5f, 20f, 400, null),
-        "ui.titleSm" to TextSpec("display", 12.5f, 16f, 700, null),
-        "ui.title" to TextSpec("display", 14.5f, 20f, 700, null),
-        "ui.titleLg" to TextSpec("display", 18.5f, 24f, 800, null),
-        "ui.headline" to TextSpec("display", 22.5f, 28f, 900, -0.3f),
-    )
     val standard = mapOf(
         "mono.xs" to TextSpec("monospace", 10f, 14f, 400, 0.5f),
         "mono.sm" to TextSpec("monospace", 12f, 16f, 400, 0.25f),
@@ -269,21 +253,5 @@ object TypeTokens {
         "ui.title" to TextSpec("display", 16f, 22f, 700, null),
         "ui.titleLg" to TextSpec("display", 20f, 26f, 800, null),
         "ui.headline" to TextSpec("display", 24f, 30f, 900, -0.3f),
-    )
-    val large = mapOf(
-        "mono.xs" to TextSpec("monospace", 11.5f, 16f, 400, 0.5f),
-        "mono.sm" to TextSpec("monospace", 14.25f, 19f, 400, 0.25f),
-        "mono.base" to TextSpec("monospace", 16f, 22f, 400, null),
-        "mono.md" to TextSpec("monospace", 18f, 24f, 600, null),
-        "mono.lg" to TextSpec("monospace", 21f, 28f, 700, null),
-        "ui.micro" to TextSpec("sans-serif", 11.5f, 15f, 600, null),
-        "ui.caption" to TextSpec("sans-serif", 13.25f, 18f, 500, null),
-        "ui.subtext" to TextSpec("sans-serif", 15f, 20f, 400, null),
-        "ui.body" to TextSpec("sans-serif", 17f, 25f, 400, null),
-        "ui.bodyLg" to TextSpec("sans-serif", 18f, 26f, 400, null),
-        "ui.titleSm" to TextSpec("display", 17f, 22f, 700, null),
-        "ui.title" to TextSpec("display", 19f, 26f, 700, null),
-        "ui.titleLg" to TextSpec("display", 23f, 30f, 800, null),
-        "ui.headline" to TextSpec("display", 27f, 34f, 900, -0.3f),
     )
 }

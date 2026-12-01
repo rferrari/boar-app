@@ -13,7 +13,9 @@ There is no automated judge. The harness produces structured results
 
 Source of truth: `android-native/app/src/main/assets/boar-data/eval-set.json` (`evalSet`; extra sets in `extraSets`). Bump the
 `setVersion` of the queries whenever one changes; every result row records the
-version it was produced with.
+version it was produced with. A topic file's own questions carry `<topic>-v<version>`; one kept
+unchanged in a newer version of the topic keeps the old value (`"setVersion": "quick-v1"`), so runs
+before and after the bump still compare.
 
 "Expected KB article" means the bundled corpus has an article on the topic,
 so a correct retrieval should surface it (recorded as `expectedKbHit`). The
@@ -95,7 +97,7 @@ results land in `eval-results/`; print a report with
    (Settings → Reasoning Models → Open the model catalog).
 2. Keep the phone plugged in with the screen on (for example, Developer options
    → Stay awake). Backgrounding or locking the phone can interrupt a run.
-3. Open Settings → Advanced tweaks → **Evaluation (for builders)** (or the menu,
+3. Open Settings → Advanced tweaks → **Models Evaluation** (or the menu,
    in builds with `SHOW_EVAL_IN_MENU`).
 4. Tick the models to compare and tap **▶ Run**. Progress shows the current config and
    query. **■ Stop** ends the run after the current answer and keeps partial
@@ -155,13 +157,13 @@ Each JSONL row (and CSV line) contains:
 
 Times are in milliseconds, measured on the phone.
 
-## The Vitalik battery (`vitalik-1`)
+## The extra questions (`extra-1`)
 
-A second set of 6 questions in `extraSets` (same file), run only on request: a request with
-`"queries":["vitalik"]` (or single ids such as `vitalik-about-x`). Its rows are
-recorded as set `vitalik-1`, so they're never compared with the standard set above.
+A second set of 6 questions in `extraSets` (same file): X (Twitter), zk-SNARKs, quadratic funding, far-UVC, Zuzalu,
+and vegan food in Buenos Aires. Since 2.2.0 they sit in the topics of their subject: research (zk-SNARK vs zk-STARK,
+quadratic funding), health (far-UVC) and quick (X, Zuzalu, Buenos Aires). Over adb, `"queries":["extra"]` (or single
+ids such as `extra-about-x`) runs the six alone. Their rows are recorded as set `extra-1`, so they're never compared
+with the standard set above. Runs made before 2.2.0 recorded them as `vitalik-1`.
 
-The questions are our own, on topics Vitalik Buterin (whose post inspired the bounty) writes and
-talks about publicly: X (Twitter), zk-SNARKs, quadratic funding, far-UVC, Zuzalu, and vegan food
-in Buenos Aires. Expected titles are the right Wikipedia articles even when no installed pack has
-them, so the "expected article found" count measures library coverage as well as search.
+Expected titles are the right Wikipedia articles even when no installed pack has them, so the "expected article found"
+count measures library coverage as well as search.

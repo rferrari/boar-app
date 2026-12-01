@@ -140,8 +140,8 @@ object ImageGenLab : team.sopa.boar.labs.LabPlugin {
         var managing by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
         // ⓘ on a drawing in All drawings: back on the canvas with it, its sheet open (adam, 27 Nov).
         var infoNext by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-        // Back while drawing stops the drawing (or the variations), as before the canvas.
-        if (state.phase != null) androidx.activity.compose.BackHandler { vm.cancel() }
+        // Back while drawing stops the drawing (or the variations), as before the canvas, and what waits in line.
+        if (state.phase != null) androidx.activity.compose.BackHandler { vm.clearQueue(); vm.cancel() }
         if (managing) {
             androidx.activity.compose.BackHandler { managing = false }
             // The media manager as it was; the full page doesn't scroll, so it brings its own scroll and margin.
@@ -225,6 +225,27 @@ object ImageGenLab : team.sopa.boar.labs.LabPlugin {
     }
 }
 
+/** What waits to be drawn, in order: "⏳ 1 a fox", each with ✕, and clear all (the chat's queue strip, smaller). */
+@Composable
+private fun DesignerQueueStrip(queued: List<team.sopa.boar.engine.labs.DesignerQueue.Item>, onRemove: (Long) -> Unit, onClear: () -> Unit) {
+    val c = Boar.colors
+    Column(Modifier.fillMaxWidth().background(c.bgCardElevated).padding(horizontal = 12.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(t("native.labs.image.queueNote"), style = Boar.type.subtext, color = c.textMuted, modifier = Modifier.weight(1f))
+            PackIcon(team.sopa.boar.R.drawable.ic_delete, 20.dp, c.textMuted,
+                Modifier.minimumInteractiveComponentSize().clip(CircleShape).clickable(onClickLabel = t("native.labs.image.clearQueue"), onClick = onClear).padding(6.dp), t("native.labs.image.clearQueue"))
+        }
+        queued.forEachIndexed { i, q ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("⏳ ${i + 1}", style = Boar.type["mono.xs"], color = c.textAccentEmerald, fontWeight = FontWeight.Bold)
+                Text(q.subject, style = Boar.type.caption, color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Text("✕", style = Boar.type.body, color = c.textMuted,
+                    modifier = Modifier.minimumInteractiveComponentSize().clip(CircleShape).clickable(onClickLabel = t("native.a11y.close")) { onRemove(q.id) })
+            }
+        }
+    }
+}
+
 /** "Square", "Portrait", "Wide". */
 @Composable
 private fun shapeName(shape: DesignerCanvas.Shape) = t("native.labs.image.shape.${shape.key}")
@@ -289,12 +310,14 @@ fun DesignerCanvasScreen(state: ImageLabState, vm: ImageLabViewModel, openInfo: 
             team.sopa.boar.labs.PluginTool(team.sopa.boar.R.drawable.ic_designer_crop, t("native.labs.image.crop"), enabled = can && state.image != null && state.variations == null, size = size) { crop = true }
         }
         val menuLabel = t("native.labs.image.menu")
-        // The chat's bar, shared (team.sopa.boar.ui.chat.PromptBar): Draw never queues, so it is Stop all the while it draws.
+        // Words sent while it draws wait in line (adam, 27 Nov), as the chat's questions do.
+        if (state.queued.isNotEmpty()) DesignerQueueStrip(state.queued, onRemove = { vm.unqueue(it) }, onClear = { vm.clearQueue() })
+        // The chat's bar, shared (team.sopa.boar.ui.chat.PromptBar): while it draws, Send queues (words typed) or it is Stop.
         team.sopa.boar.ui.chat.PromptBar(subject, { subject = it }, answering = busy,
-            onSend = { vm.generate(subject); keyboard?.hide(); focus.clearFocus() }, onStop = { vm.cancel() }, voiceEnabled = voiceEnabled,
+            onSend = { if (busy) { vm.enqueue(subject); subject = "" } else vm.generate(subject); keyboard?.hide(); focus.clearFocus() }, onStop = { vm.cancel() }, voiceEnabled = voiceEnabled,
             placeholder = t("native.labs.image.placeholder"), onLeft = { if (!busy) menu = true }, leftLabel = menuLabel,
             left = { team.sopa.boar.labs.PluginMenuIcon(menuLabel, tint = if (!busy) c.textHeading else c.textDim) },
-            sendLabel = t("native.labs.image.generate"), queues = false, enabled = ready)
+            sendLabel = t("native.labs.image.generate"), queues = true, enabled = ready)
     }
     tool?.let { which -> ToolSheet(which, onClose = { tool = null }) {
         when (which) { Tool.STYLE -> StyleSection(state, vm) }
