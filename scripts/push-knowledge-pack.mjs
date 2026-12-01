@@ -21,7 +21,7 @@ const args = process.argv.slice(2);
 const optionValue = (flag) => { const i = args.indexOf(flag); return i >= 0 ? args[i + 1] : undefined; };
 const valueIdx = new Set(["--serial", "--package"].map((f) => args.indexOf(f)).filter((i) => i >= 0).map((i) => i + 1));
 const file = args.find((a, i) => !a.startsWith("--") && !valueIdx.has(i));
-// A native debug build is team.sopa.aoair.native; the default is the release id.
+// A debug build is team.sopa.aoair.debug; the default is the release id.
 const PACKAGE = optionValue("--package") ?? DEFAULT_PACKAGE;
 if (!/^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/.test(PACKAGE)) fail(`not an application id: ${PACKAGE}`); // it goes into adb shell commands
 if (!file || args.includes("--help")) fail("usage: npm --prefix scripts run pack:push -- <pack.sqlite> [--serial SERIAL] [--package APP_ID]");

@@ -195,6 +195,12 @@ data class QueuedPrompt(val id: Long, val text: String)
  * sources. Stop cancels the generation in flight and the stages after it.
  */
 class ChatViewModel(app: Application) : AndroidViewModel(app) {
+    /** This phone's plugins for a question to BOAR about itself (adam, 1 Dec): it can say what it can do and what to turn on. */
+    private fun selfNote(q: String): String? = if (!team.sopa.boar.engine.rag.BoarPack.selfQuestion(q)) null else runCatching {
+        team.sopa.boar.labs.LabHooks.pluginsNote(getApplication(),
+            team.sopa.boar.engine.answer.AnswerLanguage.of(q) == team.sopa.boar.engine.answer.AnswerLanguage.Lang.PT)
+    }.getOrNull()
+
     private val services = BoarServices.get(app)
     /**
      * Background work runs here: an unexpected error ends that job with a toast instead of closing the app, and an
@@ -990,7 +996,8 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                         _state.update { s -> s.copy(messages = s.messages.map { if (it.id == answerId) it.copy(staged = v, sources = shownSources ?: it.sources) else it }) }
                     }
                     StagedAnswer(services::search, { Classify.classifyTask(it).value }, { Classify.isRetrievalIrrelevant(TaskType.of(it)) })
-                        .answer(StagedRequest(q, toolPrompt, shortReminder, styleReminder, budget, history, settings.engineTweaks.thinkingEnabled),
+                        .answer(StagedRequest(q, toolPrompt, shortReminder, styleReminder, budget, history, settings.engineTweaks.thinkingEnabled,
+                            note = selfNote(q)),
                             load = {
                                 services.activeSession()?.also {
                                     answeredById = services.host.residentId()

@@ -65,10 +65,10 @@ Wikipedia text is CC BY-SA 4.0; keep the attribution if you share a pack.
 ## Putting a pack on your phone
 
 **For testing, over USB** (a debuggable build of BOAR, USB debugging on; the debug
-build's application id is `team.sopa.aoair.native`):
+build's application id is `team.sopa.aoair.debug`):
 
 ```bash
-npm --prefix scripts run pack:push -- build/knowledge-pack/<id>.sqlite --package team.sopa.aoair.native
+npm --prefix scripts run pack:push -- build/knowledge-pack/<id>.sqlite --package team.sopa.aoair.debug
 ```
 
 It copies the file into the app's storage and verifies it. BOAR uses any valid

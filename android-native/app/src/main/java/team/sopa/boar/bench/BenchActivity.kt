@@ -65,7 +65,7 @@ import java.io.File
 /**
  * Week-1 bench: load a GGUF with any engine setting, run a llama-bench style test or ask a question.
  * Also runs headless from adb (Xiaomi blocks injected taps), for example:
- *   adb shell am start -n team.sopa.aoair.native/team.sopa.boar.bench.BenchActivity \
+ *   adb shell am start -n team.sopa.aoair.debug/team.sopa.boar.bench.BenchActivity \
  *     --es model qwen2.5-1.5b-instruct-q4km.gguf --ei threads 4 --es cpus big --es run bench
  * Results go to logcat (tag BOAR_BENCH) and to Android/data/<pkg>/files/results/.
  */
@@ -111,7 +111,7 @@ class BenchActivity : ComponentActivity() {
                 ) }.onFailure { say("retrieval parity failed: $it") }
             }
         } else if (savedInstanceState == null && intent.getStringExtra("run") == "eval") {
-            // scripts/eval-device.mjs --package team.sopa.aoair.native --no-reload: wait for its request, answer it.
+            // scripts/eval-device.mjs --package team.sopa.aoair.debug --no-reload: wait for its request, answer it.
             val runner = team.sopa.boar.eval.DeviceEvalRunner(
                 this,
                 classify = { q -> Classify.classifyTask(q).value },

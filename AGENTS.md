@@ -77,6 +77,15 @@ branch and the tag `expo-final`.
 - The iPhone and Mac app is its own repository:
   [sopa-agency/boar-ios-app](https://github.com/sopa-agency/boar-ios-app).
 
+## `make start`
+
+`make start` at the repo root opens a numbered menu of the commands below (Build, Check and Knowledge packs submenus, install on a phone or the emulator,
+logcat, pull eval-out, bench presets, the dashboard, the checks) and comes back to it after each one. Every entry is
+also a plain target for scripts and agents: `make help` lists them (`make build-debug`, `make install SERIAL=5485cf25`,
+`make bench-preset PRESET=fast PKG=team.sopa.aoair.debug`, `make test`). The actions live in `scripts/start.sh`.
+Nothing there uninstalls, wipes app data or pushes; an install that hits `INSTALL_FAILED_UPDATE_INCOMPATIBLE` stops and
+explains instead of uninstalling. Phone names come from `scripts/phones.local.json` (`{"<serial>": "X6"}`, gitignored).
+
 ## Prerequisites
 
 - JDK 17.
@@ -109,7 +118,7 @@ shows the version, the git commit and the build date.
 
 Other build types:
 
-- `./gradlew assembleDebug`: id `team.sopa.aoair.native`. It installs beside a release
+- `./gradlew assembleDebug`: id `team.sopa.aoair.debug`. It installs beside a release
   BOAR, never over it.
 - `devtest`: id `team.sopa.aoair.devtest`, a throwaway install for instrumented tests that
   wipe data (`./gradlew :app:assembleDevtestAndroidTest`).
@@ -246,7 +255,7 @@ node scripts/eval-summary.mjs --report eval-results/eval-out/<runId>.jsonl
 - `models` matches part of an installed model's id or label. Leave out `queries` for
   the full question set (`docs/EVAL_QUERIES.md`). `--ei waitmin 10` is how long the runner
   waits for the request.
-- For a debug build use `team.sopa.aoair.native`, for a Labs build `team.sopa.aoair.labs`,
+- For a debug build use `team.sopa.aoair.debug`, for a Labs build `team.sopa.aoair.labs`,
   in both the component and the pull path.
 - Results: `<runId>.jsonl` (one row per answer, the source of truth), `<runId>.run.json`
   and `requests/<requestId>.status.json`, copied to `files/eval-out` when the run ends.
@@ -290,7 +299,7 @@ tooling in `scripts/`, separate from the app build. Run it from the repo root.
 npm --prefix scripts install                                      # once
 npm --prefix scripts run pack:build -- --limit 200 --id test-pack # quick check that the pipeline works
 npm --prefix scripts run pack:build                               # the full Vital Articles level 5 pack
-npm --prefix scripts run pack:push -- build/knowledge-pack/<id>.sqlite --package team.sopa.aoair.native  # a USB-connected debug build
+npm --prefix scripts run pack:push -- build/knowledge-pack/<id>.sqlite --package team.sopa.aoair.debug  # a USB-connected debug build
 npm --prefix scripts test                                         # the tools' unit tests
 ```
 

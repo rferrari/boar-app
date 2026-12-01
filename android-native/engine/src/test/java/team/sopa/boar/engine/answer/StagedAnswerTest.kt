@@ -51,6 +51,15 @@ class StagedAnswerTest {
         assertTrue(model.prompts[0].contains("(Response style: Be thorough.)"))
     }
 
+    // adam, 1 Dec: a question to BOAR about itself reads this phone's plugins with its sources.
+    @Test fun `a note reaches the answer's prompt`() = runBlocking {
+        val model = Model("I can draw with Designer once it is on.")
+        val note = "BOAR's plugins on this phone:\n- Designer: OFF. Draws a picture."
+        staged { listOf(volcano) }.answer(req().copy(note = note), { model }, { false }).toList()
+        assertEquals(1, model.prompts.size)
+        assertTrue(model.prompts[0].contains("- Designer: OFF. Draws a picture."))
+    }
+
     @Test fun `stop while the answer is written keeps what was written`() = runBlocking {
         val model = Model("Magma rises [1].")
         var stop = false

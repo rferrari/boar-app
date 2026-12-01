@@ -30,7 +30,8 @@ if (args.includes("--pull")) {
   try { devices = adb(null, "devices").split("\n").slice(1).map((l) => l.trim().split(/\s+/)).filter((p) => p[1] === "device").map((p) => p[0]); }
   catch { console.error("adb not found: skipping --pull"); }
   for (const serial of devices) {
-    for (const pkg of ["team.sopa.aoair", "team.sopa.aoair.native", "team.sopa.aoair.labs"]) {
+    // team.sopa.aoair.native: the debug id before 2.1 (renamed .debug); kept so its old runs still come off the phone.
+    for (const pkg of ["team.sopa.aoair", "team.sopa.aoair.debug", "team.sopa.aoair.native", "team.sopa.aoair.labs"]) {
       const dir = `/sdcard/Android/data/${pkg}/files/eval-out`;
       let names = [];
       try { names = adb(serial, "shell", "ls", dir).split(/\s+/).filter((n) => n.endsWith(".jsonl")); } catch { continue; }

@@ -49,6 +49,11 @@ data class StagedRequest(
     val maxTokens: Int,
     val history: ConversationHistory? = null,
     val enableThinking: Boolean = false,
+    /**
+     * A note the model reads with the sources, in the files note's place: this phone's plugins for a question to BOAR
+     * about itself (PluginsNote; adam, 1 Dec). Null: none.
+     */
+    val note: String? = null,
 )
 
 sealed interface StagedEvent {
@@ -125,7 +130,7 @@ class StagedAnswer(
         val whole = req.styleReminder != null
         val budget = if (whole) req.maxTokens else INTRO_TOKENS.coerceAtMost(req.maxTokens)
         val written = StringBuilder()
-        var metrics = generate(session, prompt(session, req.query, sources, req.systemPrompt, req.history, req.styleReminder ?: req.shortReminder, req.enableThinking), budget) { piece ->
+        var metrics = generate(session, prompt(session, req.query, sources, req.systemPrompt, req.history, req.styleReminder ?: req.shortReminder, req.enableThinking, note = req.note), budget) { piece ->
             if (times.introFirstMs == null) times = times.copy(introFirstMs = now())
             written.append(piece)
             emit(StagedEvent.Piece(StagedStep.ANSWER, piece))
@@ -137,7 +142,7 @@ class StagedAnswer(
         if (text.isEmpty() && written.isNotBlank() && budget < req.maxTokens && !shouldStop()) {
             emit(StagedEvent.Restart)
             written.setLength(0)
-            metrics = generate(session, prompt(session, req.query, sources, req.systemPrompt, req.history, req.shortReminder, req.enableThinking), req.maxTokens) { piece ->
+            metrics = generate(session, prompt(session, req.query, sources, req.systemPrompt, req.history, req.shortReminder, req.enableThinking, note = req.note), req.maxTokens) { piece ->
                 written.append(piece)
                 emit(StagedEvent.Piece(StagedStep.ANSWER, piece))
             }
@@ -164,11 +169,12 @@ class StagedAnswer(
         return metrics
     }
 
-    private suspend fun prompt(session: TextModel, query: String, sources: List<Chunk>, systemPrompt: String?, history: ConversationHistory?, reminder: String?, thinking: Boolean): Pair<String, List<String>> =
+    private suspend fun prompt(session: TextModel, query: String, sources: List<Chunk>, systemPrompt: String?, history: ConversationHistory?, reminder: String?, thinking: Boolean,
+                               note: String? = null): Pair<String, List<String>> =
         if (session.hasChatTemplate) {
-            val f = session.formatChat(RagPure.assembleChatMessages(query, sources, systemPrompt, history, reminder).map { ChatMessage(it.role, it.content) }, enableThinking = thinking)
+            val f = session.formatChat(RagPure.assembleChatMessages(query, sources, systemPrompt, history, reminder, filesNote = note).map { ChatMessage(it.role, it.content) }, enableThinking = thinking)
             f.prompt to f.stops
-        } else RagPure.assemblePrompt(query, sources, systemPrompt, history, reminder) to AnswerPipeline.DEFAULT_STOP_SEQUENCES
+        } else RagPure.assemblePrompt(query, sources, systemPrompt, history, reminder, filesNote = note) to AnswerPipeline.DEFAULT_STOP_SEQUENCES
 
     companion object {
         /** A short answer's cap: Succinct's two or three sentences with room to finish one. */
