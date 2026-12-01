@@ -60,6 +60,10 @@ object AnswerLanguage {
         val t = QUOTED.replace(text, " ").takeIf { it.isNotBlank() } ?: text
         if (GREETING_OTHER.matches(t) || other(t)) return Lang.OTHER
         if (QueryContext.isPortugueseQuestion(t) || PtLexicon.looksPortuguese(t)) return Lang.PT
+        // A Portuguese-only word ending (-ção, -ções, -ões) with at most one English word beside it: "Compare a Revolução
+        // Francesa e a Revolução Industrial" read as English for its first word, so the 4B answered in English (X6, 30 Nov).
+        // A name like "São Paulo" has no such ending and stays as before.
+        if (ptByEnding(t)) return Lang.PT
         // One English word beside Portuguese ones is a title ("Resumo de The Matrix", "Letra de Let It Be"): can't
         // tell, the conversation or the app decides (validator R-D1).
         if (distinct(EN_WORDS, t) == 1 && PT_SMALL.containsMatchIn(t)) return null
@@ -84,6 +88,17 @@ object AnswerLanguage {
     }
 
     private val WORD = Regex("""\p{L}+""")
+    /** Endings only Portuguese words have: Revolução, eleições, opiniões. A word scan, linear on a long degenerate text (B-7). */
+    private val PT_ENDINGS = listOf("ção", "ções", "ões")
+    /** A Portuguese-only word ending, a Portuguese small word, and at most one English word beside them (search uses it too, RagPure.searchesInPortuguese). */
+    fun ptByEnding(t: String): Boolean = hasPtEnding(t) && distinct(EN_WORDS, t) <= 1 && PT_FUNCTION.containsMatchIn(t)
+
+    /**
+     * Portuguese small words: the ending rule needs one, so a Portuguese name in an English question ("Who influenced
+     * Camões?") stays English (PR #138, CodeRabbit).
+     */
+    private val PT_FUNCTION = Regex("""(?<![\p{L}])(a|as|o|os|e|de|da|do|dos|das|em|no|na|nos|nas|um|uma|que|com|por|para|entre)(?![\p{L}])""", RegexOption.IGNORE_CASE)
+    private fun hasPtEnding(t: String) = WORD.findAll(t).any { w -> w.value.length > 4 && PT_ENDINGS.any { w.value.lowercase().endsWith(it) } }
     /** Portuguese small words a title in English sits among: "Resumo de The Matrix". */
     private val PT_SMALL = Regex("""(?<![\p{L}])(de|do|da|dos|das|em|no|na|para|sobre|resumo|letra|significado|tradução)(?![\p{L}])""", RegexOption.IGNORE_CASE)
 

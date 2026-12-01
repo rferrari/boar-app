@@ -52,7 +52,7 @@ class Retriever(
         val main = retrieveOne(query, topK, queryVec, includeWikiPacks, null, null, null, params)
         // A Portuguese question against English sources: search again with the English names it mentions and put
         // those results first. The English embedder and keyword index barely match Portuguese words.
-        if (!PtLexicon.looksPortuguese(query)) return main
+        if (!RagPure.searchesInPortuguese(query)) return main
         // A standard's number (EIP-1559, ERC-20, BIP-32) names its page exactly: it goes before any lexicon name.
         val ids = Identifiers.identifiersIn(query)
         val names = ids + PtLexicon.englishNamesIn(query, lexicon()).filter { it !in ids }
