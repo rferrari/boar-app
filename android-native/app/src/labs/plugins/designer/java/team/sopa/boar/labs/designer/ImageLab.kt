@@ -254,7 +254,7 @@ class ImageLabViewModel(app: Application) : AndroidViewModel(app) {
         // The old picture goes: its frame shows the drawing in progress until the new one arrives.
         _state.update { it.copy(phase = "loading", error = null, seconds = null, image = null, variations = null) }
         job = viewModelScope.launch {
-            runCatching { SdRunner.draw(getApplication(), subject, s.style, s.size, seed = s.seed.takeIf { s.seedLocked }) { ph -> _state.update { it.copy(phase = ph) } } }
+            runCatching { SdRunner.draw(getApplication(), subject, s.style, s.size, seed = s.seed.takeIf { s.seedLocked }) { ph -> _state.update { if (isActive) it.copy(phase = ph) else it } } }
                 .onSuccess { d ->
                     // Draw again: the new picture takes the old one's place, which is deleted, not kept in the gallery.
                     replacing?.takeIf { it != d.file }?.let { ImageLab.deleteDrawing(it) }
@@ -299,7 +299,7 @@ class ImageLabViewModel(app: Application) : AndroidViewModel(app) {
             val out = DesignerCanvas.variations(
                 enoughMemory = { Illustrator.enoughMemory(app) },
                 onDrawn = { f: File -> _state.update { it.copy(variations = it.variations.orEmpty() + f) }; refresh() },
-            ) { _ -> SdRunner.draw(app, subject, style, size) { ph -> _state.update { it.copy(phase = ph) } }.file }
+            ) { _ -> SdRunner.draw(app, subject, style, size) { ph -> _state.update { if (isActive) it.copy(phase = ph) else it } }.file }
             val error = when (out.stop) {
                 DesignerCanvas.Stop.DONE -> null
                 DesignerCanvas.Stop.FAILED -> team.sopa.boar.ui.I18n.t(app, "native.labs.image.drawFailed")
@@ -318,7 +318,11 @@ class ImageLabViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(defaultStyle = s.style, defaultSize = s.size) }
     }
 
-    /** Stop (the Draw button while drawing): stops sd-cli; variations already drawn stay; the next in line starts. */
+    /**
+     * Stop (the Draw button while drawing): stops sd-cli; variations already drawn stay; the next in line starts. The next
+     * one's sd-cli waits for the stopped one's to end (SdRunner's lock); the stopped run's late phase lines are dropped
+     * (each checks its run is still active inside the update), so they can't mark Designer busy again after Stop.
+     */
     fun cancel() { SdRunner.cancel(); job?.cancel(); _state.update { it.copy(phase = null, variations = it.variations?.ifEmpty { null }) }; startNext() }
 
     fun deleteAll(files: Collection<File>) {

@@ -145,6 +145,21 @@ class DesignerCanvasTest {
         assertEquals(listOf(0), handed)
     }
 
+    // CodeRabbit (Stop with a drawing queued): sd-cli's lines still read after Stop killed it set the phase again, so with
+    // nothing queued Designer stayed "drawing" for good. Every phase line checks its run is active, inside the update.
+    @Test fun `a stopped drawing's late phase lines can't mark Designer busy again`() {
+        val lab = src("ImageLab.kt")
+        val guarded = "{ ph -> _state.update { if (isActive) it.copy(phase = ph) else it } }"
+        for (fn in listOf("fun generate(subject: String) {", "fun variations() {")) {
+            assertTrue(fn, lab.contains(fn))
+            val body = lab.substringAfter(fn).substringBefore("\n    }\n")
+            assertTrue(fn, body.contains(guarded) && !body.contains("{ ph -> _state.update { it.copy(phase = ph) } }"))
+        }
+        // The next drawing's sd-cli waits for the stopped one's cleanup: one process at a time, under SdRunner's lock.
+        val runner = src("SdRunner.kt")
+        assertTrue(runner.contains("= lock.withLock {") && runner.contains("if (!done) { p.destroy(); out.delete() }"))
+    }
+
     @Test fun `variations use Illustrate's memory gate, and every draw path checks ImageSafety`() {
         val lab = src("ImageLab.kt")
         val vari = lab.substringAfter("fun variations() {").substringBefore("\n    }\n")
