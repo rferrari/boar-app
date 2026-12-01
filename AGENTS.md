@@ -109,7 +109,7 @@ shows the version, the git commit and the build date.
 
 Other build types:
 
-- `./gradlew assembleDebug`: id `team.sopa.aoair.native`. It installs beside a release
+- `./gradlew assembleDebug`: id `team.sopa.aoair.debug`. It installs beside a release
   BOAR, never over it.
 - `devtest`: id `team.sopa.aoair.devtest`, a throwaway install for instrumented tests that
   wipe data (`./gradlew :app:assembleDevtestAndroidTest`).
@@ -246,7 +246,7 @@ node scripts/eval-summary.mjs --report eval-results/eval-out/<runId>.jsonl
 - `models` matches part of an installed model's id or label. Leave out `queries` for
   the full question set (`docs/EVAL_QUERIES.md`). `--ei waitmin 10` is how long the runner
   waits for the request.
-- For a debug build use `team.sopa.aoair.native`, for a Labs build `team.sopa.aoair.labs`,
+- For a debug build use `team.sopa.aoair.debug`, for a Labs build `team.sopa.aoair.labs`,
   in both the component and the pull path.
 - Results: `<runId>.jsonl` (one row per answer, the source of truth), `<runId>.run.json`
   and `requests/<requestId>.status.json`, copied to `files/eval-out` when the run ends.
@@ -290,7 +290,7 @@ tooling in `scripts/`, separate from the app build. Run it from the repo root.
 npm --prefix scripts install                                      # once
 npm --prefix scripts run pack:build -- --limit 200 --id test-pack # quick check that the pipeline works
 npm --prefix scripts run pack:build                               # the full Vital Articles level 5 pack
-npm --prefix scripts run pack:push -- build/knowledge-pack/<id>.sqlite --package team.sopa.aoair.native  # a USB-connected debug build
+npm --prefix scripts run pack:push -- build/knowledge-pack/<id>.sqlite --package team.sopa.aoair.debug  # a USB-connected debug build
 npm --prefix scripts test                                         # the tools' unit tests
 ```
 
