@@ -99,7 +99,8 @@
     <string name="native_about_measure_receipt" formatted="false">Cada resposta registra como rodou</string>
     <string name="native_about_measure_receiptNote" formatted="false">O modelo, o tempo até a primeira palavra, tokens por segundo, memória e fontes.</string>
     <string name="native_about_measure_eval" formatted="false">Meça o seu celular</string>
-    <string name="native_about_measure_evalNote" formatted="false">Configurações, Ajustes avançados, Avaliação (perfil Pro).</string>
+    <string name="native_about_section_phone" formatted="false">Este celular</string>
+    <string name="native_about_measure_evalNote" formatted="false">Catálogo de Modelos, Avaliação de Modelos.</string>
     <string name="native_about_measure_budget" formatted="false">Conferido antes de carregar</string>
     <string name="native_about_measure_budgetNote" formatted="false">O BOAR confere cada modelo com a memória do seu celular. Os downloads ficam dentro de um limite de 50 GB de armazenamento; no Pro dá para mudar isso nas configurações dos plugins.</string>
     <string name="native_about_sourceTitle" formatted="false">Código-fonte</string>
@@ -196,6 +197,12 @@
     <string name="native_telemetry_none" formatted="false">nenhuma ainda</string>
     <string name="native_telemetry_note" formatted="false">Nada daqui sai do celular.</string>
     <string name="native_telemetry_noteSharing" formatted="false">Nada daqui sai do celular. Resultados só são compartilhados pela tela de Avaliação, depois de você ver o que vai.</string>
+    <string name="native_voice_stop_heardNothing" formatted="false">Não ouvi nada. Toque no microfone e fale.</string>
+    <string name="native_voice_stop_permission" formatted="false">O BOAR não pode usar o microfone. Permita nas configurações do celular.</string>
+    <string name="native_voice_stop_language" formatted="false">Este celular não tem o pacote de voz deste idioma. Adicione nas configurações de entrada por voz do celular.</string>
+    <string name="native_voice_stop_audio" formatted="false">O microfone não funcionou. Outro app pode estar usando.</string>
+    <string name="native_voice_stop_busy" formatted="false">O reconhecimento de voz do celular está ocupado. Tente de novo em instantes.</string>
+    <string name="native_voice_stop_other" formatted="false">A voz parou (erro {{code}}). Tente de novo.</string>
     <string name="native_voice_onDevice" formatted="false">Reconhecimento de fala no aparelho (o áudio fica no celular)</string>
     <string name="native_browse_title" formatted="false">Explorar modelos</string>
     <string name="native_browse_cta" formatted="false">Explorar modelos do Hugging Face</string>
@@ -305,7 +312,7 @@
     <string name="native_rule_PIN" formatted="false">Tranque o BOAR com um PIN.</string>
     <string name="native_rule_PIN_DARK" formatted="false">Com PIN, aberto em modo avião.</string>
     <string name="native_rule_THEME" formatted="false">Troque as cores.</string>
-    <string name="native_rule_TWEAKS" formatted="false">Mexa no motor nos Ajustes avançados.</string>
+    <string name="native_rule_TWEAKS" formatted="false">Mexa no motor em Avaliação › Ajustes do aparelho.</string>
     <string name="native_rule_SOURCE_BUILD" formatted="false">Não confie no APK. Compile o BOAR com as próprias mãos.</string>
     <string name="native_rule_DEGOOGLED" formatted="false">Rodando no GrapheneOS ou num AOSP sem Google (sem Play Services).</string>
     <string name="native_rule_DAYS_3" formatted="false">Use o BOAR em 3 dias diferentes.</string>
@@ -328,16 +335,22 @@
     <string name="native_debugLog_saveFailed" formatted="false">Não foi possível salvar o log</string>
     <string name="native_tweaks_technicalDetails" formatted="false">Mostrar detalhes técnicos</string>
     <string name="native_tweaks_technicalDetailsNote" formatted="false">Sob cada resposta, toque no tempo e na velocidade para ver os detalhes (tempo até a primeira palavra, contexto, modelo); velocidade ao vivo no topo enquanto o BOAR responde; memória e armazenamento no fim do menu; Este celular nas Configurações.</string>
-    <string name="native_tweaks_presets" formatted="false">Predefinições</string>
-    <string name="native_tweaks_preset_run" formatted="false">Corre, Boar</string>
+    <string name="native_tweaks_presets" formatted="false">Predefinição</string>
+    <string name="native_tweaks_preset_run" formatted="false">Mais rápido</string>
     <string name="native_tweaks_preset_runNote" formatted="false">Respostas mais rápidas: só os núcleos rápidos, o prompt lido em lotes maiores (a primeira palavra chega na metade do tempo nos nossos testes), sem limite de tempo. Mais calor e bateria.</string>
-    <string name="native_tweaks_preset_path" formatted="false">Trilha do Boar</string>
+    <string name="native_tweaks_preset_path" formatted="false">Equilibrado (Auto)</string>
     <string name="native_tweaks_preset_pathNote" formatted="false">Auto: o que medimos como melhor em celulares reais. Equilibrado.</string>
-    <string name="native_tweaks_preset_forage" formatted="false">Forrageio Tranquilo</string>
+    <string name="native_tweaks_preset_forage" formatted="false">Economia de bateria</string>
     <string name="native_tweaks_preset_forageNote" formatted="false">Mais frio e mais bateria: 2 threads, contexto menor, sem raciocínio, no máximo 5 minutos por etapa. Respostas mais lentas.</string>
     <string name="native_tweaks_preset_cool" formatted="false">Esfriar</string>
     <string name="native_tweaks_preset_coolNote" formatted="false">Para um celular quente: 1 thread, lotes pequenos, contexto menor, sem raciocínio, no máximo 5 minutos por etapa. O mais lento.</string>
     <string name="native_tweaks_presetCustom" formatted="false">Personalizado: seus próprios ajustes abaixo. Escolha uma predefinição para recomeçar a partir dela.</string>
+    <string name="native_tweaks_valueAuto" formatted="false">{{value}} (Auto)</string>
+    <string name="native_tweaks_autoDot" formatted="false">Auto · {{value}}</string>
+    <string name="native_tweaks_presetCustomName" formatted="false">Personalizado</string>
+    <string name="native_tweaks_groupSpeed" formatted="false">Velocidade</string>
+    <string name="native_tweaks_groupMemory" formatted="false">Memória</string>
+    <string name="native_tweaks_groupAnswers" formatted="false">Respostas</string>
     <string name="native_tweaks_drawerStats" formatted="false">Memória e armazenamento no menu</string>
     <string name="native_tweaks_drawerStatsNote" formatted="false">Barras no fim do menu: tudo o que o BOAR ocupa na memória (o app e qualquer motor de plugin, como o Big Boar) e o espaço dos modelos.</string>
     <string name="native_models_engineTag" formatted="false">motor {{engine}} · lê do armazenamento</string>
@@ -400,7 +413,7 @@
     <!-- The native default is Detailed: no "Default for mobile" here (the Expo app's default is Succinct). -->
     <string name="native_personalities_succinct_description" formatted="false">Mais rápido. 2 ou 3 frases curtas, sem introdução.</string>
     <string name="native_settings_resetTitle" formatted="false">Redefinir configurações</string>
-    <string name="native_settings_resetDesc" formatted="false">Tema, estilo de resposta, Pesquisa Profunda, Ajustes avançados e opções de exibição voltam ao padrão. Seus modelos, conversas, PIN e idioma ficam.</string>
+    <string name="native_settings_resetDesc" formatted="false">Tema, estilo de resposta, Pesquisa Profunda, a configuração do motor e as opções de exibição voltam ao padrão. Seus modelos, conversas, PIN e idioma ficam.</string>
     <string name="native_settings_resetButton" formatted="false">Redefinir configurações</string>
     <string name="native_settings_resetConfirmTitle" formatted="false">Redefinir todas as configurações?</string>
     <string name="native_settings_resetConfirmBody" formatted="false">As configurações voltam ao padrão e a configuração inicial abre de novo. Modelos e pacotes baixados, suas conversas, seu PIN e seu idioma são mantidos.</string>
@@ -458,7 +471,7 @@
     <string name="native_tweaks_runWarning" formatted="false">Respostas mais rápidas. O celular esquenta mais e gasta mais bateria, e as respostas não têm limite de tempo (use Parar). Melhor carregando.</string>
     <string name="native_tweaks_runWarningLowRam" formatted="false">Este celular tem menos de 8 GB de RAM: modelos grandes podem ficar sem memória.</string>
     <string name="native_tweaks_runWarningGo" formatted="false">Correr</string>
-    <string name="native_tweaks_runWarningKeepPath" formatted="false">Manter Trilha do Boar</string>
+    <string name="native_tweaks_runWarningKeepPath" formatted="false">Manter Equilibrado</string>
     <string name="native_personalitySettings_maxOutputTokensNote" formatted="false">Limita o tamanho de uma resposta. Menor é mais rápido e gasta menos bateria.</string>
     <string name="native_personalDocumentsManager_hint" formatted="false">Importe suas notas em .txt, .md, .csv, .json ou .pdf. Elas são indexadas só neste aparelho e nunca enviadas. PDFs precisam de texto selecionável: páginas digitalizadas ou só com imagem não são lidas (não há OCR), e PDFs com senha não são suportados.</string>
     <string name="native_personalDocumentsManager_removeConfirmMessage" formatted="false">Isso exclui \"{{name}}\" ({{count}} trechos) da sua base de conhecimento local. Isso não pode ser desfeito.</string>
@@ -736,8 +749,12 @@
     <string name="native_eval_planModels" formatted="false">Modelos: {{models}}</string>
     <string name="native_eval_expected" formatted="false">Previsto: cerca de {{time}} para {{answers}} respostas</string>
     <string name="native_eval_expected_untimed" formatted="false">mais {{count}} respostas de Pesquisa Profunda que ninguém cronometrou ainda</string>
+    <string name="native_eval_wizard_plusDeep" formatted="false">+ Pesquisa Profunda (sem tempo medido ainda)</string>
     <string name="native_eval_expected_fromPrevious" formatted="false">pela última execução {{level}} neste celular</string>
-    <string name="native_eval_expected_fromSeed" formatted="false">pelas medianas do F3</string>
+    <string name="native_eval_expected_fromSeed" formatted="false">por tempos típicos</string>
+    <string name="native_eval_fileSaved" formatted="false">Salvo no celular.</string>
+    <string name="native_eval_fileSaveFailed" formatted="false">Não deu para salvar o arquivo.</string>
+    <string name="native_eval_olderQuestions" formatted="false">Perguntas antigas</string>
     <string name="native_eval_scorecard_title" formatted="false">Placar</string>
     <string name="native_eval_scorecard_passed" formatted="false">{{passed}}/{{checked}} passaram</string>
     <string name="native_eval_scorecard_toRead" formatted="false">{{count}} para ler</string>
@@ -752,6 +769,57 @@
     <string name="native_eval_verdict_KNOWN" formatted="false">problema conhecido</string>
     <string name="native_eval_verdict_SKIPPED" formatted="false">pulada</string>
     <string name="native_eval_verdict_TO_READ" formatted="false">para ler</string>
+    <string name="native_eval_card_badge_PASS" formatted="false">✓ Passou</string>
+    <string name="native_eval_card_badge_FAIL" formatted="false">✗ Falhou</string>
+    <string name="native_eval_card_badge_KNOWN" formatted="false">! Problema conhecido</string>
+    <string name="native_eval_card_badge_TO_READ" formatted="false">Para ler</string>
+    <string name="native_eval_card_badge_SKIPPED" formatted="false">Pulada</string>
+    <string name="native_eval_card_footer" formatted="false">{{first}} até a primeira palavra · {{whole}} · {{tps}} tok/s</string>
+    <string name="native_eval_card_counts" formatted="false">{{passed}} passaram · {{failed}} falharam · {{known}} conhecidos</string>
+    <string name="native_eval_card_details" formatted="false">{{id}} · tarefa {{task}} · modelo {{residency}} · carga {{load}}</string>
+    <string name="native_eval_card_pass_succinct" formatted="false">Sucinto</string>
+    <string name="native_eval_card_pass_detailed" formatted="false">Detalhado</string>
+    <string name="native_eval_card_pass_deep" formatted="false">Pesquisa Profunda</string>
+    <string name="native_eval_home_new" formatted="false">Nova avaliação</string>
+    <string name="native_eval_home_newSub" formatted="false">Teste modelos neste celular</string>
+    <string name="native_eval_wizard_stepOf" formatted="false">Passo {{n}} de {{total}} · {{name}}</string>
+    <string name="native_eval_wizard_step_models" formatted="false">Modelos</string>
+    <string name="native_eval_wizard_step_how" formatted="false">Como</string>
+    <string name="native_eval_wizard_step_setup" formatted="false">Configuração do celular</string>
+    <string name="native_eval_wizard_step_ready" formatted="false">Pronto</string>
+    <string name="native_eval_wizard_models_title" formatted="false">Quais modelos?</string>
+    <string name="native_eval_wizard_models_sub" formatted="false">Marque um ou mais. Cada um responde todas as perguntas.</string>
+    <string name="native_eval_wizard_how_title" formatted="false">Como avaliar</string>
+    <string name="native_eval_wizard_how_sub" formatted="false">Com que profundidade, e em quais tópicos.</string>
+    <string name="native_eval_wizard_setup_title" formatted="false">Configuração do celular</string>
+    <string name="native_eval_wizard_setup_sub" formatted="false">Como o motor roda neste celular durante a avaliação.</string>
+    <string name="native_eval_wizard_ready_title" formatted="false">Pronto</string>
+    <string name="native_eval_wizard_ready_sub" formatted="false">Confira o que vai rodar e comece.</string>
+    <string name="native_eval_depth_quick" formatted="false">Rápida</string>
+    <string name="native_eval_depth_quick_note" formatted="false">Respostas curtas.</string>
+    <string name="native_eval_depth_medium" formatted="false">Média</string>
+    <string name="native_eval_depth_medium_note" formatted="false">Respostas curtas e detalhadas.</string>
+    <string name="native_eval_depth_complete" formatted="false">Completa</string>
+    <string name="native_eval_depth_complete_note" formatted="false">Respostas curtas e detalhadas, mais Pesquisa Profunda onde o tópico tiver.</string>
+    <string name="native_eval_wizard_answers" formatted="false">{{count}} respostas</string>
+    <string name="native_eval_wizard_allTopics" formatted="false">Todos</string>
+    <string name="native_eval_wizard_setup_auto" formatted="false">Automática</string>
+    <string name="native_eval_wizard_setup_autoNote" formatted="false">O BOAR escolhe as configurações para este celular.</string>
+    <string name="native_eval_wizard_setup_draftNote" formatted="false">Usada só nesta avaliação. O chat mantém a configuração dele.</string>
+    <string name="native_eval_wizard_setup_custom" formatted="false">Personalizada</string>
+    <string name="native_eval_wizard_setup_customNote" formatted="false">Uma configuração só para esta avaliação. O chat mantém a dele.</string>
+    <string name="native_eval_wizard_ready_models" formatted="false">Modelos: {{models}}</string>
+    <string name="native_eval_wizard_ready_depth" formatted="false">{{depth}} · {{topics}}</string>
+    <string name="native_eval_wizard_ready_sumOne" formatted="false">1 modelo × {{questions}} perguntas = {{answers}} respostas</string>
+    <string name="native_eval_wizard_ready_sum" formatted="false">{{models}} modelos × {{questions}} perguntas = {{answers}} respostas</string>
+    <string name="native_eval_wizard_ready_setup_auto" formatted="false">Configuração do celular: Automática</string>
+    <string name="native_eval_wizard_ready_setup_custom" formatted="false">Configuração do celular: Personalizada, só para esta avaliação</string>
+    <string name="native_eval_wizard_start" formatted="false">Começar</string>
+    <string name="native_eval_run_answerOf" formatted="false">Resposta {{n}} de {{total}}</string>
+    <string name="native_eval_run_of" formatted="false">de {{total}}</string>
+    <string name="native_eval_run_again" formatted="false">Rodar de novo</string>
+    <string name="native_eval_saved_score" formatted="false">{{passed}}/{{checked}} passaram</string>
+    <string name="native_eval_run_ticks" formatted="false">Um quadrado por resposta: verde passou, vermelho falhou, cinza para ler.</string>
     <string name="native_eval_saved_title" formatted="false">Execuções salvas ({{count}})</string>
     <string name="native_eval_saved_empty" formatted="false">Nenhuma execução salva ainda. Cada execução fica neste celular até você apagar.</string>
     <string name="native_eval_saved_byHand" formatted="false">à mão</string>
@@ -803,6 +871,39 @@
     <string name="native_settings_plugins" formatted="false">Plugins</string>
     <string name="native_settings_customSetup" formatted="false">Ajuste da conversa: personalizado, da Avaliação</string>
     <string name="native_settings_customSetupReset" formatted="false">Voltar ao Automático</string>
-    <string name="native_models_evaluationTitle" formatted="false">Avaliação (para desenvolvedores)</string>
+    <string name="native_models_evaluationTitle" formatted="false">Avaliação de Modelos</string>
     <string name="native_models_evaluationSubtitle" formatted="false">Teste modelos neste celular e encontre o ajuste que serve para ele.</string>
+    <string name="native_settings_language" formatted="false">Idioma</string>
+    <string name="native_settings_languageSystem" formatted="false">Sistema</string>
+    <string name="native_settings_chatsToKeep" formatted="false">Conversas a manter</string>
+    <string name="native_settings_chatHistory" formatted="false">Histórico de conversas</string>
+    <string name="native_settings_chatHistoryNote" formatted="false">Apaga todas as conversas salvas. Pergunta antes.</string>
+    <string name="native_settings_delete" formatted="false">Apagar</string>
+    <string name="native_settings_pin" formatted="false">PIN</string>
+    <string name="native_settings_pinSetShort" formatted="false">Definir PIN</string>
+    <string name="native_settings_pinChangeShort" formatted="false">Trocar</string>
+    <string name="native_settings_pinRemoveShort" formatted="false">Remover</string>
+    <string name="native_settings_sttOnDevice" formatted="false">No aparelho</string>
+    <string name="native_settings_sttNoteApp" formatted="false">O áudio fica no celular. Ouve no idioma do app.</string>
+    <string name="native_settings_sttNotePhone" formatted="false">O áudio fica no celular. Ouve no idioma de fala do seu celular.</string>
+    <string name="native_settings_onboarding" formatted="false">Configuração inicial</string>
+    <string name="native_settings_onboardingNote" formatted="false">Rode a configuração inicial de novo: examinar o celular, escolher um modelo.</string>
+    <string name="native_settings_launch" formatted="false">Abrir</string>
+    <string name="native_settings_resetNote" formatted="false">Exibição, estilo de resposta e motor voltam ao padrão. Modelos, conversas e PIN ficam.</string>
+    <string name="native_settings_reset" formatted="false">Redefinir</string>
+    <string name="native_settings_deleteAll" formatted="false">Apagar todos os dados</string>
+    <string name="native_settings_deleteAllNote" formatted="false">Modelos, índices de busca e conversas. O app recomeça do zero.</string>
+    <string name="native_eval_run_useSetup" formatted="false">Usar esta configuração no chat</string>
+    <string name="native_eval_run_useSetupNote" formatted="false">Esta rodada usou sua própria configuração do motor{{preset}}. O chat continua com a dele.</string>
+    <string name="native_eval_run_useSetupDone" formatted="false">O chat agora usa esta configuração.</string>
+    <string name="native_eval_stopFirst" formatted="false">Pare a avaliação primeiro</string>
+    <string name="native_bench_title" formatted="false">Executor de testes</string>
+    <string name="native_bench_timing" formatted="false">Teste de velocidade</string>
+    <string name="native_bench_timingSummary" formatted="false">Quão rápido este celular roda um modelo</string>
+    <string name="native_bench_timingNote" formatted="false">Mede quão rápido este celular lê um prompt de 512 tokens e escreve 128, com o modelo e os ajustes que você escolher abaixo. As avaliações não usam estes ajustes.</string>
+    <string name="native_bench_thisRun" formatted="false">Esta avaliação</string>
+    <string name="native_bench_model" formatted="false">Modelo</string>
+    <string name="native_bench_engine" formatted="false">Ajustes do motor</string>
+    <string name="native_bench_speedButton" formatted="false">Rodar o teste de velocidade</string>
+    <string name="native_bench_askButton" formatted="false">Fazer uma pergunta de teste</string>
 </resources>

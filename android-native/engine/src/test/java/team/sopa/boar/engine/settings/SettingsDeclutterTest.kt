@@ -52,8 +52,10 @@ class SettingsDeclutterTest {
     @Test fun `voice listens in the app's language`() {
         val v = src("voice/VoiceInput.kt")
         assertTrue(v.contains("RecognizerIntent.EXTRA_LANGUAGE"))
-        assertTrue(v.contains("\"pt\" -> \"pt-BR\""))
-        assertTrue(v.contains("\"en\" -> \"en-US\""))
+        // Since Nov 28 the mapping is VoiceStop.recognizerLanguage (an English phone keeps its own English; VoiceStopTest).
+        assertTrue(v.contains("VoiceStop.recognizerLanguage(languageId, java.util.Locale.getDefault().toLanguageTag())"))
+        assertTrue(team.sopa.boar.engine.chat.VoiceStop.recognizerLanguage("pt", "en-US") == "pt-BR")
+        assertTrue(team.sopa.boar.engine.chat.VoiceStop.recognizerLanguage("en", "pt-BR") == "en-US")
     }
 
     @Test fun `the menu says Close BOAR with a power icon, and no last-query row`() {

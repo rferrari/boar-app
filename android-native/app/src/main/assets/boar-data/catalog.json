@@ -120,6 +120,25 @@
       }
     },
     {
+      "id": "hf-bartowski-llama-3-2-3b-instruct-gguf-llama-3-2-3b-instruct-q4-k-m-gguf",
+      "kind": "llm",
+      "label": "Llama-3.2-3B-Instruct (Q4_K_M)",
+      "displayName": "Llama 3.2 3B",
+      "filename": "models/hf-bartowski-llama-3-2-3b-instruct-gguf-llama-3-2-3b-instruct-q4-k-m-gguf.gguf",
+      "sizeBytes": 2019377696,
+      "sha256": "6c1a2b41161032677be168d354123594c0e6e67d2b9227c84f296ad037c728ff",
+      "sourceUrl": "https://huggingface.co/bartowski/Llama-3.2-3B-Instruct-GGUF/resolve/5ab33fa94d1d04e903623ae72c95d1696f09f9e8/Llama-3.2-3B-Instruct-Q4_K_M.gguf",
+      "license": "Llama 3.2 Community License",
+      "description": "3B dense instruct model from Meta. Built with Llama. Llama 3.2 is licensed under the Llama 3.2 Community License, Copyright © Meta Platforms, Inc. All Rights Reserved.",
+      "required": false,
+      "capabilities": {
+        "roles": [
+          "general"
+        ],
+        "usesChatTemplate": true
+      }
+    },
+    {
       "id": "lfm2.5-8b-a1b-q4km",
       "kind": "llm",
       "label": "LFM2.5-8B-A1B (Q4_K_M)",

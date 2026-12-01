@@ -22,11 +22,11 @@ class GuideSimpleSettingsTest {
 
     @Test fun `the advanced settings are in Evaluation, from the Model Catalog`() {
         val e = section(en, "Evaluation and device setup")
-        assertTrue(e.contains("advanced settings") && e.contains("Model Catalog") && e.contains("Evaluation (for builders)") && e.contains("Device setup"))
+        assertTrue(e.contains("advanced settings") && e.contains("Model Catalog") && e.contains("Models Evaluation") && e.contains("Device setup"))
         for (row in listOf("presets", "Max output tokens", "Adaptive routing", "Staged quotes", "Free memory when I leave BOAR", "Show technical details", "Debug log", "Reset to Auto"))
             assertTrue("en: $row", e.contains(row))
         val p = section(pt, "Avaliação e ajustes do aparelho")
-        assertTrue(p.contains("configurações avançadas") && p.contains("Catálogo de Modelos") && p.contains("Avaliação (para desenvolvedores)") && p.contains("Ajustes do aparelho"))
+        assertTrue(p.contains("configurações avançadas") && p.contains("Catálogo de Modelos") && p.contains("Avaliação de Modelos") && p.contains("Ajustes do aparelho"))
         for (row in listOf("predefinições", "Máximo de tokens de saída", "Roteamento adaptativo", "Citações em etapas", "Liberar memória quando eu sair do BOAR", "Mostrar detalhes técnicos", "Log de depuração", "Voltar ao Automático"))
             assertTrue("pt: $row", p.contains(row))
     }
@@ -43,7 +43,7 @@ class GuideSimpleSettingsTest {
     @Test fun `docs USING has no Experimental path or How BOAR answers in Settings`() {
         val using = java.io.File("../../docs/USING.md").readText()
         assertFalse(using.contains("Settings → Experimental") || using.contains("Settings → How BOAR answers") || using.contains("Advanced tweaks"))
-        assertTrue(using.contains("Model Catalog → Evaluation (for builders) → Device setup"))
+        assertTrue(using.contains("Model Catalog → Models Evaluation → Device setup"))
     }
 
     @Test fun `asking where the advanced settings are searches the guide, EN and PT`() {

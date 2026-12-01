@@ -28,9 +28,10 @@ class TruffleVault(private val context: Context, private val settings: AppSettin
     val fresh: kotlinx.coroutines.flow.Flow<String> = _fresh.receiveAsFlow()
 
     private val prefs = context.getSharedPreferences("vault", Context.MODE_PRIVATE)
-    // Only builds with EXPERIMENTAL_FEATURES=true (app/build.gradle.kts) show the switch; others keep it off. While the
-    // switch is hidden (Oct 21) it's off for everyone, even a phone that had turned it on; the saved choice stays.
-    private val _enabled = MutableStateFlow(SWITCH_SHOWN && team.sopa.boar.BuildConfig.EXPERIMENTAL_FEATURES && prefs.getBoolean("experimental.on", false))
+    // Only builds with EXPERIMENTAL_FEATURES=true (app/build.gradle.kts) have Boarverse; others keep it off. Since Nov 28
+    // (adam: "can be hidden. on by default") the switch is hidden and Boarverse is on for everyone; shown again, the
+    // saved choice counts, on by default.
+    private val _enabled = MutableStateFlow(team.sopa.boar.BuildConfig.EXPERIMENTAL_FEATURES && (!SWITCH_SHOWN || prefs.getBoolean("experimental.on", true)))
     /**
      * Settings → Advanced tweaks → Boar Avatars (experimental), off by default. Off: BOAR's own avatar and launcher
      * icon, only the open themes, no "Truffle unearthed" messages. Truffles are still counted, so turning it on later
@@ -40,7 +41,7 @@ class TruffleVault(private val context: Context, private val settings: AppSettin
 
     fun setEnabled(on: Boolean) {
         team.sopa.boar.app.DebugLog.settingChanged("vault.experimental", _enabled.value, on)
-        _enabled.value = on && SWITCH_SHOWN && team.sopa.boar.BuildConfig.EXPERIMENTAL_FEATURES
+        _enabled.value = team.sopa.boar.BuildConfig.EXPERIMENTAL_FEATURES && (on || !SWITCH_SHOWN)
         prefs.edit().putBoolean("experimental.on", on).apply()
     }
 
@@ -149,9 +150,9 @@ class TruffleVault(private val context: Context, private val settings: AppSettin
     companion object {
         /**
          * Settings shows the Boarverse switch (SettingsScreen.ExperimentalSection): hidden Oct 21, back Oct 24 with Boar
-         * Avatars named plainly in the UI (the code keeps vault and truffle). False hides it and keeps Boarverse off.
+         * Avatars named plainly in the UI (the code keeps vault and truffle). Hidden again Nov 28 (adam), with Boarverse on.
          */
-        const val SWITCH_SHOWN = true
+        const val SWITCH_SHOWN = false
         /** FLAG: the equipped boar also becomes the launcher icon (boar.truffleLauncherIcons). */
         val LAUNCHER_ICONS: Boolean = team.sopa.boar.BuildConfig.TRUFFLE_LAUNCHER_ICONS
 

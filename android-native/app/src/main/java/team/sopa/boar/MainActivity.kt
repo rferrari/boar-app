@@ -190,6 +190,8 @@ private fun App(services: BoarServices, prefs: DisplayPrefs, vm: ChatViewModel =
     var readDoc by rememberSaveable { mutableStateOf("") }
     // Where Evaluation was opened from: Back returns there (the Model Catalog's card, or the menu in builder builds).
     var evalFrom by rememberSaveable { mutableStateOf("chat") }
+    // Discover GGUF models comes back to where it was opened from: Models, or the Evaluation wizard's first step.
+    var browseFrom by rememberSaveable { mutableStateOf("models") }
     var readTitle by rememberSaveable { mutableStateOf("") }
     var readBody by rememberSaveable { mutableStateOf("") }
     // A plugin page's Try row: a new chat that asks it, or the question in the input box to edit (adam, Nov 12). Set before
@@ -260,14 +262,14 @@ private fun App(services: BoarServices, prefs: DisplayPrefs, vm: ChatViewModel =
         val models: ModelsViewModel = viewModel()
         val modelsState by models.state.collectAsState()
         BackHandler { vm.refreshModel(); services.checkVault(); screen = "chat" }
-        ModelsScreen(modelsState, models, onBrowse = { screen = "browse" }, onEvaluation = { evalFrom = "models"; screen = "evaluation" }) { vm.refreshModel(); services.checkVault(); screen = "chat" }
+        ModelsScreen(modelsState, models, onBrowse = { browseFrom = "models"; screen = "browse" }, onEvaluation = { evalFrom = "models"; screen = "evaluation" }) { vm.refreshModel(); services.checkVault(); screen = "chat" }
         return
     }
     if (screen == "browse") {
         val models: ModelsViewModel = viewModel()
         val modelsState by models.state.collectAsState()
-        BackHandler { screen = "models" }
-        BrowseScreen(modelsState, models) { screen = "models" }
+        BackHandler { screen = browseFrom }
+        BrowseScreen(modelsState, models) { screen = browseFrom }
         return
     }
     // "documents" from the menu (both sections folded); "documents:packs" or "documents:personal" from Settings opens that one.
@@ -290,7 +292,8 @@ private fun App(services: BoarServices, prefs: DisplayPrefs, vm: ChatViewModel =
         val view = LocalView.current
         DisposableEffect(evalState.running) { view.keepScreenOn = evalState.running; onDispose { view.keepScreenOn = false } }
         BackHandler { if (!evalState.running) { vm.refreshModel(); screen = evalFrom } }
-        EvaluationScreen(evalState, eval, chatBusy = state.answeringId != null, deviceSetup = { team.sopa.boar.ui.eval.DeviceSetup(services) }) { vm.refreshModel(); screen = evalFrom }
+        EvaluationScreen(evalState, eval, chatBusy = state.answeringId != null, deviceSetup = { team.sopa.boar.ui.eval.DeviceSetup(services) },
+            onBrowse = { browseFrom = "evaluation"; screen = "browse" }) { vm.refreshModel(); screen = evalFrom }
         return
     }
     if (screen == "vault") {

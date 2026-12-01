@@ -45,22 +45,16 @@ object BrandType {
         return f to mono
     }
 
-    /** scaledSize: the new UI's scale (body 16, nothing under 12); titles keep their size. */
-    fun scaledSize(size: Float): Float = when {
-        size <= 11 -> 12f
-        size == 12f -> 13f
-        size == 13f -> 14f
-        size <= 15 -> 16f
-        else -> size
-    }
-
     /** fontScaleFactor: the Settings text size. */
-    fun factor(scale: String?) = when (scale) { "compact" -> 0.9f; "large" -> 1.2f; else -> 1f }
+    fun factor(scale: String?) = team.sopa.boar.engine.ui.TypeScale.factor(scale)
 
-    /** brandStyle for a generated TextSpec at a text-size setting. */
-    fun style(spec: TextSpec, scale: String?): TextStyle {
+    /**
+     * brandStyle for style [name] at a text-size setting: its size from TypeScale (Standard × the factor, the floor after
+     * it; adam, 1 Dec), its family, weight and line-height ratio from the Standard token [spec].
+     */
+    fun style(name: String, spec: TextSpec, scale: String?): TextStyle {
         val (family, tabular) = familyFor(spec.family, spec.weight)
-        val size = (scaledSize(spec.size) * factor(scale)).roundToInt()
+        val size = team.sopa.boar.engine.ui.TypeScale.size(name, scale)
         val line = spec.lineHeight?.let { if (spec.size > 0) (it * size / spec.size).roundToInt() else it.roundToInt() }
         return TextStyle(
             fontFamily = family,
@@ -74,9 +68,10 @@ object BrandType {
 
 /** The text styles of one text-size setting, by the TS names ("ui.body", "mono.sm"). */
 class BoarType(val scale: String) {
-    private val specs = when (scale) { "compact" -> TypeTokens.compact; "large" -> TypeTokens.large; else -> TypeTokens.standard }
+    // One base set (Standard); the size comes from TypeScale for every text size (the compact/large sets were scaled twice).
+    private val specs = TypeTokens.standard
     private val cache = HashMap<String, TextStyle>()
-    operator fun get(name: String): TextStyle = cache.getOrPut(name) { BrandType.style(specs.getValue(name), scale) }
+    operator fun get(name: String): TextStyle = cache.getOrPut(name) { BrandType.style(name, specs.getValue(name), scale) }
     val body get() = this["ui.body"]
     val bodyLg get() = this["ui.bodyLg"]
     val caption get() = this["ui.caption"]

@@ -49,7 +49,9 @@ fun PageHeader(title: String, onBack: () -> Unit, subtitle: String? = null, maxT
                /** A ✕ on the right that leaves for the chat (plugin pages only, adam Nov 13); null: no ✕. */
                onClose: (() -> Unit)? = null,
                /** Small controls on the right, before the ✕ (Settings' profile pills, adam Nov 13). */
-               actions: (@Composable () -> Unit)? = null) {
+               actions: (@Composable () -> Unit)? = null,
+               /** False: Back looks disabled (muted) while it can't leave; a tap still reaches [onBack], which says why (a toast). */
+               backEnabled: Boolean = true) {
     val c = Boar.colors
     // The chat header's height exactly, with or without a subtitle: one line each, sizes held at Standard as the chat's
     // header does (FixedSizeChrome), so Large text can't make the bar taller.
@@ -57,7 +59,7 @@ fun PageHeader(title: String, onBack: () -> Unit, subtitle: String? = null, maxT
         Row(Modifier.fillMaxWidth().background(c.bgSurface).height(HeaderMetrics.HEIGHT).padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             // [backTo] names where Back goes when it isn't obvious: "‹ Plugins", "‹ Chat" (t9, Nov 12).
-            Text("‹ " + (backTo ?: t("common.back")), style = Boar.type.body, color = c.textAccentEmerald, maxLines = 1,
+            Text("‹ " + (backTo ?: t("common.back")), style = Boar.type.body, color = if (backEnabled) c.textAccentEmerald else c.textMuted, maxLines = 1,
                 modifier = Modifier.clickable(onClick = onBack).padding(4.dp))
             Column(Modifier.weight(1f)) {
                 // The chat header's look: the title as "BOAR", the subtitle as its model line (t9 1950).
