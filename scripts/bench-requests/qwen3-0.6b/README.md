@@ -16,7 +16,7 @@ The bench looks for `models/qwen3-0.6b-q4km.gguf` under the app's files, then un
 only at exactly 396,705,472 bytes. On a release build (not debuggable) use the shared folder:
 
 ```bash
-PKG=team.sopa.aoair   # team.sopa.aoair.native for a debug build, team.sopa.aoair.labs for a Labs build
+PKG=team.sopa.aoair   # team.sopa.aoair.debug for a debug build, team.sopa.aoair.labs for a Labs build
 adb shell mkdir -p /sdcard/Android/data/$PKG/files/models
 adb push Qwen3-0.6B-Q4_K_M.gguf /sdcard/Android/data/$PKG/files/models/qwen3-0.6b-q4km.gguf
 adb shell sha256sum /sdcard/Android/data/$PKG/files/models/qwen3-0.6b-q4km.gguf   # ac2d9771...

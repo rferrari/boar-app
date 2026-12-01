@@ -33,10 +33,10 @@ no error, no log line. If the app ignores your pack, check this first.
 
 ## 3. Try it on a phone
 
-Over USB, on a debuggable build (USB debugging on; a debug build's id is `team.sopa.aoair.native`):
+Over USB, on a debuggable build (USB debugging on; a debug build's id is `team.sopa.aoair.debug`):
 
 ```bash
-npm --prefix scripts run pack:push -- build/knowledge-pack/<id>.sqlite --package team.sopa.aoair.native
+npm --prefix scripts run pack:push -- build/knowledge-pack/<id>.sqlite --package team.sopa.aoair.debug
 ```
 
 It copies the pack into the app's `corpus/` folder and verifies it. BOAR uses it from the next question. To check:

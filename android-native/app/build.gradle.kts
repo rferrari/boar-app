@@ -161,8 +161,8 @@ android {
     buildTypes {
         debug {
             // Development builds install beside the current BOAR, never over it.
-            applicationIdSuffix = ".native"
-            versionNameSuffix = "-native"
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
         }
         // A throwaway install for the on-device tests that wipe data (first-run setup, Purge All Data), so they never
         // touch the debug app someone is using.

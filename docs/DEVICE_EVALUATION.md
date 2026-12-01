@@ -48,7 +48,7 @@ node scripts/eval-summary.mjs --answers eval-results/eval-out/<runId>.jsonl   # 
   the chat with only those labs on, e.g. `"labs":["calc","facts"]`. Without it, the labs
   switched on in the app answer. Run the same questions with and without a lab to compare.
 - `--ei waitmin 10` is how long the runner waits for the request.
-- For a debug build use `team.sopa.aoair.native`, for a Labs build `team.sopa.aoair.labs`,
+- For a debug build use `team.sopa.aoair.debug`, for a Labs build `team.sopa.aoair.labs`,
   in both the component and the pull path.
 
 ## Test switches

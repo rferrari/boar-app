@@ -42,7 +42,7 @@ adb logcat | grep -i eval                       # progress
   for none.
 - `"retrieval"`: `balanced` (the default), `keyword` or `meaning`.
 - Presets (a level and a topic): `scripts/bench-preset.sh fast-plugins`.
-- For a debug build use `team.sopa.aoair.native`, and for a Labs build `team.sopa.aoair.labs`, in both the component
+- For a debug build use `team.sopa.aoair.debug`, and for a Labs build `team.sopa.aoair.labs`, in both the component
   and the paths below.
 
 ## Follow it and collect the results

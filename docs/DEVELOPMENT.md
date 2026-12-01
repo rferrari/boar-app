@@ -6,7 +6,7 @@ the on-phone evaluation are in [AGENTS.md](../AGENTS.md). In short:
 ```bash
 git clone --recursive https://github.com/rferrari/boar-app.git
 cd boar-app/android-native
-./gradlew assembleDebug                 # id team.sopa.aoair.native, installs beside a release BOAR
+./gradlew assembleDebug                 # id team.sopa.aoair.debug, installs beside a release BOAR
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ./gradlew :engine:testDebugUnitTest     # engine unit tests, no device needed
 ./gradlew --stop
@@ -26,11 +26,11 @@ installed:
 | Build | Application id |
 |---|---|
 | Release (`assembleRelease`) | `team.sopa.aoair` |
-| Debug (`assembleDebug`) | `team.sopa.aoair.native` |
+| Debug (`assembleDebug`) | `team.sopa.aoair.debug` |
 | Labs beside BOAR (`-Pboar.appIdSuffix=.labs`) | `team.sopa.aoair.labs` |
 | Instrumented tests (`devtest`) | `team.sopa.aoair.devtest` |
 
-For example `npm --prefix scripts run pack:push -- <pack.sqlite> --package team.sopa.aoair.native`
+For example `npm --prefix scripts run pack:push -- <pack.sqlite> --package team.sopa.aoair.debug`
 (pack:push needs a debuggable build), and the evaluation runner's component
 `team.sopa.aoair/team.sopa.boar.bench.BenchActivity` for a release build
 ([DEVICE_EVALUATION.md](DEVICE_EVALUATION.md)).
