@@ -404,6 +404,23 @@ object LabHooks {
         }
     }
 
+    /**
+     * This phone's plugins for the prompt of a question to BOAR about itself (adam, 1 Dec): each built, open plugin with
+     * the Plugins screen's own name and line, and whether it's on. Null in a build without experimental features.
+     */
+    fun pluginsNote(context: android.content.Context, pt: Boolean): String? {
+        if (!team.sopa.boar.BuildConfig.EXPERIMENTAL_FEATURES) return null
+        LabPrefs.init(context)
+        val plugins = LabRegistry.visible.mapNotNull(LabRegistry::opened).filter { it.status != LabStatus.REVIEW }.map { lab ->
+            team.sopa.boar.engine.rag.PluginsNote.Plugin(
+                team.sopa.boar.ui.I18n.t(context, "native.labs.${lab.id}.title"),
+                team.sopa.boar.ui.I18n.t(context, "native.labs.${lab.id}.body"),
+                LabPrefs.enabled(lab.id),
+            )
+        }.filter { !it.what.startsWith("native.labs.") }
+        return team.sopa.boar.engine.rag.PluginsNote.of(plugins, LabPrefs.labsOn, pt)
+    }
+
     /** About's version block: each enabled lab as (name, "id status"); empty while Boar Labs is off. */
     @Composable
     fun enabledLabs(): List<Pair<String, String>> {

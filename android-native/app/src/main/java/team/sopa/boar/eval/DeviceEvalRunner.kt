@@ -716,7 +716,9 @@ class DeviceEvalRunner(
         var error: String? = null
         try {
             team.sopa.boar.engine.answer.StagedAnswer(retrieve, classify, retrievalIrrelevant)
-                .answer(team.sopa.boar.engine.answer.StagedRequest(q.query, systemPrompt, introReminder, styleReminder.takeIf { personalityId != "succinct" }, maxTokens),
+                .answer(team.sopa.boar.engine.answer.StagedRequest(q.query, systemPrompt, introReminder, styleReminder.takeIf { personalityId != "succinct" }, maxTokens,
+                    note = if (team.sopa.boar.engine.rag.BoarPack.selfQuestion(q.query)) runCatching { team.sopa.boar.labs.LabHooks.pluginsNote(context,
+                        team.sopa.boar.engine.answer.AnswerLanguage.of(q.query) == team.sopa.boar.engine.answer.AnswerLanguage.Lang.PT) }.getOrNull() else null),
                     load = { s }, shouldStop = { stopRequested })
                 .collect { e ->
                     when (e) {

@@ -51,6 +51,11 @@ data class StagedRequest(
      * (adam, 1 Dec: 0 repeated answers of 60 against 5, files/boar-bench-commonplace-20261130/f3-prompt-v2/SCORE.md).
      */
     val dropRepeats: Boolean = true,
+    /**
+     * A note the model reads with the sources, in the files note's place: this phone's plugins for a question to BOAR
+     * about itself (PluginsNote; adam, 1 Dec). Null: none.
+     */
+    val note: String? = null,
 )
 
 sealed interface StagedEvent {
@@ -130,7 +135,7 @@ class StagedAnswer(
         times = times.copy(modelReadyMs = now())
         if (session == null) { emit(done("", "", null, null, noModel = true)); return@flow }
         val intro = StringBuilder()
-        var metrics = generate(session, prompt(session, req.query, sources, req.systemPrompt, req.history, req.introReminder, req.enableThinking), INTRO_TOKENS.coerceAtMost(req.maxTokens)) { piece ->
+        var metrics = generate(session, prompt(session, req.query, sources, req.systemPrompt, req.history, req.introReminder, req.enableThinking, note = req.note), INTRO_TOKENS.coerceAtMost(req.maxTokens)) { piece ->
             if (times.introFirstMs == null) times = times.copy(introFirstMs = now())
             intro.append(piece)
             emit(StagedEvent.Piece(StagedStep.INTRO, piece))
@@ -144,7 +149,7 @@ class StagedAnswer(
             emit(StagedEvent.Restart)
             intro.setLength(0)
             fullAnswer = true
-            metrics = generate(session, prompt(session, req.query, sources, req.systemPrompt, req.history, req.detailsReminder ?: req.introReminder, req.enableThinking), req.maxTokens) { piece ->
+            metrics = generate(session, prompt(session, req.query, sources, req.systemPrompt, req.history, req.detailsReminder ?: req.introReminder, req.enableThinking, note = req.note), req.maxTokens) { piece ->
                 intro.append(piece)
                 emit(StagedEvent.Piece(StagedStep.INTRO, piece))
             }
@@ -177,7 +182,7 @@ class StagedAnswer(
                 val earlier = req.history.takeUnless { ownTopic }
                 val history = ConversationHistory(earlier?.summary, earlier?.turns.orEmpty() +
                     ConversationTurn("user", req.query) + ConversationTurn("assistant", introText))
-                metrics = generate(session, prompt(session, DETAILS_ASK, sources, req.systemPrompt, history, req.detailsReminder, req.enableThinking, languageOf = req.query), req.maxTokens) { piece ->
+                metrics = generate(session, prompt(session, DETAILS_ASK, sources, req.systemPrompt, history, req.detailsReminder, req.enableThinking, languageOf = req.query, note = req.note), req.maxTokens) { piece ->
                     if (times.detailsFirstMs == null) times = times.copy(detailsFirstMs = now())
                     details.append(piece)
                     emit(StagedEvent.Piece(StagedStep.DETAILS, piece))
@@ -209,11 +214,11 @@ class StagedAnswer(
 
     /** [languageOf]: the question that sets the answer's language (the details step asks DETAILS_ASK, in English). */
     private suspend fun prompt(session: TextModel, query: String, sources: List<Chunk>, systemPrompt: String?, history: ConversationHistory?, reminder: String?, thinking: Boolean,
-                               languageOf: String = query): Pair<String, List<String>> =
+                               languageOf: String = query, note: String? = null): Pair<String, List<String>> =
         if (session.hasChatTemplate) {
-            val f = session.formatChat(RagPure.assembleChatMessages(query, sources, systemPrompt, history, reminder, languageOf = languageOf).map { ChatMessage(it.role, it.content) }, enableThinking = thinking)
+            val f = session.formatChat(RagPure.assembleChatMessages(query, sources, systemPrompt, history, reminder, filesNote = note, languageOf = languageOf).map { ChatMessage(it.role, it.content) }, enableThinking = thinking)
             f.prompt to f.stops
-        } else RagPure.assemblePrompt(query, sources, systemPrompt, history, reminder, languageOf = languageOf) to AnswerPipeline.DEFAULT_STOP_SEQUENCES
+        } else RagPure.assemblePrompt(query, sources, systemPrompt, history, reminder, filesNote = note, languageOf = languageOf) to AnswerPipeline.DEFAULT_STOP_SEQUENCES
 
     /** Searched again with the question and the intro: passages from articles not already read, the answering sentences only. */
     private fun moreSources(query: String, intro: String, have: List<Chunk>): List<Chunk> {
