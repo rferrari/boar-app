@@ -27,6 +27,13 @@ Pick a style with the style button next to where you type:
 Under every answer from the library, BOAR lists the articles it used. Tap one to read
 the passage. The receipt shows the model, the speed and the time.
 
+**Read more sources** (Settings → Answers, only on a phone with 12 GB of memory, which Android
+reports as 10 GiB or more, with a model context of at least 4,096 tokens, the default there; off by default): after the passages BOAR sends today, it adds whole
+passages of the top 3 articles, the opening first, until the sources reach about 1,000 tokens.
+The answer can hold more detail; the first word takes longer. Off, or on a smaller phone, the
+answer reads exactly what it did before. Articles from a FineWiki pack (format 2) aren't extended yet: they keep today's passages. The receipt and the evaluation rows record which ran
+(`searchArm`: `D` or `S1-1000`).
+
 ## Deep Research
 
 Deep Research is for big questions. Turn it on from the style button in the chat. When it is on, the chat glows and the 🔬 lights up.
@@ -40,6 +47,9 @@ Deep Research is for big questions. Turn it on from the style button in the chat
   Distance and others) step aside and the question goes to Deep Research. Only the safety
   tools (`safety-*`, for example Cohazard) still answer at once.
 - Small talk ("hi", "thanks") never starts a Deep Research.
+- On a phone with 12 GB of memory and a context of at least 4,096 tokens, each smaller question reads more of its top articles
+  (the same Read more sources, S1-1000, up to about 1,000 tokens per smaller question),
+  whatever the Settings switch. On smaller phones it reads what it did before.
 
 ## Ask BOAR instead
 

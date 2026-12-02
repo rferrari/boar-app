@@ -949,6 +949,11 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                 !aboutConversation(q, history, conversation) && !team.sopa.boar.engine.routing.ShortAnswer.isSmallTalk(q)
             var stagedView: StagedView? = null
             var stagedTimes: Map<String, Double>? = null
+            // Read more sources (adam, 1 Dec): S1-1000 (more of the top articles, MoreOfArticle) only on a 12 GB phone, in
+            // the chat when Settings' switch is on, and in Deep Research; else D, the prompt as before. The receipt says which.
+            val chatArm = team.sopa.boar.engine.answer.SearchArm.forChat(settings.readMoreSources, totalRamBytes(), services.host.openedContext)
+            val deepArm = team.sopa.boar.engine.answer.SearchArm.forDeepResearch(totalRamBytes(), services.host.openedContext)
+            var searchArm: String? = null
             try {
                 // An instant answer doesn't load the model.
                 val session = if (instant != null || staged) null else services.activeSession()
@@ -995,7 +1000,9 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                         stagedView = v
                         _state.update { s -> s.copy(messages = s.messages.map { if (it.id == answerId) it.copy(staged = v, sources = shownSources ?: it.sources) else it }) }
                     }
-                    StagedAnswer(services::search, { Classify.classifyTask(it).value }, { Classify.isRetrievalIrrelevant(TaskType.of(it)) })
+                    searchArm = chatArm
+                    StagedAnswer(services::search, { Classify.classifyTask(it).value }, { Classify.isRetrievalIrrelevant(TaskType.of(it)) },
+                        context = services.moreOfArticle.contextFor(chatArm))
                         .answer(StagedRequest(q, toolPrompt, shortReminder, styleReminder, budget, history, settings.engineTweaks.thinkingEnabled,
                             note = selfNote(q)),
                             load = {
@@ -1039,7 +1046,8 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                 } else if (way == team.sopa.boar.engine.routing.AnswerPath.RESEARCH || way == team.sopa.boar.engine.routing.AnswerPath.RECAP) {
                     val research = way == team.sopa.boar.engine.routing.AnswerPath.RESEARCH
                     path = if (research) "deep" else "chat"
-                    val r = DeepResearch(SessionEngine(session, settings.engineTweaks.thinkingEnabled), services::search, settings.engineTweaks::stageTimeoutMs, settings.engineTweaks::writeUpTimeoutMs).run(
+                    val r = DeepResearch(SessionEngine(session, settings.engineTweaks.thinkingEnabled), services::search, settings.engineTweaks::stageTimeoutMs, settings.engineTweaks::writeUpTimeoutMs,
+                        moreSources = services.moreOfArticle.researchFor(deepArm)).run(
                         q, systemPrompt, history, budget,
                         onProgress = { p -> _state.update { it.copy(activity = if (research) Activity.Researching(p.stage, p.subQuestionIndex?.plus(1), p.subQuestionCount, p.subQuestion) else Activity.Thinking) } },
                         onToken = ::onPiece,
@@ -1052,6 +1060,8 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                         onRestart = ::restartText,
                     )
                     sources = r.citations
+                    // A recap or a meta follow-up searches nothing: no arm on its receipt.
+                    searchArm = if (research && !r.fromPreviousAnswer) deepArm else null
                     // Written from the last answer: its numbers [n] are that answer's sources.
                     if (r.fromPreviousAnswer) reusedSources = lastAnswer?.sources
                     timedOut = r.timedOut
@@ -1072,7 +1082,10 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                     val search: (String, Int) -> List<Chunk> = { s, k -> plain(s, k).map { c ->
                         if (c.collectionId == null) c else team.sopa.boar.engine.answer.LabRanges.note(c.body, ptQ)?.let { n -> c.copy(body = c.body + "\n\n" + n) } ?: c
                     } }
-                    val pipeline = AnswerPipeline(session, search, { Classify.classifyTask(it).value }, { Classify.isRetrievalIrrelevant(TaskType.of(it)) })
+                    // Personal Files sends the user's parts whole (WholePassages): no arm there.
+                    if (!personal) searchArm = chatArm
+                    val pipeline = AnswerPipeline(session, search, { Classify.classifyTask(it).value }, { Classify.isRetrievalIrrelevant(TaskType.of(it)) },
+                        context = if (personal) null else services.moreOfArticle.contextFor(chatArm))
                     val base = AnswerRequest(q, toolPrompt, styleReminder, budget, history, enableThinking = settings.engineTweaks.thinkingEnabled)
                     // Nothing found in the files: the fixed line in the user's language, then where to switch a collection on
                     // when none is on, or how to ask when one is. The prompt lists the switched-on files by name.
@@ -1114,7 +1127,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             else receiptOf(startAt, firstAt, tokens, metrics, retrievalMs)
             val receipt = measured?.let { r ->
                 val (task, checked) = if (path == "adaptive") (lastAdaptive ?: (null to false)) else (null to false)
-                r.copy(style = style, path = path, task = task, checked = checked, stages = stagedTimes,
+                r.copy(style = style, path = path, task = task, checked = checked, stages = stagedTimes, searchArm = searchArm,
                     // The model's own answer on "Ask BOAR instead": the plugin's result it read isn't its speaker.
                     tool = listOfNotNull(tool?.tool?.takeIf { tool !== bypass }, repair?.tool).joinToString("+").ifEmpty { null },
                     styleNote = shortReason?.takeIf { it != team.sopa.boar.engine.routing.ShortAnswer.SMALL_TALK })

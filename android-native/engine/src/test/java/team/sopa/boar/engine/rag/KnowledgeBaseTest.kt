@@ -78,4 +78,12 @@ class KnowledgeBaseTest {
             DocumentImport.exportJson(docs))
         assertEquals("[]", DocumentImport.exportJson(emptyList()))
     }
+
+    // CodeRabbit on #146: a file's card shares its docId; Read more sources must not read it as a part of the file.
+    @Test fun `a document's parts with embeddings leave out the file's card`() {
+        val kb = kb()
+        kb.insertChunk(Chunk("f1-c0", "f1", "Report", "First part of the report.", collectionId = "col1"), vec(1f, 0f, 0f))
+        kb.insertChunk(Chunk("f1${OwnFiles.CARD_SUFFIX}", "f1", "Report", "BOAR's card for report.pdf: 1 part.", collectionId = "col1"), vec(0f, 1f, 0f))
+        assertEquals(listOf("f1-c0"), kb.docPartsWithEmbeddings("f1").map { it.chunkId })
+    }
 }

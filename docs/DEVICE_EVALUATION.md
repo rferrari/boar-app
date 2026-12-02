@@ -47,6 +47,13 @@ node scripts/eval-summary.mjs --answers eval-results/eval-out/<runId>.jsonl   # 
 - `"labs": [ids]` names the Boar Labs plugins that answer and check in this run, as in
   the chat with only those labs on, e.g. `"labs":["calc","facts"]`. Without it, the labs
   switched on in the app answer. Run the same questions with and without a lab to compare.
+- Answer, staged and Deep Research rows have `searchArm`, the sources they read: `D` (today's) or `S1-1000` (Read more
+  sources: more of the top 3 articles up to about 1,000 tokens). A run follows the app, `S1-1000`
+  only on a 12 GB phone (10 GiB as Android reports it), in the chat's answers when Settings →
+  Answers → Read more sources is on, and in Deep Research rows always. `"searchArm": "D"` or
+  `"S1-1000"` in the request overrides that for those rows, on any phone, to compare the two.
+  Personal Files rows (the parts go whole) and instant tool answers (no search) have no `searchArm`,
+  override or not. S1 also needs a context of at least 4,096 tokens; under it the row reads D.
 - `--ei waitmin 10` is how long the runner waits for the request.
 - For a debug build use `team.sopa.aoair.debug`, for a Labs build `team.sopa.aoair.labs`,
   in both the component and the pull path.
