@@ -99,3 +99,108 @@ questions and every result field are described in [EVAL_QUERIES.md](EVAL_QUERIES
   failure with the reason, and the run moves on to the next model.
 - **Answers vary slightly between runs** (temperature 0.7). Timings compare well; for
   quality, look at more than one run.
+
+## Debug builds only
+
+A debug or devtest build (`./gradlew assembleDebug`, id `team.sopa.aoair.debug`) has a few more bench tools for
+measuring search and search models. They come only through the `eval` request above (adb, no screen). A release build
+refuses each of them: the request fails at once with `"<field>" are for debug builds only`, nothing runs, and a
+release build never reads `files/embedding-test/` (every entry point checks `BuildConfig.DEBUG`;
+`DebugBenchGateTest` checks that each one does).
+
+Push files into a debug build's own folder with `run-as` (debug builds only):
+
+```bash
+PKG=team.sopa.aoair.debug
+adb push granite.gguf /data/local/tmp/
+adb shell "run-as $PKG sh -c 'mkdir -p files/embedding-test && cp /data/local/tmp/granite.gguf files/embedding-test/embedding.gguf'"
+adb push android-native/engine/src/test/resources/embedding-test/questions.v1.json /data/local/tmp/
+adb shell run-as $PKG cp /data/local/tmp/questions.v1.json files/embedding-test/questions.v1.json
+adb push build/knowledge-pack/et-l4-granite.sqlite /data/local/tmp/
+adb shell run-as $PKG cp /data/local/tmp/et-l4-granite.sqlite files/corpus/et-l4-granite.sqlite
+adb shell rm /data/local/tmp/granite.gguf /data/local/tmp/questions.v1.json /data/local/tmp/et-l4-granite.sqlite
+```
+
+### The search model switch
+
+A GGUF at `files/embedding-test/embedding.gguf` replaces the search model from the next app start, in the chat and in
+the bench, and only packs built with that file open (their `meta` `embeddingModelSha256` is the file's SHA-256; `pack:build`
+builds with the app's model only, so such a pack is built outside it). The built-in
+knowledge base keeps its own vectors, so its meaning hits mean nothing while the switch is on: it is for timing and
+memory, not answer quality. Delete the file and force-stop the app to go back
+(`adb shell run-as $PKG rm files/embedding-test/embedding.gguf`).
+
+### Search timings and memory on every row
+
+In a debug build every row also has its search measured (empty or absent in a release build):
+
+| Field | Meaning |
+|---|---|
+| `embedderFile`, `embedderSha256`, `embedderLoadMs` | The search model the run loaded (the switch's, else `models/embedding.gguf`) and its load time |
+| `searchMode` | `retriever` (the app's search) or `meaning-all` |
+| `searchPacks`, `searchKnowledgeBase` | The packs that opened, and whether the built-in knowledge base was searched |
+| `scannedChunks` | `meaning-all` only: the chunks each question is compared with |
+| `questionEmbedMs`, `embedCalls`, `embedMs` | The first embedding (the question's), how many embeddings the row made and their total time |
+| `searchCalls`, `firstSearchMs`, `searchMs` | How many searches the row ran (Deep Research runs several), the first one's time and the total |
+| `searchExEmbedMs` | `searchMs` without the embeddings made inside the searches: the search's own work |
+| `memAvailableBeforeSearchBytes`, `memAvailableBeforeSearchMinBytes` | `MemAvailable` (`/proc/meminfo`) before the first search, and the lowest before any |
+
+`"searchOnly": true` (any build) runs only each question's search with the model loaded, no answer (path
+`search-only`); in a debug build its rows carry these fields too, so the search is timed with the answer model in
+memory.
+
+### Request fields
+
+| Field | Meaning |
+|---|---|
+| `"retrieval": "meaning-all"` | Meaning only, by brute force: the question's vector against every chunk of the loaded format-1 packs, the 4 best, no keyword candidates and no similarity floor. Rows say `retrievalMode` `meaning`, `searchMode` `meaning-all` |
+| `"packs": ["et-l4-granite"]` | Only these packs (file names in `files/corpus` without `.sqlite`) load. The run fails if one is missing or wasn't built with the loaded search model |
+| `"knowledgeBase": false` | An empty knowledge base, so the packs are the only library |
+| a question's `"expectedKbTitles": ["Photosynthesis"]` | In a request's own `questions`: the article that answers it, so its rows say `expectedKbHit` (recall at 4) |
+
+Example, the switch's model over its own pack, search only:
+
+```bash
+req=$(printf '%s' '{"requestId":"et-1","models":["qwen3-1.7b"],"searchOnly":true,"packs":["et-l4-granite"],"knowledgeBase":false,
+  "pipeline":"legacy","evalSetVersion":"embedding-test-v1",
+  "questions":[{"id":"q01-en","query":"How do plants turn sunlight into chemical energy?","expectedKbTitles":["Photosynthesis"]}]}' | base64 -w0)
+adb shell am start -n $PKG/team.sopa.boar.bench.BenchActivity --es run eval --es request64 "$req"
+```
+
+### embedBench: one search model on the phone
+
+`{"requestId":"eb-bge-1","embedBench":{…}}` loads one search model (nothing else: it runs alone, with no other request
+field), the way the app does (context 512), and measures it. No answer model loads. Its object takes:
+
+| Field | Default | Meaning |
+|---|---|---|
+| `model` | `models/embedding.gguf` | A `.gguf` under `files/` (`embedding-test/embedding.gguf` for the switch's) |
+| `threads` | 2 | 1 to 8 |
+| `limit` | all | How many library passages to embed (the built-in corpus, then `corpus/corpus-standard.json` and `corpus/corpus-full.json` when present), as setup embeds them: `title\nbody` |
+| `pack` | none | A pack in `files/corpus` built with this model: each question is searched in it alone (an empty knowledge base) with the app's search and with the brute force, for recall at 4 |
+| `questions` | `embedding-test/questions.v1.json` | The test questions under `files/` (40, each in English and Portuguese; the file is `engine/src/test/resources/embedding-test/questions.v1.json`). Missing: no query timings or search |
+
+```bash
+req=$(printf '%s' '{"requestId":"eb-bge-1","embedBench":{"limit":300}}' | base64 -w0)
+adb shell am start -n $PKG/team.sopa.boar.bench.BenchActivity --es run eval --es request64 "$req"
+adb shell run-as $PKG cat files/eval/requests/eb-bge-1.status.json      # state, phase (load, passages, search)
+adb pull /sdcard/Android/data/$PKG/files/eval-out/embedbench-eb-bge-1.json
+```
+
+It writes `files/eval/embedbench-<requestId>.json` (copied to `eval-out`), one object:
+
+| Field | Meaning |
+|---|---|
+| `requestId`, `model`, `modelBytes`, `sha256`, `threads`, `nCtx`, `device` | What ran, where |
+| `thermalStart`, `thermalAfterPassages`, `thermalEnd` | Android's thermal status (0 none … 6 shutdown) |
+| `batteryStart`, `batteryEnd` | `[level %, temperature °C]` |
+| `rssBeforeLoad`, `rssAfterLoad`, `rssAfterQueries` | The app's resident memory (VmRSS), bytes |
+| `memAvailableBeforeLoad`, `memAvailableAfterLoad`, `memAvailableAfterPassages`, `memAvailableAfterSearch` | `MemAvailable`, bytes |
+| `loadMs` | The model's load time |
+| `dims` | The vector size |
+| `queryEmbedMs` | Each question's embedding time, in the questions' order (English, then Portuguese, per question) |
+| `passages`, `passagesWallMs`, `passageMs`, `passageChars` | How many passages, the total wall time, each one's time and length |
+| `peakRssPassages` | The peak VmRSS while embedding passages |
+| `searchPack`, `scannedChunks` | With `pack`: the pack and its chunk count |
+| `search` | With `pack`: per question and language, `app` (the app's 4 titles), `appHit`, `appMs`, `appEmbedMs`, `meaning` (the brute force's 4), `meaningHit`, `meaningMs` |
+| `summary` | `queryEmbedMedianMs`, `passageEmbedMedianMs`, and with `pack` `recallAt4` per language: `app` and `meaning` hits `of` the questions, with their median times |
