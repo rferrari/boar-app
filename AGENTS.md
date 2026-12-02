@@ -286,6 +286,11 @@ Presets: `scripts/bench-preset.sh fast-plugins` starts a level (`fast`: Succinct
 the status, pulls the run and prints its scorecard. The request is `{"requestId":…,"preset":"fast-plugins"}`. Every run
 is also listed on the app's Evaluations page.
 
+Debug builds only (refused by a release build): `"embedBench"` (one search model's load, memory, embedding times
+and a pack's recall), `"retrieval": "meaning-all"`, `"packs"`, `"knowledgeBase": false`, search timings and memory on
+every row, and a search model pushed to `files/embedding-test/embedding.gguf` (docs/DEVICE_EVALUATION.md, "Debug
+builds only").
+
 A request can also name the Boar Labs plugins that answer and check, with `"labs": [ids]`
 (for example `"labs":["calc","facts"]`), as in the chat with only those labs on. Without it,
 the labs switched on in the app answer.
