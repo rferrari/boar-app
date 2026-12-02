@@ -1,5 +1,10 @@
 import { describe, it, expect } from "vitest";
 import {
+  capText,
+  embedOnlyMeta,
+  leadCacheFile,
+  parsePageviewLine,
+  parseLanglinkRows,
   chunkArticle,
   cleanWikivoyage,
   normalizeUrl,
@@ -140,5 +145,91 @@ describe("cleanWikivoyage strips comments and tags to a fixed point (CodeQL js/i
   });
   it("leaves no tag from nested tags", () => {
     expect(cleanWikivoyage("Rome <b<i>>is</i></b> old.")).not.toMatch(/<[^>]*>/);
+  });
+});
+
+describe("capText", () => {
+  const art = "# T\n\nLead one.\n\nLead two.\n\n## A\n\nAlpha para one.\n\nAlpha para two.\n\n## B\n\nBeta para.";
+  it("keeps a short article whole", () => {
+    expect(capText(art, 10000)).toBe(art);
+    expect(capText(art, 0)).toBe(art);
+  });
+  it("cuts at a paragraph boundary and never splits a paragraph", () => {
+    const cut = capText(art, art.indexOf("Alpha para two") + 5);
+    expect(cut).toBe("# T\n\nLead one.\n\nLead two.\n\n## A\n\nAlpha para one.");
+  });
+  it("drops a heading left with no text under it", () => {
+    const cut = capText(art, art.indexOf("## B") + 6);
+    expect(cut.endsWith("Alpha para two.")).toBe(true);
+  });
+  it("keeps the lead even when the cap falls inside it, cut like leadOf", () => {
+    const cut = capText(art, 20);
+    expect(cut).toBe("# T\n\nLead one.");
+  });
+});
+
+describe("parseLanglinkRows", () => {
+  it("keeps one language's links, unescaped, with spaces", () => {
+    const line = "INSERT INTO `langlinks` VALUES (12,'en','Anarchism'),(12,'es','Anarquismo'),(15,'en','Rock \\'n\\' roll'),(16,'en','Big_Ben'),(17,'en','');";
+    expect(parseLanglinkRows(line, "en")).toEqual([[12, "Anarchism"], [15, "Rock 'n' roll"], [16, "Big Ben"]]);
+    expect(parseLanglinkRows("-- comment", "en")).toEqual([]);
+  });
+});
+
+describe("parsePageviewLine", () => {
+  it("reads the page id and the day's views", () => {
+    expect(parsePageviewLine("pt.wikipedia Mata_Atlântica 47915 desktop 123 A4B7C10")).toEqual({ pageId: 47915, title: "Mata Atlântica", views: 123 });
+    expect(parsePageviewLine("en.wikipedia Some_title_with spaces 12 mobile-web 5 E5")).toEqual({ pageId: 12, title: "Some title with spaces", views: 5 });
+    expect(parsePageviewLine("en.wikipedia Main_Page null desktop 99 A99")).toBeNull();
+  });
+});
+
+describe("an --embed-only run's metadata", () => {
+  const stored = {
+    language: "pt",
+    name: "Enciclopédia",
+    sources: JSON.stringify({ ptwiki: { shards: ["a.parquet"], articles: 10 }, selection: { file: "pt-select.tsv", sha256: "ab" } }),
+    params: JSON.stringify({ capChars: 6000, leadChars: 2500, embedTop: 0 }),
+  };
+  it("refuses a run in another language than the pack's (its keyword index is that language's)", () => {
+    expect(() => embedOnlyMeta(stored, { language: "en", sources: "{}", params: "{}" })).toThrow(/--lang pt/);
+  });
+  it("keeps the text build's selection, params and name unless this run gives new ones", () => {
+    const m = embedOnlyMeta(stored, {
+      language: "pt",
+      sources: JSON.stringify({ ptwiki: { shards: ["a.parquet"], articles: 10 }, pageviews: "pt-pageviews.tsv", days: 2 }),
+      params: JSON.stringify({ capChars: 0, leadChars: 2500, embedTop: 5000 }),
+    });
+    expect(JSON.parse(m.sources)).toEqual({
+      ptwiki: { shards: ["a.parquet"], articles: 10 }, selection: { file: "pt-select.tsv", sha256: "ab" }, pageviews: "pt-pageviews.tsv", days: 2,
+    });
+    expect(JSON.parse(m.params)).toEqual({ capChars: 6000, leadChars: 2500, embedTop: 5000 });
+    expect(m.name).toBe("Enciclopédia");
+  });
+  it("takes a pack without a stored language as English (built before --lang)", () => {
+    expect(() => embedOnlyMeta({ name: "Old" }, { language: "pt", sources: "{}", params: "{}" })).toThrow(/pack is in "en".*--lang en/);
+    expect(() => embedOnlyMeta({ name: "Old" }, { language: "en", sources: "{}", params: "{}" })).not.toThrow();
+  });
+  it("takes this run's values for a pack with no stored metadata", () => {
+    const m = embedOnlyMeta({}, { language: "en", sources: JSON.stringify({ enwiki: {} }), params: JSON.stringify({ capChars: 0, embedTop: 0 }), name: "X" });
+    expect(JSON.parse(m.sources)).toEqual({ enwiki: {} });
+    expect(JSON.parse(m.params)).toEqual({ capChars: 0, embedTop: 0 });
+    expect(m.name).toBe("X");
+  });
+});
+
+describe("leadCacheFile", () => {
+  const leads = [{ articleId: 1, title: "A", body: "alpha" }, { articleId: 2, title: "B", body: "beta" }];
+  it("is the same file for the same model and the same leads in the same order", () => {
+    expect(leadCacheFile("p.sqlite", "ab".repeat(32), 0, leads)).toBe(leadCacheFile("p.sqlite", "ab".repeat(32), 0, leads.map((l) => ({ ...l }))));
+    expect(leadCacheFile("p.sqlite", "ab".repeat(32), 0, leads)).toMatch(/^p\.sqlite\.leads-abababababab-0-2-[0-9a-f]{16}\.f32$/);
+  });
+  it("changes with the leads (same count), their order, their text or the model", () => {
+    const base = leadCacheFile("p.sqlite", "ab".repeat(32), 0, leads);
+    const other = [{ articleId: 3, title: "C", body: "gamma" }, leads[1]];
+    expect(leadCacheFile("p.sqlite", "ab".repeat(32), 0, other)).not.toBe(base);
+    expect(leadCacheFile("p.sqlite", "ab".repeat(32), 0, [leads[1], leads[0]])).not.toBe(base);
+    expect(leadCacheFile("p.sqlite", "ab".repeat(32), 0, [leads[0], { ...leads[1], body: "beta2" }])).not.toBe(base);
+    expect(leadCacheFile("p.sqlite", "cd".repeat(32), 0, leads)).not.toBe(base);
   });
 });

@@ -9,16 +9,24 @@ data class RetrievalParams(
     val lexicalWeight: Double = 0.5,
     /** Weight of the meaning (embedding) results in the fusion. */
     val semanticWeight: Double = 0.5,
-    /** Cosine floor for a semantic hit from the knowledge base or a format-1 pack to count. */
-    val minSemanticSimilarity: Double = RagPure.MIN_SEMANTIC_SIMILARITY,
-    /** Real similarity a knowledge-base or format-1 hit needs before it can reach the model. */
-    val answerMinSimilarity: Double = RagPure.ANSWER_MIN_SIMILARITY,
+    /**
+     * Cosine floor for a semantic hit from the knowledge base or a format-1 pack to count, set by hand. Null: the search
+     * model's own (SearchModelFloors, applied by [withModelFloors]); read it through [minSemanticSimilarity].
+     */
+    val minSemanticFloor: Double? = null,
+    /** Real similarity a knowledge-base or format-1 hit needs before it can reach the model, set by hand; null as above. */
+    val answerMinFloor: Double? = null,
     /**
      * The user's own files only (the Personal Files style): no library, no packs, and a meaning hit passes at
      * [minSemanticSimilarity] instead of [answerMinSimilarity], since nothing else can come back.
      */
     val ownOnly: Boolean = false,
 ) {
+    /** The floor in use: the one set by hand or by the search model, else bge-small's. */
+    val minSemanticSimilarity: Double get() = minSemanticFloor ?: RagPure.MIN_SEMANTIC_SIMILARITY
+    /** The answer floor in use, likewise. */
+    val answerMinSimilarity: Double get() = answerMinFloor ?: RagPure.ANSWER_MIN_SIMILARITY
+
     companion object {
         val DEFAULT = RetrievalParams()
     }

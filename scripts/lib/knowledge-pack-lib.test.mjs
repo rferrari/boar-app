@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { chunkIntro, cleanIntro, parseArgs, quantizeInt8, vitalListPages } from "./knowledge-pack-lib.mjs";
+import { keepCategoryTitle, chunkIntro, cleanIntro, operand, parseArgs, quantizeInt8, vitalListPages, wholeNumber } from "./knowledge-pack-lib.mjs";
 
 // Same math as the app's retrieval: plain cosine, and cosine against an int8 vector stored as raw bytes
 // (the per-vector scale cancels out).
@@ -98,5 +98,47 @@ describe("int8 embeddings", () => {
       const bytes = new Uint8Array(data.buffer, data.byteOffset + i * dims, dims);
       expect(Math.abs(cosineSimilarityInt8(query, bytes) - exact)).toBeLessThan(0.01);
     }
+  });
+});
+
+describe("titles a category walk keeps", () => {
+  it("keeps articles", () => {
+    for (const t of ["Samba", "Bossa nova", "Mata Atlântica", "Pantanal", "Fado"]) expect(keepCategoryTitle(t)).toBe(true);
+  });
+  it("keeps articles whose title has a colon that isn't a namespace", () => {
+    for (const t of ["CSI: Miami", "Star Wars: Episódio IV", "Missão: Impossível", "Re:Zero"]) expect(keepCategoryTitle(t)).toBe(true);
+  });
+  it("leaves out lists, disambiguation pages and other namespaces", () => {
+    for (const t of ["Lista de museus do Brasil", "Lista das capitais do Brasil", "Listas de telenovelas", "Samba (desambiguação)",
+      "Categoria:Samba", "Predefinição:Samba", "Wikipédia:Artigos destacados", "Anexo:Lista de telenovelas da Rede Globo",
+      "Especial:Pesquisar", "Special:Search", "Usuário(a) Discussão:Fulano", "Category talk:Samba", "Portal:Brasil"])
+      expect(keepCategoryTitle(t)).toBe(false);
+  });
+  it("leaves out English lists and disambiguation pages too, and keeps English articles", () => {
+    for (const t of ["List of museums in London", "Lists of countries", "Example (disambiguation)", "Mercury (Disambiguation)"])
+      expect(keepCategoryTitle(t)).toBe(false);
+    for (const t of ["Listening", "Liszt", "Blacklist", "Disambiguation (film)", "Star Wars: Episode IV"]) expect(keepCategoryTitle(t)).toBe(true);
+  });
+});
+
+describe("operand", () => {
+  it("returns the value after a flag", () => {
+    expect(operand(["--views", "a.tsv"], 0)).toBe("a.tsv");
+  });
+  it("refuses a flag at the end or followed by another flag", () => {
+    expect(() => operand(["--out", "x", "--views"], 2)).toThrow(/--views needs a value/);
+    expect(() => operand(["--views", "--out", "x"], 0)).toThrow(/--views needs a value/);
+  });
+});
+
+describe("wholeNumber", () => {
+  it("accepts whole numbers at or above the minimum", () => {
+    expect(wholeNumber("--cap-chars", "0", 0)).toBe(0);
+    expect(wholeNumber("--cap-chars", "12000", 0)).toBe(12000);
+    expect(wholeNumber("--months", "12", 1)).toBe(12);
+  });
+  it("refuses text, fractions, infinities and numbers under the minimum", () => {
+    for (const v of ["12000x", "abc", "", "1.5", "Infinity", "-1", undefined]) expect(() => wholeNumber("--cap-chars", v, 0)).toThrow(/--cap-chars/);
+    expect(() => wholeNumber("--months", "0", 1)).toThrow(/--months must be a whole number, 1 or more/);
   });
 });

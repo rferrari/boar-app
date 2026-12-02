@@ -1,0 +1,72 @@
+# The Lusophone layer of the Portuguese pack: pt.wikipedia categories for category-titles.mjs.
+# "Name | 0" takes only the category's own pages (its subcategories fan out into thousands of pages).
+
+# Music
+Música do Brasil | 0
+Música popular brasileira
+Samba
+Bossa nova
+Choro
+Forró
+Música sertaneja
+Fado
+Música de Portugal | 0
+
+# Museums and heritage
+Museus do Brasil
+Museus de Portugal
+Patrimônio Mundial da UNESCO no Brasil
+Património Mundial da UNESCO em Portugal
+
+# History
+História do Brasil
+Brasil Colônia
+Império do Brasil
+Independência do Brasil
+História de Portugal | 0
+
+# Literature and language
+Literatura do Brasil
+Literatura de Portugal
+Escritores do Brasil | 0
+Poetas de Portugal | 0
+Língua portuguesa | 0
+
+# Food and festivals
+Culinária do Brasil
+Culinária de Portugal
+Festas do Brasil
+Carnaval do Brasil
+Folclore do Brasil
+
+# Nature
+Amazônia
+Mata Atlântica
+Cerrado
+Pantanal
+Biomas do Brasil
+Parques nacionais do Brasil
+
+# Places
+Unidades federativas do Brasil
+Capitais do Brasil
+Distritos de Portugal
+Regiões autónomas de Portugal
+
+# Culture, people, television
+Cultura afro-brasileira
+Povos indígenas do Brasil
+Capoeira
+Arquitetura do Brasil
+Arte do Brasil
+Cinema do Brasil | 0
+Futebol do Brasil | 0
+Telenovelas do Brasil
+Telenovelas de Portugal
+
+# The Portuguese-speaking world
+Comunidade dos Países de Língua Portuguesa
+Lusofonia
+Cultura de Angola
+Cultura de Moçambique
+Cultura de Cabo Verde

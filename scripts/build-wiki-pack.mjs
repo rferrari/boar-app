@@ -26,17 +26,17 @@
 // build_redirects.py (https://github.com/Phineas1500/AndroidLM, Apache-2.0).
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { createReadStream, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, statfsSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, statfsSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve as resolvePath } from "node:path";
-import { createInterface } from "node:readline";
 import { DatabaseSync } from "node:sqlite";
-import { constants as zc, createGunzip, zstdCompressSync, zstdDecompressSync } from "node:zlib";
+import { constants as zc, zstdCompressSync, zstdDecompressSync } from "node:zlib";
 import { parseArgs } from "node:util";
 import { asyncBufferFromFile, parquetMetadataAsync, parquetReadObjects } from "hyparquet";
 import { compressors } from "hyparquet-compressors";
-import { chunkArticle, cleanWikivoyage, infoboxText, isTable, leadChunkIndex, leadOf, parseDumpPage, parseIndexLine, parseRedirectRows, normalizeUrl } from "./lib/wiki-pack-lib.mjs";
-import { quantizeInt8 } from "./lib/knowledge-pack-lib.mjs";
-import { EMBEDDING_MODEL, embedChunks, ensureEmbeddingModel, sha256File } from "./lib/embedding.mjs";
+import { capText, chunkArticle, cleanWikivoyage, infoboxText, isTable, leadCacheFile, leadChunkIndex, leadOf, parseDumpPage, parseIndexLine, parseRedirectRows, normalizeUrl, embedOnlyMeta } from "./lib/wiki-pack-lib.mjs";
+import { quantizeInt8, wholeNumber } from "./lib/knowledge-pack-lib.mjs";
+import { commandLines, fileLines } from "./lib/lines.mjs";
+import { EMBEDDING_MODEL, embedChunks, ensureEmbeddingModel, sha256File, useEmbeddingModel } from "./lib/embedding.mjs";
 
 const USAGE = `usage: node scripts/build-wiki-pack.mjs --out FILE --shards A.parquet [B.parquet ...] [options]
 
@@ -67,11 +67,23 @@ const USAGE = `usage: node scripts/build-wiki-pack.mjs --out FILE --shards A.par
   --name TEXT             the pack's display name, stored in meta
   --no-optimize           skip the final FTS 'optimize' merge (it needs free space about the index's size)
   --block-kb N            uncompressed text per compressed block, default 64
-  --zlevel N              zstd level, default 12`;
+  --zlevel N              zstd level, default 12
+  --lang CODE             the Wikipedia's language, default en. pt: source code ptwiki, the redirects join on it, and a
+                          keyword index without the English stemmer (meta.language, meta.tokenizer)
+  --select FILE           keep only these articles: one page_id per line (anything after a tab is ignored)
+  --cap-chars N           cut each article at N characters at a paragraph boundary, lead always kept (0 = whole)
+  --embedding-model GGUF  embed leads with this search model instead of the app's bge-small (its SHA-256 goes in meta)
+  --llama-embedding BIN   with --embedding-model: llama.cpp's llama-embedding built from the app's llama.cpp submodule`;
 
 const log = (msg) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${msg}`);
 // Source codes stored in articles.source (the app maps them back in android-native/engine/src/main/java/team/sopa/boar/engine/rag/WikiPack.kt).
-const SOURCE = { enwiki: 0, enwikivoyage: 1, enwikibooks: 2, appropedia: 3, usgov: 4, eips: 5, ethspecs: 6, ethereumorg: 7, bips: 8 };
+const SOURCE = { enwiki: 0, enwikivoyage: 1, enwikibooks: 2, appropedia: 3, usgov: 4, eips: 5, ethspecs: 6, ethereumorg: 7, bips: 8, ptwiki: 9 };
+// Per --lang: the Wikipedia's source code and the keyword index's tokenizer (the app reads meta.tokenizer). Porter is an
+// English stemmer, so other languages are indexed without it.
+const LANGS = {
+  en: { source: SOURCE.enwiki, wiki: "enwiki", tokenizer: "porter unicode61 remove_diacritics 2" },
+  pt: { source: SOURCE.ptwiki, wiki: "ptwiki", tokenizer: "unicode61 remove_diacritics 2" },
+};
 const DF_MIN = 2000; // terms in fewer chunks are counted from their (short) posting lists at query time
 
 function options() {
@@ -102,6 +114,11 @@ function options() {
       name: { type: "string" },
       "block-kb": { type: "string", default: "64" },
       zlevel: { type: "string", default: "12" },
+      lang: { type: "string", default: "en" },
+      select: { type: "string" },
+      "cap-chars": { type: "string", default: "0" },
+      "embedding-model": { type: "string" },
+      "llama-embedding": { type: "string" },
       help: { type: "boolean", default: false },
     },
   });
@@ -115,7 +132,16 @@ function options() {
     throw new Error("--redirects and --index go together");
   }
   const n = (k) => Number(values[k]);
+  if (!LANGS[values.lang]) throw new Error(`--lang: one of ${Object.keys(LANGS).join(", ")}`);
+  if (values["llama-embedding"] && !values["embedding-model"]) throw new Error("--llama-embedding goes with --embedding-model");
   return {
+    lang: values.lang,
+    wiki: LANGS[values.lang],
+    select: values.select,
+    // 0: no cap. Anything but a whole number would silently turn the cap off (capText keeps the text when not > 0).
+    capChars: wholeNumber("--cap-chars", values["cap-chars"], 0),
+    embeddingModel: values["embedding-model"],
+    llamaEmbedding: values["llama-embedding"],
     out: values.out,
     shards: values.shards,
     pageviews: values.pageviews,
@@ -146,8 +172,8 @@ function options() {
 
 /** Lines of a .bz2 file, decompressed by the system's bzcat (no bzip2 in node:zlib). */
 function bz2Lines(path) {
-  const child = spawn("bzcat", [path], { stdio: ["ignore", "pipe", "inherit"] });
-  return createInterface({ input: child.stdout, crlfDelay: Infinity });
+  // A truncated .bz2 fails the run: bzcat ends its output normally and only its exit code says the file was cut.
+  return commandLines("bzcat", [path]);
 }
 
 function loadPageviews(path, days) {
@@ -173,7 +199,7 @@ class PackWriter {
                              views INTEGER NOT NULL, block_id INTEGER NOT NULL, off INTEGER NOT NULL, len INTEGER NOT NULL);
       CREATE TABLE chunks (id INTEGER PRIMARY KEY, article_id INTEGER NOT NULL, start INTEGER NOT NULL, end INTEGER NOT NULL);
       CREATE VIRTUAL TABLE fts USING fts5(title, section, body, content='', detail=full,
-                                          tokenize='porter unicode61 remove_diacritics 2');
+                                          tokenize='${opts.wiki.tokenizer}');
     `);
     this.insArticle = this.db.prepare("INSERT INTO articles VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
     this.insChunk = this.db.prepare("INSERT INTO chunks VALUES (?, ?, ?, ?)");
@@ -262,21 +288,35 @@ function sectionsAt(text, spans) {
   return out;
 }
 
+/** --select's page ids (the first tab-separated field of each line), or null. */
+function loadSelection(path) {
+  if (!path) return null;
+  const ids = new Set();
+  for (const line of readFileSync(path, "utf8").split("\n")) {
+    const id = Number(line.split("\t", 1)[0]);
+    if (Number.isInteger(id) && id > 0) ids.add(id);
+  }
+  return ids;
+}
+
 async function addWikipedia(w, opts, views, fullIds) {
   const seen = new Set();
+  const selected = loadSelection(opts.select);
+  if (selected) log(`--select: ${selected.size} page ids`);
   const addRow = (r) => {
     const pid = Number(r.page_id);
+    if (selected && !selected.has(pid)) return;
     if (seen.has(pid) || !r.text || r.text.length < 200) return;
     if (opts.limit && w.stats.articles >= opts.limit) return;
     seen.add(pid);
     const full = !fullIds || fullIds.has(pid);
-    const body = full ? r.text : leadOf(r.text, opts.leadChars);
+    const body = capText(full ? r.text : leadOf(r.text, opts.leadChars), opts.capChars);
     const box = infoboxText(r.infoboxes);
     // "# Title" heading first, then infobox facts, then the body without its own title heading
     const withoutTitle = body.replace(/^# [^\n]*\n+/, "");
     const text = `# ${r.title}\n\n${box ? `${box}\n\n` : ""}${withoutTitle}`;
     // JSONL rows may name another source and carry their own URL and license (manifest-listed packs).
-    const source = r.source ? SOURCE[r.source] : SOURCE.enwiki;
+    const source = r.source ? SOURCE[r.source] : opts.wiki.source;
     if (source === undefined) throw new Error(`unknown source "${r.source}" for "${r.title}"`);
     const id = w.add(source, pid, r.title, views?.get(pid) ?? r.views ?? 0, text);
     if (id !== null && (r.url || r.license)) w.addMeta(id, r.url ?? null, r.license ?? null);
@@ -308,6 +348,13 @@ async function addWikipedia(w, opts, views, fullIds) {
     log(`${shard}: ${md.num_rows} rows`);
     for (const rg of md.row_groups) {
       const n = Number(rg.num_rows);
+      if (selected) {
+        const ids = await parquetReadObjects({ file, metadata: md, compressors, rowStart: row, rowEnd: row + n, columns: ["page_id"] });
+        if (!ids.some((r) => selected.has(Number(r.page_id)))) {
+          row += n;
+          continue;
+        }
+      }
       const rows = await parquetReadObjects({
         file,
         metadata: md,
@@ -412,7 +459,7 @@ async function addRedirects(db, opts, voyageRedirects, aliases = []) {
             CREATE TABLE idx (page_id INTEGER PRIMARY KEY, title TEXT NOT NULL);`);
     const insRd = s.prepare("INSERT OR IGNORE INTO rd VALUES (?, ?)");
     s.exec("BEGIN");
-    const gz = createInterface({ input: createReadStream(opts.redirects).pipe(createGunzip()), crlfDelay: Infinity });
+    const gz = fileLines(opts.redirects);
     let n = 0;
     for await (const line of gz) for (const [from, target] of parseRedirectRows(line)) (insRd.run(from, target), n++);
     s.exec("COMMIT; BEGIN");
@@ -429,7 +476,7 @@ async function addRedirects(db, opts, voyageRedirects, aliases = []) {
     const r = db.prepare(`
       INSERT OR IGNORE INTO redirects
       SELECT i.title, a.id FROM scratch.rd r JOIN scratch.idx i ON i.page_id = r.rd_from
-      JOIN articles a ON a.title = r.target COLLATE NOCASE AND a.source = ${SOURCE.enwiki}`).run();
+      JOIN articles a ON a.title = r.target COLLATE NOCASE AND a.source = ${opts.wiki.source}`).run();
     log(`wikipedia redirects into the pack: ${r.changes}`);
     db.exec("COMMIT; DETACH scratch; BEGIN");
     rmSync(scratchPath, { force: true });
@@ -446,11 +493,11 @@ async function addRedirects(db, opts, voyageRedirects, aliases = []) {
 }
 
 /** Lead chunks in article order, read back from the pack in batches (a full build has millions). */
-function* leadBatches(db, size, top) {
+function* leadBatches(db, size, top, wikiSource = SOURCE.enwiki) {
   const block = db.prepare("SELECT zdata FROM blocks WHERE id = ?");
   // With --embed-top N: Wikipedia's N most-viewed articles (ties at the cut included) and every Wikivoyage guide.
   const cut = top
-    ? db.prepare(`SELECT views FROM articles WHERE source = ${SOURCE.enwiki} ORDER BY views DESC LIMIT 1 OFFSET ?`).get(top - 1)?.views ?? 0
+    ? db.prepare(`SELECT views FROM articles WHERE source = ${wikiSource} ORDER BY views DESC LIMIT 1 OFFSET ?`).get(top - 1)?.views ?? 0
     : 0;
   const rows = db.prepare(
     `SELECT a.id, a.title, a.block_id, a.off, a.len, c.start, c.end FROM articles a
@@ -494,18 +541,22 @@ function* leadBatches(db, size, top) {
 }
 
 async function addLeadEmbeddings(db, opts) {
+  if (opts.embeddingModel) await useEmbeddingModel({ model: opts.embeddingModel, llamaBin: opts.llamaEmbedding });
   await ensureEmbeddingModel();
+  const dims = EMBEDDING_MODEL.dims ?? 384;
   db.exec("CREATE TABLE lead_vecs (article_id INTEGER PRIMARY KEY, scale REAL NOT NULL, vec BLOB NOT NULL)");
   const ins = db.prepare("INSERT INTO lead_vecs VALUES (?, ?, ?)");
   const caches = [];
   let n = 0;
   // Each batch has its own cache file, so an interrupted build re-embeds at most one batch.
-  for (const leads of leadBatches(db, 50000, opts.embedTop)) {
-    const cache = `${opts.out}.leads-${n}-${leads.length}.f32`;
+  for (const leads of leadBatches(db, 50000, opts.embedTop, opts.wiki.source)) {
+    // The model's SHA and a hash of the ordered leads are in the name: vectors cached by another model, or for other
+    // articles (another --select with the same count), are never reused.
+    const cache = leadCacheFile(opts.out, EMBEDDING_MODEL.sha256, n, leads);
     caches.push(cache);
-    const { data, scales } = quantizeInt8(await embedChunks(leads, cache, opts.embedThreads), 384);
+    const { data, scales } = quantizeInt8(await embedChunks(leads, cache, opts.embedThreads), dims);
     db.exec("BEGIN");
-    leads.forEach((l, i) => ins.run(l.articleId, scales[i], Buffer.from(data.buffer, data.byteOffset + i * 384, 384)));
+    leads.forEach((l, i) => ins.run(l.articleId, scales[i], Buffer.from(data.buffer, data.byteOffset + i * dims, dims)));
     db.exec("COMMIT");
     n += leads.length;
     log(`lead embeddings: ${n}`);
@@ -551,9 +602,15 @@ async function main() {
   }
   let w;
   let wikiArticles;
+  let kept = null; // with --embed-only --no-embed: the existing embeddings' model and dims stay in meta
+  let stored = null; // with --embed-only: the pack's meta before this run
   if (opts.embedOnly) {
     // Pick up a pack whose text, redirects and index are already written.
     const db = new DatabaseSync(opts.out);
+    stored = Object.fromEntries(db.prepare("SELECT key, value FROM meta").all().map((r) => [r.key, r.value]));
+    // Before anything is changed: a pack in another language than --lang stops the run.
+    embedOnlyMeta(stored, { language: opts.lang });
+    if (!opts.embed) kept = { sha: stored.embeddingModelSha256 ?? "", dims: Number(stored.dims ?? 384) };
     // With --no-embed this only rewrites the metadata and keeps existing embeddings.
     db.exec(`PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF; ${opts.embed ? "DROP TABLE IF EXISTS lead_vecs;" : ""} DELETE FROM meta;`);
     const n = (sql) => db.prepare(sql).get().n;
@@ -568,6 +625,15 @@ async function main() {
     w = { db, stats };
     wikiArticles = stats.articles - stats.voyage;
     log(`embedding leads of an existing pack: ${JSON.stringify(stats)}`);
+    // --pageviews with --embed-only: the popularity signal of a pack built before its pageviews were in.
+    if (views) {
+      const upd = db.prepare("UPDATE articles SET views = ? WHERE page_id = ? AND source = ?");
+      db.exec("BEGIN");
+      let n = 0;
+      for (const [pid, v] of views) n += Number(upd.run(v, pid, opts.wiki.source).changes);
+      db.exec("COMMIT");
+      log(`views set on ${n} articles from ${opts.pageviews}`);
+    }
   } else {
     w = new PackWriter(opts);
     await addWikipedia(w, opts, views, fullIds);
@@ -592,17 +658,21 @@ async function main() {
   const meta = {
     format: "boar-knowledge-pack",
     formatVersion: 2,
-    dims: 384,
+    dims: kept ? kept.dims : (EMBEDDING_MODEL.dims ?? 384),
+    language: opts.lang,
+    tokenizer: opts.wiki.tokenizer,
     // Also when a metadata-only run (--embed-only --no-embed) keeps embeddings made earlier.
-    embeddingModelSha256:
-      opts.embed || w.db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'lead_vecs'").get() ? EMBEDDING_MODEL.sha256 : "",
+    embeddingModelSha256: kept
+      ? kept.sha
+      : opts.embed || w.db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'lead_vecs'").get() ? EMBEDDING_MODEL.sha256 : "",
     // A topic pack (--manifest, e.g. scripts/fetch-preparedness.mjs) lists every document with its source,
     // URL and license; the meta keeps per-source counts and licenses and the manifest's hash.
     ...(opts.manifest
       ? manifestMeta(opts.manifest)
       : {
           sources: JSON.stringify({
-            enwiki: { dataset: "HuggingFaceFW/finewiki (enwiki, Enterprise HTML dumps of August 2025)", shards: opts.shards.map((s) => s.split("/").pop()), articles: wikiArticles },
+            [opts.wiki.wiki]: { dataset: `HuggingFaceFW/finewiki (${opts.wiki.wiki}, Enterprise HTML dumps of August 2025)`, shards: opts.shards.map((s) => s.split("/").pop()), articles: wikiArticles },
+            ...(opts.select ? { selection: { file: opts.select.split("/").pop(), sha256: createHash("sha256").update(readFileSync(opts.select)).digest("hex") } } : {}),
             ...(opts.wikivoyage ? { enwikivoyage: { dump: opts.wikivoyage.split("/").pop(), articles: w.stats.voyage } } : {}),
             ...(opts.redirects ? { redirects: opts.redirects.split("/").pop() } : {}),
             ...(opts.pageviews ? { pageviews: opts.pageviews.split("/").pop(), days: opts.pageviewDays } : {}),
@@ -614,9 +684,11 @@ async function main() {
     chunks: w.stats.chunks,
     indexedChunks: w.stats.indexed,
     dfMin: DF_MIN,
-    params: JSON.stringify({ fullTop: opts.fullTop, leadChars: opts.leadChars, chunkChars: opts.chunkChars, blockKb: opts.blockBytes / 1024, zlevel: opts.zlevel, limit: opts.limit, embedTop: opts.embedTop }),
+    params: JSON.stringify({ capChars: opts.capChars, fullTop: opts.fullTop, leadChars: opts.leadChars, chunkChars: opts.chunkChars, blockKb: opts.blockBytes / 1024, zlevel: opts.zlevel, limit: opts.limit, embedTop: opts.embedTop }),
     builtAt: new Date().toISOString(),
   };
+  // --embed-only: the text build's selection, params and name stay (embedOnlyMeta).
+  if (stored) Object.assign(meta, embedOnlyMeta(stored, { language: opts.lang, sources: meta.sources, params: meta.params, name: opts.name }));
   const setMeta = w.db.prepare("INSERT INTO meta VALUES (?, ?)");
   for (const [k, v] of Object.entries(meta)) setMeta.run(k, String(v));
   const tables = tableBytes(w.db);

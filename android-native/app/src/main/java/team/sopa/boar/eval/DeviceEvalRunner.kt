@@ -739,9 +739,14 @@ class DeviceEvalRunner(
             val t0 = System.nanoTime()
             runBlocking { embedder.embed(text) }.also { probe.embedded((System.nanoTime() - t0) / 1e6) }
         }
-        val retriever = Retriever(kb, { packs }, embed, { lexicon })
+        val retriever = Retriever(kb, { packs }, embed, { lexicon }, team.sopa.boar.engine.rag.SearchModelFloors.forModel(sha))
         log("[EVAL] retrieval: ${if (emptyKb != null) "empty knowledge base" else "knowledge base"} + ${packs.size} packs, lexicon ${lexicon.size} names" +
             (if (probe != null) ", search model ${embFile.name} loaded in ${"%.0f".format(embedderLoadMs)} ms" else "") + (if (search.scanAll) ", meaning-all" else ""))
+        // As the app does when it opens (BoarServices.warmUpSearch): the first question's search doesn't build the
+        // Portuguese names' index or read the vectors. Timed here, apart from the searches.
+        val warm = System.nanoTime()
+        retriever.warmUp()
+        log("[EVAL] search warm-up ${"%.0f".format((System.nanoTime() - warm) / 1e6)} ms")
         return Retrieval(retriever, embedder, closeables, team.sopa.boar.engine.rag.MoreOfArticle(kb, { packs }, embed),
             packs, probe, search, embedderLoadMs, embFile.relativeTo(files).path, sha, embed, after = { emptyKb?.delete() })
     }

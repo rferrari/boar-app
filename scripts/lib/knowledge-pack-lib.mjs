@@ -107,3 +107,37 @@ export function quantizeInt8(vectors, dims) {
   }
   return { data, scales };
 }
+
+// English and Portuguese Wikipedia namespace names and aliases (any "… talk" / "… Discussão" too). A colon after
+// anything else is part of an article's title ("CSI: Miami").
+const NAMESPACES = new Set(["media", "special", "talk", "user", "wikipedia", "project", "wp", "file", "image", "mediawiki",
+  "template", "help", "category", "portal", "draft", "module", "timedtext", "book", "gadget", "gadget definition",
+  "especial", "discussão", "usuário", "usuária", "usuário(a)", "utilizador", "utilizadora", "wikipédia", "ficheiro",
+  "arquivo", "imagem", "predefinição", "ajuda", "categoria", "anexo", "livro", "rascunho", "módulo", "wikiprojeto",
+  "wikilivro", "tópico", "evento"]);
+
+/** A category member worth a pack: not another namespace, not a list or disambiguation page (category-titles.mjs). */
+export function keepCategoryTitle(title) {
+  const colon = title.indexOf(":");
+  if (colon > 0) {
+    const prefix = title.slice(0, colon).trim().toLowerCase();
+    if (NAMESPACES.has(prefix) || / (talk|discussão)$/.test(prefix)) return false;
+  }
+  if (/^Listas? d[aeo]s? /i.test(title) || /^Lists? of /i.test(title)) return false;
+  if (/\((desambiguação|disambiguation)\)$/i.test(title)) return false;
+  return true;
+}
+
+/** The value after the flag at argv[i]; throws when the flag is last or followed by another flag. */
+export function operand(argv, i) {
+  const v = argv[i + 1];
+  if (v === undefined || v.startsWith("--")) throw new Error(`${argv[i]} needs a value`);
+  return v;
+}
+
+/** `value` as a whole number of at least `min`; throws, naming `flag`, for anything else ("12000x", "1.5", ""). */
+export function wholeNumber(flag, value, min) {
+  const n = typeof value === "string" && /^\d+$/.test(value.trim()) ? Number(value) : NaN;
+  if (!Number.isSafeInteger(n) || n < min) throw new Error(`${flag} must be a whole number, ${min} or more (not ${value})`);
+  return n;
+}

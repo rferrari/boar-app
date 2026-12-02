@@ -19,7 +19,7 @@ class RetrievalParamsTest {
         assertEquals(RetrievalParams.DEFAULT, RetrievalMode.BALANCED.params())
         assertEquals(RetrievalParams.DEFAULT.copy(semanticWeight = 0.0), RetrievalMode.KEYWORD.params())
         assertEquals(RetrievalParams.DEFAULT.copy(lexicalWeight = 0.0), RetrievalMode.MEANING.params())
-        val custom = RetrievalParams(lexicalWeight = 0.3, semanticWeight = 0.7, minSemanticSimilarity = 0.6, answerMinSimilarity = 0.75)
+        val custom = RetrievalParams(lexicalWeight = 0.3, semanticWeight = 0.7, minSemanticFloor = 0.6, answerMinFloor = 0.75)
         assertEquals(custom, RetrievalMode.CUSTOM.params(custom))
         assertEquals(RetrievalParams.DEFAULT, RetrievalMode.CUSTOM.params())
     }

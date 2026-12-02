@@ -21,28 +21,67 @@ class Retriever(
     private val packs: () -> List<OpenPack>,
     private val embed: (String) -> FloatArray,
     private val lexicon: () -> Map<String, String>,
+    /**
+     * The similarity floors of the search model that embedded the knowledge base and the packs
+     * (SearchModelFloors.forModel of its SHA-256). bge-small's are today's.
+     */
+    private val floors: SearchModelFloors = SearchModelFloors.BGE_SMALL,
 ) {
+    /**
+     * Loads what the first search would otherwise load, so it can run when the app opens or a pack is installed: the
+     * Portuguese-to-English names' index (F3: 3.6 s of the first Portuguese search), the knowledge base's embeddings and
+     * each pack's lead vectors when the search model has a meaning floor (most of the first search's 2 s). Each is read once; a search that arrives meanwhile waits
+     * for the part it needs instead of reading it again. Idempotent; run it off the main thread.
+     */
+    fun warmUp() {
+        runCatching { PtLexicon.prepare(lexicon()) }
+        runCatching { kb.warmUp() }
+        // The lead vectors serve only the meaning path: without a meaning floor they would be held for nothing.
+        if (floors.packMeaningFloor != null) for (p in runCatching { packs() }.getOrDefault(emptyList())) if (p is OpenPack.Format2) runCatching { p.pack.warmUp() }
+    }
+
+    /**
+     * What one search computes once for both its passes: a text's embedding, and the knowledge base's results for a text
+     * (the English-names pass searches again; when its text is one already searched, nothing is embedded or scanned again).
+     * The packs remember their own meaning scans by vector and their stems by text (WikiPack).
+     */
+    private inner class SearchRun {
+        private val vectors = HashMap<String, FloatArray>()
+        private val kbLexical = HashMap<Triple<String, Int, Boolean>, List<Chunk>>()
+        private val kbSemantic = HashMap<Pair<Triple<String, Int, Double>, Boolean>, List<Chunk>>()
+
+        fun given(text: String, vec: FloatArray?) { if (vec != null) vectors[text] = vec }
+        fun vec(text: String): FloatArray = vectors.getOrPut(text) { embed(text) }
+        fun lexical(text: String, vec: FloatArray, limit: Int, ownOnly: Boolean) =
+            kbLexical.getOrPut(Triple(text, limit, ownOnly)) { kb.lexicalSearch(text, vec, limit, ownOnly) }
+        fun semantic(text: String, vec: FloatArray, limit: Int, floor: Double, ownOnly: Boolean) =
+            kbSemantic.getOrPut(Triple(text, limit, floor) to ownOnly) { kb.semanticSearch(vec, limit, floor, ownOnly) }
+    }
+
     /** [params]: fusion weights and similarity floors; the default is the retrieval the golden tests pin. */
     fun retrieve(
         query: String, topK: Int = 6, queryVec: FloatArray? = null, includeWikiPacks: Boolean = true, params: RetrievalParams = RetrievalParams.DEFAULT,
     ): List<Chunk> {
+        // The model's own floors replace bge-small's defaults; floors set by hand stay.
+        @Suppress("NAME_SHADOWING") val params = params.withModelFloors(floors)
+        val run = SearchRun().apply { given(query, queryVec) }
         if (!params.ownOnly) {
             // A question about BOAR itself: its own passages (guide and FAQ, BoarPack) first, then the search as before.
-            if (!BoarPack.aboutBoar(query)) return OwnFiles.dropCoveredCards(retrieveAll(query, topK, queryVec, includeWikiPacks, params))
-            val vec = queryVec ?: embed(query)
+            if (!BoarPack.aboutBoar(query)) return OwnFiles.dropCoveredCards(retrieveAll(run, query, topK, queryVec, includeWikiPacks, params))
+            val vec = run.vec(query)
             val lang = if (team.sopa.boar.engine.answer.AnswerLanguage.of(query) == team.sopa.boar.engine.answer.AnswerLanguage.Lang.PT) "pt" else "en"
             // A question to BOAR about itself reads "What BOAR is" and "Plugins" first (adam, 30 Nov): every BOAR passage is a candidate.
-            val boar = if (BoarPack.selfQuestion(query)) BoarPack.forSelfQuestion(kb.boarSearch(query, vec, SELF_CANDIDATES), lang, SELF_MAX)
-                else BoarPack.rank(kb.boarSearch(query, vec, topK * 2), lang).take(BOAR_MAX)
-            val rest = OwnFiles.dropCoveredCards(retrieveAll(query, topK, vec, includeWikiPacks, params))
+            val boar = if (BoarPack.selfQuestion(query)) BoarPack.forSelfQuestion(kb.boarSearch(query, vec, SELF_CANDIDATES), lang, SELF_MAX, floors.minSemanticSimilarity)
+                else BoarPack.rank(kb.boarSearch(query, vec, topK * 2), lang, floors.minSemanticSimilarity).take(BOAR_MAX)
+            val rest = OwnFiles.dropCoveredCards(retrieveAll(run, query, topK, vec, includeWikiPacks, params))
             return (boar + rest).distinctBy { it.chunkId }.take(topK)
         }
         // Personal Files: a file the question names is searched alone; a question about all the files brings each one's
         // opening part after what the search found, since no single passage is close to "summarize my files".
         val files = kb.ownFiles()
-        val vec = queryVec ?: embed(query)
+        val vec = run.vec(query)
         OwnFiles.named(query, files)?.let { f -> return OwnFiles.dropCoveredCards(kb.rankWithin(OwnFiles.docsOf(f, files), vec, topK + 1)).take(topK) }
-        val found = OwnFiles.dropCoveredCards(retrieveAll(query, topK, vec, includeWikiPacks, params))
+        val found = OwnFiles.dropCoveredCards(retrieveAll(run, query, topK, vec, includeWikiPacks, params))
         if (!OwnFiles.aboutTheFiles(query)) return found
         return OwnFiles.withOpenings(found, kb.openingParts(files.map { it.docId }), topK, maxOf(topK, OwnFiles.OVERVIEW_MAX_FILES))
     }
@@ -50,8 +89,10 @@ class Retriever(
     /** The user's switched-on files, for the prompt's list of them (OwnFiles.note). */
     fun ownFiles(): List<OwnFiles.File> = kb.ownFiles()
 
-    private fun retrieveAll(query: String, topK: Int, queryVec: FloatArray?, includeWikiPacks: Boolean, params: RetrievalParams): List<Chunk> {
-        val main = retrieveOne(query, topK, queryVec, includeWikiPacks, null, null, null, params)
+    private fun retrieveAll(run: SearchRun, query: String, topK: Int, queryVec: FloatArray?, includeWikiPacks: Boolean, params: RetrievalParams): List<Chunk> {
+        // Packs in two languages: the question's own language's packs first, the other's fill the places left (PackLanguageOrder).
+        val order = if (params.ownOnly || !includeWikiPacks) null else PackLanguageOrder.of(query, packs())
+        val main = retrieveOne(run, query, topK, queryVec, includeWikiPacks, null, null, null, params, order)
         // A Portuguese question against English sources: search again with the English names it mentions and put
         // those results first. The English embedder and keyword index barely match Portuguese words.
         if (!RagPure.searchesInPortuguese(query)) return main
@@ -60,44 +101,57 @@ class Retriever(
         val names = ids + PtLexicon.englishNamesIn(query, lexicon()).filter { it !in ids }
         if (names.isEmpty()) return main
         val action = WikiPackText.ACTION_INTENT.containsMatchIn(query)
-        val found = retrieveOne(names.joinToString(" "), topK, null, includeWikiPacks, names, action, Explain.EXPLAIN_INTENT.containsMatchIn(query), params)
+        val found = retrieveOne(run, names.joinToString(" "), topK, null, includeWikiPacks, names, action, Explain.EXPLAIN_INTENT.containsMatchIn(query), params, order)
         val named = names.map { it.lowercase() }.toSet()
         // What-to-do sections first in an action question, then articles named exactly; disambiguation lists never.
         fun rank(c: Chunk) = if (action && c.action) 0 else if (c.title.lowercase() in named) 1 else 2
-        val english = found.filter { !isDisambiguation(it) }.sortedBy(::rank)
+        // With a Portuguese pack installed, an English pack's exact title doesn't take one of the leading places either.
+        val english = found.filter { !isDisambiguation(it) }.sortedBy(::rank).let { order?.questionLanguageFirst(it) ?: it }
         val first = if (action) english.filter { it.action } else english
         val seen = HashSet<String>()
+        // The English names' hits lead, except a hit from a pack in another language: it fills after.
         val merged = (first.take(ceil(topK * 2 / 3.0).toInt()) + main + english).filter { !isDisambiguation(it) && seen.add(it.chunkId) }
+            .let { order?.questionLanguageFirst(it) ?: it }
         fun byId(c: Chunk) = ids.any { Identifiers.titleHasIdentifier(c.title, it) }
         return Dedupe.dedupeArticleCopies(merged.filter(::byId) + merged.filterNot(::byId)).take(topK)
     }
 
     private fun retrieveOne(
-        query: String, topK: Int, queryVec: FloatArray?, includeWikiPacks: Boolean, titles: List<String>?, action: Boolean?, explain: Boolean?,
-        params: RetrievalParams,
+        run: SearchRun, query: String, topK: Int, queryVec: FloatArray?, includeWikiPacks: Boolean, titles: List<String>?, action: Boolean?, explain: Boolean?,
+        params: RetrievalParams, order: PackLanguageOrder? = null,
     ): List<Chunk> {
         // A later step could skip the embedding when params.semanticWeight is 0 (KEYWORD): lexical hits still read
         // their similarity from it for the relevance gate, so that needs a decision first.
-        val vec = queryVec ?: embed(query)
-        val lexical = kb.lexicalSearch(query, vec, topK * 2, params.ownOnly)
-        val semantic = kb.semanticSearch(vec, topK * 2, params.minSemanticSimilarity, params.ownOnly)
+        val vec = queryVec ?: run.vec(query)
+        val lexical = run.lexical(query, vec, topK * 2, params.ownOnly)
+        val semantic = run.semantic(query, vec, topK * 2, params.minSemanticSimilarity, params.ownOnly)
         // Personal Files: the user's own files only, never the packs.
         val installed = if (params.ownOnly) emptyList() else packs()
         // A failing pack is skipped, never fatal.
         val f1 = installed.filterIsInstance<OpenPack.Format1>().mapNotNull { p ->
             runCatching { Packs.searchFormat1(p.db, p.id, query, vec, topK * 2, explain, params.minSemanticSimilarity) }.getOrNull()
         }
-        val wiki = if (!includeWikiPacks) emptyList() else installed.filterIsInstance<OpenPack.Format2>().mapNotNull { p ->
+        val wikiPacks = if (!includeWikiPacks) emptyList() else installed.filterIsInstance<OpenPack.Format2>()
+        val searched = HashMap<String, List<PackHit>>()
+        fun search(p: OpenPack.Format2) {
             runCatching {
-                p.id to p.pack.searchDetailed(query, PackSearchOptions(titles = titles ?: emptyList(), k = topK, action = action, explain = explain, queryVec = vec)).hits
-            }.getOrNull()
+                p.pack.searchDetailed(
+                    query,
+                    PackSearchOptions(
+                        titles = titles ?: emptyList(), k = topK, action = action, explain = explain, queryVec = vec,
+                        semanticKeep = floors.packSemanticKeep, meaningFloor = floors.packMeaningFloor,
+                    ),
+                ).hits
+            }.getOrNull()?.let { searched[p.id] = it }
         }
-        fun chunks(keep: (PackHit) -> Boolean) = wiki.flatMap { (id, hits) -> hits.filter(keep).map { Packs.packHitToChunk(id, it) } }
+        // Packs in two languages: the question's own language's packs are searched first; another language's only when
+        // its hits can still reach the result (below).
+        val (otherPacks, ownPacks) = wikiPacks.partition { order?.otherLanguagePack(it.id) == true }
+        ownPacks.forEach(::search)
+        // The packs' hits in their install order (the order the merge reads them in), of the packs searched.
+        fun wiki() = wikiPacks.mapNotNull { p -> searched[p.id]?.let { p.id to it } }
+        fun chunks(keep: (PackHit) -> Boolean) = wiki().flatMap { (id, hits) -> hits.filter(keep).map { Packs.packHitToChunk(id, it) } }
 
-        // Passages from articles the question names come first, in the pack's own order; a named disambiguation page
-        // is a list of links, not a source. The pack's keyword hits compete with everything else.
-        val named = chunks { it.via == "title" }.filter { !isDisambiguation(it) }
-        val wikiLexical = chunks { it.via != "title" }
         // The knowledge base and format-1 packs pass the relevance gate first; large-pack hits have their own
         // ranking and no similarity, so they aren't gated here.
         // With keyword weight 0 (MEANING) the large-pack hits still compete at the meaning weight: they are the
@@ -107,6 +161,10 @@ class Retriever(
         // words reaches the model without the similarity floor. Their parts are long and mixed, so a short question
         // scored under the floor against the very post it names (X6, Oct 21). The library and the packs keep the floor.
         val (own, shared) = lexical.partition { it.collectionId != null }
+        // Packs in two languages: the other language's keyword hits are fused on their own, after, so they neither take
+        // a place from the question's own language nor change its scores (fuse scales each list by its best hit).
+        // The fusion reads only the question's own language's hits: it is the same before and after the other's search.
+        val wikiLexical = chunks { it.via != "title" }.filter { order?.otherLanguage(it) != true }
         val fused = RagPure.fuse(
             (if (keywordOff) emptyList() else own + RagPure.gateByRelevance(shared + f1.flatMap { it.lexical }, params.answerMinSimilarity)) + wikiLexical,
             // Only the user's files can come back in Personal Files, so their meaning hits pass at the search floor
@@ -118,18 +176,45 @@ class Retriever(
         )
         // A what-to-do question: up to three pack sections that say what to do, right after the named articles.
         val isAction = action ?: WikiPackText.ACTION_INTENT.containsMatchIn(query)
+        // The other language's hits only fill the places the question's own language leaves (PackLanguageOrder), so its
+        // packs aren't searched when the own language already fills them: the result is the same, without their search
+        // (F3: an English pack's meaning scan and SQL, about 150 ms a question). Not in a what-to-do question: its
+        // three what-to-do sections are taken across every pack's hits, the other language's included.
+        if (otherPacks.isNotEmpty() && (isAction || !ownLanguageFills(chunks { it.via == "title" }, fused, topK))) otherPacks.forEach(::search)
+
+        // Passages from articles the question names come first, in the pack's own order; a named disambiguation page
+        // is a list of links, not a source. The pack's keyword hits compete with everything else.
+        val named = chunks { it.via == "title" }.filter { !isDisambiguation(it) }
+        val wikiOther = chunks { it.via != "title" }.filter { order?.otherLanguage(it) == true }
+        val fusedOther = if (wikiOther.isEmpty()) emptyList()
+            else RagPure.fuse(wikiOther, emptyList(), topK, if (keywordOff) params.semanticWeight else params.lexicalWeight, params.semanticWeight)
         val steps = if (isAction) chunks { it.via != "title" && it.action }.take(3) else emptyList()
         val first = (named + steps).distinctBy { it.chunkId }
         val seen = first.map { it.chunkId }.toHashSet()
         // One copy per article passage across libraries, before the cut.
-        val result = Dedupe.dedupeArticleCopies(first + fused.filter { it.chunkId !in seen }).take(maxOf(topK, named.size)).toMutableList()
+        // An other-language named article doesn't widen the cut: it only fills a place left.
+        val candidates = (first + (fused + fusedOther).filter { it.chunkId !in seen }).let { order?.questionLanguageFirst(it) ?: it }
+        val keepNamed = if (order == null) named.size else named.count { !order.otherLanguage(it) }
+        val result = Dedupe.dedupeArticleCopies(candidates).take(maxOf(topK, keepNamed)).toMutableList()
         // The lay sources the pack search added past its limit (a first-aid manual next to the clinical article) stay.
         if (isAction) {
             val inResult = result.map { it.chunkId }.toHashSet()
-            val lay = chunks { it.source in WikiPackText.LAY_SOURCES }.filter { it.chunkId !in inResult }
+            val lay = chunks { it.source in WikiPackText.LAY_SOURCES }.filter { it.chunkId !in inResult && order?.otherLanguage(it) != true }
             result += Dedupe.dedupeArticleCopies(result + lay).drop(result.size).take(2)
         }
         return result
+    }
+
+    /**
+     * The question's own language's candidates fill the result on their own: the articles it names, then the fusion, one
+     * copy per article, at least as many as the result keeps. The other language's hits come after all of them
+     * (questionLanguageFirst) and one copy per article keeps the first, so they can't reach the cut.
+     */
+    private fun ownLanguageFills(named: List<Chunk>, fused: List<Chunk>, topK: Int): Boolean {
+        val first = named.filter { !isDisambiguation(it) }.distinctBy { it.chunkId }
+        val seen = first.map { it.chunkId }.toHashSet()
+        val keep = maxOf(topK, named.count { !isDisambiguation(it) })
+        return Dedupe.dedupeArticleCopies(first + fused.filter { it.chunkId !in seen }).size >= keep
     }
 
     companion object {

@@ -77,7 +77,7 @@ class EmbeddingRecallTest {
             val r = Retriever(kb, { packs }, ::embed, { lexicon })
             data class Row(val id: Long, val title: String, val vec: ByteArray)
             val all = pack.query("SELECT id, title, vec FROM chunks") { Row(it.long(0), it.string(1)!!, it.blob(2)!!) }
-            val noFloor = RetrievalParams.DEFAULT.copy(minSemanticSimilarity = 0.0, answerMinSimilarity = 0.0)
+            val noFloor = RetrievalParams.DEFAULT.copy(minSemanticFloor = 0.0, answerMinFloor = 0.0)
 
             rows = JsonArray(qs.flatMap { q ->
                 listOf("en" to q.en, "pt" to q.pt).map { (lang, text) ->

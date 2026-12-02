@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { stripAll } from "./strip.mjs";
 // Pure helpers for scripts/build-wiki-pack.mjs (no I/O), unit-tested in wiki-pack-lib.test.mjs.
 //
@@ -20,6 +21,24 @@ export function leadOf(text, leadChars = 2500) {
     lead = lead.slice(0, end > 0 ? end : leadChars);
   }
   return lead;
+}
+
+/**
+ * The article cut to at most `maxChars`: whole sections while they fit, then the next section's paragraphs that fit, so
+ * a cut never splits a paragraph; the lead is always kept (cut at a paragraph boundary like leadOf when it alone is
+ * longer). A heading left with no text after it is dropped. 0 or less keeps the whole text.
+ */
+export function capText(text, maxChars) {
+  if (!(maxChars > 0) || text.length <= maxChars) return text;
+  const firstHeading = text.search(/\n#{2,6} /);
+  const leadEnd = firstHeading < 0 ? text.length : firstHeading;
+  if (leadEnd >= maxChars) return leadOf(text.slice(0, leadEnd), maxChars).trimEnd();
+  let end = text.lastIndexOf("\n\n", maxChars);
+  if (end < leadEnd) end = leadEnd;
+  let out = text.slice(0, end).trimEnd();
+  // A trailing heading line with nothing under it.
+  out = out.replace(/(\n+#{1,6} [^\n]*)+$/, "").trimEnd();
+  return out;
 }
 
 /** Flattens FineWiki's structured infoboxes (JSON) into one "Key facts: ..." paragraph, or "". */
@@ -312,4 +331,70 @@ export function normalizeUrl(url) {
   } catch {
     return spaced;
   }
+}
+
+const LANGLINK_ROW = /\((\d+),'((?:[^'\\]|\\.)*)','((?:[^'\\]|\\.)*)'\)/g;
+
+/** [page_id, title] of a langlinks.sql INSERT line's rows that link to `lang` (titles with spaces, unescaped). */
+export function parseLanglinkRows(line, lang) {
+  if (!line.startsWith("INSERT INTO") && !line.startsWith("(")) return [];
+  const out = [];
+  for (const m of line.matchAll(LANGLINK_ROW)) {
+    if (m[2] !== lang || !m[3]) continue;
+    out.push([Number(m[1]), m[3].replace(/\\(.)/g, "$1").replace(/_/g, " ")]);
+  }
+  return out;
+}
+
+/**
+ * One line of a Wikimedia pageview_complete dump ("en.wikipedia Title 12345 mobile-web 17 A3B5…"): page id and the
+ * day's views, or null for a line without a page id.
+ */
+export function parsePageviewLine(line) {
+  const parts = line.split(" ");
+  if (parts.length < 5) return null;
+  const pageId = Number(parts[parts.length - 4]);
+  const views = Number(parts[parts.length - 2]);
+  if (!Number.isInteger(pageId) || pageId <= 0 || !Number.isFinite(views)) return null;
+  return { pageId, title: parts.slice(1, parts.length - 4).join(" ").replace(/_/g, " "), views };
+}
+
+/**
+ * The metadata of a build-wiki-pack.mjs --embed-only run over an existing pack (`stored`: its meta rows) from this run's
+ * (`run`: language, sources and params as JSON, name). The text build's sources (the --select list, pageviews, …),
+ * params and name stay unless this run gives new ones; only embedTop is this run's. Throws when the pack's language
+ * isn't this run's: its keyword index was built with that language's tokenizer.
+ */
+export function embedOnlyMeta(stored, run) {
+  // A pack built before --lang has no meta.language: it is English (its keyword index has the Porter stemmer).
+  const language = stored.language || "en";
+  if (language !== run.language) {
+    throw new Error(`the pack is in "${language}", this run in "${run.language}": pass --lang ${language}`);
+  }
+  const parse = (s) => {
+    try {
+      return JSON.parse(s ?? "{}") ?? {};
+    } catch {
+      return {};
+    }
+  };
+  const storedParams = parse(stored.params);
+  const runParams = parse(run.params);
+  const name = run.name ?? stored.name;
+  return {
+    sources: JSON.stringify({ ...parse(stored.sources), ...parse(run.sources) }),
+    params: JSON.stringify(Object.keys(storedParams).length ? { ...storedParams, embedTop: runParams.embedTop } : runParams),
+    ...(name ? { name } : {}),
+  };
+}
+
+/**
+ * The cache file of one batch of lead embeddings (build-wiki-pack.mjs): the model's SHA-256 and a hash of the batch's
+ * leads in order (article id, title, text) are in the name, so a rebuild with another selection never reuses vectors
+ * embedded for other articles, and an interrupted build with the same inputs resumes from its file.
+ */
+export function leadCacheFile(out, modelSha256, batch, leads) {
+  const h = createHash("sha256");
+  for (const l of leads) h.update(`${l.articleId}\u0000${l.title}\u0000${l.body}\u0001`);
+  return `${out}.leads-${modelSha256.slice(0, 12)}-${batch}-${leads.length}-${h.digest("hex").slice(0, 16)}.f32`;
 }

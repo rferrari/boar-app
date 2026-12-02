@@ -114,25 +114,28 @@ object BoarPack {
     private val SELF_SECTIONS = mapOf("en" to listOf("What BOAR is", "The plugins", "Plugins"), "pt" to listOf("O que é o BOAR", "Os plugins", "Plugins"))
 
     /** BOAR's passages for a [selfQuestion]: "What BOAR is", "The plugins" (each part) and "Plugins" in [lang] first, then [rank]'s best others, [max] in all. */
-    fun forSelfQuestion(hits: List<Chunk>, lang: String, max: Int): List<Chunk> {
+    fun forSelfQuestion(hits: List<Chunk>, lang: String, max: Int, minSimilarity: Double = MIN_SIMILARITY): List<Chunk> {
         // A long section comes in parts ("The plugins (2)"): each part counts, so the plugin that draws (Designer) is in.
         val pinned = SELF_SECTIONS[lang].orEmpty().flatMap { h ->
             hits.filter { langOf(it.chunkId) == lang && (it.title.endsWith(" · $h") || Regex(" · ${Regex.escape(h)} \\(\\d+\\)$").containsMatchIn(it.title)) }
                 .sortedBy { it.title }
         }.distinctBy { it.chunkId }
         val ids = pinned.map { it.chunkId }.toSet()
-        return (pinned + rank(hits, lang).filter { it.chunkId !in ids }).take(max)
+        return (pinned + rank(hits, lang, minSimilarity).filter { it.chunkId !in ids }).take(max)
     }
 
-    /** The floor for a BOAR passage: the semantic search's, not the answer gate's 0.7 (a PT question reads PT text lower). */
+    /**
+     * The floor for a BOAR passage: the semantic search's, not the answer gate's 0.7 (a PT question reads PT text lower).
+     * bge-small's; another search model passes its own (SearchModelFloors.minSemanticSimilarity).
+     */
     const val MIN_SIMILARITY = RagPure.MIN_SEMANTIC_SIMILARITY
 
     /**
      * BOAR's passages for a question in [lang] (t9 0233): the question's language first when it has a good one (at or
      * above [MIN_SIMILARITY]); otherwise the other language's, which the answer still uses in the question's language.
      */
-    fun rank(hits: List<Chunk>, lang: String): List<Chunk> {
-        val good = hits.filter { (it.similarity ?: 0.0) >= MIN_SIMILARITY }.sortedByDescending { it.similarity ?: 0.0 }
+    fun rank(hits: List<Chunk>, lang: String, minSimilarity: Double = MIN_SIMILARITY): List<Chunk> {
+        val good = hits.filter { (it.similarity ?: 0.0) >= minSimilarity }.sortedByDescending { it.similarity ?: 0.0 }
         val (own, other) = good.partition { langOf(it.chunkId) == lang }
         return if (own.isNotEmpty()) own + other else other
     }

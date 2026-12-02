@@ -40,7 +40,8 @@ class WikiPackGoldenTest {
     private fun pack(name: String): WikiPack = open.getOrPut(name) {
         val copy = File(tmp, "$name.sqlite")
         File(dir, "$name.sqlite").copyTo(copy, overwrite = true)
-        WikiPack.open(JdbcSqlite(copy.path), jvmZstd)
+        // wikiPack.ts has the fixed named-title gate (0.5); the app scales it with the pack's size (WikiPackGateTest).
+        WikiPack.open(JdbcSqlite(copy.path), jvmZstd).also { it.tuning = it.tuning.copy(namedMinShare = WikiPackText.NAMED_MIN_SHARE) }
     }
 
     private fun hitMap(h: PackHit) = listOf(

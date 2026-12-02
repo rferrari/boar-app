@@ -35,7 +35,7 @@ class KnowledgeBase(private val db: SqlDatabase) {
         )
         db.execute("INSERT OR REPLACE INTO chunks_fts (chunk_id, doc_id, title, body) VALUES (?, ?, ?, ?)", listOf(chunk.chunkId, chunk.docId, chunk.title, chunk.body))
         db.execute("INSERT OR REPLACE INTO chunk_embeddings (chunk_id, embedding, dim) VALUES (?, ?, ?)", listOf(chunk.chunkId, toBlob(embedding), embedding.size))
-    }
+    }.also { changed() }
 
     /** Seed chunks (bundled corpus and corpus packs, not imported documents). */
     fun seedChunkCount(): Long = db.query("SELECT COUNT(*) FROM chunks WHERE collection_id IS NULL$NOT_BOAR") { it.long(0) }.first()
@@ -54,6 +54,7 @@ class KnowledgeBase(private val db: SqlDatabase) {
             db.execute("DELETE FROM chunk_embeddings WHERE chunk_id IN ($seed)", ids)
             db.execute(seed.replace("SELECT chunk_id FROM", "DELETE FROM"), ids)
         }
+        changed()
     }
 
     /** Deletes seed-corpus chunks whose id starts with [prefix] (GLOB: case-sensitive, "_" literal); returns how many. */
@@ -64,7 +65,7 @@ class KnowledgeBase(private val db: SqlDatabase) {
             db.execute("DELETE FROM chunks_fts WHERE chunk_id IN ($seed)", listOf(pattern))
             db.execute("DELETE FROM chunk_embeddings WHERE chunk_id IN ($seed)", listOf(pattern))
             db.execute(seed.replace("SELECT chunk_id FROM", "DELETE FROM"), listOf(pattern))
-        }
+        }.also { changed() }
     }
 
     fun collections(): List<Collection> = db.query("SELECT * FROM custom_collections ORDER BY created_at DESC") {
@@ -148,6 +149,7 @@ class KnowledgeBase(private val db: SqlDatabase) {
             db.execute("DELETE FROM chunks WHERE collection_id = ?", listOf(id))
             db.execute("DELETE FROM custom_collections WHERE id = ?", listOf(id))
         }
+        changed()
     }
 
     /**
@@ -179,21 +181,93 @@ class KnowledgeBase(private val db: SqlDatabase) {
 
     /**
      * Brute-force cosine search over the stored embeddings, with a similarity floor (MIN_SEMANTIC_SIMILARITY by default).
-     * [ownOnly]: the user's collections only.
+     * [ownOnly]: the user's collections only. The embeddings are held in memory ([warmUp], or the first search), as a pack's
+     * lead vectors are: reading them from the database on every search was most of this scan's time (F3: 122 ms an
+     * English question, 210 ms a Portuguese one). Any change to the passages reads them again; whether a collection is
+     * switched on is read on each search.
      */
     fun semanticSearch(queryVec: FloatArray, limit: Int, minSimilarity: Double = RagPure.MIN_SEMANTIC_SIMILARITY, ownOnly: Boolean = false): List<Chunk> {
+        val v = vectors() ?: return semanticSearchSql(queryVec, limit, minSimilarity, ownOnly)
+        val active = db.query("SELECT id FROM custom_collections WHERE active = 1") { it.string(0)!! }.toHashSet()
+        val scored = ArrayList<Pair<String, Double>>()
+        for (i in v.ids.indices) {
+            val c = v.collections[i]
+            if (if (c == null) ownOnly else c !in active) continue
+            scored += v.ids[i] to RagPure.cosine(queryVec, v.vecs[i])
+        }
+        return keptPassages(scored, limit, minSimilarity)
+    }
+
+    /** [semanticSearch] on the database: a knowledge base too large to hold in memory. */
+    private fun semanticSearchSql(queryVec: FloatArray, limit: Int, minSimilarity: Double, ownOnly: Boolean): List<Chunk> {
+        // Ranked on the ids and embeddings alone; only the passages kept are read whole. Reading every passage's title and
+        // body on each search (thousands of rows, a few MB of text) was a large part of this scan's time.
         val scored = db.query(
-            """SELECT c.chunk_id, c.doc_id, c.title, c.body, e.embedding
+            """SELECT c.chunk_id, e.embedding
                FROM chunk_embeddings e
                JOIN chunks c ON c.chunk_id = e.chunk_id
                LEFT JOIN custom_collections cc ON cc.id = c.collection_id
                WHERE (c.collection_id IS NULL OR cc.active = 1)${if (ownOnly) OWN_ONLY else ""}$NOT_BOAR_C""",
-        ) {
-            val sim = RagPure.cosine(queryVec, fromBlob(it.blob("embedding")!!))
-            Chunk(it.string("chunk_id")!!, it.string("doc_id")!!, it.string("title") ?: "", it.string("body") ?: "", score = sim, similarity = sim, matchType = MatchType.SEMANTIC)
-        }
-        return scored.sortedByDescending { it.score }.filter { it.score >= minSimilarity }.take(limit)
+        ) { it.string(0)!! to RagPure.cosine(queryVec, fromBlob(it.blob(1)!!)) }
+        return keptPassages(scored, limit, minSimilarity)
     }
+
+    private fun keptPassages(scored: List<Pair<String, Double>>, limit: Int, minSimilarity: Double): List<Chunk> {
+        val kept = scored.sortedByDescending { it.second }.filter { it.second >= minSimilarity }.take(limit)
+        if (kept.isEmpty()) return emptyList()
+        val rows = db.query(
+            "SELECT chunk_id, doc_id, title, body FROM chunks WHERE chunk_id IN (${kept.joinToString(",") { "?" }})", kept.map { it.first },
+        ) { it.string(0)!! to Triple(it.string(1)!!, it.string(2) ?: "", it.string(3) ?: "") }.toMap()
+        return kept.mapNotNull { (id, sim) ->
+            rows[id]?.let { (doc, title, body) -> Chunk(id, doc, title, body, score = sim, similarity = sim, matchType = MatchType.SEMANTIC) }
+        }
+    }
+
+    /** Every passage's embedding (BOAR's own left out, as the search leaves them out), in the order the search reads them. */
+    private class Vectors(val writes: Long, val dataVersion: Long, val ids: Array<String>, val collections: Array<String?>, val vecs: Array<FloatArray>)
+
+    @Volatile private var held: Vectors? = null
+    private val heldLock = Any()
+    /** Bumped after every change to the passages through this object. */
+    private val writes = java.util.concurrent.atomic.AtomicLong()
+    /** How many times the embeddings were read into memory (tests: a change reads them again, a search alone doesn't). */
+    @Volatile var vectorLoads = 0
+        private set
+
+    /** SQLite's count of changes made by other connections to the file (an evaluation runner's own connection, say). */
+    private fun dataVersion(): Long = runCatching { db.query("PRAGMA data_version") { it.long(0) }.firstOrNull() ?: 0L }.getOrDefault(0L)
+
+    private fun changed() { writes.incrementAndGet() }
+
+    /** The embeddings in memory, read again after a change; null when there are too many to hold (the search reads the database). */
+    private fun vectors(): Vectors? {
+        val w = writes.get()
+        val dv = dataVersion()
+        held?.takeIf { it.writes == w && it.dataVersion == dv }?.let { return it }
+        // A search that arrives while the warm-up reads them waits for the same read.
+        synchronized(heldLock) {
+            held?.takeIf { it.writes == w && it.dataVersion == dv }?.let { return it }
+            val n = db.query("SELECT COUNT(*) FROM chunk_embeddings") { it.long(0) }.first()
+            if (n > MAX_HELD_VECTORS) { held = null; return null }
+            val ids = ArrayList<String>(n.toInt())
+            val collections = ArrayList<String?>(n.toInt())
+            val vecs = ArrayList<FloatArray>(n.toInt())
+            // The same join as the search's, without its filters, in the same order (a scan of chunk_embeddings): equal
+            // similarities keep the order they had.
+            db.query(
+                """SELECT c.chunk_id, c.collection_id, e.embedding
+                   FROM chunk_embeddings e
+                   JOIN chunks c ON c.chunk_id = e.chunk_id
+                   WHERE 1$NOT_BOAR_C ORDER BY e.rowid""",
+            ) { ids += it.string(0)!!; collections += it.string(1); vecs += fromBlob(it.blob(2)!!) }
+            vectorLoads++
+            // Tagged with the counts read before the read: a change during it reads them again on the next search.
+            return Vectors(w, dv, ids.toTypedArray(), collections.toTypedArray(), vecs.toTypedArray()).also { held = it }
+        }
+    }
+
+    /** Reads the embeddings into memory now (when the app opens), not on the first search; idempotent. */
+    fun warmUp() { vectors() }
 
     /**
      * The documents of the switched-on collections, oldest collection first, with their file's name (the part's source)
@@ -277,6 +351,8 @@ class KnowledgeBase(private val db: SqlDatabase) {
         private const val NOT_BOAR_C = " AND c.chunk_id NOT GLOB 'boar-*'"
         /** Extra BM25 candidates so the coverage gate has something to choose from. */
         const val LEXICAL_CANDIDATE_MULTIPLIER = 4
+        /** Embeddings held in memory at most (384 floats each: 50 K is about 77 MB); a larger knowledge base is searched on disk. */
+        const val MAX_HELD_VECTORS = 50_000L
         const val FILE = "SQLite/aoair_knowledge.db"
         /** Keeps a search to the user's own collections (the active ones, as the rest of the WHERE says). */
         private const val OWN_ONLY = " AND c.collection_id IS NOT NULL"
