@@ -599,9 +599,14 @@ async function main() {
   }
   let w;
   let wikiArticles;
+  let kept = null; // with --embed-only --no-embed: the existing embeddings' model and dims stay in meta
   if (opts.embedOnly) {
     // Pick up a pack whose text, redirects and index are already written.
     const db = new DatabaseSync(opts.out);
+    if (!opts.embed) {
+      const m = Object.fromEntries(db.prepare("SELECT key, value FROM meta").all().map((r) => [r.key, r.value]));
+      kept = { sha: m.embeddingModelSha256 ?? "", dims: Number(m.dims ?? 384) };
+    }
     // With --no-embed this only rewrites the metadata and keeps existing embeddings.
     db.exec(`PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF; ${opts.embed ? "DROP TABLE IF EXISTS lead_vecs;" : ""} DELETE FROM meta;`);
     const n = (sql) => db.prepare(sql).get().n;
@@ -616,6 +621,15 @@ async function main() {
     w = { db, stats };
     wikiArticles = stats.articles - stats.voyage;
     log(`embedding leads of an existing pack: ${JSON.stringify(stats)}`);
+    // --pageviews with --embed-only: the popularity signal of a pack built before its pageviews were in.
+    if (views) {
+      const upd = db.prepare("UPDATE articles SET views = ? WHERE page_id = ? AND source = ?");
+      db.exec("BEGIN");
+      let n = 0;
+      for (const [pid, v] of views) n += Number(upd.run(v, pid, opts.wiki.source).changes);
+      db.exec("COMMIT");
+      log(`views set on ${n} articles from ${opts.pageviews}`);
+    }
   } else {
     w = new PackWriter(opts);
     await addWikipedia(w, opts, views, fullIds);
@@ -640,12 +654,13 @@ async function main() {
   const meta = {
     format: "boar-knowledge-pack",
     formatVersion: 2,
-    dims: EMBEDDING_MODEL.dims ?? 384,
+    dims: kept ? kept.dims : (EMBEDDING_MODEL.dims ?? 384),
     language: opts.lang,
     tokenizer: opts.wiki.tokenizer,
     // Also when a metadata-only run (--embed-only --no-embed) keeps embeddings made earlier.
-    embeddingModelSha256:
-      opts.embed || w.db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'lead_vecs'").get() ? EMBEDDING_MODEL.sha256 : "",
+    embeddingModelSha256: kept
+      ? kept.sha
+      : opts.embed || w.db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'lead_vecs'").get() ? EMBEDDING_MODEL.sha256 : "",
     // A topic pack (--manifest, e.g. scripts/fetch-preparedness.mjs) lists every document with its source,
     // URL and license; the meta keeps per-source counts and licenses and the manifest's hash.
     ...(opts.manifest

@@ -38,7 +38,15 @@ function args(argv) {
 }
 
 async function getJson(url, attempt = 0) {
-  const res = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
+  let res;
+  try {
+    res = await fetch(url, { headers: { "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(60000) });
+  } catch (e) {
+    // A dropped connection or a timeout: wait and retry like a 5xx.
+    if (attempt >= 8) throw e;
+    await sleep(Math.min(60000, 2000 * 2 ** attempt));
+    return getJson(url, attempt + 1);
+  }
   if ((res.status === 429 || res.status >= 500) && attempt < 8) {
     const after = Number(res.headers.get("retry-after"));
     await sleep(Number.isFinite(after) && after > 0 ? after * 1000 : Math.min(60000, 2000 * 2 ** attempt));

@@ -45,13 +45,21 @@ const { values: o } = parseArgs({
 });
 if (viewsOnly && o.out && o["pageview-dumps"]?.length) {
   // handled in main
-} else if (!["en", "pt"].includes(lang) || !o.vital || !o.index || !o.redirects || !o.out || !o["pageview-dumps"]?.length || (lang === "pt" && (!o.langlinks || !o.lusophone))) {
+} else if (!["en", "pt"].includes(lang) || !o.vital || !o.index || !o.redirects || !o.out || (lang === "pt" && (!o.langlinks || !o.lusophone))) {
   console.log("usage: core-pack-titles.mjs en|pt --vital titles.json --index INDEX.bz2 --redirects REDIRECT.sql.gz --pageview-dumps A.bz2 [B.bz2 …] --out DIR [--langlinks GZ --lusophone TXT]");
   process.exit(1);
 }
 
 async function getJson(url, attempt = 0) {
-  const res = await fetch(url, { headers: { "User-Agent": UA } });
+  let res;
+  try {
+    res = await fetch(url, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(60000) });
+  } catch (e) {
+    // A dropped connection or a timeout: wait and retry like a 5xx.
+    if (attempt >= 8) throw e;
+    await sleep(Math.min(60000, 2000 * 2 ** attempt));
+    return getJson(url, attempt + 1);
+  }
   if ((res.status === 429 || res.status >= 500) && attempt < 8) {
     const after = Number(res.headers.get("retry-after"));
     await sleep(Number.isFinite(after) && after > 0 ? after * 1000 : Math.min(60000, 2000 * 2 ** attempt));
@@ -235,16 +243,18 @@ async function main() {
   }
   // Every selected page's views (the popularity signal), then the files.
   const pages = [...lists].map(([id, e]) => [id, e.title]);
-  const views = await dumpViews();
+  // Without --pageview-dumps the lists are written alone (views can be added to the pack later, build-wiki-pack.mjs
+  // --embed-only --pageviews).
+  const views = o["pageview-dumps"]?.length ? await dumpViews() : null;
   const onlyIn = {};
   for (const [, e] of lists) if (e.lists.size === 1) { const l = [...e.lists][0]; onlyIn[l] = (onlyIn[l] ?? 0) + 1; }
   counts.total = lists.size;
   counts.onlyInOneList = onlyIn;
-  counts.withPageviews = pages.filter(([id]) => views.has(id)).length;
+  if (views) counts.withPageviews = pages.filter(([id]) => views.has(id)).length;
   counts.popularMonths = `${months[0].join("-")} to ${months[months.length - 1].join("-")}`;
-  counts.pageviewDumps = o["pageview-dumps"].map((f) => f.split("/").pop());
+  counts.pageviewDumps = (o["pageview-dumps"] ?? []).map((f) => f.split("/").pop());
   writeFileSync(join(o.out, `${lang}-select.tsv`), [...lists].map(([id, e]) => `${id}\t${e.title}\t${[...e.lists].join(",")}`).join("\n") + "\n");
-  writeFileSync(join(o.out, `${lang}-pageviews.tsv`), pages.map(([id]) => `${id}\t${views.get(id) ?? 0}`).join("\n") + "\n");
+  if (views) writeFileSync(join(o.out, `${lang}-pageviews.tsv`), pages.map(([id]) => `${id}\t${views.get(id) ?? 0}`).join("\n") + "\n");
   writeFileSync(join(o.out, `${lang}-lists.json`), JSON.stringify(counts, null, 2) + "\n");
   log(`${lang}: ${lists.size} articles -> ${join(o.out, `${lang}-select.tsv`)}; ${JSON.stringify(counts)}`);
 }
