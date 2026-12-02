@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
 import {
+  capText,
+  parsePageviewLine,
+  parseLanglinkRows,
   chunkArticle,
   cleanWikivoyage,
   normalizeUrl,
@@ -140,5 +143,41 @@ describe("cleanWikivoyage strips comments and tags to a fixed point (CodeQL js/i
   });
   it("leaves no tag from nested tags", () => {
     expect(cleanWikivoyage("Rome <b<i>>is</i></b> old.")).not.toMatch(/<[^>]*>/);
+  });
+});
+
+describe("capText", () => {
+  const art = "# T\n\nLead one.\n\nLead two.\n\n## A\n\nAlpha para one.\n\nAlpha para two.\n\n## B\n\nBeta para.";
+  it("keeps a short article whole", () => {
+    expect(capText(art, 10000)).toBe(art);
+    expect(capText(art, 0)).toBe(art);
+  });
+  it("cuts at a paragraph boundary and never splits a paragraph", () => {
+    const cut = capText(art, art.indexOf("Alpha para two") + 5);
+    expect(cut).toBe("# T\n\nLead one.\n\nLead two.\n\n## A\n\nAlpha para one.");
+  });
+  it("drops a heading left with no text under it", () => {
+    const cut = capText(art, art.indexOf("## B") + 6);
+    expect(cut.endsWith("Alpha para two.")).toBe(true);
+  });
+  it("keeps the lead even when the cap falls inside it, cut like leadOf", () => {
+    const cut = capText(art, 20);
+    expect(cut).toBe("# T\n\nLead one.");
+  });
+});
+
+describe("parseLanglinkRows", () => {
+  it("keeps one language's links, unescaped, with spaces", () => {
+    const line = "INSERT INTO `langlinks` VALUES (12,'en','Anarchism'),(12,'es','Anarquismo'),(15,'en','Rock \\'n\\' roll'),(16,'en','Big_Ben'),(17,'en','');";
+    expect(parseLanglinkRows(line, "en")).toEqual([[12, "Anarchism"], [15, "Rock 'n' roll"], [16, "Big Ben"]]);
+    expect(parseLanglinkRows("-- comment", "en")).toEqual([]);
+  });
+});
+
+describe("parsePageviewLine", () => {
+  it("reads the page id and the day's views", () => {
+    expect(parsePageviewLine("pt.wikipedia Mata_Atlântica 47915 desktop 123 A4B7C10")).toEqual({ pageId: 47915, title: "Mata Atlântica", views: 123 });
+    expect(parsePageviewLine("en.wikipedia Some_title_with spaces 12 mobile-web 5 E5")).toEqual({ pageId: 12, title: "Some title with spaces", views: 5 });
+    expect(parsePageviewLine("en.wikipedia Main_Page null desktop 99 A99")).toBeNull();
   });
 });

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { chunkIntro, cleanIntro, parseArgs, quantizeInt8, vitalListPages } from "./knowledge-pack-lib.mjs";
+import { keepCategoryTitle, chunkIntro, cleanIntro, parseArgs, quantizeInt8, vitalListPages } from "./knowledge-pack-lib.mjs";
 
 // Same math as the app's retrieval: plain cosine, and cosine against an int8 vector stored as raw bytes
 // (the per-vector scale cancels out).
@@ -98,5 +98,16 @@ describe("int8 embeddings", () => {
       const bytes = new Uint8Array(data.buffer, data.byteOffset + i * dims, dims);
       expect(Math.abs(cosineSimilarityInt8(query, bytes) - exact)).toBeLessThan(0.01);
     }
+  });
+});
+
+describe("titles a category walk keeps", () => {
+  it("keeps articles", () => {
+    for (const t of ["Samba", "Bossa nova", "Mata Atlântica", "Pantanal", "Fado"]) expect(keepCategoryTitle(t)).toBe(true);
+  });
+  it("leaves out lists, disambiguation pages and other namespaces", () => {
+    for (const t of ["Lista de museus do Brasil", "Lista das capitais do Brasil", "Listas de telenovelas", "Samba (desambiguação)",
+      "Categoria:Samba", "Predefinição:Samba", "Wikipédia:Artigos destacados", "Anexo:Lista de telenovelas da Rede Globo"])
+      expect(keepCategoryTitle(t)).toBe(false);
   });
 });

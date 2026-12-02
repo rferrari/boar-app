@@ -107,3 +107,11 @@ export function quantizeInt8(vectors, dims) {
   }
   return { data, scales };
 }
+
+/** A category member worth a pack: not another namespace, not a list or disambiguation page (category-titles.mjs). */
+export function keepCategoryTitle(title) {
+  if (/^[^\s:]+:/.test(title)) return false;
+  if (/^Listas? d[aeo]s? /i.test(title)) return false;
+  if (/\(desambiguação\)$/i.test(title)) return false;
+  return true;
+}

@@ -22,6 +22,24 @@ export function leadOf(text, leadChars = 2500) {
   return lead;
 }
 
+/**
+ * The article cut to at most `maxChars`: whole sections while they fit, then the next section's paragraphs that fit, so
+ * a cut never splits a paragraph; the lead is always kept (cut at a paragraph boundary like leadOf when it alone is
+ * longer). A heading left with no text after it is dropped. 0 or less keeps the whole text.
+ */
+export function capText(text, maxChars) {
+  if (!(maxChars > 0) || text.length <= maxChars) return text;
+  const firstHeading = text.search(/\n#{2,6} /);
+  const leadEnd = firstHeading < 0 ? text.length : firstHeading;
+  if (leadEnd >= maxChars) return leadOf(text.slice(0, leadEnd), maxChars).trimEnd();
+  let end = text.lastIndexOf("\n\n", maxChars);
+  if (end < leadEnd) end = leadEnd;
+  let out = text.slice(0, end).trimEnd();
+  // A trailing heading line with nothing under it.
+  out = out.replace(/(\n+#{1,6} [^\n]*)+$/, "").trimEnd();
+  return out;
+}
+
 /** Flattens FineWiki's structured infoboxes (JSON) into one "Key facts: ..." paragraph, or "". */
 export function infoboxText(raw, maxChars = 800) {
   if (!raw) return "";
@@ -312,4 +330,30 @@ export function normalizeUrl(url) {
   } catch {
     return spaced;
   }
+}
+
+const LANGLINK_ROW = /\((\d+),'((?:[^'\\]|\\.)*)','((?:[^'\\]|\\.)*)'\)/g;
+
+/** [page_id, title] of a langlinks.sql INSERT line's rows that link to `lang` (titles with spaces, unescaped). */
+export function parseLanglinkRows(line, lang) {
+  if (!line.startsWith("INSERT INTO") && !line.startsWith("(")) return [];
+  const out = [];
+  for (const m of line.matchAll(LANGLINK_ROW)) {
+    if (m[2] !== lang || !m[3]) continue;
+    out.push([Number(m[1]), m[3].replace(/\\(.)/g, "$1").replace(/_/g, " ")]);
+  }
+  return out;
+}
+
+/**
+ * One line of a Wikimedia pageview_complete dump ("en.wikipedia Title 12345 mobile-web 17 A3B5…"): page id and the
+ * day's views, or null for a line without a page id.
+ */
+export function parsePageviewLine(line) {
+  const parts = line.split(" ");
+  if (parts.length < 5) return null;
+  const pageId = Number(parts[parts.length - 4]);
+  const views = Number(parts[parts.length - 2]);
+  if (!Number.isInteger(pageId) || pageId <= 0 || !Number.isFinite(views)) return null;
+  return { pageId, title: parts.slice(1, parts.length - 4).join(" ").replace(/_/g, " "), views };
 }
