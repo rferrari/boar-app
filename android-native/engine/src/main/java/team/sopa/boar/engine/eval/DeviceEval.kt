@@ -77,6 +77,18 @@ data class EvalRequest(
      * as the app would answer (Settings › Read more sources on a 12 GB phone, and Deep Research there).
      */
     val searchArm: String? = null,
+    /**
+     * Debug builds only (the runner refuses it in a release build, [DeviceEval.debugOnlyFields]): the corpus packs that
+     * load for this run, by file name without ".sqlite" (["et-l4-granite"]); null: every pack, as before.
+     */
+    val packs: List<String>? = null,
+    /** Debug builds only: false searches an empty knowledge base, so the packs are the only library. Null: as before. */
+    val knowledgeBase: Boolean? = null,
+    /**
+     * Debug builds only: the search model bench ([EmbedBench]): one search model's load, memory, query and passage
+     * embedding times and a pack's recall; no answer model. Null: the request as before.
+     */
+    val embedBench: EmbedBench.Config? = null,
 )
 
 data class ModelRef(val id: String, val label: String)
@@ -116,6 +128,24 @@ object DeviceEval {
     private val SET_VERSION = Regex("^[A-Za-z0-9_.-]{1,64}\\z")
     /** The request's "searchArm" values (EvalRequest.searchArm). */
     val SEARCH_ARMS = team.sopa.boar.engine.answer.SearchArm.ALL
+    /**
+     * "retrieval": "meaning-all" (debug builds only): meaning only, by brute force over every chunk of the loaded
+     * format-1 packs, the top 4 ([team.sopa.boar.engine.rag.MeaningScan]); not a [team.sopa.boar.engine.rag.RetrievalMode].
+     */
+    const val MEANING_ALL = "meaning-all"
+
+    /**
+     * The fields of [r] a release build refuses (empty: the request runs in any build): "retrieval": "meaning-all",
+     * "packs", "knowledgeBase", "embedBench" and a question's "expectedKbTitles". DeviceEvalRunner fails the request with
+     * these names unless BuildConfig.DEBUG, so none of them is reachable in a release build, even over adb.
+     */
+    fun debugOnlyFields(r: EvalRequest): List<String> = listOfNotNull(
+        "retrieval".takeIf { r.retrieval == MEANING_ALL },
+        "packs".takeIf { r.packs != null },
+        "knowledgeBase".takeIf { r.knowledgeBase != null },
+        "embedBench".takeIf { r.embedBench != null },
+        "expectedKbTitles".takeIf { r.questions.orEmpty().any { it.expectedKbTitles.isNotEmpty() } },
+    )
     private val ANSWER_ONLY = listOf("questions", "answerAnyway", "evalSetVersion", "install", "answerSettings", "confirmLargeModels")
 
     private fun stringList(value: JsonElement?, field: String): List<String>? {
@@ -159,7 +189,7 @@ object DeviceEval {
             if (bad) throw EvalRequestException("\"engines\" must map models to one of ${EvalConfig.ENGINES.joinToString(", ")}")
             (v as JsonObject).mapValues { (it.value as JsonPrimitive).content }
         } ?: emptyMap()
-        val modes = team.sopa.boar.engine.rag.RetrievalMode.entries.filter { it != team.sopa.boar.engine.rag.RetrievalMode.CUSTOM }.map { it.name.lowercase() }
+        val modes = team.sopa.boar.engine.rag.RetrievalMode.entries.filter { it != team.sopa.boar.engine.rag.RetrievalMode.CUSTOM }.map { it.name.lowercase() } + MEANING_ALL
         val retrieval = raw["retrieval"]?.let { v ->
             (v as? JsonPrimitive)?.takeIf { it.isString && it.content in modes }?.content
                 ?: throw EvalRequestException("\"retrieval\" must be one of ${modes.joinToString(", ")}")
@@ -180,7 +210,14 @@ object DeviceEval {
         if (preset != null && (raw["questions"] != null || raw["queries"] != null)) {
             throw EvalRequestException("a preset brings its own questions: leave out \"questions\" and \"queries\"")
         }
+        val embedBench = raw["embedBench"]?.let(EmbedBench::parseConfig)
+        if (embedBench != null && raw.keys.any { it != "requestId" && it != "embedBench" }) {
+            throw EvalRequestException("\"embedBench\" runs alone: send only \"requestId\" and \"embedBench\"")
+        }
         return EvalRequest(
+            packs = stringList(raw["packs"], "packs")?.also { if (it.isEmpty()) throw EvalRequestException("\"packs\" must name at least one pack") },
+            knowledgeBase = raw["knowledgeBase"]?.let { v -> if (!v.isBool()) throw EvalRequestException("\"knowledgeBase\" must be a boolean"); (v as JsonPrimitive).content == "true" },
+            embedBench = embedBench,
             preset = preset,
             searchArm = raw["searchArm"]?.let { v ->
                 (v as? JsonPrimitive)?.takeIf { it.isString && it.content in SEARCH_ARMS }?.content
@@ -214,6 +251,8 @@ object DeviceEval {
                 id = str("id")?.takeIf { it.isNotBlank() } ?: throw EvalRequestException("a question has no id"),
                 category = str("category") ?: "custom",
                 query = str("query")?.takeIf { it.isNotBlank() } ?: throw EvalRequestException("question ${str("id")} has no query"),
+                // Debug builds only (debugOnlyFields): the article titles that answer it, so its rows say expectedKbHit.
+                expectedKbTitles = o["expectedKbTitles"]?.let { v -> stringList(v, "expectedKbTitles") }.orEmpty(),
                 setVersion = setVersion,
             )
         }
