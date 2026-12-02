@@ -73,13 +73,15 @@ internal fun JsonObject.list(k: String) = (this[k] as? JsonArray)?.mapNotNull { 
  */
 @Composable
 fun EvaluationScreen(state: EvaluationState, vm: EvaluationViewModel, chatBusy: Boolean, deviceSetup: (@Composable () -> Unit)? = null,
-                     onBrowse: () -> Unit = {}, onClose: () -> Unit) {
+                     onBrowse: () -> Unit = {},
+                     /** ✕ on every Evaluation page: leave for the chat at once, not page by page (adam, 2 Dec). Hidden while a run goes. */
+                     onExit: (() -> Unit)? = null, onClose: () -> Unit) {
     // Runs started over adb since the page was last open show up too.
     androidx.compose.runtime.LaunchedEffect(Unit) { vm.refreshSaved() }
     when {
-        state.wizard != null -> EvalWizardScreen(state, state.wizard, vm, chatBusy, onBrowse)
-        state.running || state.opened != null || state.runId != null -> EvalRunScreen(state, vm)
-        else -> EvalHome(state, vm, onClose, deviceSetup)
+        state.wizard != null -> EvalWizardScreen(state, state.wizard, vm, chatBusy, onBrowse, onExit)
+        state.running || state.opened != null || state.runId != null -> EvalRunScreen(state, vm, onExit.takeIf { !state.running })
+        else -> EvalHome(state, vm, onClose, deviceSetup, onExit)
     }
     ShareDialog(state, vm)
 }

@@ -53,7 +53,7 @@ import java.util.Locale
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-internal fun EvalRunScreen(state: EvaluationState, vm: EvaluationViewModel) {
+internal fun EvalRunScreen(state: EvaluationState, vm: EvaluationViewModel, onExit: (() -> Unit)? = null) {
     val c = Boar.colors
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -84,7 +84,7 @@ internal fun EvalRunScreen(state: EvaluationState, vm: EvaluationViewModel) {
     BackHandler { close() }
 
     Column(Modifier.fillMaxSize().background(c.bgSurface).statusBarsPadding().navigationBarsPadding()) {
-        team.sopa.boar.ui.PageHeader(t("evaluation.title"), { close() }, backEnabled = !state.running)
+        team.sopa.boar.ui.PageHeader(t("evaluation.title"), { close() }, backEnabled = !state.running, onClose = onExit)
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp, 12.dp, 12.dp, 40.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             state.opened?.let { run -> item { OpenedBar(run, onClose = { vm.closeOpened() }, onDelete = { confirmDelete = run.runId }) } }
             if (state.running) item { RunningCard(state, live) }

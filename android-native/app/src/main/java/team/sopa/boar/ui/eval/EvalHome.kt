@@ -36,12 +36,12 @@ import team.sopa.boar.ui.theme.Boar
  * from this page and from adb (adam, Nov 14). A tap opens a run's result; Delete is there.
  */
 @Composable
-internal fun EvalHome(state: EvaluationState, vm: EvaluationViewModel, onClose: () -> Unit, deviceSetup: (@Composable () -> Unit)? = null) {
+internal fun EvalHome(state: EvaluationState, vm: EvaluationViewModel, onClose: () -> Unit, deviceSetup: (@Composable () -> Unit)? = null, onExit: (() -> Unit)? = null) {
     val c = Boar.colors
     val topicsById = androidx.compose.runtime.remember(state.topics) { state.topics.associateBy { it.id } }
     var setupOpen by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     Column(Modifier.fillMaxSize().background(c.bgSurface).statusBarsPadding().navigationBarsPadding()) {
-        team.sopa.boar.ui.PageHeader(t("evaluation.title"), onClose)
+        team.sopa.boar.ui.PageHeader(t("evaluation.title"), onClose, onClose = onExit)
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp, 12.dp, 12.dp, 40.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.emeraldBgSubtle)

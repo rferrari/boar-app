@@ -292,6 +292,13 @@ class EvaluationViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** ✕: out of Evaluation from any page (adam, 2 Dec). The wizard and an opened run close, so it opens on its home next time; never while a run goes. */
+    fun leave() {
+        if (_state.value.running) return
+        _state.update { it.copy(wizard = null) }
+        closeOpened()
+    }
+
     fun closeOpened() = _state.update { it.copy(opened = null, rows = emptyList(), runId = null, savedPath = null, scorecard = null, stopped = false, setupOffer = null) }
 
     /** "Use this setup in chat": the run's Custom setup becomes the chat's; the model reloads with it on the next answer. */

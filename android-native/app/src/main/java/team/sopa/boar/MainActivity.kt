@@ -293,7 +293,8 @@ private fun App(services: BoarServices, prefs: DisplayPrefs, vm: ChatViewModel =
         DisposableEffect(evalState.running) { view.keepScreenOn = evalState.running; onDispose { view.keepScreenOn = false } }
         BackHandler { if (!evalState.running) { vm.refreshModel(); screen = evalFrom } }
         EvaluationScreen(evalState, eval, chatBusy = state.answeringId != null, deviceSetup = { team.sopa.boar.ui.eval.DeviceSetup(services) },
-            onBrowse = { browseFrom = "evaluation"; screen = "browse" }) { vm.refreshModel(); screen = evalFrom }
+            onBrowse = { browseFrom = "evaluation"; screen = "browse" },
+            onExit = { eval.leave(); vm.refreshModel(); screen = "chat" }) { vm.refreshModel(); screen = evalFrom }
         return
     }
     if (screen == "vault") {

@@ -3,6 +3,7 @@ package team.sopa.boar.ui.eval
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,7 +31,7 @@ import team.sopa.boar.ui.theme.Boar
  * The state is the engine's [EvalWizard]; Back steps back, and from Models leaves the wizard.
  */
 @Composable
-internal fun EvalWizardScreen(state: EvaluationState, w: EvalWizard, vm: EvaluationViewModel, chatBusy: Boolean, onBrowse: () -> Unit) {
+internal fun EvalWizardScreen(state: EvaluationState, w: EvalWizard, vm: EvaluationViewModel, chatBusy: Boolean, onBrowse: () -> Unit, onExit: (() -> Unit)? = null) {
     BackHandler { vm.wizard { it.back() } }
     val stepName = t("native.eval.wizard.step.${w.step.name.lowercase()}")
     val n = w.step.ordinal
@@ -43,6 +44,8 @@ internal fun EvalWizardScreen(state: EvaluationState, w: EvalWizard, vm: Evaluat
         }
         BackLink(t("flows.onboarding.back")) { vm.wizard { it.back() } }
     }) {
+        // ✕ at the top of every step: out to the chat at once, not step by step (adam, 2 Dec).
+        if (onExit != null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { team.sopa.boar.ui.CloseButton(onExit) }
         StepperBar(n, total, t("native.eval.wizard.stepOf", "n" to n + 1, "total" to total, "name" to stepName))
         Text(t("native.eval.wizard.${w.step.name.lowercase()}.title"), style = Boar.type.headline, color = Boar.colors.textHeading)
         Text(t("native.eval.wizard.${w.step.name.lowercase()}.sub"), style = Boar.type.body, color = Boar.colors.textSecondary)

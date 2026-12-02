@@ -11,7 +11,7 @@ import java.io.File
 class EvalHomeDeviceSetupTest {
     @Test fun `the home page has Device setup, folded`() {
         val screen = File("../app/src/main/java/team/sopa/boar/ui/eval/EvaluationScreen.kt").readText()
-        assertTrue(screen.contains("else -> EvalHome(state, vm, onClose, deviceSetup)"))
+        assertTrue(screen.contains("else -> EvalHome(state, vm, onClose, deviceSetup, onExit)"))
         val home = File("../app/src/main/java/team/sopa/boar/ui/eval/EvalHome.kt").readText()
         assertTrue(home.contains("deviceSetup: (@Composable () -> Unit)?"))
         assertTrue(home.contains("SectionToggle(t(\"native.eval.deviceSetup\"), setupOpen)"))
