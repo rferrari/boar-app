@@ -62,10 +62,15 @@ class EmbeddingRecallTest {
         for (model in models) {
             val vecs = vectors(model)
             val missing = LinkedHashSet<String>()
-            fun embed(t: String): FloatArray = vecs[t] ?: run { missing += t; FloatArray(384) }
+            // A missing text gets a zero vector as wide as this model's (384 for bge and granite r2).
+            val dims = vecs.values.firstOrNull()?.size ?: 384
+            fun embed(t: String): FloatArray = vecs[t] ?: run { missing += t; FloatArray(dims) }
             val tmp = Files.createTempDirectory("boar-embed-test").toFile()
-            val kb = KnowledgeBase(JdbcSqlite(File(tmp, "kb.sqlite").path))
+            val kbDb = JdbcSqlite(File(tmp, "kb.sqlite").path)
+            val kb = KnowledgeBase(kbDb)
             val pack = JdbcSqlite(packFiles[model]!!.path)
+            val rows: JsonArray
+            try {
             val meta = pack.query("SELECT key, value FROM meta") { it.string(0)!! to (it.string(1) ?: "") }.toMap()
             check(Packs.packFormat(meta, meta["embeddingModelSha256"]!!) == 1)
             val packs = listOf(OpenPack.Format1("et-l4-$model", pack))
@@ -74,7 +79,7 @@ class EmbeddingRecallTest {
             val all = pack.query("SELECT id, title, vec FROM chunks") { Row(it.long(0), it.string(1)!!, it.blob(2)!!) }
             val noFloor = RetrievalParams.DEFAULT.copy(minSemanticSimilarity = 0.0, answerMinSimilarity = 0.0)
 
-            val rows = JsonArray(qs.flatMap { q ->
+            rows = JsonArray(qs.flatMap { q ->
                 listOf("en" to q.en, "pt" to q.pt).map { (lang, text) ->
                     val v = embed(text)
                     val app = r.retrieve(text, RagPure.ANSWER_CONTEXT_CHUNKS, v).map { it.title }
@@ -95,9 +100,14 @@ class EmbeddingRecallTest {
                     ))
                 }
             })
-            tmp.deleteRecursively()
+            } finally {
+                // Both connections closed and the temp folder gone, whether scoring passed or threw (CodeRabbit).
+                runCatching { pack.close() }
+                runCatching { kbDb.close() }
+                tmp.deleteRecursively()
+                if (missing.isNotEmpty()) File(root, "missing-$model.txt").writeText(missing.joinToString("\n") + "\n")
+            }
             if (missing.isNotEmpty()) {
-                File(root, "missing-$model.txt").writeText(missing.joinToString("\n") + "\n")
                 error("$model: ${missing.size} texts have no vector; written to ${File(root, "missing-$model.txt")}")
             }
             File(out, "$model.json").writeText(rows.toString())

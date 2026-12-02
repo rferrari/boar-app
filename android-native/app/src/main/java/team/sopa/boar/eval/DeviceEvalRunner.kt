@@ -700,13 +700,15 @@ class DeviceEvalRunner(
         return null
     }
 
-    private suspend fun openRetrieval(topology: CpuTopology, search: BenchSearch = BenchSearch(), model: Pair<File, String>? = null): Retrieval? {
+    private suspend fun openRetrieval(topology: CpuTopology, search: BenchSearch = BenchSearch(), model: Pair<File, String>? = null,
+        /** The search model's threads: embedBench's own ("threads"), else 2 as for every evaluation. */
+        threads: Int = EmbedBench.DEFAULT_THREADS): Retrieval? {
         val dbFile = File(files, "SQLite/aoair_knowledge.db")
         // Release builds: the app's search model and the catalog's hash, as before (searchModel's switch is debug-only).
         val (embFile, sha) = model ?: searchModel
         if ((search.knowledgeBase && !dbFile.isFile) || !embFile.isFile) { log("[EVAL] no knowledge base or embedding model: answers without retrieval"); return null }
         val loadStart = System.nanoTime()
-        val embedder = LlamaSession.load(embFile.absolutePath, EngineParams(nCtx = EmbedBench.N_CTX, threads = EmbedBench.DEFAULT_THREADS, embeddings = true)) ?: return null
+        val embedder = LlamaSession.load(embFile.absolutePath, EngineParams(nCtx = EmbedBench.N_CTX, threads = threads, embeddings = true)) ?: return null
         val embedderLoadMs = (System.nanoTime() - loadStart) / 1e6
         // Debug, "knowledgeBase": false: an empty knowledge base in the cache (its schema only), deleted after the run.
         val emptyKb = if (search.knowledgeBase) null else File(context.cacheDir, "bench-empty-kb.sqlite").also { it.delete() }
@@ -816,7 +818,7 @@ class DeviceEvalRunner(
         cfg.pack?.let { pack ->
             writeStatus(requestId, "state" to "running", "phase" to "search")
             packProblem(listOf(pack), model to sha)?.let { error(it) }
-            val r = openRetrieval(CpuTopology.read(), BenchSearch(packs = listOf(pack), knowledgeBase = false), model to sha) ?: error("retrieval did not open")
+            val r = openRetrieval(CpuTopology.read(), BenchSearch(packs = listOf(pack), knowledgeBase = false), model to sha, threads = cfg.threads) ?: error("retrieval did not open")
             r.use { ret ->
                 require(ret.packs.isNotEmpty()) { "pack $pack did not open with this model" }
                 out["searchPack"] = pack; out["scannedChunks"] = ret.scannedChunks

@@ -198,6 +198,10 @@ object DeviceEval {
             (v as? JsonPrimitive)?.takeIf { it.isString && !it.content.isBlankJs() }?.content?.let(::jsTrim)
                 ?: throw EvalRequestException("\"style\" must be a style id")
         }
+        // meaning-all scans the library packs: with Personal Files (the user's files only) it would bring library passages in.
+        if (retrieval == MEANING_ALL && style == team.sopa.boar.engine.answer.PersonalFiles.STYLE) {
+            throw EvalRequestException("\"retrieval\": \"$MEANING_ALL\" searches the library packs, not with \"style\": \"${team.sopa.boar.engine.answer.PersonalFiles.STYLE}\"")
+        }
         // adam, Nov 14: presets by level and topic. "preset": "fast-plugins", or "level" with "topics".
         val preset = raw["preset"]?.let { v ->
             (v as? JsonPrimitive)?.takeIf { it.isString }?.content?.let(BenchPresets::parse)
