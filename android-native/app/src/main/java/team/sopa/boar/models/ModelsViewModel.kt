@@ -70,7 +70,10 @@ data class ModelsState(
     val pluginModels: List<team.sopa.boar.plugins.PluginModels.Declared> = emptyList(),
     /** Their rows, from the state the plugins' pages share. */
     val pluginRows: Map<String, Row> = emptyMap(),
-)
+) {
+    /** The models on the phone: changes when one is removed or finishes downloading, so the catalog's no-room line reads the space again. */
+    val onPhone: Set<String> get() = (rows + pluginRows).filterValues { it.present }.keys
+}
 
 /** The models and knowledge catalog (port of ModelCatalogScreen.tsx): download, use, remove. */
 class ModelsViewModel(app: Application) : AndroidViewModel(app) {

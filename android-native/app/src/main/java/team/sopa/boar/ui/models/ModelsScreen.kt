@@ -117,7 +117,7 @@ fun ModelsScreen(state: ModelsState, vm: ModelsViewModel, onBrowse: () -> Unit =
                 }
                 items(state.pluginModels, key = { "plugin:" + it.asset.id }) { p ->
                     val row = state.pluginRows[p.asset.id]
-                    CatalogCard(p.asset, row, false, state.totalRamBytes, false, false, vm, plugin = p)
+                    CatalogCard(p.asset, row, false, state.totalRamBytes, false, false, vm, plugin = p, spaceKey = state.onPhone)
                 }
             }
             // After the models (adam, Nov 28: "send discover and evaluations to bottom"): more models, then Models Evaluation.
@@ -163,7 +163,7 @@ private fun formatEta(s: Double?, calculating: String) = when {
 
 @Composable
 private fun CatalogCard(item: CatalogAsset, row: AssetRow?, active: Boolean, ramBytes: Long, activating: Boolean, busy: Boolean, vm: ModelsViewModel,
-                        plugin: team.sopa.boar.plugins.PluginModels.Declared? = null) {
+                        plugin: team.sopa.boar.plugins.PluginModels.Declared? = null, spaceKey: Any? = null) {
     val c = Boar.colors
     val mono = Boar.type["mono.xs"]
     val present = row?.present == true
@@ -220,10 +220,11 @@ private fun CatalogCard(item: CatalogAsset, row: AssetRow?, active: Boolean, ram
                 Text(e, style = mono, color = c.crimson400)
             }
         }
-        // A plugin model that wouldn't fit: how much space is missing, before the tap (the download says it too if tapped).
+        // A plugin model that wouldn't fit: how much space is missing, before the tap (the download says it too if tapped). Read
+        // again when a model is removed or finishes downloading ([spaceKey]), as the free space changes then.
         if (plugin != null && !present && row?.downloading != true && row?.error == null) {
             val ctx = androidx.compose.ui.platform.LocalContext.current
-            val short = remember(present) { team.sopa.boar.plugins.PluginModels.shortBy(ctx, item) }
+            val short = remember(present, spaceKey) { team.sopa.boar.plugins.PluginModels.shortBy(ctx, item) }
             if (short > 0) Text(t("native.models.pluginModelNoRoom", "missing" to formatMB(short)), style = mono, color = c.textAccentAmber)
         }
         val calculating = t("catalogItemCard.calculating")

@@ -152,4 +152,26 @@ class PluginModelCatalogTest {
             assertTrue("$d licence", ask.contains("RAIL++-M"))
         }
     }
+
+    @Test fun `a download cancelled before it starts still ends its row, and waits for a cancelled one`() {
+        val store = read("main/java/team/sopa/boar/plugins/PluginModels.kt")
+        val body = section(store, "fun download(context: Context, asset: CatalogAsset) {", "    /** Stops [asset]'s download")
+        // Started at once in the caller: a Cancel can't come before the try, so its catch always clears the row.
+        assertTrue(body.contains("start = CoroutineStart.UNDISPATCHED"))
+        val tryBlock = section(body, "try {", "} catch (e: kotlinx.coroutines.CancellationException)")
+        // A cancelled job still deleting its file finishes first, so it can't delete the new file or end the new row.
+        assertTrue(body.contains("val previous = jobs[asset.id]") && tryBlock.contains("previous?.join()"))
+        // Everything that can throw is inside the try, so a failure always reaches a row with downloading false.
+        assertTrue(tryBlock.contains("AssetStore("))
+    }
+
+    @Test fun `the catalog's no-room line reads the space again when a model is removed or downloaded`() {
+        val screen = read("main/java/team/sopa/boar/ui/models/ModelsScreen.kt")
+        val line = section(screen, "// A plugin model that wouldn't fit", "val calculating")
+        assertTrue(line.contains("remember(present, spaceKey)"))
+        val plugin = section(screen, "// Plugin models", "item { HfCta(onBrowse) }")
+        assertTrue(plugin.contains("spaceKey = state.onPhone"))
+        val vm = read("main/java/team/sopa/boar/models/ModelsViewModel.kt")
+        assertTrue(vm.contains("val onPhone: Set<String> get() = (rows + pluginRows).filterValues { it.present }.keys"))
+    }
 }

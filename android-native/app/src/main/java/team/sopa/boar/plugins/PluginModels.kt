@@ -3,6 +3,7 @@ package team.sopa.boar.plugins
 import android.app.Application
 import android.content.Context
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -90,15 +91,22 @@ object PluginModels {
         val app = context.applicationContext as Application
         synchronized(jobs) {
             if (downloading(asset.id)) return
+            // A cancelled download may still be deleting its file: the new one waits for it (below).
+            val previous = jobs[asset.id]
             set(asset.id) { Row(downloading = true) }
-            jobs[asset.id] = scope(app).launch {
-                val store = AssetStore(app.filesDir, team.sopa.boar.app.BoarServices.get(app).catalog)
+            // Started at once, up to its first suspension: a Cancel can't come before the try, whose catch ends the row
+            // (a queued job cancelled before it ran would leave Row(downloading = true) for good).
+            jobs[asset.id] = scope(app).launch(start = CoroutineStart.UNDISPATCHED) {
+                var store: AssetStore? = null
                 var lastT = System.nanoTime()
                 var lastB = 0L
                 var speed: Double? = null
                 try {
+                    previous?.join()
+                    set(asset.id) { Row(downloading = true) }
+                    val s = AssetStore(app.filesDir, team.sopa.boar.app.BoarServices.get(app).catalog).also { store = it }
                     team.sopa.boar.app.DebugLog.download(asset.id, asset.sizeBytes) {
-                        store.download(asset) { p ->
+                        s.download(asset) { p ->
                             val now = System.nanoTime()
                             val dt = (now - lastT) / 1e9
                             if (dt >= 1.0) {
@@ -115,7 +123,7 @@ object PluginModels {
                     set(asset.id) { Row(present = true) }
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     // Cancelled by the user: the partial file goes too, as in the catalog.
-                    store.delete(asset)
+                    runCatching { (store ?: AssetStore(app.filesDir, team.sopa.boar.app.BoarServices.get(app).catalog)).delete(asset) }
                     set(asset.id) { Row() }
                     throw e
                 } catch (e: Exception) {
