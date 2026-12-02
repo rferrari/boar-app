@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   capText,
+  remainderText,
   parsePageviewLine,
   parseLanglinkRows,
   chunkArticle,
@@ -179,5 +180,27 @@ describe("parsePageviewLine", () => {
     expect(parsePageviewLine("pt.wikipedia Mata_Atlântica 47915 desktop 123 A4B7C10")).toEqual({ pageId: 47915, title: "Mata Atlântica", views: 123 });
     expect(parsePageviewLine("en.wikipedia Some_title_with spaces 12 mobile-web 5 E5")).toEqual({ pageId: 12, title: "Some title with spaces", views: 5 });
     expect(parsePageviewLine("en.wikipedia Main_Page null desktop 99 A99")).toBeNull();
+  });
+});
+
+describe("remainderText", () => {
+  const art = "# T\n\nLead one.\n\n## A\n\nAlpha para one.\n\nAlpha para two.\n\n### A1\n\nDeep para.\n\n## B\n\nBeta para.";
+  it("returns what follows the skip cut, with the headings in force put back", () => {
+    const cut = art.indexOf("Alpha para two") + 5;
+    const head = capText(art, cut);
+    const rest = remainderText(art, cut);
+    expect(rest.startsWith("## A\n\nAlpha para two.")).toBe(true);
+    expect(rest.endsWith("Beta para.")).toBe(true);
+    expect(head.length + rest.length).toBeGreaterThan(art.length - 10);
+  });
+  it("drops headings the remainder opens with itself", () => {
+    const cut = art.indexOf("## B") + 2;
+    expect(remainderText(art, cut)).toBe("## B\n\nBeta para.");
+  });
+  it("stops at the cap and is empty when nothing is past the skip", () => {
+    const cut = art.indexOf("Alpha para two") + 5;
+    const rest = remainderText(art, cut, art.indexOf("### A1") + 3);
+    expect(rest).toBe("## A\n\nAlpha para two.");
+    expect(remainderText(art, 10000)).toBe("");
   });
 });

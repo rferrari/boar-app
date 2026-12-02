@@ -40,6 +40,28 @@ export function capText(text, maxChars) {
   return out;
 }
 
+/**
+ * What a topic pack adds to an article another pack already holds up to `skipChars`: the text after capText(text,
+ * skipChars), up to capText(text, capChars) (0 = to the end). The headings in force at the cut are put back in front, so
+ * the first passage keeps its section path. "" when nothing is left past the cut.
+ */
+export function remainderText(text, skipChars, capChars = 0) {
+  const head = capText(text, skipChars);
+  const whole = capText(text, capChars);
+  if (whole.length <= head.length) return "";
+  const rest = whole.slice(head.length).replace(/^\s+/, "");
+  if (!rest) return "";
+  const path = [];
+  for (const m of head.matchAll(/^(#{2,6})\s+.*$/gm)) {
+    const level = m[1].length;
+    path.length = Math.max(0, level - 2);
+    path[level - 2] = m[0];
+  }
+  const first = rest.match(/^(#{2,6})\s/);
+  const keep = (first ? path.slice(0, first[1].length - 2) : path).filter(Boolean);
+  return keep.length ? `${keep.join("\n\n")}\n\n${rest}` : rest;
+}
+
 /** Flattens FineWiki's structured infoboxes (JSON) into one "Key facts: ..." paragraph, or "". */
 export function infoboxText(raw, maxChars = 800) {
   if (!raw) return "";
