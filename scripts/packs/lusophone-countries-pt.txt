@@ -1,0 +1,64 @@
+# The Lusophone layer, per country: every Portuguese-speaking country beyond Brazil, for category-titles.mjs.
+# Added because lusophone-pt.txt is mostly Brazil (owner, 2 Dec: cover every Portuguese-speaking country).
+# The smaller countries walk two levels down (their categories are small); Portugal one level.
+
+# Angola
+História de Angola | 2
+Geografia de Angola | 2
+Cultura de Angola | 2
+Política de Angola | 2
+Angolanos | 2
+
+# Moçambique
+História de Moçambique | 2
+Geografia de Moçambique | 2
+Cultura de Moçambique | 2
+Política de Moçambique | 2
+Moçambicanos | 2
+
+# Cabo Verde
+História de Cabo Verde | 2
+Geografia de Cabo Verde | 2
+Cultura de Cabo Verde | 2
+Política de Cabo Verde | 2
+Cabo-verdianos | 2
+
+# Guiné-Bissau
+História da Guiné-Bissau | 2
+Geografia da Guiné-Bissau | 2
+Cultura da Guiné-Bissau | 2
+Política da Guiné-Bissau | 2
+Guineenses (Guiné-Bissau) | 2
+
+# São Tomé e Príncipe
+História de São Tomé e Príncipe | 2
+Geografia de São Tomé e Príncipe | 2
+Cultura de São Tomé e Príncipe | 2
+Política de São Tomé e Príncipe | 2
+São-tomenses | 2
+
+# Timor-Leste
+História de Timor-Leste | 2
+Geografia de Timor-Leste | 2
+Cultura de Timor-Leste | 2
+Política de Timor-Leste | 2
+Timorenses | 2
+
+# Guiné Equatorial
+História da Guiné Equatorial | 2
+Geografia da Guiné Equatorial | 2
+Cultura da Guiné Equatorial | 2
+Política da Guiné Equatorial | 2
+
+# Macau
+História de Macau | 2
+Geografia de Macau | 2
+Cultura de Macau | 2
+Política de Macau | 2
+
+# Portugal
+Geografia de Portugal | 1
+Cultura de Portugal | 1
+Política de Portugal | 1
+História de Portugal | 1
+Portugueses | 1
