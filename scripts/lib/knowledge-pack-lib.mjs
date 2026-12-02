@@ -123,7 +123,21 @@ export function keepCategoryTitle(title) {
     const prefix = title.slice(0, colon).trim().toLowerCase();
     if (NAMESPACES.has(prefix) || / (talk|discussão)$/.test(prefix)) return false;
   }
-  if (/^Listas? d[aeo]s? /i.test(title)) return false;
-  if (/\(desambiguação\)$/i.test(title)) return false;
+  if (/^Listas? d[aeo]s? /i.test(title) || /^Lists? of /i.test(title)) return false;
+  if (/\((desambiguação|disambiguation)\)$/i.test(title)) return false;
   return true;
+}
+
+/** The value after the flag at argv[i]; throws when the flag is last or followed by another flag. */
+export function operand(argv, i) {
+  const v = argv[i + 1];
+  if (v === undefined || v.startsWith("--")) throw new Error(`${argv[i]} needs a value`);
+  return v;
+}
+
+/** `value` as a whole number of at least `min`; throws, naming `flag`, for anything else ("12000x", "1.5", ""). */
+export function wholeNumber(flag, value, min) {
+  const n = typeof value === "string" && /^\d+$/.test(value.trim()) ? Number(value) : NaN;
+  if (!Number.isSafeInteger(n) || n < min) throw new Error(`${flag} must be a whole number, ${min} or more (not ${value})`);
+  return n;
 }

@@ -56,10 +56,10 @@ data class SearchModelFloors(
 }
 
 /**
- * These params with the model's knowledge-base floors in place of bge-small's defaults. Floors set by hand (a CUSTOM
- * mode, Personal Files) are kept as they are.
+ * These params with the model's knowledge-base floors where none was set. Floors set by hand (a CUSTOM mode) are kept
+ * as they are, even when they equal bge-small's.
  */
 fun RetrievalParams.withModelFloors(floors: SearchModelFloors): RetrievalParams = copy(
-    minSemanticSimilarity = if (minSemanticSimilarity == RagPure.MIN_SEMANTIC_SIMILARITY) floors.minSemanticSimilarity else minSemanticSimilarity,
-    answerMinSimilarity = if (answerMinSimilarity == RagPure.ANSWER_MIN_SIMILARITY) floors.answerMinSimilarity else answerMinSimilarity,
+    minSemanticFloor = minSemanticFloor ?: floors.minSemanticSimilarity,
+    answerMinFloor = answerMinFloor ?: floors.answerMinSimilarity,
 )

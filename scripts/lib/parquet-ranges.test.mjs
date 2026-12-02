@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chunkRange, columnRanges, doneMarker, doneCovers } from "./parquet-ranges.mjs";
+import { chunkRange, columnRanges, doneMarker, doneCovers, keepRanges, shardComplete, sourceIdentity } from "./parquet-ranges.mjs";
 
 const col = (name, data, size, dict) => ({ meta_data: { path_in_schema: [name], data_page_offset: BigInt(data), total_compressed_size: BigInt(size), ...(dict != null ? { dictionary_page_offset: BigInt(dict) } : {}) } });
 const md = {
@@ -37,5 +37,39 @@ describe("a shard's .done marker", () => {
   it("doesn't cover a request with another column, or a marker that names none (written before columns were kept)", () => {
     expect(doneCovers(doneMarker(["page_id"]), ["page_id", "wikitext"])).toBe(false);
     expect(doneCovers("2026-12-01T10:00:00.000Z\n", ["page_id"])).toBe(false);
+  });
+});
+
+describe("shardComplete", () => {
+  const done = doneMarker(["page_id", "title"], 1000);
+  it("is complete when the marker covers the columns and the shard is there at the marker's size", () => {
+    expect(shardComplete(done, ["page_id"], 1000)).toBe(true);
+  });
+  it("isn't when the shard is gone, has another size, or the marker is missing or lacks a column", () => {
+    expect(shardComplete(done, ["page_id"], null)).toBe(false);
+    expect(shardComplete(done, ["page_id"], 999)).toBe(false);
+    expect(shardComplete(null, ["page_id"], 1000)).toBe(false);
+    expect(shardComplete(done, ["page_id", "text"], 1000)).toBe(false);
+  });
+  it("takes a marker written before sizes were kept when the shard is there", () => {
+    expect(shardComplete(doneMarker(["page_id"]), ["page_id"], 1000)).toBe(true);
+    expect(shardComplete(doneMarker(["page_id"]), ["page_id"], null)).toBe(false);
+  });
+});
+
+describe("keepRanges", () => {
+  it("keeps finished ranges for the same remote file: same size and ETag", () => {
+    expect(keepRanges(sourceIdentity(1000, '"e1"'), { size: 1000, etag: '"e1"' }, 1000)).toBe(true);
+  });
+  it("drops them when the ETag changed at the same size", () => {
+    expect(keepRanges(sourceIdentity(1000, '"e1"'), { size: 1000, etag: '"e2"' }, 1000)).toBe(false);
+  });
+  it("drops them when the size changed or the local shard is missing or another size", () => {
+    expect(keepRanges(sourceIdentity(1000, '"e1"'), { size: 2000, etag: '"e1"' }, 2000)).toBe(false);
+    expect(keepRanges(sourceIdentity(1000, '"e1"'), { size: 1000, etag: '"e1"' }, null)).toBe(false);
+    expect(keepRanges(sourceIdentity(1000, '"e1"'), { size: 1000, etag: '"e1"' }, 900)).toBe(false);
+  });
+  it("keeps ranges recorded before identities were kept on size alone", () => {
+    expect(keepRanges(null, { size: 1000, etag: '"e1"' }, 1000)).toBe(true);
   });
 });

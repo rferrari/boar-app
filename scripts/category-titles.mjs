@@ -8,7 +8,7 @@
 // The categories file has one category per line, without the namespace ("Samba"). "Name | 0" walks only that category's own
 // pages; the default depth (--depth, 1) also takes its direct subcategories' pages. Lines starting with # are comments.
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
-import { keepCategoryTitle } from "./lib/knowledge-pack-lib.mjs";
+import { keepCategoryTitle, operand } from "./lib/knowledge-pack-lib.mjs";
 
 const USER_AGENT = process.env.FETCH_USER_AGENT ?? "BOAR-knowledge-pack-builder/1.0 (https://github.com/rferrari/boar-app)";
 const CATEGORY_NS = { pt: "Categoria", en: "Category", es: "Categoría" };
@@ -18,16 +18,16 @@ const log = (msg) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${
 function args(argv) {
   const o = { lang: "pt", depth: 1, minViews: 1000, categories: undefined, out: undefined, keepLivingPoliticians: false };
   for (let i = 0; i < argv.length; i++) {
-    const v = argv[i + 1];
+    const v = () => operand(argv, i++);
     switch (argv[i]) {
-      case "--lang": o.lang = v; i++; break;
-      case "--depth": o.depth = Number(v); i++; break;
-      case "--min-views": o.minViews = Number(v); i++; break;
-      case "--categories": o.categories = v; i++; break;
-      case "--out": o.out = v; i++; break;
+      case "--lang": o.lang = v(); break;
+      case "--depth": o.depth = Number(v()); break;
+      case "--min-views": o.minViews = Number(v()); break;
+      case "--categories": o.categories = v(); break;
+      case "--out": o.out = v(); break;
       // Views from a file (page_id, title, views per line, e.g. core-pack-titles.mjs's dump views) instead of the
       // per-article API, which rate-limits long lists; --min-views then counts the file's days.
-      case "--views": o.views = v; i++; break;
+      case "--views": o.views = v(); break;
       case "--keep-living-politicians": o.keepLivingPoliticians = true; break;
       default: throw new Error(`unknown option ${argv[i]}`);
     }
@@ -138,7 +138,8 @@ async function main() {
     for (const l of readFileSync(o.views, "utf8").split("\n")) { const [, t, v] = l.split("\t"); if (t) views.set(t, (views.get(t) ?? 0) + Number(v)); }
     for (const t of titles) if (!views.has(t)) views.set(t, 0);
   }
-  if (existsSync(cache)) for (const l of readFileSync(cache, "utf8").split("\n")) if (l) { const r = JSON.parse(l); views.set(r.t, r.v); }
+  // The API path's cache only: with --views the file's counts decide (a cached API count would override its zeros).
+  if (!o.views && existsSync(cache)) for (const l of readFileSync(cache, "utf8").split("\n")) if (l) { const r = JSON.parse(l); views.set(r.t, r.v); }
   log(`${titles.length} titles; ${views.size} pageview counts cached, reading the rest (12 months)`);
   let n = 0;
   const pass = async (queue) => {

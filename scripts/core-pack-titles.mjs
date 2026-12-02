@@ -26,7 +26,7 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { keepCategoryTitle } from "./lib/knowledge-pack-lib.mjs";
+import { keepCategoryTitle, wholeNumber } from "./lib/knowledge-pack-lib.mjs";
 import { fileLines } from "./lib/lines.mjs";
 import { parseIndexLine, parseLanglinkRows, parsePageviewLine, parseRedirectRows } from "./lib/wiki-pack-lib.mjs";
 
@@ -47,6 +47,9 @@ const { values: o, positionals } = parseArgs({
     "pageview-dumps": { type: "string", multiple: true }, "popular-months": { type: "string", default: "3" },
   },
 });
+// Checked before any list work: 0 or a non-number would leave no months (or no popular candidates) only at the end.
+const monthsBack = wholeNumber("--months", o.months, 1);
+const popularMonths = wholeNumber("--popular-months", o["popular-months"], 1);
 // --pageview-dumps dumps/*.bz2: the shell gives the files after the first one as positionals.
 if (positionals.length) o["pageview-dumps"] = [...(o["pageview-dumps"] ?? []), ...positionals];
 if (viewsOnly && o.out && o["pageview-dumps"]?.length) {
@@ -112,7 +115,7 @@ const months = (() => {
   const end = new Date();
   end.setUTCDate(1);
   const out = [];
-  for (let i = Number(o.months); i >= 1; i--) {
+  for (let i = monthsBack; i >= 1; i--) {
     const d = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - i, 1));
     out.push([d.getUTCFullYear(), String(d.getUTCMonth() + 1).padStart(2, "0")]);
   }
@@ -177,7 +180,7 @@ async function topMonthly() {
     }
     await sleep(1000);
   }
-  return [...months_].filter(([, n]) => n >= Number(o["popular-months"])).map(([t]) => t);
+  return [...months_].filter(([, n]) => n >= popularMonths).map(([t]) => t);
 }
 
 /** Living politicians among `titles` (Wikidata: occupation politician, human, no date of death), as category-titles.mjs. */
@@ -247,7 +250,7 @@ async function main() {
     for (const [id, title] of kept) add(id, title, "popular");
     counts.quality = { titles: quality.length, resolved: quality.filter((t) => r.has(t)).length };
     counts.lusophone = { titles: lus.length, resolved: lus.filter((t) => r.has(t)).length };
-    counts.popular = { inTop1000Months: Number(o["popular-months"]), candidates: popularAll.length, resolved: popular.length,
+    counts.popular = { inTop1000Months: popularMonths, candidates: popularAll.length, resolved: popular.length,
       livingPoliticians: politicians.size, kept: kept.length };
   }
   // Every selected page's views (the popularity signal), then the files.

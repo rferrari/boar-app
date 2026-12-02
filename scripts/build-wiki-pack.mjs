@@ -33,8 +33,8 @@ import { constants as zc, zstdCompressSync, zstdDecompressSync } from "node:zlib
 import { parseArgs } from "node:util";
 import { asyncBufferFromFile, parquetMetadataAsync, parquetReadObjects } from "hyparquet";
 import { compressors } from "hyparquet-compressors";
-import { capText, chunkArticle, cleanWikivoyage, infoboxText, isTable, leadChunkIndex, leadOf, parseDumpPage, parseIndexLine, parseRedirectRows, normalizeUrl, embedOnlyMeta } from "./lib/wiki-pack-lib.mjs";
-import { quantizeInt8 } from "./lib/knowledge-pack-lib.mjs";
+import { capText, chunkArticle, cleanWikivoyage, infoboxText, isTable, leadCacheFile, leadChunkIndex, leadOf, parseDumpPage, parseIndexLine, parseRedirectRows, normalizeUrl, embedOnlyMeta } from "./lib/wiki-pack-lib.mjs";
+import { quantizeInt8, wholeNumber } from "./lib/knowledge-pack-lib.mjs";
 import { commandLines, fileLines } from "./lib/lines.mjs";
 import { EMBEDDING_MODEL, embedChunks, ensureEmbeddingModel, sha256File, useEmbeddingModel } from "./lib/embedding.mjs";
 
@@ -138,7 +138,8 @@ function options() {
     lang: values.lang,
     wiki: LANGS[values.lang],
     select: values.select,
-    capChars: n("cap-chars"),
+    // 0: no cap. Anything but a whole number would silently turn the cap off (capText keeps the text when not > 0).
+    capChars: wholeNumber("--cap-chars", values["cap-chars"], 0),
     embeddingModel: values["embedding-model"],
     llamaEmbedding: values["llama-embedding"],
     out: values.out,
@@ -549,8 +550,9 @@ async function addLeadEmbeddings(db, opts) {
   let n = 0;
   // Each batch has its own cache file, so an interrupted build re-embeds at most one batch.
   for (const leads of leadBatches(db, 50000, opts.embedTop, opts.wiki.source)) {
-    // The model's SHA is in the name: vectors cached by another model are never reused.
-    const cache = `${opts.out}.leads-${EMBEDDING_MODEL.sha256.slice(0, 12)}-${n}-${leads.length}.f32`;
+    // The model's SHA and a hash of the ordered leads are in the name: vectors cached by another model, or for other
+    // articles (another --select with the same count), are never reused.
+    const cache = leadCacheFile(opts.out, EMBEDDING_MODEL.sha256, n, leads);
     caches.push(cache);
     const { data, scales } = quantizeInt8(await embedChunks(leads, cache, opts.embedThreads), dims);
     db.exec("BEGIN");

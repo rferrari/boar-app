@@ -165,6 +165,17 @@ class SearchSpeedTest {
         assertEquals(builds + 1, PtLexicon.titleIndexBuilds)
     }
 
+    @Test fun `without a meaning floor the warm-up and the searches leave the lead vectors unread`() {
+        val kb = kb()
+        val en = OpenPack.Format2("local-mini-en", englishPack())
+        val retriever = Retriever(kb, { listOf(en) }, GoldenEmbedding::hashVec, { RagTextGoldenTest.lexicon }, SearchModelFloors.BGE_SMALL)
+        retriever.warmUp()
+        assertEquals(0, en.pack.leadMatrixLoads)
+        assertEquals(1, kb.vectorLoads)
+        retriever.retrieve("What is a black hole?", 6)
+        assertEquals(0, en.pack.leadMatrixLoads)
+    }
+
     @Test fun `a search that arrives during the warm-up gets the same result and nothing is loaded twice`() {
         val q = "O que é um buraco negro e como funciona uma vacina?"
         fun retriever(kb: KnowledgeBase, en: OpenPack.Format2, lexicon: Map<String, String>) =

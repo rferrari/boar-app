@@ -13,8 +13,12 @@ class SearchModelFloorsTest {
         assertEquals(0.7, f.answerMinSimilarity, 0.0)
         assertEquals(0.7, f.packSemanticKeep, 0.0)
         assertNull(f.packMeaningFloor)
-        assertEquals(RetrievalParams.DEFAULT, RetrievalParams.DEFAULT.withModelFloors(f))
-        for (m in RetrievalMode.entries) assertEquals(m.params(), m.params().withModelFloors(f))
+        for (m in RetrievalMode.entries) {
+            val p = m.params().withModelFloors(f)
+            assertEquals(m.params().copy(minSemanticFloor = 0.55, answerMinFloor = 0.7), p)
+            assertEquals(m.params().minSemanticSimilarity, p.minSemanticSimilarity, 0.0)
+            assertEquals(m.params().answerMinSimilarity, p.answerMinSimilarity, 0.0)
+        }
     }
 
     @Test fun `an unknown search model gets bge-small's floors`() {
@@ -33,8 +37,15 @@ class SearchModelFloorsTest {
     }
 
     @Test fun `floors set by hand are kept`() {
-        val custom = RetrievalParams(minSemanticSimilarity = 0.6, answerMinSimilarity = 0.75)
+        val custom = RetrievalParams(minSemanticFloor = 0.6, answerMinFloor = 0.75)
         assertEquals(custom, custom.withModelFloors(SearchModelFloors.GRANITE_R2))
+    }
+
+    @Test fun `floors set by hand to bge-small's values are kept too`() {
+        val custom = RetrievalParams(minSemanticFloor = RagPure.MIN_SEMANTIC_SIMILARITY, answerMinFloor = RagPure.ANSWER_MIN_SIMILARITY)
+        val p = custom.withModelFloors(SearchModelFloors.GRANITE_R2)
+        assertEquals(RagPure.MIN_SEMANTIC_SIMILARITY, p.minSemanticSimilarity, 0.0)
+        assertEquals(RagPure.ANSWER_MIN_SIMILARITY, p.answerMinSimilarity, 0.0)
     }
 
     @Test fun `with r2's floors a weak passage no longer reaches the model`() {

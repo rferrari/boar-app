@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { stripAll } from "./strip.mjs";
 // Pure helpers for scripts/build-wiki-pack.mjs (no I/O), unit-tested in wiki-pack-lib.test.mjs.
 //
@@ -365,8 +366,10 @@ export function parsePageviewLine(line) {
  * isn't this run's: its keyword index was built with that language's tokenizer.
  */
 export function embedOnlyMeta(stored, run) {
-  if (stored.language && stored.language !== run.language) {
-    throw new Error(`the pack is in "${stored.language}", this run in "${run.language}": pass --lang ${stored.language}`);
+  // A pack built before --lang has no meta.language: it is English (its keyword index has the Porter stemmer).
+  const language = stored.language || "en";
+  if (language !== run.language) {
+    throw new Error(`the pack is in "${language}", this run in "${run.language}": pass --lang ${language}`);
   }
   const parse = (s) => {
     try {
@@ -383,4 +386,15 @@ export function embedOnlyMeta(stored, run) {
     params: JSON.stringify(Object.keys(storedParams).length ? { ...storedParams, embedTop: runParams.embedTop } : runParams),
     ...(name ? { name } : {}),
   };
+}
+
+/**
+ * The cache file of one batch of lead embeddings (build-wiki-pack.mjs): the model's SHA-256 and a hash of the batch's
+ * leads in order (article id, title, text) are in the name, so a rebuild with another selection never reuses vectors
+ * embedded for other articles, and an interrupted build with the same inputs resumes from its file.
+ */
+export function leadCacheFile(out, modelSha256, batch, leads) {
+  const h = createHash("sha256");
+  for (const l of leads) h.update(`${l.articleId}\u0000${l.title}\u0000${l.body}\u0001`);
+  return `${out}.leads-${modelSha256.slice(0, 12)}-${batch}-${leads.length}-${h.digest("hex").slice(0, 16)}.f32`;
 }

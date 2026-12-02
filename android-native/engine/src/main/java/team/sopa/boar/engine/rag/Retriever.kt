@@ -30,13 +30,14 @@ class Retriever(
     /**
      * Loads what the first search would otherwise load, so it can run when the app opens or a pack is installed: the
      * Portuguese-to-English names' index (F3: 3.6 s of the first Portuguese search), the knowledge base's embeddings and
-     * each pack's lead vectors (most of the first search's 2 s). Each is read once; a search that arrives meanwhile waits
+     * each pack's lead vectors when the search model has a meaning floor (most of the first search's 2 s). Each is read once; a search that arrives meanwhile waits
      * for the part it needs instead of reading it again. Idempotent; run it off the main thread.
      */
     fun warmUp() {
         runCatching { PtLexicon.prepare(lexicon()) }
         runCatching { kb.warmUp() }
-        for (p in runCatching { packs() }.getOrDefault(emptyList())) if (p is OpenPack.Format2) runCatching { p.pack.warmUp() }
+        // The lead vectors serve only the meaning path: without a meaning floor they would be held for nothing.
+        if (floors.packMeaningFloor != null) for (p in runCatching { packs() }.getOrDefault(emptyList())) if (p is OpenPack.Format2) runCatching { p.pack.warmUp() }
     }
 
     /**

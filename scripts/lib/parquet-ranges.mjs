@@ -37,9 +37,34 @@ export function columnRanges(metadata, columns, gap = 65536) {
   return out;
 }
 
-/** The text of a shard's <file>.done: when it finished and the columns it holds. */
-export function doneMarker(columns) {
-  return `${new Date().toISOString()}\ncolumns ${[...columns].sort().join(",")}\n`;
+/** The text of a shard's <file>.done: when it finished, the columns it holds and the file's size. */
+export function doneMarker(columns, size) {
+  return `${new Date().toISOString()}\ncolumns ${[...columns].sort().join(",")}\n${size != null ? `size ${size}\n` : ""}`;
+}
+
+/**
+ * Whether a shard is complete: its .done (`doneText`, null when missing) covers `columns` and the shard is on disk
+ * (`destSize`, null when missing) at the size the marker recorded (a marker written before sizes were kept: any size).
+ */
+export function shardComplete(doneText, columns, destSize) {
+  if (doneText == null || destSize == null || !doneCovers(doneText, columns)) return false;
+  const line = doneText.split("\n").find((l) => l.startsWith("size "));
+  return !line || Number(line.slice("size ".length)) === destSize;
+}
+
+/** What identifies a remote shard for resuming (<file>.source): its size and ETag. */
+export function sourceIdentity(size, etag) {
+  return `size ${size}\netag ${etag ?? ""}\n`;
+}
+
+/**
+ * Whether a shard's finished ranges still count: the local file is there at the remote size and the remote file is the
+ * one they were fetched from (`stored`: its <file>.source, null when ranges were recorded before identities were kept,
+ * which then go on size alone).
+ */
+export function keepRanges(stored, remote, destSize) {
+  if (destSize == null || destSize !== remote.size) return false;
+  return stored == null || stored === sourceIdentity(remote.size, remote.etag);
 }
 
 /** Whether a shard whose .done reads `text` holds every column in `columns` (a marker without a columns line doesn't). */

@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   capText,
   embedOnlyMeta,
+  leadCacheFile,
   parsePageviewLine,
   parseLanglinkRows,
   chunkArticle,
@@ -205,10 +206,30 @@ describe("an --embed-only run's metadata", () => {
     expect(JSON.parse(m.params)).toEqual({ capChars: 6000, leadChars: 2500, embedTop: 5000 });
     expect(m.name).toBe("Enciclopédia");
   });
+  it("takes a pack without a stored language as English (built before --lang)", () => {
+    expect(() => embedOnlyMeta({ name: "Old" }, { language: "pt", sources: "{}", params: "{}" })).toThrow(/pack is in "en".*--lang en/);
+    expect(() => embedOnlyMeta({ name: "Old" }, { language: "en", sources: "{}", params: "{}" })).not.toThrow();
+  });
   it("takes this run's values for a pack with no stored metadata", () => {
     const m = embedOnlyMeta({}, { language: "en", sources: JSON.stringify({ enwiki: {} }), params: JSON.stringify({ capChars: 0, embedTop: 0 }), name: "X" });
     expect(JSON.parse(m.sources)).toEqual({ enwiki: {} });
     expect(JSON.parse(m.params)).toEqual({ capChars: 0, embedTop: 0 });
     expect(m.name).toBe("X");
+  });
+});
+
+describe("leadCacheFile", () => {
+  const leads = [{ articleId: 1, title: "A", body: "alpha" }, { articleId: 2, title: "B", body: "beta" }];
+  it("is the same file for the same model and the same leads in the same order", () => {
+    expect(leadCacheFile("p.sqlite", "ab".repeat(32), 0, leads)).toBe(leadCacheFile("p.sqlite", "ab".repeat(32), 0, leads.map((l) => ({ ...l }))));
+    expect(leadCacheFile("p.sqlite", "ab".repeat(32), 0, leads)).toMatch(/^p\.sqlite\.leads-abababababab-0-2-[0-9a-f]{16}\.f32$/);
+  });
+  it("changes with the leads (same count), their order, their text or the model", () => {
+    const base = leadCacheFile("p.sqlite", "ab".repeat(32), 0, leads);
+    const other = [{ articleId: 3, title: "C", body: "gamma" }, leads[1]];
+    expect(leadCacheFile("p.sqlite", "ab".repeat(32), 0, other)).not.toBe(base);
+    expect(leadCacheFile("p.sqlite", "ab".repeat(32), 0, [leads[1], leads[0]])).not.toBe(base);
+    expect(leadCacheFile("p.sqlite", "ab".repeat(32), 0, [leads[0], { ...leads[1], body: "beta2" }])).not.toBe(base);
+    expect(leadCacheFile("p.sqlite", "cd".repeat(32), 0, leads)).not.toBe(base);
   });
 });

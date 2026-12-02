@@ -6,12 +6,13 @@
 //
 //   node scripts/fetch-parquet-columns.mjs --out-dir DIR --columns page_id,title,text,infoboxes URL [URL ...]
 //
-// Resumable: finished ranges are listed in <file>.ranges; a shard is complete when <file>.done names every column asked for.
+// Resumable: finished ranges are listed in <file>.ranges (for the remote size and ETag in <file>.source); a shard is complete
+// when <file>.done names every column asked for and the shard is there at the size it records.
 import { appendFileSync, closeSync, existsSync, ftruncateSync, mkdirSync, openSync, readFileSync, rmSync, statSync, writeSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { parquetMetadataAsync } from "hyparquet";
-import { columnRanges, doneCovers, doneMarker } from "./lib/parquet-ranges.mjs";
+import { columnRanges, doneMarker, keepRanges, shardComplete, sourceIdentity } from "./lib/parquet-ranges.mjs";
 
 const UA = process.env.FETCH_USER_AGENT ?? "Mozilla/5.0 (X11; Linux x86_64) parquet-column-fetch/1.0";
 const log = (m) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`);
@@ -49,9 +50,12 @@ async function signedOnce(url) {
   const res = await fetch(url, { method: "HEAD", redirect: "manual", headers: { "User-Agent": UA }, signal: AbortSignal.timeout(60000) });
   if (res.status >= 400) throw new Error(`HEAD ${url}: HTTP ${res.status}`);
   const loc = res.headers.get("location");
-  if (res.status >= 300 && res.status < 400 && loc) return { url: new URL(loc, url).href, size: Number(res.headers.get("x-linked-size")) };
+  // The ETag tells a changed upstream file from the one a partial shard was fetched from, even at the same size.
+  if (res.status >= 300 && res.status < 400 && loc) {
+    return { url: new URL(loc, url).href, size: Number(res.headers.get("x-linked-size")), etag: res.headers.get("x-linked-etag") ?? res.headers.get("etag") };
+  }
   const size = Number(res.headers.get("content-length"));
-  return { url, size };
+  return { url, size, etag: res.headers.get("etag") };
 }
 
 /** signedOnce, refusing a size that can't be a parquet file's (a missing header reads as 0). */
@@ -83,14 +87,20 @@ let fetchedBytes = 0;
 for (const url of positionals) {
   const name = url.split("/").slice(-2).join("-");
   const dest = join(values["out-dir"], name);
-  if (existsSync(`${dest}.done`) && doneCovers(readFileSync(`${dest}.done`, "utf8"), columns)) {
+  const localSize = () => (existsSync(dest) ? statSync(dest).size : null);
+  // Complete only with the shard itself there at its recorded size: a deleted shard with a stale .done is fetched again.
+  if (shardComplete(existsSync(`${dest}.done`) ? readFileSync(`${dest}.done`, "utf8") : null, columns, localSize())) {
     log(`${name}: already complete`);
     continue;
   }
+  rmSync(`${dest}.done`, { force: true });
   const src = { resolve: url, ...(await signed(url)) };
-  // Finished ranges count only for the same file at the same size: a shard deleted, or changed upstream, starts over.
+  // Finished ranges count only for the same remote file (size and ETag) and a local shard at that size: a shard
+  // deleted, or changed upstream, starts over.
   const doneFile = `${dest}.ranges`;
-  if (!existsSync(dest) || statSync(dest).size !== src.size) rmSync(doneFile, { force: true });
+  const sourceFile = `${dest}.source`;
+  if (!keepRanges(existsSync(sourceFile) ? readFileSync(sourceFile, "utf8") : null, src, localSize())) rmSync(doneFile, { force: true });
+  writeFileSync(sourceFile, sourceIdentity(src.size, src.etag));
   const fd = openSync(dest, existsSync(dest) ? "r+" : "w+");
   ftruncateSync(fd, src.size); // sparse: no blocks until written
   // The footer: the last 8 bytes give its length.
@@ -122,7 +132,7 @@ for (const url of positionals) {
     }
   }));
   closeSync(fd);
-  writeFileSync(`${dest}.done`, doneMarker(columns));
+  writeFileSync(`${dest}.done`, doneMarker(columns, src.size));
   log(`${name}: complete`);
 }
 log(`fetched ${(fetchedBytes / 1e9).toFixed(2)} GB in this run`);
