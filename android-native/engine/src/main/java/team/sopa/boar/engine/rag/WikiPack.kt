@@ -590,7 +590,18 @@ class WikiPack private constructor(
     fun searchDetailed(query: String, opts: PackSearchOptions = PackSearchOptions()): Result {
         val stems = stems(query)
         val gate = tuning.namedMinShare ?: WikiPackText.namedMinShare(articleCount)
-        val ids = titlesInQuestion(query, stems).filter { it.share >= gate }.map { it.id }.toMutableList()
+        var named = titlesInQuestion(query, stems).filter { it.share >= gate }
+        // A title named with less than the full-size gate's share must also be close to the question by meaning, when
+        // the search model has a meaning floor: "ETH" names ETH Zurich in a question about staking ETH.
+        val nameFloor = opts.meaningFloor
+        if (nameFloor != null && opts.queryVec != null && hasLeadVecs) {
+            val weak = named.filter { it.share < WikiPackText.NAMED_MIN_SHARE }.map { it.id }
+            if (weak.isNotEmpty()) {
+                val sim = leadSimilarity(weak, opts.queryVec)
+                named = named.filter { n -> n.share >= WikiPackText.NAMED_MIN_SHARE || (sim[n.id] ?: 1.0) >= nameFloor }
+            }
+        }
+        val ids = named.map { it.id }.toMutableList()
         for (t in opts.titles) {
             val id = resolveTitle(t)
             if (id != null && id !in ids) ids += id
@@ -610,6 +621,7 @@ class WikiPack private constructor(
             val meaning = if (floor != null && opts.queryVec != null && hasLeadVecs) nearestLeads(opts.queryVec, floor, MEANING_POOL) else emptyList()
             val sem: Map<Long, Double>? = opts.queryVec?.let { leadSimilarity(kw.map { c -> c.articleId }, it) + meaning.toMap() }
             val meaningOnly = HashSet<Long>()
+            val meaningIds = meaning.map { it.first }.toHashSet()
             if (meaning.isNotEmpty()) kw = mergeByRank(kw, meaning, meaningOnly)
             val w = tuning.semanticWeight
             if (sem != null && sem.isNotEmpty() && w > 0 && kw.isNotEmpty()) {
@@ -626,9 +638,10 @@ class WikiPack private constructor(
                 val h = materialize(c).let { if (c.chunkId in meaningOnly) it.copy(via = "meaning") else it }
                 val s = sem?.get(c.articleId)
                 val covered = WikiPackText.coverage("${h.title} ${h.text}", topicOrStems) >= 0.5
-                // With a meaning floor, a keyword hit whose article is far from the question is dropped even when its words
-                // match ("Quadratic function" for quadratic funding); an article without a lead vector keeps the old test.
-                val relevant = if (floor != null && s != null) s >= opts.semanticKeep || (covered && s >= floor)
+                // With a meaning floor: an article the meaning path found (at or over the floor) is relevant; a keyword hit
+                // whose article is far from the question is dropped even when its words match ("Quadratic function" for
+                // quadratic funding); an article without a lead vector keeps the old test.
+                val relevant = if (floor != null && s != null) c.articleId in meaningIds || s >= opts.semanticKeep || (covered && s >= floor)
                     else covered || (s ?: 0.0) >= opts.semanticKeep
                 val perArticle = hits.count { it.articleId == c.articleId }
                 if (action && perArticle >= 3) continue

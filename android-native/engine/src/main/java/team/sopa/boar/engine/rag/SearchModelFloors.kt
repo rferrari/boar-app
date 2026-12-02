@@ -34,16 +34,18 @@ data class SearchModelFloors(
 
         /**
          * Measured 2 Dec 2026 on the desktop (EN 60 + PT 30, the built-in knowledge base, the Encyclopedia core pair):
-         * - the knowledge-base floors let through as many question-passage pairs as bge's 0.55 and 0.7 do (r2 0.77 and
-         *   0.84 over 90 questions × 5,378 passages);
-         * - the pack floors come from the questions' best lead cosine: answerable ones mostly 0.86–0.95, the ones the
-         *   packs can't answer (crypto specs, restaurants, arithmetic) 0.79–0.88.
+         * - knowledge base: 0.77 and 0.84 let through as many question-passage pairs as bge's 0.55 and 0.7 do (90
+         *   questions × 5,378 passages);
+         * - packs: the questions' best lead cosine is mostly 0.86–0.95 when the pack holds the answer and 0.79–0.88 when
+         *   it can't (crypto specs, restaurants, arithmetic). Swept 0.84–0.87: 0.84 keeps the most right articles (EN
+         *   35/48, PT 21/25) with 12 of 16 unanswerable questions getting no pack text; higher floors lose answerable
+         *   questions (0.87: 29/48) for 2 more "no source".
          */
         val GRANITE_R2 = SearchModelFloors(
             minSemanticSimilarity = 0.77,
             answerMinSimilarity = 0.84,
             packSemanticKeep = 0.88,
-            packMeaningFloor = 0.85,
+            packMeaningFloor = 0.84,
         )
 
         private val BY_SHA = mapOf(BGE_SMALL_SHA256 to BGE_SMALL, GRANITE_R2_SHA256 to GRANITE_R2)
