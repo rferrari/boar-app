@@ -13,7 +13,10 @@
 //   noLivingPoliticians?: bool } ] }
 // Output TSV: page_id, title, group label, skip, cap (build-wiki-pack.mjs reads columns 4 and 5). The first group that
 // lists an article wins. A JSON summary goes next to it.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { createInterface } from "node:readline";
+import { createGunzip } from "node:zlib";
+import { parseLanglinkRows } from "./lib/wiki-pack-lib.mjs";
 import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
 import { keepCategoryTitle } from "./lib/knowledge-pack-lib.mjs";
@@ -24,7 +27,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const CATEGORY_NS = { pt: "Categoria", en: "Category" };
 
 const { values: o } = parseArgs({
-  options: { spec: { type: "string" }, core: { type: "string" }, views: { type: "string" }, out: { type: "string" }, cache: { type: "string" }, lists: { type: "string" } },
+  options: { spec: { type: "string" }, core: { type: "string" }, views: { type: "string" }, out: { type: "string" }, cache: { type: "string" }, lists: { type: "string" }, langlinks: { type: "string" } },
 });
 if (!o.spec || !o.core || !o.views || !o.out) {
   console.log("usage: topic-pack-titles.mjs --spec SPEC.json --core CORE-select.tsv --views DUMP-views.tsv --out OUT.tsv");
@@ -32,12 +35,14 @@ if (!o.spec || !o.core || !o.views || !o.out) {
 }
 const spec = JSON.parse(readFileSync(o.spec, "utf8"));
 const api = `https://${spec.lang}.wikipedia.org/w/api.php`;
+const API = api;
+const EN_API = "https://en.wikipedia.org/w/api.php";
 const cacheFile = o.cache ?? `${o.out}.walk.json`;
 const walkCache = existsSync(cacheFile) ? JSON.parse(readFileSync(cacheFile, "utf8")) : {};
 const saveCache = () => writeFileSync(cacheFile, JSON.stringify(walkCache));
 
-async function vitalTitles(page) {
-  const key = `vital:${page}`;
+async function vitalTitles(page, api = API) {
+  const key = `vital:${api === API ? "" : "en:"}${page}`;
   if (walkCache[key]) return walkCache[key];
   const out = [];
   if (page.includes("#")) {
@@ -153,6 +158,17 @@ async function resolve(titles) {
   return ids;
 }
 
+let ptMap = null;
+async function ptOfEn() {
+  if (ptMap) return ptMap;
+  if (!o.langlinks) throw new Error("enVital needs --langlinks (this Wikipedia's langlinks.sql.gz)");
+  ptMap = new Map();
+  const lines = createInterface({ input: createReadStream(o.langlinks).pipe(createGunzip()), crlfDelay: Infinity });
+  for await (const line of lines) for (const [from, en] of parseLanglinkRows(line, "en")) ptMap.set(en, from);
+  log(`langlinks: ${ptMap.size} articles with an English link`);
+  return ptMap;
+}
+
 const rows = new Map(); // page_id → [title, label, skip, cap]
 const summary = { spec: o.spec, groups: [] };
 for (const g of spec.groups) {
@@ -163,9 +179,17 @@ for (const g of spec.groups) {
     const pages = p.endsWith("/") ? await subpages(p) : [p];
     for (const page of pages) titles.push(...(await vitalTitles(page)));
   }
+  // enVital: English Vital Articles pages, mapped to this Wikipedia's articles through its interlanguage links (--langlinks).
+  const viaLinks = new Map();
+  for (const p of g.enVital ?? []) {
+    const pt = await ptOfEn();
+    for (const t of await vitalTitles(p, EN_API)) if (pt.has(t)) viaLinks.set(pt.get(t), t);
+  }
   for (const c of g.categories ?? []) titles.push(...(await walk(c, Boolean(g.talk), g.depth ?? 1)));
   titles = [...new Set(titles)];
   const ids = await resolve(titles);
+  const titleOf = new Map([...byTitle].map(([t, id]) => [id, t]));
+  for (const [id] of viaLinks) ids.set(titleOf.get(id) ?? `#${id}`, id);
   let cands = [...ids].map(([t, id]) => ({ t, id, v: views.get(id) ?? 0, inCore: core.has(id) }));
   cands = cands.filter((c) => c.v >= (g.minViews ?? 0));
   if (g.core === "skip") cands = cands.filter((c) => !c.inCore);

@@ -3,6 +3,15 @@
  "coreSkip": 6000,
  "groups": [
   {
+   "label": "vital-remainder",
+   "enVital": [
+    "Wikipedia:Vital articles/Level/5/Biological and health sciences/Animals",
+    "Wikipedia:Vital articles/Level/5/Biological and health sciences/Plants"
+   ],
+   "new": false,
+   "remainderCap": 14000
+  },
+  {
    "label": "lusophone-nature",
    "categories": [
     "Fauna do Brasil | 1",

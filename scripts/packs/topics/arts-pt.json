@@ -3,6 +3,18 @@
  "coreSkip": 6000,
  "groups": [
   {
+   "label": "vital-remainder",
+   "enVital": [
+    "Wikipedia:Vital articles/Level/5/Arts",
+    "Wikipedia:Vital articles/Level/5/Arts/Audiovisual arts",
+    "Wikipedia:Vital articles/Level/5/Arts/Narrative arts",
+    "Wikipedia:Vital articles/Level/5/People/Artists, musicians, and composers",
+    "Wikipedia:Vital articles/Level/5/People/Writers and journalists"
+   ],
+   "new": false,
+   "remainderCap": 14000
+  },
+  {
    "label": "lusophone-arts",
    "categories": [
     "Música do Brasil | 1",

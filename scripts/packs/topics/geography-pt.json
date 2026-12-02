@@ -4,16 +4,8 @@
  "groups": [
   {
    "label": "countries",
-   "categories": [
-    "Países da África | 0",
-    "Países da Europa | 0",
-    "Países da Ásia | 0",
-    "Países da América do Sul | 0",
-    "Países da América Central | 0",
-    "Países da América do Norte | 0",
-    "Países da Oceania | 0",
-    "Países do Caribe | 0",
-    "Estados-membros da Organização das Nações Unidas | 0"
+   "enVital": [
+    "Wikipedia:Vital articles/Level/5/Geography/Countries"
    ],
    "cap": 30000,
    "remainderCap": 30000
@@ -71,10 +63,14 @@
     "Oceanos | 0",
     "Continentes | 0"
    ],
-   "minViews": 6,
+   "minViews": 0,
    "cap": 8000,
    "remainderCap": 12000,
-   "max": 2500
+   "max": 2500,
+   "enVital": [
+    "Wikipedia:Vital articles/Level/5/Geography/Physical",
+    "Wikipedia:Vital articles/Level/5/Geography/Cities"
+   ]
   }
  ]
 }

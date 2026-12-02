@@ -24,5 +24,17 @@
    "Fundamentals of Physics/"
   ],
   "minChars": 500
+ },
+ {
+  "type": "openstax",
+  "shard": "openstax-physics",
+  "repo": "osbooks-physics",
+  "idOffset": 0
+ },
+ {
+  "type": "openstax",
+  "shard": "openstax-statistics",
+  "repo": "osbooks-statistics",
+  "idOffset": 100000000
  }
 ]

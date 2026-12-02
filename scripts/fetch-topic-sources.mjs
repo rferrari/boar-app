@@ -147,12 +147,61 @@ async function pdf(job) {
   log(`${job.shard}: ${parts.length} parts`);
 }
 
+// An OpenStax book from its GitHub repo (openstax/osbooks-*): { type: "openstax", repo, book }. Kept only when the
+// collection's own licence is CC BY 4.0 (most current OpenStax editions are CC BY-NC-SA and are refused here).
+// One document per module (section), in the book's order, titled "<book>: <chapter> – <section>"; teacher notes,
+// figures and MathML markup are dropped (formula text stays as plain characters).
+async function openstax(job) {
+  const dir = join(out, "raw", job.repo);
+  mkdirSync(dir, { recursive: true });
+  const tgz = join(out, "raw", `${job.repo}.tgz`);
+  if (!existsSync(tgz)) execFileSync("curl", ["-fsSL", "--retry", "5", "-o", tgz, `https://codeload.github.com/openstax/${job.repo}/tar.gz/refs/heads/main`]);
+  execFileSync("tar", ["xzf", tgz, "-C", dir, "--strip-components=1", "--wildcards", "*.collection.xml", "*.cnxml"]);
+  const cols = readdirSync(join(dir, "collections")).filter((f) => f.endsWith(".collection.xml"));
+  const unxml = (x) => x.replace(/<[^>]+>/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/\s+/g, " ").trim();
+  let n = 0;
+  for (const cf of cols) {
+    const col = readFileSync(join(dir, "collections", cf), "utf8");
+    const license = col.match(/<md:license url="([^"]+)"/)?.[1] ?? "";
+    const book = unxml(col.match(/<md:title>([\s\S]*?)<\/md:title>/)?.[1] ?? job.book);
+    if (!/creativecommons\.org\/licenses\/by\/4\.0/.test(license)) {
+      log(`${job.repo}/${cf}: licence ${license || "unknown"}: not CC BY 4.0, left out`);
+      continue;
+    }
+    // Walk the collection: chapter titles (subcollections) and module ids in order.
+    let chapter = "";
+    for (const m of col.matchAll(/<md:title>([\s\S]*?)<\/md:title>|<col:module document="(m\d+)"\/>/g)) {
+      if (m[1] !== undefined) { chapter = unxml(m[1]); continue; }
+      const file = join(dir, "modules", m[2], "index.cnxml");
+      if (!existsSync(file)) continue;
+      const x = readFileSync(file, "utf8");
+      const title = unxml(x.match(/<title>([\s\S]*?)<\/title>/)?.[1] ?? m[2]);
+      let body = x.slice(x.indexOf("<content>"))
+        .replace(/<note[^>]*class="[^"]*os-teacher[^"]*"[\s\S]*?<\/note>/g, " ")
+        .replace(/<(figure|media|image)\b[\s\S]*?<\/\1>/g, " ")
+        .replace(/<m:annotation[\s\S]*?<\/m:annotation>/g, " ")
+        .replace(/<m:math[\s\S]*?<\/m:math>/g, (mm) => ` ${unxml(mm).replace(/\s+/g, "")} `)
+        .replace(/<title>([\s\S]*?)<\/title>/g, (_, t) => `\n\n## ${unxml(t)}\n\n`)
+        .replace(/<(para|item|entry|row|equation)\b[^>]*>/g, "\n\n")
+        .replace(/<\/(para|item|row|list|table|section|note|example|exercise|problem|solution)>/g, "\n\n");
+      body = body.split(/\n\n+/).map((t) => (t.startsWith("## ") ? t.trim() : unxml(t))).filter((t) => t && t !== "##").join("\n\n").replace(/(## [^\n]*\n\n)+(?=## )/g, "");
+      const full = `${book}: ${chapter && chapter !== book ? `${chapter} – ` : ""}${title}`;
+      if (body.length < 300) continue;
+      emit(job.shard, { page_id: CODE.reference * 1e9 + (job.idOffset ?? 0) + Number(m[2].slice(1)), title: full, text: `# ${full}\n\n${body}`, source: "reference",
+        url: `https://github.com/openstax/${job.repo}/blob/main/modules/${m[2]}/index.cnxml`, license: `CC BY 4.0 (${book}, OpenStax, Rice University; ${license}). Changes: converted to plain text, figures and teacher notes left out` });
+      n++;
+    }
+  }
+  log(`${job.shard}: ${n} sections`);
+}
+
 for (const job of jobs) {
   if (only.length && !only.includes(job.shard)) continue;
   rmSync(join(out, `${job.shard}.jsonl`), { force: true });
   if (job.type === "mediawiki") await mediawiki(job);
   else if (job.type === "factbook") await factbook(job);
   else if (job.type === "pdf") await pdf(job);
+  else if (job.type === "openstax") await openstax(job);
   else throw new Error(`unknown job type ${job.type}`);
 }
 

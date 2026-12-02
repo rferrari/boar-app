@@ -3,6 +3,14 @@
  "coreSkip": 6000,
  "groups": [
   {
+   "label": "vital-remainder",
+   "enVital": [
+    "Wikipedia:Vital articles/Level/5/Society and social sciences/Politics and economics#Business and economics"
+   ],
+   "new": false,
+   "remainderCap": 14000
+  },
+  {
    "label": "business",
    "categories": [
     "Economia do Brasil | 1",
