@@ -435,11 +435,11 @@ class DeviceEvalRunner(
                                     val (systemPrompt, styleReminder) = personalities.promptFor(style, null, small)
                                     val limit = if (team.sopa.boar.engine.routing.ShortAnswer.isSmallTalk(q.query)) minOf(maxTokens, team.sopa.boar.engine.settings.AppSettings.AUTO_MAX_TOKENS) else maxTokens
                                     val r = if (pass.deep) deepRow(s, retrieval, runId, config, q, style, systemPrompt, limit, residency, loadMs, retrievalMode,
-                                        searchArm ?: team.sopa.boar.engine.answer.SearchArm.forDeepResearch(totalRam))
+                                        searchArm ?: team.sopa.boar.engine.answer.SearchArm.forDeepResearch(totalRam, contextSize))
                                     else answerRow(s, retrieval, runId, config, q, style, systemPrompt, styleReminder, limit, residency, loadMs, retrievalMode,
                                         if (personal) contextSize else null,
                                         // Personal Files sends the user's parts whole: no arm.
-                                        if (personal) null else searchArm ?: team.sopa.boar.engine.answer.SearchArm.forChat(readMore, totalRam))
+                                        if (personal) null else searchArm ?: team.sopa.boar.engine.answer.SearchArm.forChat(readMore, totalRam, contextSize))
                                     running = null
                                     if (stopRequested) JsonObject(r + ("outcome" to JsonPrimitive("cancelled"))) else r
                                 }

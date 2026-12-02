@@ -26,8 +26,8 @@ class ReadMoreSourcesWiringTest {
 
     @Test fun `the chat's staged answer, its pipeline and Deep Research take the one builder, and the receipt says the arm`() {
         val chat = read("java/team/sopa/boar/chat/ChatViewModel.kt")
-        assertTrue(chat.contains("SearchArm.forChat(settings.readMoreSources, totalRamBytes())"))
-        assertTrue(chat.contains("SearchArm.forDeepResearch(totalRamBytes())"))
+        assertTrue(chat.contains("SearchArm.forChat(settings.readMoreSources, totalRamBytes(), services.host.openedContext)"))
+        assertTrue(chat.contains("SearchArm.forDeepResearch(totalRamBytes(), services.host.openedContext)"))
         assertTrue(chat.contains("context = services.moreOfArticle.contextFor(chatArm)"))
         assertTrue(chat.contains("moreSources = services.moreOfArticle.researchFor(deepArm)"))
         assertTrue(chat.contains("searchArm = searchArm"))

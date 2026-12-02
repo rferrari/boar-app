@@ -20,8 +20,8 @@ class SearchArmRequestTest {
         assertTrue(runner.contains("searchArm = request.searchArm)"))
         // The app's choice unless the request overrides it: the switch on a 12 GB phone, Deep Research there.
         assertTrue(runner.contains("services.settings.readMoreSources"))
-        assertTrue(runner.contains("searchArm ?: team.sopa.boar.engine.answer.SearchArm.forChat(readMore, totalRam)"))
-        assertTrue(runner.contains("searchArm ?: team.sopa.boar.engine.answer.SearchArm.forDeepResearch(totalRam)"))
+        assertTrue(runner.contains("searchArm ?: team.sopa.boar.engine.answer.SearchArm.forChat(readMore, totalRam, contextSize)"))
+        assertTrue(runner.contains("searchArm ?: team.sopa.boar.engine.answer.SearchArm.forDeepResearch(totalRam, contextSize)"))
         for (row in listOf("private suspend fun deepRow(", "private suspend fun answerRow(", "private suspend fun stagedRow(")) {
             assertTrue(row, runner.contains(row))
             val body = runner.substringAfter(row).substringBefore("\n    private ")

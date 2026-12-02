@@ -95,6 +95,14 @@ class ReadMoreSourcesTest {
         assertNull(SearchArm.budget(SearchArm.D))
     }
 
+    // CodeRabbit: about 1,300 prompt tokens plus a 1,024-token answer don't fit a 2,048-token context.
+    @Test fun `a context under 4096 tokens stays D, in the chat and in Deep Research`() {
+        assertEquals(SearchArm.D, SearchArm.forChat(true, twelve, contextTokens = 2048))
+        assertEquals(SearchArm.D, SearchArm.forDeepResearch(twelve, contextTokens = 3072))
+        assertEquals(SearchArm.S1_1000, SearchArm.forChat(true, twelve, contextTokens = 4096))
+        assertEquals(SearchArm.S1_1000, SearchArm.forDeepResearch(twelve, contextTokens = 8192))
+    }
+
     @Test fun `Deep Research reads S1-1000 on a 12 GB phone whatever the switch, D below`() {
         assertEquals(SearchArm.S1_1000, SearchArm.forDeepResearch(twelve))
         assertEquals(SearchArm.D, SearchArm.forDeepResearch(eight))

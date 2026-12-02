@@ -17,11 +17,23 @@ object SearchArm {
     /** A 12 GB phone (Android reports about 10.7 GB): the same rule as Ling's "fine from" RAM (SetupModel.twelveGbPhone). */
     fun qualifies(totalRamBytes: Long): Boolean = SetupModel.twelveGbPhone(totalRamBytes)
 
-    /** The chat's answer (Staged, or the plain pipeline): S1 when the switch is on and the phone qualifies. */
-    fun forChat(readMoreSources: Boolean, totalRamBytes: Long): String = if (readMoreSources && qualifies(totalRamBytes)) S1_1000 else D
+    /**
+     * The chat's answer (Staged, or the plain pipeline): S1 when the switch is on and the phone qualifies, and the model's
+     * context ([contextTokens], the opened one; null: unknown) has room for it.
+     */
+    fun forChat(readMoreSources: Boolean, totalRamBytes: Long, contextTokens: Int? = null): String =
+        if (readMoreSources && qualifies(totalRamBytes) && fits(contextTokens)) S1_1000 else D
 
     /** Deep Research: S1 on a phone that qualifies, whatever the switch. */
-    fun forDeepResearch(totalRamBytes: Long): String = if (qualifies(totalRamBytes)) S1_1000 else D
+    fun forDeepResearch(totalRamBytes: Long, contextTokens: Int? = null): String =
+        if (qualifies(totalRamBytes) && fits(contextTokens)) S1_1000 else D
+
+    /**
+     * About 1,300 prompt tokens with S1 plus a 1,024-token answer need the 4,096-token context a 12 GB phone opens by
+     * default; a smaller custom context stays D (CodeRabbit).
+     */
+    const val S1_MIN_CONTEXT = 4096
+    private fun fits(contextTokens: Int?): Boolean = contextTokens == null || contextTokens >= S1_MIN_CONTEXT
 
     /** The sources' token budget of an arm that reads more; null for D. */
     fun budget(arm: String?): Int? = if (arm == S1_1000) S1_BUDGET else null
