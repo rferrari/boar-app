@@ -348,8 +348,19 @@ class WikiPack private constructor(
 
     data class Result(val hits: List<PackHit>, val stems: List<Stem>)
 
-    /** [stem, idf] for the content words of [text], stemmed by FTS5 itself. */
+    /**
+     * [stem, idf] for the content words of [text], stemmed by FTS5 itself. Remembered per text: a search asks for the same
+     * words' stems again and again (the question, each title candidate twice, the English-names pass's query and its
+     * titles, which are the same text), and each ask is a few statements on the pack. The pack is read-only.
+     */
     fun stems(text: String): List<Stem> {
+        synchronized(stemsMemo) { stemsMemo[text] }?.let { return it }
+        return stemsOf(text).also { synchronized(stemsMemo) { stemsMemo[text] = it } }
+    }
+
+    private val stemsMemo = lru<String, List<Stem>>(256)
+
+    private fun stemsOf(text: String): List<Stem> {
         val words = Regex("[\\p{L}\\p{N}]+").findAll(text.lowercase()).map { it.value }.filter { it.length > 1 && it !in WikiPackText.STOPWORDS }.toList()
         if (words.isEmpty()) return emptyList()
         db.execute("DELETE FROM temp.qtok")
@@ -714,7 +725,13 @@ class WikiPack private constructor(
     /** Every lead vector in memory (int8, one row per article) with its norm, read once: the meaning path's scan. */
     private class LeadMatrix(val ids: LongArray, val vecs: ByteArray, val norms: FloatArray, val dims: Int)
 
+    /** How many times the lead vectors were read (tests: a warm-up and the searches after it read them once). */
+    @Volatile var leadMatrixLoads = 0
+        private set
+
+    /** Read once, on the warm-up or the first search, whichever comes first; the other waits for it (lazy is synchronized). */
     private val leadMatrix: LeadMatrix? by lazy {
+        leadMatrixLoads++
         runCatching {
             val rows = db.query("SELECT article_id, vec FROM lead_vecs") { it.long(0) to it.blob(1)!! }
             if (rows.isEmpty()) return@runCatching null
@@ -739,6 +756,26 @@ class WikiPack private constructor(
      */
     fun nearestLeads(queryVec: FloatArray, floor: Double, pool: Int): List<Pair<Long, Double>> {
         val m = leadMatrix ?: return emptyList()
+        // The same vector scanned again (a search's second pass with the same text, the same question asked twice): the
+        // scan's result is remembered for the last few vectors.
+        synchronized(scanMemo) { scanMemo.firstOrNull { it.floor == floor && it.pool == pool && it.vec.contentEquals(queryVec) } }?.let { return it.result }
+        return scanLeads(m, queryVec, floor, pool).also { r ->
+            meaningScans++
+            synchronized(scanMemo) { scanMemo.addFirst(Scan(queryVec.copyOf(), floor, pool, r)); while (scanMemo.size > SCAN_MEMO) scanMemo.removeLast() }
+        }
+    }
+
+    private class Scan(val vec: FloatArray, val floor: Double, val pool: Int, val result: List<Pair<Long, Double>>)
+    private val scanMemo = ArrayDeque<Scan>()
+
+    /** Meaning scans run (tests: a vector already scanned isn't scanned again). */
+    @Volatile var meaningScans = 0
+        private set
+
+    /** Loads what the first search would otherwise load (the lead vectors), so it can run when the app opens; idempotent. */
+    fun warmUp() { if (hasLeadVecs) leadMatrix }
+
+    private fun scanLeads(m: LeadMatrix, queryVec: FloatArray, floor: Double, pool: Int): List<Pair<Long, Double>> {
         if (queryVec.size != m.dims) return emptyList()
         var qn = 0.0
         for (x in queryVec) qn += x * x
@@ -814,6 +851,8 @@ class WikiPack private constructor(
         const val DEFAULT_TOKENIZER = "porter unicode61 remove_diacritics 2"
         /** Articles the meaning path brings (before the merge with the keyword shortlist). */
         const val MEANING_POOL = 30
+        /** Meaning scans remembered per pack (by vector). */
+        private const val SCAN_MEMO = 4
         /** Reciprocal-rank fusion constant. */
         private const val RRF_K = 60
         private val DISAMBIG = Regex("(?i)\\(disambiguation\\)\\z")

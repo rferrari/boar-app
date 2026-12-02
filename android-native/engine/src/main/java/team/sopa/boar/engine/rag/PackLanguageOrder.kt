@@ -19,6 +19,9 @@ class PackLanguageOrder private constructor(private val language: String, privat
     /** A hit from a pack in another language than the question's. */
     fun otherLanguage(c: Chunk): Boolean = prefixes.any { c.chunkId.startsWith(it) }
 
+    /** The pack [id] is in another language than the question's (its hits are [otherLanguage]). */
+    fun otherLanguagePack(id: String): Boolean = packLanguage[id].let { it != null && it != language }
+
     /** [chunks] with the other language's pack hits after everything else, each part in its own order. */
     fun questionLanguageFirst(chunks: List<Chunk>): List<Chunk> = chunks.partition { !otherLanguage(it) }.let { (own, other) -> own + other }
 

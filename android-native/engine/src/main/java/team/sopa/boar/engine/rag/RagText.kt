@@ -150,9 +150,33 @@ object PtLexicon {
     /** "marés" -> "maré" (Tide) before the folded "mares" -> "mar" (Sea): an accented word's own singular first. */
     private fun accentedSingulars(word: String): List<String> = listOf(Regex("s$") to "").filter { (re, _) -> re.containsMatchIn(word) && word.length > 3 }.map { (re, to) -> re.replaceFirst(word, to) }
 
-    private val titleCache = java.util.WeakHashMap<Map<String, String>, Map<String, String>>()
-    private fun englishTitles(lexicon: Map<String, String>): Map<String, String> =
-        synchronized(titleCache) { titleCache.getOrPut(lexicon) { lexicon.values.associateBy { normalizeKey(it) } } }
+    /**
+     * The lexicon's English names by their folded form, for the last lexicon seen, by identity. The app has one lexicon
+     * for its whole life; building this index takes seconds on a phone (173 K names, F3 3.6 s), so [prepare] builds it
+     * when the app opens. A WeakHashMap keyed by the map hashed all 173 K entries on every lookup (F3 ~45 ms a search).
+     */
+    private class TitleIndex(val lexicon: java.lang.ref.WeakReference<Map<String, String>>, val titles: Map<String, String>)
+    @Volatile private var titleIndex: TitleIndex? = null
+    private val titleLock = Any()
+
+    /** Builds [lexicon]'s English-names index now (the search's warm-up), not on the first Portuguese question; idempotent. */
+    fun prepare(lexicon: Map<String, String>) { englishTitles(lexicon) }
+
+    /** How many times the index was built (tests: warm-up then a search builds it once). */
+    @Volatile var titleIndexBuilds = 0
+        private set
+
+    private fun englishTitles(lexicon: Map<String, String>): Map<String, String> {
+        titleIndex?.takeIf { it.lexicon.get() === lexicon }?.let { return it.titles }
+        // A search that arrives while the warm-up builds it waits here for the same index instead of building its own.
+        synchronized(titleLock) {
+            titleIndex?.takeIf { it.lexicon.get() === lexicon }?.let { return it.titles }
+            val titles = lexicon.values.associateBy { normalizeKey(it) }
+            titleIndex = TitleIndex(java.lang.ref.WeakReference(lexicon), titles)
+            titleIndexBuilds++
+            return titles
+        }
+    }
 
     private val FOLDED_WORD = Regex("[a-z0-9]+(?:-[a-z0-9]+)*")
     private val ORIGINAL_WORD = Regex("[\\p{L}\\p{N}]+(?:-[\\p{L}\\p{N}]+)*")

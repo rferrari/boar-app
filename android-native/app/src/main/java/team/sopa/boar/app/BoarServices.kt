@@ -210,10 +210,26 @@ class BoarServices private constructor(private val context: Context) {
     /** Installed knowledge packs in knowledgePacks()'s order: catalog packs first, then other files by name. */
     val packs: List<OpenPack> get() = openPacks ?: synchronized(this) { openPacks ?: scanPacks().also { openPacks = it } }
 
-    /** After a pack is downloaded or removed: the next search opens the current set. */
-    fun reloadPacks() = synchronized(this) {
-        openPacks?.forEach { p -> runCatching { when (p) { is OpenPack.Format1 -> p.db.close(); is OpenPack.Format2 -> p.pack.close() } } }
-        openPacks = null
+    /** After a pack is downloaded or removed: the next search opens the current set, which is opened and warmed now. */
+    fun reloadPacks() {
+        synchronized(this) {
+            openPacks?.forEach { p -> runCatching { when (p) { is OpenPack.Format1 -> p.db.close(); is OpenPack.Format2 -> p.pack.close() } } }
+            openPacks = null
+        }
+        warmUpSearch()
+    }
+
+    /**
+     * Prepares the search in the background (Retriever.warmUp): the Portuguese names' index, the knowledge base's
+     * embeddings and the packs' lead vectors, so the first question doesn't wait for them (F3: 3.6 s of the first
+     * Portuguese search, most of the first English one's 2 s). When the app opens and after a pack is installed or removed.
+     */
+    fun warmUpSearch() {
+        lifeScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val t0 = System.nanoTime()
+            runCatching { retriever.warmUp() }
+            android.util.Log.i("BOAR", "search warm-up ${(System.nanoTime() - t0) / 1_000_000} ms")
+        }
     }
 
     private fun scanPacks(): List<OpenPack> {
@@ -632,7 +648,8 @@ class BoarServices private constructor(private val context: Context) {
                 val settings = AppSettings(File(app.filesDir, "settings.json")).also { it.retireProfiles() }
                 // The CPU build is chosen once per process, from the user's tweak (Auto by default).
                 BoarEngine.init(app.applicationInfo.nativeLibraryDir, settings.engineTweaks.cpuBuild)
-                BoarServices(app).also { instance = it; DebugLog.init(app, it.settings); it.lifeScope.launch { it.syncBoarPack() } }
+                // BOAR's own passages first (they change the knowledge base), then the search's warm-up.
+                BoarServices(app).also { instance = it; DebugLog.init(app, it.settings); it.lifeScope.launch { it.syncBoarPack(); it.warmUpSearch() } }
             }
         }
     }
