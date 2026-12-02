@@ -20,6 +20,7 @@ object Packs {
         PackSource.ETHSPECS to "Ethereum specs",
         PackSource.ETHEREUMORG to "ethereum.org",
         PackSource.BIPS to "Bitcoin BIPs",
+        PackSource.PTWIKI to "Wikipedia",
     )
 
     /** Format of a pack from its meta table, or null when it isn't a pack for this app's embedding model. */
@@ -44,6 +45,7 @@ object Packs {
         val host = when (source) {
             PackSource.ENWIKIVOYAGE -> "en.wikivoyage.org"
             PackSource.ENWIKIBOOKS -> "en.wikibooks.org"
+            PackSource.PTWIKI -> "pt.wikipedia.org"
             else -> "en.wikipedia.org"
         }
         return "https://$host/wiki/${JsUri.encodeURIComponent(title.replace(" ", "_"))}"
@@ -55,7 +57,7 @@ object Packs {
         return Chunk(
             chunkId = "pack:$packId:${h.chunkId}",
             docId = "pack:$packId:a${h.articleId}",
-            title = if (h.source == PackSource.ENWIKI) h.title else "$label: ${h.title}",
+            title = if (h.source == PackSource.ENWIKI || h.source == PackSource.PTWIKI) h.title else "$label: ${h.title}",
             body = if (h.section.isNotEmpty()) "${h.section}: ${h.text}" else h.text,
             source = "$label — ${articleUrl(h.title, h.source, h.url)}${if (!h.license.isNullOrEmpty()) " (${h.license})" else ""}",
             score = h.score,

@@ -17,7 +17,7 @@ import kotlin.math.log10
  * BOAR's additions: title candidates taken from the question itself, action/explain/travel handling, lay sources.
  */
 
-enum class PackSource { ENWIKI, ENWIKIVOYAGE, ENWIKIBOOKS, APPROPEDIA, USGOV, EIPS, ETHSPECS, ETHEREUMORG, BIPS;
+enum class PackSource { ENWIKI, ENWIKIVOYAGE, ENWIKIBOOKS, APPROPEDIA, USGOV, EIPS, ETHSPECS, ETHEREUMORG, BIPS, PTWIKI;
     /** The id the TS uses ("enwiki", "enwikivoyage", …). */
     val key: String get() = name.lowercase()
 }
@@ -304,6 +304,8 @@ class WikiPack private constructor(
     private val hasMeta: Boolean,
     /** Sources besides Wikipedia and Wikivoyage in a multi-source pack: their titles count as names too. */
     private val topicSources: List<PackSource>,
+    /** The pack's Wikipedia: pt.wikipedia for a Portuguese pack (meta.language "pt"), else en.wikipedia. */
+    val wikiSource: PackSource = PackSource.ENWIKI,
 ) {
     var tuning = PackTuning()
     private val blocks = lru<Long, ByteArray>(16)
@@ -353,7 +355,7 @@ class WikiPack private constructor(
     }
 
     /** Article id for a title: exact (case-insensitive), then redirects, then (fuzzy) a title search. */
-    fun resolveTitle(title: String, fuzzy: Boolean = true, source: PackSource = PackSource.ENWIKI): Long? {
+    fun resolveTitle(title: String, fuzzy: Boolean = true, source: PackSource = wikiSource): Long? {
         val key = "${if (fuzzy) "f" else "x"}:${source.key}:$title"
         if (key in resolvedKeys && resolved.containsKey(key)) return resolved[key]
         val src = SOURCES.indexOf(source)
@@ -477,7 +479,7 @@ class WikiPack private constructor(
         val content = stems.filter { it.stem !in WikiPackText.FOREIGN_FUNCTION_WORDS && it.stem !in WikiPackText.ACTION_WORDS }
         val weight = content.associate { it.stem to it.idf }
         val total = content.sumOf { it.idf }.let { if (it == 0.0) 1.0 else it }
-        val sources = (if (WikiPackText.TRAVEL_INTENT.containsMatchIn(query)) listOf(PackSource.ENWIKIVOYAGE, PackSource.ENWIKI) else listOf(PackSource.ENWIKI, PackSource.ENWIKIVOYAGE)) + topicSources
+        val sources = (if (WikiPackText.TRAVEL_INTENT.containsMatchIn(query)) listOf(PackSource.ENWIKIVOYAGE, wikiSource) else listOf(wikiSource, PackSource.ENWIKIVOYAGE)) + topicSources
         val found = ArrayList<Named>()
         val used = ArrayList<String>()
         val travel = WikiPackText.isTravelQuestion(query)
@@ -670,8 +672,12 @@ class WikiPack private constructor(
         /** Index = articles.source code written by scripts/build-wiki-pack.mjs. */
         val SOURCES = listOf(
             PackSource.ENWIKI, PackSource.ENWIKIVOYAGE, PackSource.ENWIKIBOOKS, PackSource.APPROPEDIA, PackSource.USGOV,
-            PackSource.EIPS, PackSource.ETHSPECS, PackSource.ETHEREUMORG, PackSource.BIPS,
+            PackSource.EIPS, PackSource.ETHSPECS, PackSource.ETHEREUMORG, PackSource.BIPS, PackSource.PTWIKI,
         )
+
+        /** Keyword-index tokenizers a pack may name in meta.tokenizer (the builder's per-language choice). */
+        val TOKENIZERS = setOf("porter unicode61 remove_diacritics 2", "unicode61 remove_diacritics 2")
+        const val DEFAULT_TOKENIZER = "porter unicode61 remove_diacritics 2"
         private val DISAMBIG = Regex("(?i)\\(disambiguation\\)\\z")
         private val UPPER_START = Regex("^\\p{Lu}")
         private val REGION_BEFORE = Regex("\\p{Lu}[\\p{L}\\p{N}.'’-]*,${Js.WS}*\\z")
@@ -680,18 +686,21 @@ class WikiPack private constructor(
         fun open(db: SqlDatabase, zstd: Zstd): WikiPack {
             val meta = db.query("SELECT key, value FROM meta") { it.string(0)!! to (it.string(1) ?: "") }.toMap()
             if (meta["format"] != "boar-knowledge-pack" || meta["formatVersion"] != "2") throw IllegalStateException("not a format-2 knowledge pack")
+            // The question is stemmed like the pack's index: a Portuguese pack has no English (Porter) stemmer.
+            val tokenizer = meta["tokenizer"]?.takeIf { it in TOKENIZERS } ?: DEFAULT_TOKENIZER
             db.exec(
                 """CREATE VIRTUAL TABLE IF NOT EXISTS temp.fts_v USING fts5vocab(main, fts, row);
-                   CREATE VIRTUAL TABLE IF NOT EXISTS temp.qtok USING fts5(x, tokenize='porter unicode61 remove_diacritics 2');
+                   CREATE VIRTUAL TABLE IF NOT EXISTS temp.qtok USING fts5(x, tokenize='$tokenizer');
                    CREATE VIRTUAL TABLE IF NOT EXISTS temp.qtok_v USING fts5vocab(temp, qtok, row);""",
             )
             val tables = db.query("SELECT name FROM sqlite_master WHERE type = 'table'") { it.string(0)!! }.toSet()
             val topicSources = if ("article_meta" in tables) {
                 db.query("SELECT DISTINCT source FROM articles") { it.long(0).toInt() }
-                    .mapNotNull { SOURCES.getOrNull(it) }.filter { it != PackSource.ENWIKI && it != PackSource.ENWIKIVOYAGE }
+                    .mapNotNull { SOURCES.getOrNull(it) }.filter { it != PackSource.ENWIKI && it != PackSource.ENWIKIVOYAGE && it != PackSource.PTWIKI }
             } else emptyList()
             val indexed = meta["indexedChunks"]?.toDoubleOrNull()?.takeIf { it != 0.0 && !it.isNaN() } ?: 1.0
-            return WikiPack(db, zstd, meta, indexed, "redirects" in tables, "df" in tables, "article_meta" in tables, topicSources)
+            val wikiSource = if (meta["language"] == "pt") PackSource.PTWIKI else PackSource.ENWIKI
+            return WikiPack(db, zstd, meta, indexed, "redirects" in tables, "df" in tables, "article_meta" in tables, topicSources, wikiSource)
         }
 
         /** JavaScript's Number → string for the bm25 weights (2 → "2", 1.5 → "1.5"). */
