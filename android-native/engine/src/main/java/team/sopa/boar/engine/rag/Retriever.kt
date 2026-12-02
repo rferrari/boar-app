@@ -58,7 +58,9 @@ class Retriever(
     fun ownFiles(): List<OwnFiles.File> = kb.ownFiles()
 
     private fun retrieveAll(query: String, topK: Int, queryVec: FloatArray?, includeWikiPacks: Boolean, params: RetrievalParams): List<Chunk> {
-        val main = retrieveOne(query, topK, queryVec, includeWikiPacks, null, null, null, params)
+        // Packs in two languages: the question's own language's packs first, the other's fill the places left (PackLanguageOrder).
+        val order = if (params.ownOnly || !includeWikiPacks) null else PackLanguageOrder.of(query, packs())
+        val main = retrieveOne(query, topK, queryVec, includeWikiPacks, null, null, null, params, order)
         // A Portuguese question against English sources: search again with the English names it mentions and put
         // those results first. The English embedder and keyword index barely match Portuguese words.
         if (!RagPure.searchesInPortuguese(query)) return main
@@ -67,21 +69,23 @@ class Retriever(
         val names = ids + PtLexicon.englishNamesIn(query, lexicon()).filter { it !in ids }
         if (names.isEmpty()) return main
         val action = WikiPackText.ACTION_INTENT.containsMatchIn(query)
-        val found = retrieveOne(names.joinToString(" "), topK, null, includeWikiPacks, names, action, Explain.EXPLAIN_INTENT.containsMatchIn(query), params)
+        val found = retrieveOne(names.joinToString(" "), topK, null, includeWikiPacks, names, action, Explain.EXPLAIN_INTENT.containsMatchIn(query), params, order)
         val named = names.map { it.lowercase() }.toSet()
         // What-to-do sections first in an action question, then articles named exactly; disambiguation lists never.
         fun rank(c: Chunk) = if (action && c.action) 0 else if (c.title.lowercase() in named) 1 else 2
         val english = found.filter { !isDisambiguation(it) }.sortedBy(::rank)
         val first = if (action) english.filter { it.action } else english
         val seen = HashSet<String>()
+        // The English names' hits lead, except a hit from an English pack when a Portuguese one is installed: it fills after.
         val merged = (first.take(ceil(topK * 2 / 3.0).toInt()) + main + english).filter { !isDisambiguation(it) && seen.add(it.chunkId) }
+            .let { order?.questionLanguageFirst(it) ?: it }
         fun byId(c: Chunk) = ids.any { Identifiers.titleHasIdentifier(c.title, it) }
         return Dedupe.dedupeArticleCopies(merged.filter(::byId) + merged.filterNot(::byId)).take(topK)
     }
 
     private fun retrieveOne(
         query: String, topK: Int, queryVec: FloatArray?, includeWikiPacks: Boolean, titles: List<String>?, action: Boolean?, explain: Boolean?,
-        params: RetrievalParams,
+        params: RetrievalParams, order: PackLanguageOrder? = null,
     ): List<Chunk> {
         // A later step could skip the embedding when params.semanticWeight is 0 (KEYWORD): lexical hits still read
         // their similarity from it for the relevance gate, so that needs a decision first.
@@ -125,7 +129,8 @@ class Retriever(
             // Only the user's files can come back in Personal Files, so their meaning hits pass at the search floor
             // (0.55): a lower floor can't pull in the library there.
             RagPure.gateByRelevance(semantic + f1.flatMap { it.semantic }, if (params.ownOnly) params.minSemanticSimilarity else params.answerMinSimilarity),
-            topK,
+            // Every candidate when the other language's hits are put last, so they never take a place from the question's own.
+            if (order != null) Int.MAX_VALUE else topK,
             if (keywordOff) params.semanticWeight else params.lexicalWeight,
             params.semanticWeight,
         )
@@ -135,7 +140,10 @@ class Retriever(
         val first = (named + steps).distinctBy { it.chunkId }
         val seen = first.map { it.chunkId }.toHashSet()
         // One copy per article passage across libraries, before the cut.
-        val result = Dedupe.dedupeArticleCopies(first + fused.filter { it.chunkId !in seen }).take(maxOf(topK, named.size)).toMutableList()
+        // An other-language named article doesn't widen the cut: it only fills a place left.
+        val candidates = (first + fused.filter { it.chunkId !in seen }).let { order?.questionLanguageFirst(it) ?: it }
+        val keepNamed = if (order == null) named.size else named.count { !order.otherLanguage(it) }
+        val result = Dedupe.dedupeArticleCopies(candidates).take(maxOf(topK, keepNamed)).toMutableList()
         // The lay sources the pack search added past its limit (a first-aid manual next to the clinical article) stay.
         if (isAction) {
             val inResult = result.map { it.chunkId }.toHashSet()
