@@ -182,17 +182,23 @@ class KnowledgeBase(private val db: SqlDatabase) {
      * [ownOnly]: the user's collections only.
      */
     fun semanticSearch(queryVec: FloatArray, limit: Int, minSimilarity: Double = RagPure.MIN_SEMANTIC_SIMILARITY, ownOnly: Boolean = false): List<Chunk> {
+        // Ranked on the ids and embeddings alone; only the passages kept are read whole. Reading every passage's title and
+        // body on each search (thousands of rows, a few MB of text) was a large part of this scan's time.
         val scored = db.query(
-            """SELECT c.chunk_id, c.doc_id, c.title, c.body, e.embedding
+            """SELECT c.chunk_id, e.embedding
                FROM chunk_embeddings e
                JOIN chunks c ON c.chunk_id = e.chunk_id
                LEFT JOIN custom_collections cc ON cc.id = c.collection_id
                WHERE (c.collection_id IS NULL OR cc.active = 1)${if (ownOnly) OWN_ONLY else ""}$NOT_BOAR_C""",
-        ) {
-            val sim = RagPure.cosine(queryVec, fromBlob(it.blob("embedding")!!))
-            Chunk(it.string("chunk_id")!!, it.string("doc_id")!!, it.string("title") ?: "", it.string("body") ?: "", score = sim, similarity = sim, matchType = MatchType.SEMANTIC)
+        ) { it.string(0)!! to RagPure.cosine(queryVec, fromBlob(it.blob(1)!!)) }
+        val kept = scored.sortedByDescending { it.second }.filter { it.second >= minSimilarity }.take(limit)
+        if (kept.isEmpty()) return emptyList()
+        val rows = db.query(
+            "SELECT chunk_id, doc_id, title, body FROM chunks WHERE chunk_id IN (${kept.joinToString(",") { "?" }})", kept.map { it.first },
+        ) { it.string(0)!! to Triple(it.string(1)!!, it.string(2) ?: "", it.string(3) ?: "") }.toMap()
+        return kept.mapNotNull { (id, sim) ->
+            rows[id]?.let { (doc, title, body) -> Chunk(id, doc, title, body, score = sim, similarity = sim, matchType = MatchType.SEMANTIC) }
         }
-        return scored.sortedByDescending { it.score }.filter { it.score >= minSimilarity }.take(limit)
     }
 
     /**
