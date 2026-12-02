@@ -203,7 +203,18 @@ class BoarServices private constructor(private val context: Context) {
 
     // --- Packs and retrieval -----------------------------------------------------------------------------------
 
-    private val embeddingSha = catalog.models.first { it.kind == AssetKind.EMBEDDING && it.required }.sha256
+    /**
+     * Debug and devtest builds only (EmbeddingTestSwitch): a search model pushed to files/embedding-test/embedding.gguf
+     * replaces the catalog's from the next app start, and only packs built with that file load. Null in a release build
+     * whatever is on disk, so a release reads neither the file nor its hash. The built-in knowledge base keeps its
+     * bge-small vectors, so its meaning hits mean nothing while the switch is on: this is for timing and memory.
+     */
+    private val testEmbedder: File? = EmbeddingTestSwitch.file(files)
+
+    private val embeddingSha: String by lazy {
+        testEmbedder?.let { f -> EmbeddingTestSwitch.sha256(f).also { android.util.Log.i("BOAR", "embedding test: ${f.path} sha256 $it") } }
+            ?: catalog.models.first { it.kind == AssetKind.EMBEDDING && it.required }.sha256
+    }
 
     @Volatile private var openPacks: List<OpenPack>? = null
 
@@ -240,7 +251,7 @@ class BoarServices private constructor(private val context: Context) {
     /** The embedding model, loaded on first use; an empty vector when none is installed. */
     suspend fun embed(text: String): FloatArray = embedLock.withLock {
         val e = embedder ?: run {
-            val f = installed(AssetKind.EMBEDDING).firstOrNull()?.let(::fileOf) ?: return FloatArray(0)
+            val f = testEmbedder ?: installed(AssetKind.EMBEDDING).firstOrNull()?.let(::fileOf) ?: return FloatArray(0)
             LlamaSession.load(f.path, EngineParams(nCtx = 512, threads = 2, embeddings = true)).also { embedder = it }
         } ?: return FloatArray(0)
         e.embed(text)
