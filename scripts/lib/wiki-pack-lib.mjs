@@ -357,3 +357,30 @@ export function parsePageviewLine(line) {
   if (!Number.isInteger(pageId) || pageId <= 0 || !Number.isFinite(views)) return null;
   return { pageId, title: parts.slice(1, parts.length - 4).join(" ").replace(/_/g, " "), views };
 }
+
+/**
+ * The metadata of a build-wiki-pack.mjs --embed-only run over an existing pack (`stored`: its meta rows) from this run's
+ * (`run`: language, sources and params as JSON, name). The text build's sources (the --select list, pageviews, …),
+ * params and name stay unless this run gives new ones; only embedTop is this run's. Throws when the pack's language
+ * isn't this run's: its keyword index was built with that language's tokenizer.
+ */
+export function embedOnlyMeta(stored, run) {
+  if (stored.language && stored.language !== run.language) {
+    throw new Error(`the pack is in "${stored.language}", this run in "${run.language}": pass --lang ${stored.language}`);
+  }
+  const parse = (s) => {
+    try {
+      return JSON.parse(s ?? "{}") ?? {};
+    } catch {
+      return {};
+    }
+  };
+  const storedParams = parse(stored.params);
+  const runParams = parse(run.params);
+  const name = run.name ?? stored.name;
+  return {
+    sources: JSON.stringify({ ...parse(stored.sources), ...parse(run.sources) }),
+    params: JSON.stringify(Object.keys(storedParams).length ? { ...storedParams, embedTop: runParams.embedTop } : runParams),
+    ...(name ? { name } : {}),
+  };
+}

@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   capText,
+  embedOnlyMeta,
   parsePageviewLine,
   parseLanglinkRows,
   chunkArticle,
@@ -179,5 +180,35 @@ describe("parsePageviewLine", () => {
     expect(parsePageviewLine("pt.wikipedia Mata_Atlântica 47915 desktop 123 A4B7C10")).toEqual({ pageId: 47915, title: "Mata Atlântica", views: 123 });
     expect(parsePageviewLine("en.wikipedia Some_title_with spaces 12 mobile-web 5 E5")).toEqual({ pageId: 12, title: "Some title with spaces", views: 5 });
     expect(parsePageviewLine("en.wikipedia Main_Page null desktop 99 A99")).toBeNull();
+  });
+});
+
+describe("an --embed-only run's metadata", () => {
+  const stored = {
+    language: "pt",
+    name: "Enciclopédia",
+    sources: JSON.stringify({ ptwiki: { shards: ["a.parquet"], articles: 10 }, selection: { file: "pt-select.tsv", sha256: "ab" } }),
+    params: JSON.stringify({ capChars: 6000, leadChars: 2500, embedTop: 0 }),
+  };
+  it("refuses a run in another language than the pack's (its keyword index is that language's)", () => {
+    expect(() => embedOnlyMeta(stored, { language: "en", sources: "{}", params: "{}" })).toThrow(/--lang pt/);
+  });
+  it("keeps the text build's selection, params and name unless this run gives new ones", () => {
+    const m = embedOnlyMeta(stored, {
+      language: "pt",
+      sources: JSON.stringify({ ptwiki: { shards: ["a.parquet"], articles: 10 }, pageviews: "pt-pageviews.tsv", days: 2 }),
+      params: JSON.stringify({ capChars: 0, leadChars: 2500, embedTop: 5000 }),
+    });
+    expect(JSON.parse(m.sources)).toEqual({
+      ptwiki: { shards: ["a.parquet"], articles: 10 }, selection: { file: "pt-select.tsv", sha256: "ab" }, pageviews: "pt-pageviews.tsv", days: 2,
+    });
+    expect(JSON.parse(m.params)).toEqual({ capChars: 6000, leadChars: 2500, embedTop: 5000 });
+    expect(m.name).toBe("Enciclopédia");
+  });
+  it("takes this run's values for a pack with no stored metadata", () => {
+    const m = embedOnlyMeta({}, { language: "en", sources: JSON.stringify({ enwiki: {} }), params: JSON.stringify({ capChars: 0, embedTop: 0 }), name: "X" });
+    expect(JSON.parse(m.sources)).toEqual({ enwiki: {} });
+    expect(JSON.parse(m.params)).toEqual({ capChars: 0, embedTop: 0 });
+    expect(m.name).toBe("X");
   });
 });

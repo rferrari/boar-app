@@ -108,9 +108,21 @@ export function quantizeInt8(vectors, dims) {
   return { data, scales };
 }
 
+// English and Portuguese Wikipedia namespace names and aliases (any "… talk" / "… Discussão" too). A colon after
+// anything else is part of an article's title ("CSI: Miami").
+const NAMESPACES = new Set(["media", "special", "talk", "user", "wikipedia", "project", "wp", "file", "image", "mediawiki",
+  "template", "help", "category", "portal", "draft", "module", "timedtext", "book", "gadget", "gadget definition",
+  "especial", "discussão", "usuário", "usuária", "usuário(a)", "utilizador", "utilizadora", "wikipédia", "ficheiro",
+  "arquivo", "imagem", "predefinição", "ajuda", "categoria", "anexo", "livro", "rascunho", "módulo", "wikiprojeto",
+  "wikilivro", "tópico", "evento"]);
+
 /** A category member worth a pack: not another namespace, not a list or disambiguation page (category-titles.mjs). */
 export function keepCategoryTitle(title) {
-  if (/^[^\s:]+:/.test(title)) return false;
+  const colon = title.indexOf(":");
+  if (colon > 0) {
+    const prefix = title.slice(0, colon).trim().toLowerCase();
+    if (NAMESPACES.has(prefix) || / (talk|discussão)$/.test(prefix)) return false;
+  }
   if (/^Listas? d[aeo]s? /i.test(title)) return false;
   if (/\(desambiguação\)$/i.test(title)) return false;
   return true;

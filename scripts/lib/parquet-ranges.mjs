@@ -36,3 +36,16 @@ export function columnRanges(metadata, columns, gap = 65536) {
   }
   return out;
 }
+
+/** The text of a shard's <file>.done: when it finished and the columns it holds. */
+export function doneMarker(columns) {
+  return `${new Date().toISOString()}\ncolumns ${[...columns].sort().join(",")}\n`;
+}
+
+/** Whether a shard whose .done reads `text` holds every column in `columns` (a marker without a columns line doesn't). */
+export function doneCovers(text, columns) {
+  const line = text.split("\n").find((l) => l.startsWith("columns "));
+  if (!line) return false;
+  const have = new Set(line.slice("columns ".length).split(","));
+  return columns.every((c) => have.has(c));
+}

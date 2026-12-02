@@ -80,7 +80,12 @@ function llamaEmbedding(bin, model, texts, threads) {
   return new Promise((ok, fail) => execFile(bin, args, { maxBuffer: 1 << 30 }, (err, stdout, stderr) => {
     rmSync(file, { force: true });
     if (err) return fail(new Error(`llama-embedding failed (${err.code ?? err.signal}): ${stderr.split("\n").slice(-4).join(" | ")}`));
-    const data = JSON.parse(stdout).data.sort((a, b) => a.index - b.index);
+    let data;
+    try {
+      data = JSON.parse(stdout).data.sort((a, b) => a.index - b.index);
+    } catch (e) {
+      return fail(new Error(`llama-embedding output unreadable: ${e.message}`));
+    }
     if (data.length !== texts.length) return fail(new Error(`llama-embedding returned ${data.length} of ${texts.length}`));
     ok(data.map((d) => d.embedding));
   }));

@@ -6,12 +6,12 @@
 //
 //   node scripts/fetch-parquet-columns.mjs --out-dir DIR --columns page_id,title,text,infoboxes URL [URL ...]
 //
-// Resumable: finished ranges are listed in <file>.ranges; a shard is complete when <file>.done exists.
+// Resumable: finished ranges are listed in <file>.ranges; a shard is complete when <file>.done names every column asked for.
 import { appendFileSync, closeSync, existsSync, ftruncateSync, mkdirSync, openSync, readFileSync, writeSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { parquetMetadataAsync } from "hyparquet";
-import { columnRanges } from "./lib/parquet-ranges.mjs";
+import { columnRanges, doneCovers, doneMarker } from "./lib/parquet-ranges.mjs";
 
 const UA = process.env.FETCH_USER_AGENT ?? "Mozilla/5.0 (X11; Linux x86_64) parquet-column-fetch/1.0";
 const log = (m) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`);
@@ -26,6 +26,11 @@ if (!values["out-dir"] || !values.columns || !positionals.length) {
   process.exit(1);
 }
 const columns = values.columns.split(",");
+const parallel = Number(values.parallel);
+if (!Number.isInteger(parallel) || parallel < 1) {
+  console.log(`--parallel must be a whole number of at least 1, not ${values.parallel}`);
+  process.exit(1);
+}
 mkdirSync(values["out-dir"], { recursive: true });
 
 /** The signed CDN URL behind a Hub "resolve" URL (one Hub request; the CDN serves the ranges). */
@@ -71,7 +76,7 @@ let fetchedBytes = 0;
 for (const url of positionals) {
   const name = url.split("/").slice(-2).join("-");
   const dest = join(values["out-dir"], name);
-  if (existsSync(`${dest}.done`)) {
+  if (existsSync(`${dest}.done`) && doneCovers(readFileSync(`${dest}.done`, "utf8"), columns)) {
     log(`${name}: already complete`);
     continue;
   }
@@ -94,7 +99,7 @@ for (const url of positionals) {
   let next = 0;
   let got = 0;
   const t0 = Date.now();
-  await Promise.all(Array.from({ length: Number(values.parallel) }, async () => {
+  await Promise.all(Array.from({ length: parallel }, async () => {
     while (next < todo.length) {
       const [s, e] = todo[next++];
       const buf = await range(src, s, e);
@@ -108,7 +113,7 @@ for (const url of positionals) {
     }
   }));
   closeSync(fd);
-  writeFileSync(`${dest}.done`, `${new Date().toISOString()}\n`);
+  writeFileSync(`${dest}.done`, doneMarker(columns));
   log(`${name}: complete`);
 }
 log(`fetched ${(fetchedBytes / 1e9).toFixed(2)} GB in this run`);

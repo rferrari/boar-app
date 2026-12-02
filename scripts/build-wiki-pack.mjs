@@ -34,7 +34,7 @@ import { constants as zc, createGunzip, zstdCompressSync, zstdDecompressSync } f
 import { parseArgs } from "node:util";
 import { asyncBufferFromFile, parquetMetadataAsync, parquetReadObjects } from "hyparquet";
 import { compressors } from "hyparquet-compressors";
-import { capText, chunkArticle, cleanWikivoyage, infoboxText, isTable, leadChunkIndex, leadOf, parseDumpPage, parseIndexLine, parseRedirectRows, normalizeUrl } from "./lib/wiki-pack-lib.mjs";
+import { capText, chunkArticle, cleanWikivoyage, infoboxText, isTable, leadChunkIndex, leadOf, parseDumpPage, parseIndexLine, parseRedirectRows, normalizeUrl, embedOnlyMeta } from "./lib/wiki-pack-lib.mjs";
 import { quantizeInt8 } from "./lib/knowledge-pack-lib.mjs";
 import { EMBEDDING_MODEL, embedChunks, ensureEmbeddingModel, sha256File, useEmbeddingModel } from "./lib/embedding.mjs";
 
@@ -601,13 +601,14 @@ async function main() {
   let w;
   let wikiArticles;
   let kept = null; // with --embed-only --no-embed: the existing embeddings' model and dims stay in meta
+  let stored = null; // with --embed-only: the pack's meta before this run
   if (opts.embedOnly) {
     // Pick up a pack whose text, redirects and index are already written.
     const db = new DatabaseSync(opts.out);
-    if (!opts.embed) {
-      const m = Object.fromEntries(db.prepare("SELECT key, value FROM meta").all().map((r) => [r.key, r.value]));
-      kept = { sha: m.embeddingModelSha256 ?? "", dims: Number(m.dims ?? 384) };
-    }
+    stored = Object.fromEntries(db.prepare("SELECT key, value FROM meta").all().map((r) => [r.key, r.value]));
+    // Before anything is changed: a pack in another language than --lang stops the run.
+    embedOnlyMeta(stored, { language: opts.lang });
+    if (!opts.embed) kept = { sha: stored.embeddingModelSha256 ?? "", dims: Number(stored.dims ?? 384) };
     // With --no-embed this only rewrites the metadata and keeps existing embeddings.
     db.exec(`PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF; ${opts.embed ? "DROP TABLE IF EXISTS lead_vecs;" : ""} DELETE FROM meta;`);
     const n = (sql) => db.prepare(sql).get().n;
@@ -684,6 +685,8 @@ async function main() {
     params: JSON.stringify({ capChars: opts.capChars, fullTop: opts.fullTop, leadChars: opts.leadChars, chunkChars: opts.chunkChars, blockKb: opts.blockBytes / 1024, zlevel: opts.zlevel, limit: opts.limit, embedTop: opts.embedTop }),
     builtAt: new Date().toISOString(),
   };
+  // --embed-only: the text build's selection, params and name stay (embedOnlyMeta).
+  if (stored) Object.assign(meta, embedOnlyMeta(stored, { language: opts.lang, sources: meta.sources, params: meta.params, name: opts.name }));
   const setMeta = w.db.prepare("INSERT INTO meta VALUES (?, ?)");
   for (const [k, v] of Object.entries(meta)) setMeta.run(k, String(v));
   const tables = tableBytes(w.db);

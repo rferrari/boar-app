@@ -64,7 +64,7 @@ async function members(api, ns, category) {
     const q = new URLSearchParams({ action: "query", format: "json", formatversion: "2", list: "categorymembers", cmtitle: `${ns}:${category}`,
       cmtype: "page|subcat", cmlimit: "500", ...cont });
     const d = await getJson(`${api}?${q}`);
-    for (const m of d?.query?.categorymembers ?? []) (m.ns === 14 ? subcats : pages).push(m.title);
+    for (const m of d?.query?.categorymembers ?? []) if (m.ns === 14) subcats.push(m.title); else if (m.ns === 0) pages.push(m.title);
     cont = d?.continue ?? null;
   } while (cont);
   return { pages: pages.filter((t) => keepCategoryTitle(t)), subcats: subcats.map((t) => t.replace(/^[^:]+:/, "")) };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chunkRange, columnRanges } from "./parquet-ranges.mjs";
+import { chunkRange, columnRanges, doneMarker, doneCovers } from "./parquet-ranges.mjs";
 
 const col = (name, data, size, dict) => ({ meta_data: { path_in_schema: [name], data_page_offset: BigInt(data), total_compressed_size: BigInt(size), ...(dict != null ? { dictionary_page_offset: BigInt(dict) } : {}) } });
 const md = {
@@ -25,5 +25,17 @@ describe("columnRanges", () => {
   });
   it("names a missing column", () => {
     expect(() => columnRanges(md, ["text", "nope"])).toThrow(/nope/);
+  });
+});
+
+describe("a shard's .done marker", () => {
+  it("covers a request for the same columns or fewer", () => {
+    const done = doneMarker(["title", "page_id"]);
+    expect(doneCovers(done, ["page_id", "title"])).toBe(true);
+    expect(doneCovers(done, ["page_id"])).toBe(true);
+  });
+  it("doesn't cover a request with another column, or a marker that names none (written before columns were kept)", () => {
+    expect(doneCovers(doneMarker(["page_id"]), ["page_id", "wikitext"])).toBe(false);
+    expect(doneCovers("2026-12-01T10:00:00.000Z\n", ["page_id"])).toBe(false);
   });
 });

@@ -4,14 +4,19 @@
 //
 //   node scripts/core-pack-titles.mjs en --vital titles.json --index enwiki-…-index.txt.bz2 --redirects enwiki-…-redirect.sql.gz --out DIR
 //   node scripts/core-pack-titles.mjs pt --vital titles.json --index ptwiki-…-index.txt.bz2 --redirects ptwiki-…-redirect.sql.gz \
-//        --langlinks ptwiki-…-langlinks.sql.gz --lusophone lusophone-pt.txt --out DIR
+//        --langlinks ptwiki-…-langlinks.sql.gz --lusophone lusophone-all-pt.txt --out DIR
 //
 // EN: Wikipedia's Vital Articles level 5 (the list build-knowledge-pack.mjs reads, titles.json).
 // PT: Portuguese articles as written on pt.wikipedia (never translations), the union of
 //   vital      the EN Vital 5 articles' pt.wikipedia articles (the pt page's interlanguage link to English);
 //   quality    pt.wikipedia's featured and good articles (Categoria:!Artigos destacados, !Artigos bons);
-//   lusophone  the Lusophone layer: scripts/packs/lusophone-pt.txt through category-titles.mjs (≥1,000 views a year,
-//              no living politicians);
+//   lusophone  the Lusophone layer: scripts/packs/lusophone-pt.txt (mostly Brazil) and lusophone-countries-pt.txt (the
+//              other Portuguese-speaking countries), each through category-titles.mjs (≥1,000 views a year, no living
+//              politicians; or --views DIR/pt-dump-views.tsv --min-views 6 on the two daily dumps' views, as the v2 list),
+//              the two outputs joined into the one --lusophone file:
+//                node scripts/category-titles.mjs --lang pt --categories scripts/packs/lusophone-pt.txt --out DIR/lusophone-pt.txt
+//                node scripts/category-titles.mjs --lang pt --categories scripts/packs/lusophone-countries-pt.txt --out DIR/lusophone-countries-pt.txt
+//                sort -u DIR/lusophone-pt.txt DIR/lusophone-countries-pt.txt > DIR/lusophone-all-pt.txt
 //   popular    pages in pt.wikipedia's monthly top 1,000 in at least 3 of the last 12 months (steady interest, not a
 //              news spike), without living politicians.
 // Pageviews come from Wikimedia's daily pageview dumps (--pageview-dumps pageviews-YYYYMMDD-user.bz2 …; the
@@ -35,14 +40,17 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const [lang, ...rest0] = process.argv.slice(2);
 const viewsOnly = rest0[0] === "views-only";
 const rest = viewsOnly ? rest0.slice(1) : rest0;
-const { values: o } = parseArgs({
+const { values: o, positionals } = parseArgs({
   args: rest,
+  allowPositionals: true,
   options: {
     vital: { type: "string" }, index: { type: "string" }, redirects: { type: "string" }, langlinks: { type: "string" },
     lusophone: { type: "string" }, out: { type: "string" }, months: { type: "string", default: "12" },
     "pageview-dumps": { type: "string", multiple: true }, "popular-months": { type: "string", default: "3" },
   },
 });
+// --pageview-dumps dumps/*.bz2: the shell gives the files after the first one as positionals.
+if (positionals.length) o["pageview-dumps"] = [...(o["pageview-dumps"] ?? []), ...positionals];
 if (viewsOnly && o.out && o["pageview-dumps"]?.length) {
   // handled in main
 } else if (!["en", "pt"].includes(lang) || !o.vital || !o.index || !o.redirects || !o.out || (lang === "pt" && (!o.langlinks || !o.lusophone))) {

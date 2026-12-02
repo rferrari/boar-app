@@ -105,9 +105,13 @@ describe("titles a category walk keeps", () => {
   it("keeps articles", () => {
     for (const t of ["Samba", "Bossa nova", "Mata Atlântica", "Pantanal", "Fado"]) expect(keepCategoryTitle(t)).toBe(true);
   });
+  it("keeps articles whose title has a colon that isn't a namespace", () => {
+    for (const t of ["CSI: Miami", "Star Wars: Episódio IV", "Missão: Impossível", "Re:Zero"]) expect(keepCategoryTitle(t)).toBe(true);
+  });
   it("leaves out lists, disambiguation pages and other namespaces", () => {
     for (const t of ["Lista de museus do Brasil", "Lista das capitais do Brasil", "Listas de telenovelas", "Samba (desambiguação)",
-      "Categoria:Samba", "Predefinição:Samba", "Wikipédia:Artigos destacados", "Anexo:Lista de telenovelas da Rede Globo"])
+      "Categoria:Samba", "Predefinição:Samba", "Wikipédia:Artigos destacados", "Anexo:Lista de telenovelas da Rede Globo",
+      "Especial:Pesquisar", "Special:Search", "Usuário(a) Discussão:Fulano", "Category talk:Samba", "Portal:Brasil"])
       expect(keepCategoryTitle(t)).toBe(false);
   });
 });
