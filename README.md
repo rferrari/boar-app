@@ -127,6 +127,7 @@ Experimental (Pro). A build without the flag has none of this. How a plugin is m
 | [docs/MODELS.md](docs/MODELS.md) | Models, datasets and indexes |
 | [docs/KNOWLEDGE_PACKS.md](docs/KNOWLEDGE_PACKS.md) | How knowledge packs are built and searched |
 | [docs/EVAL_QUERIES.md](docs/EVAL_QUERIES.md) | The evaluation questions |
+| [docs/DESKTOP_RUNNER.md](docs/DESKTOP_RUNNER.md) | Answering a question set with the app's answer path on a Linux computer (CPU or GPU) |
 | [boarapp.com/docs/results](https://boarapp.com/docs/results/) · [docs/evidence](docs/evidence/README.md) | Benchmark results measured on phones, and the raw runs of the 2.x app |
 | [PRIVACY.md](PRIVACY.md) · [TERMS.md](TERMS.md) | Privacy policy and terms |
 
