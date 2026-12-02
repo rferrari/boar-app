@@ -1,0 +1,5 @@
+{ "lang": "en", "coreSkip": 5500, "groups": [
+  { "label": "vital-business", "vital": ["Wikipedia:Vital articles/Level/5/Society and social sciences/Politics and economics#Business and economics", "Wikipedia:Vital articles/Level/5/Society and social sciences/Politics and economics#Companies"], "remainderCap": 16000 },
+  { "label": "wikiproject-business", "talk": true, "depth": 0, "minViews": 4, "cap": 8000, "remainderCap": 16000, "noLivingPoliticians": true,
+    "categories": ["Top-importance Economics articles", "High-importance Economics articles", "Top-importance Business articles", "High-importance Business articles", "Top-importance Finance articles", "High-importance Finance articles", "Top-importance Finance & Investment articles", "High-importance Finance & Investment articles", "Top-importance Accounting articles", "High-importance Accounting articles", "Top-importance Personal finance articles", "Top-importance Banks articles", "High-importance Banks articles", "Top-importance Companies articles", "Top-importance Marketing & Advertising articles", "High-importance Marketing & Advertising articles"] }
+]}

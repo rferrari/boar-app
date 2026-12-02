@@ -1,0 +1,58 @@
+{
+ "lang": "pt",
+ "coreSkip": 6000,
+ "groups": [
+  {
+   "label": "lusophone-sports",
+   "categories": [
+    "Futebol do Brasil | 1",
+    "Futebol de Portugal | 1",
+    "Futebol de Angola | 2",
+    "Futebol de Moçambique | 2",
+    "Futebol de Cabo Verde | 2",
+    "Futebol da Guiné-Bissau | 2",
+    "Futebol de São Tomé e Príncipe | 2",
+    "Futebol de Timor-Leste | 2",
+    "Futebol de Macau | 2",
+    "Futebol da Guiné Equatorial | 2",
+    "Clubes de futebol do Brasil | 1",
+    "Clubes de futebol de Portugal | 1",
+    "Campeonato Brasileiro de Futebol | 1",
+    "Primeira Liga | 1",
+    "Seleção Brasileira de Futebol | 1",
+    "Seleção Portuguesa de Futebol | 1",
+    "Futsal | 1",
+    "Capoeira | 1",
+    "Jiu-jitsu brasileiro | 1",
+    "Voleibol do Brasil | 1",
+    "Basquetebol do Brasil | 1"
+   ],
+   "minViews": 10,
+   "cap": 8000,
+   "remainderCap": 14000,
+   "max": 3500
+  },
+  {
+   "label": "world-sports",
+   "categories": [
+    "Jogos Olímpicos | 1",
+    "Copa do Mundo FIFA | 1",
+    "Voleibol | 1",
+    "Basquetebol | 1",
+    "Artes marciais mistas | 1",
+    "Fórmula 1 | 1",
+    "Surfe | 1",
+    "Tênis | 1",
+    "Atletismo | 1",
+    "Natação | 1",
+    "Ciclismo | 1",
+    "Xadrez | 1",
+    "Skate | 1"
+   ],
+   "minViews": 10,
+   "cap": 8000,
+   "remainderCap": 14000,
+   "max": 2000
+  }
+ ]
+}

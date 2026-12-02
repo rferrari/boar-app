@@ -14,6 +14,7 @@
 // Output TSV: page_id, title, group label, skip, cap (build-wiki-pack.mjs reads columns 4 and 5). The first group that
 // lists an article wins. A JSON summary goes next to it.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
 import { keepCategoryTitle } from "./lib/knowledge-pack-lib.mjs";
 import { get, livingPoliticians } from "./lib/mediawiki.mjs";
@@ -23,7 +24,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const CATEGORY_NS = { pt: "Categoria", en: "Category" };
 
 const { values: o } = parseArgs({
-  options: { spec: { type: "string" }, core: { type: "string" }, views: { type: "string" }, out: { type: "string" }, cache: { type: "string" } },
+  options: { spec: { type: "string" }, core: { type: "string" }, views: { type: "string" }, out: { type: "string" }, cache: { type: "string" }, lists: { type: "string" } },
 });
 if (!o.spec || !o.core || !o.views || !o.out) {
   console.log("usage: topic-pack-titles.mjs --spec SPEC.json --core CORE-select.tsv --views DUMP-views.tsv --out OUT.tsv");
@@ -39,6 +40,19 @@ async function vitalTitles(page) {
   const key = `vital:${page}`;
   if (walkCache[key]) return walkCache[key];
   const out = [];
+  if (page.includes("#")) {
+    // "Page#Section": only the links under that heading (and its subsections).
+    const [name, section] = page.split("#");
+    const q = (extra) => new URLSearchParams({ action: "parse", format: "json", formatversion: "2", page: name, redirects: "1", ...extra });
+    const secs = (await get(`${api}?${q({ prop: "sections" })}`)).parse?.sections ?? [];
+    const sec = secs.find((x) => x.line.replace(/<[^>]+>/g, "").trim() === section);
+    if (!sec) throw new Error(`no section "${section}" in ${name}`);
+    const links = (await get(`${api}?${q({ prop: "links", section: sec.index })}`)).parse?.links ?? [];
+    for (const l of links) if (l.ns === 0 && l.exists) out.push(l.title);
+    walkCache[key] = out;
+    saveCache();
+    return out;
+  }
   let cont = {};
   do {
     const q = new URLSearchParams({ action: "query", format: "json", formatversion: "2", prop: "links", redirects: "1", titles: page, plnamespace: "0", pllimit: "max", ...cont });
@@ -143,6 +157,8 @@ const rows = new Map(); // page_id → [title, label, skip, cap]
 const summary = { spec: o.spec, groups: [] };
 for (const g of spec.groups) {
   let titles = [...(g.titles ?? [])];
+  // titlesFile: one title per line, relative to the spec's folder or to --lists
+  if (g.titlesFile) titles.push(...readFileSync(join(o.lists ?? dirname(o.spec), g.titlesFile), "utf8").split("\n").map((t) => t.trim()).filter(Boolean));
   for (const p of g.vital ?? []) {
     const pages = p.endsWith("/") ? await subpages(p) : [p];
     for (const page of pages) titles.push(...(await vitalTitles(page)));

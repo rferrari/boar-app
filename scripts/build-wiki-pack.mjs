@@ -84,7 +84,7 @@ const USAGE = `usage: node scripts/build-wiki-pack.mjs --out FILE --shards A.par
 
 const log = (msg) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${msg}`);
 // Source codes stored in articles.source (the app maps them back in android-native/engine/src/main/java/team/sopa/boar/engine/rag/WikiPack.kt).
-const SOURCE = { enwiki: 0, enwikivoyage: 1, enwikibooks: 2, appropedia: 3, usgov: 4, eips: 5, ethspecs: 6, ethereumorg: 7, bips: 8, ptwiki: 9 };
+const SOURCE = { enwiki: 0, enwikivoyage: 1, enwikibooks: 2, appropedia: 3, usgov: 4, eips: 5, ethspecs: 6, ethereumorg: 7, bips: 8, ptwiki: 9, wikisource: 10, lawtext: 11, reference: 12 };
 // Per --lang: the Wikipedia's source code and the keyword index's tokenizer (the app reads meta.tokenizer). Porter is an
 // English stemmer, so other languages are indexed without it.
 const LANGS = {

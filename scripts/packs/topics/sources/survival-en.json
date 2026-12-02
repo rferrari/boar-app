@@ -1,0 +1,70 @@
+[
+ {
+  "type": "mediawiki",
+  "shard": "wikibooks-camping",
+  "api": "https://en.wikibooks.org/w/api.php",
+  "source": "enwikibooks",
+  "license": "CC BY-SA 4.0",
+  "titles": [
+   "Backpack Camping and Woodland Survival",
+   "First Aid",
+   "Outdoor Survival"
+  ],
+  "prefixes": [
+   "Backpack Camping and Woodland Survival/",
+   "First Aid/",
+   "Outdoor Survival/"
+  ],
+  "minChars": 150
+ },
+ {
+  "type": "mediawiki",
+  "shard": "wikivoyage-topics",
+  "api": "https://en.wikivoyage.org/w/api.php",
+  "source": "enwikivoyage",
+  "license": "CC BY-SA 4.0",
+  "titles": [
+   "Stay healthy",
+   "Stay safe",
+   "Water",
+   "Hiking",
+   "Wilderness backpacking",
+   "Cold weather",
+   "Hot weather",
+   "Earthquake safety",
+   "Tropical cyclone safety",
+   "Altitude sickness",
+   "Animal bites",
+   "Desert",
+   "Jungle",
+   "Snow safety",
+   "Avalanche safety",
+   "Lightning safety",
+   "Mosquitoes",
+   "First aid",
+   "Camping",
+   "Navigation",
+   "Tick-borne illness",
+   "Flood safety",
+   "Wildfire safety",
+   "Volcano safety",
+   "Sea kayaking",
+   "Boating",
+   "Mountaineering",
+   "Thunderstorms",
+   "Winter driving",
+   "Travel in developing countries"
+  ],
+  "minChars": 300
+ },
+ {
+  "type": "pdf",
+  "shard": "atp-3-50-21",
+  "url": "https://archive.org/download/survival-atp-3-50-21/Survival%20(ATP%203-50-21).pdf",
+  "title": "US Army ATP 3-50.21 Survival",
+  "split": "^(?=Chapter \\d+\\s*$)",
+  "source": "usgov",
+  "license": "Public domain (US Army ATP 3-50.21, Sep 2018; approved for public release, distribution unlimited; archive.org copy marked Public Domain Mark 1.0)",
+  "noise": "^(\\\\d+-\\\\d+ ATP 3-50\\\\.21.*|.*ATP 3-50\\\\.21 \\\\d+-\\\\d+|\\\\d+ September 2018|ATP 3-50\\\\.21)\\\\s*$"
+ }
+]

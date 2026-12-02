@@ -1,0 +1,166 @@
+#!/usr/bin/env node
+// Fetches a topic pack's non-Wikipedia sources into JSONL shards for build-wiki-pack.mjs (one document per line:
+// page_id, title, text, source, url, license) and a manifest of every document. Build time only; see
+// docs/KNOWLEDGE_PACKS.md ("Topic packs"). Only sources whose licence allows redistribution; each job names it.
+//
+//   node scripts/fetch-topic-sources.mjs scripts/packs/topics/sources/history-en.json ~/.cache/boar-topic-packs/sources/history-en
+//
+// The spec (JSON) is a list of jobs:
+//   { "type": "mediawiki", "shard": "wikisource", "api": "https://en.wikisource.org/w/api.php", "source": "wikisource",
+//     "license": "Public domain", "titles": [...], "prefixes": [...], "categories": [...], "depth": 1, "minChars": 300,
+//     "maxDocs": 0, "label": "Wikisource" }
+//   { "type": "factbook", "shard": "factbook" }   the CIA World Factbook (archived; public domain) from factbook/factbook.json
+// Each job rewrites its own shard, so one can be fetched again on its own (extra arguments: the shard names to fetch).
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { join } from "node:path";
+import { categoryPages, get, prefixPages, wikiText, wikitexts } from "./lib/mediawiki.mjs";
+import { htmlToText } from "./lib/prep-lib.mjs";
+
+const [specPath, out, ...only] = process.argv.slice(2);
+if (!specPath || !out) {
+  console.log("usage: fetch-topic-sources.mjs SPEC.json OUTDIR [shard ...]");
+  process.exit(1);
+}
+const jobs = JSON.parse(readFileSync(specPath, "utf8"));
+mkdirSync(out, { recursive: true });
+const log = (m) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`);
+// Page-id ranges per source, so documents of different sources never share an id (the builder dedupes by source:id).
+const CODE = { enwikivoyage: 1, enwikibooks: 2, appropedia: 3, usgov: 4, wikisource: 10, lawtext: 11, reference: 12 };
+
+const emit = (shard, doc) => appendFileSync(join(out, `${shard}.jsonl`), `${JSON.stringify(doc)}\n`);
+
+async function mediawiki(job) {
+  let titles = [...(job.titles ?? [])];
+  if (job.prefixes?.length) titles.push(...(await prefixPages(job.api, job.prefixes)));
+  if (job.categories?.length) {
+    // categoryPages() names categories "Category:…"; other languages accept the English namespace name too.
+    titles.push(...(await categoryPages(job.api, job.categories, job.depth ?? 1)));
+  }
+  titles = [...new Set(titles)].filter((t) => !job.exclude?.some((x) => t.startsWith(x)));
+  log(`${job.shard}: ${titles.length} titles`);
+  const seen = new Set();
+  let n = 0;
+  // "rendered": the page as the wiki shows it (Wikisource transcludes scanned pages, so its wikitext is often only a tag)
+  const pages = job.rendered ? renderedPages(job.api, titles) : wikitexts(job.api, titles);
+  for await (const p of pages) {
+    if (seen.has(p.id)) continue;
+    seen.add(p.id);
+    if (/^#(REDIRECT|REDIRECIONAMENTO)/i.test(p.wikitext)) continue;
+    const display = job.stripPrefix ? p.title.replace(new RegExp(`^${job.stripPrefix}`), "") : p.title;
+    const text = p.text ? `# ${display}\n\n${p.text}` : wikiText(display, p.wikitext);
+    if (text.length < (job.minChars ?? 300)) continue;
+    emit(job.shard, {
+      page_id: (CODE[job.source] ?? 12) * 1e9 + (job.idOffset ?? 0) + p.id, title: display, text, source: job.source, url: p.url,
+      license: job.license, aliases: p.aliases,
+    });
+    if (++n === job.maxDocs) break;
+  }
+  log(`${job.shard}: ${n} documents`);
+}
+
+async function* renderedPages(api, titles) {
+  for (const t of titles) {
+    const q = new URLSearchParams({ action: "parse", format: "json", formatversion: "2", page: t, redirects: "1", prop: "text|revid", disableeditsection: "1", disabletoc: "1" });
+    let j;
+    try { j = await get(`${api}?${q}`); } catch { continue; }
+    if (!j.parse) continue;
+    const html = j.parse.text
+      // Wikisource's header box, navigation and footnote markers aren't the work.
+      .replace(/<div[^>]*(id|class)="[^"]*(headertemplate|ws-noexport|wst-header|noprint|licenseContainer)[^"]*"[\s\S]*?<\/div>\s*<\/div>/gi, " ")
+      .replace(/<sup[^>]*class="reference"[\s\S]*?<\/sup>/gi, "")
+      .replace(/<span[^>]*class="pagenum[^"]*"[\s\S]*?<\/span>/gi, "");
+    const { text } = htmlToText(`<main>${html}</main>`);
+    const host = api.replace(/\/w\/api\.php$/, "");
+    yield { id: j.parse.pageid, title: j.parse.title, url: `${host}/wiki/${encodeURIComponent(j.parse.title.replace(/ /g, "_"))}`, text: text.replace(/\[edit\]/g, ""), wikitext: "", aliases: t !== j.parse.title ? [t] : [] };
+    await new Promise((r) => setTimeout(r, 300));
+  }
+}
+
+// The World Factbook stopped in February 2026; factbook/factbook.json keeps its last edition (text: US government work,
+// public domain; the repo's own work: CC0). One document per country: its fields as "Field: value" paragraphs.
+const FACTBOOK_REGIONS = ["africa", "antarctica", "australia-oceania", "central-america-n-caribbean", "central-asia", "east-n-southeast-asia",
+  "europe", "middle-east", "north-america", "oceans", "south-america", "south-asia", "world"];
+function factbookText(node, depth = 2) {
+  const parts = [];
+  for (const [k, v] of Object.entries(node ?? {})) {
+    if (v && typeof v === "object" && "text" in v && Object.keys(v).length === 1) parts.push(`${k}: ${clean(v.text)}`);
+    else if (v && typeof v === "object") {
+      const inner = factbookText(v, depth + 1);
+      if (!inner) continue;
+      if (depth <= 3 && Object.values(v).some((x) => x && typeof x === "object" && !("text" in x && Object.keys(x).length === 1))) parts.push(`${"#".repeat(depth)} ${k}\n\n${inner}`);
+      else parts.push(depth <= 3 ? `${"#".repeat(depth)} ${k}\n\n${inner}` : `${k}: ${inner.replace(/\n+/g, "; ")}`);
+    } else if (typeof v === "string" && v.trim()) parts.push(`${k}: ${clean(v)}`);
+  }
+  return parts.join("\n\n");
+}
+const clean = (s) => String(s).replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/[ \t]+/g, " ").trim();
+
+async function factbook(job) {
+  const tree = await get("https://api.github.com/repos/factbook/factbook.json/git/trees/master?recursive=1");
+  const files = tree.tree.map((t) => t.path).filter((p) => FACTBOOK_REGIONS.some((r) => p.startsWith(`${r}/`)) && p.endsWith(".json"));
+  let n = 0;
+  for (const [i, path] of files.entries()) {
+    const raw = await get(`https://raw.githubusercontent.com/factbook/factbook.json/master/${path}`, { json: false });
+    const d = JSON.parse(raw);
+    const name = d.Government?.["Country name"]?.["conventional short form"]?.text;
+    const title = name && name !== "none" ? name : (d.Government?.["Country name"]?.["conventional long form"]?.text ?? path.split("/").pop().replace(".json", ""));
+    const body = factbookText(d);
+    if (body.length < 300) continue;
+    const code = path.split("/").pop().replace(".json", "");
+    emit(job.shard, {
+      page_id: CODE.usgov * 1e9 + 800000000 + i, title: `${clean(title)} (World Factbook)`, text: `# ${clean(title)} (World Factbook)\n\n${body}`,
+      source: "usgov", url: `https://github.com/factbook/factbook.json/blob/master/${path}`,
+      license: "Public domain (CIA World Factbook, US government work; last edition, archived)", aliases: [`${clean(title)} factbook`], code,
+    });
+    n++;
+  }
+  log(`${job.shard}: ${n} countries`);
+}
+
+// A public-domain manual or report as a PDF, cut at its chapters: { type: "pdf", url, title, split (regex source),
+// source, license }. The PDF is kept in OUTDIR/pdf/ and read with poppler's pdftotext.
+async function pdf(job) {
+  const dir = join(out, "pdf");
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, job.url.split("/").pop().replace(/[^\w.-]/g, "_"));
+  if (!existsSync(file)) execFileSync("curl", ["-fsSL", "--retry", "5", "-A", "Mozilla/5.0 (X11; Linux x86_64) pack-builder", "-o", file, job.url]);
+  const raw = execFileSync("pdftotext", ["-enc", "UTF-8", file, "-"], { maxBuffer: 1 << 30 }).toString("utf8");
+  const text = raw.replace(/\f/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n");
+  let parts = text.split(new RegExp(job.split, "m")).map((t) => t.trim()).filter((t) => t.length > 1500 && !/\.{8,}/.test(t.slice(0, 400)));
+  // Running page headers repeat the chapter line on every page: pages of one chapter are joined into one document,
+  // titled from its first page, without the running headers, footers and bullet glyphs.
+  const chapters = [];
+  for (const t of parts) {
+    const key = t.split("\n")[0].trim();
+    const body = t.replace(/^Chapter \d+\s*\n/, "");
+    if (chapters.length && chapters.at(-1).key === key) chapters.at(-1).body += `\n\n${body}`;
+    else chapters.push({ key, body, head: `${key} ${body.split("\n").find((l) => l.trim())?.trim() ?? ""}` });
+  }
+  const noise = new RegExp(job.noise ?? "^$", "gm");
+  parts = chapters.map((c) => ({ head: c.head, t: c.body.replace(noise, "").replace(/^\s*[z•]\s*$/gm, "").replace(/^[z•] (?=\S)/gm, "- ").replace(/\n{3,}/g, "\n\n").trim() }));
+  parts.forEach(({ head: h, t }, i) => {
+    const head = h.replace(/\s+/g, " ").slice(0, 90).trim();
+    emit(job.shard, { page_id: (CODE[job.source] ?? 12) * 1e9 + (job.idOffset ?? 900000000) + i, title: `${job.title}: ${head}`,
+      text: `# ${job.title}: ${head}\n\n${t}`, source: job.source, url: job.url, license: job.license });
+  });
+  log(`${job.shard}: ${parts.length} parts`);
+}
+
+for (const job of jobs) {
+  if (only.length && !only.includes(job.shard)) continue;
+  rmSync(join(out, `${job.shard}.jsonl`), { force: true });
+  if (job.type === "mediawiki") await mediawiki(job);
+  else if (job.type === "factbook") await factbook(job);
+  else if (job.type === "pdf") await pdf(job);
+  else throw new Error(`unknown job type ${job.type}`);
+}
+
+// The manifest lists every document of every shard in the directory (not only this run's).
+const all = readdirSync(out)
+  .filter((f) => f.endsWith(".jsonl"))
+  .flatMap((f) => readFileSync(join(out, f), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)))
+  .map((d) => ({ source: d.source, title: d.title, url: d.url, license: d.license, chars: d.text.length }));
+writeFileSync(join(out, "manifest.json"), `${JSON.stringify(all, null, 1)}\n`);
+log(`manifest: ${all.length} documents`);
+if (!existsSync(join(out, "manifest.json"))) process.exit(1);

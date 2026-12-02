@@ -1,0 +1,88 @@
+[
+ {
+  "country": "Brasil",
+  "code": "br",
+  "id": 1,
+  "license": "Texto oficial: excluído da proteção de direitos de autor (Lei 9.610/98, art. 8º, IV); fonte: Presidência da República, planalto.gov.br (texto compilado). Não é consolidação oficial anotada; não é aconselhamento jurídico.",
+  "laws": [
+   {
+    "name": "Constituição da República Federativa do Brasil de 1988",
+    "url": "https://www.planalto.gov.br/ccivil_03/constituicao/constituicao.htm",
+    "format": "html",
+    "splitLevel": 3
+   },
+   {
+    "name": "Código Civil (Lei 10.406/2002)",
+    "url": "https://www.planalto.gov.br/ccivil_03/leis/2002/l10406compilada.htm",
+    "format": "html",
+    "splitLevel": 4
+   },
+   {
+    "name": "Código Penal (Decreto-Lei 2.848/1940)",
+    "url": "https://www.planalto.gov.br/ccivil_03/decreto-lei/del2848compilado.htm",
+    "format": "html",
+    "splitLevel": 4
+   },
+   {
+    "name": "Consolidação das Leis do Trabalho (Decreto-Lei 5.452/1943)",
+    "url": "https://www.planalto.gov.br/ccivil_03/decreto-lei/del5452compilado.htm",
+    "format": "html",
+    "splitLevel": 4
+   },
+   {
+    "name": "Código de Defesa do Consumidor (Lei 8.078/1990)",
+    "url": "https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm",
+    "format": "html",
+    "splitLevel": 4
+   },
+   {
+    "name": "Estatuto da Criança e do Adolescente (Lei 8.069/1990)",
+    "url": "https://www.planalto.gov.br/ccivil_03/leis/l8069compilado.htm",
+    "format": "html",
+    "splitLevel": 4
+   },
+   {
+    "name": "Código de Trânsito Brasileiro (Lei 9.503/1997)",
+    "url": "https://www.planalto.gov.br/ccivil_03/leis/l9503compilado.htm",
+    "format": "html",
+    "splitLevel": 4
+   },
+   {
+    "name": "Lei Geral de Proteção de Dados Pessoais (Lei 13.709/2018)",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm",
+    "format": "html",
+    "splitLevel": 4
+   },
+   {
+    "name": "Estatuto da Pessoa Idosa (Lei 10.741/2003)",
+    "url": "https://www.planalto.gov.br/ccivil_03/leis/2003/l10.741compilado.htm",
+    "format": "html",
+    "splitLevel": 4
+   },
+   {
+    "name": "Lei Maria da Penha (Lei 11.340/2006)",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2004-2006/2006/lei/l11340.htm",
+    "format": "html",
+    "splitLevel": 4
+   },
+   {
+    "name": "Lei do Inquilinato (Lei 8.245/1991)",
+    "url": "https://www.planalto.gov.br/ccivil_03/leis/l8245.htm",
+    "format": "html",
+    "splitLevel": 4
+   },
+   {
+    "name": "Marco Civil da Internet (Lei 12.965/2014)",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l12965.htm",
+    "format": "html",
+    "splitLevel": 4
+   },
+   {
+    "name": "Estatuto da Pessoa com Deficiência (Lei 13.146/2015)",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2015/lei/l13146.htm",
+    "format": "html",
+    "splitLevel": 4
+   }
+  ]
+ }
+]

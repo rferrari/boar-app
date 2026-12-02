@@ -1,0 +1,5 @@
+{ "lang": "en", "coreSkip": 5500, "groups": [
+  { "label": "countries", "vital": ["Wikipedia:Vital articles/Level/5/Geography/Countries", "Wikipedia:Vital articles/Level/5/Geography/Regions and countries"], "remainderCap": 30000, "cap": 30000 },
+  { "label": "vital-geography", "vital": ["Wikipedia:Vital articles/Level/5/Geography", "Wikipedia:Vital articles/Level/5/Geography/Physical", "Wikipedia:Vital articles/Level/5/Geography/Cities"], "remainderCap": 16000 },
+  { "label": "cities-300k", "titlesFile": "cities-300k-en.txt", "minViews": 0, "cap": 8000, "remainderCap": 12000 }
+]}

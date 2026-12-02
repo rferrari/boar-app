@@ -1,0 +1,21 @@
+[
+ {
+  "type": "mediawiki",
+  "shard": "appropedia",
+  "api": "https://www.appropedia.org/w/api.php",
+  "source": "appropedia",
+  "license": "CC BY-SA 4.0",
+  "categories": [
+   "Construction",
+   "How tos",
+   "Water",
+   "Sanitation",
+   "Energy conservation",
+   "Home energy",
+   "Cooking",
+   "Cleaning"
+  ],
+  "depth": 0,
+  "minChars": 600
+ }
+]
