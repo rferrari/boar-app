@@ -103,6 +103,16 @@ class KnowledgeBase(private val db: SqlDatabase) {
             Chunk(it.string("chunk_id")!!, it.string("doc_id")!!, it.string("title") ?: "", it.string("body") ?: "", it.string("source"), it.string("collection_id"))
         }
 
+    /** A document's part with its embedding (null when it has none), for MoreOfArticle. */
+    class DocPart(val chunkId: String, val body: String, val source: String?, val embedding: FloatArray?)
+
+    /** Every part of [docId] in the order they were stored (the opening first), each with its embedding (MoreOfArticle, Read more sources). */
+    fun docPartsWithEmbeddings(docId: String): List<DocPart> = db.query(
+        """SELECT c.chunk_id, c.body, c.source, e.embedding FROM chunks c LEFT JOIN chunk_embeddings e ON e.chunk_id = c.chunk_id
+           WHERE c.doc_id = ? ORDER BY c.rowid""",
+        listOf(docId),
+    ) { DocPart(it.string(0)!!, it.string(1)!!, it.string(2), it.blob(3)?.let(::fromBlob)) }
+
     fun setCollectionActive(id: String, active: Boolean) {
         db.execute("UPDATE custom_collections SET active = ? WHERE id = ?", listOf(if (active) 1 else 0, id))
     }

@@ -36,7 +36,13 @@ data class Receipt(
     /** Boar Staged answers: when each step happened, ms from the start ("sources", "introFirst", "detailsFirst", "total"…). */
     val stages: Map<String, Double>? = null,
     /** An instant plugin answer shown at typing speed (presentation only; [totalMs] is the real time). */
-    val typed: Boolean = false
+    val typed: Boolean = false,
+    /**
+     * The sources it read (SearchArm): "D", today's, or "S1-1000", more of the top articles (Read more sources on a
+     * 12 GB phone, or Deep Research there). Null: an answer that didn't search this way (a tool, a recap, adaptive
+     * routing, Personal Files) or one saved before it was kept.
+     */
+    val searchArm: String? = null,
 ) {
     fun toJson() = JsonObject(listOfNotNull(
         "totalMs" to JsonPrimitive(totalMs), "ttftMs" to JsonPrimitive(ttftMs), "tokPerSec" to JsonPrimitive(tokPerSec), "tokens" to JsonPrimitive(tokens),
@@ -46,6 +52,7 @@ data class Receipt(
         if (checked) "checked" to JsonPrimitive(true) else null, tool?.let { "tool" to JsonPrimitive(it) },
         styleNote?.let { "styleNote" to JsonPrimitive(it) },
         stages?.let { m -> "stages" to JsonObject(m.mapValues { JsonPrimitive(it.value) }) },
+        searchArm?.let { "searchArm" to JsonPrimitive(it) },
     ).toMap())
 
     companion object {
@@ -54,7 +61,8 @@ data class Receipt(
             fun s(k: String) = o[k]?.jsonPrimitive?.content
             return Receipt(d("totalMs")!!, d("ttftMs")!!, d("tokPerSec")!!, d("tokens")!!.toInt(), s("model"),
                 d("retrievalMs"), d("prefillMs"), d("contextTokens")?.toInt(), s("style"), s("path"), s("task"), s("checked") == "true", s("tool"), s("styleNote"),
-                (o["stages"] as? JsonObject)?.mapNotNull { (k, v) -> v.jsonPrimitive.content.toDoubleOrNull()?.let { k to it } }?.toMap())
+                (o["stages"] as? JsonObject)?.mapNotNull { (k, v) -> v.jsonPrimitive.content.toDoubleOrNull()?.let { k to it } }?.toMap(),
+                searchArm = s("searchArm"))
         }
     }
 }

@@ -71,6 +71,12 @@ data class EvalRequest(
      * screen has no way to ask for it. Null or false: the run as before.
      */
     val searchOnly: Boolean? = null,
+    /**
+     * The sources every answer reads, overriding the app's choice (SearchArm; adam, 1 Dec): "D", today's; "S1-1000", more
+     * of the top 3 articles up to about 1,000 source tokens (MoreOfArticle), on any phone. For testing over adb. Null:
+     * as the app would answer (Settings › Read more sources on a 12 GB phone, and Deep Research there).
+     */
+    val searchArm: String? = null,
 )
 
 data class ModelRef(val id: String, val label: String)
@@ -108,6 +114,8 @@ class EvalRequestException(message: String) : IllegalArgumentException(message)
 object DeviceEval {
     private val REQUEST_ID = Regex("^[a-z0-9][a-z0-9-]{0,63}\\z")
     private val SET_VERSION = Regex("^[A-Za-z0-9_.-]{1,64}\\z")
+    /** The request's "searchArm" values (EvalRequest.searchArm). */
+    val SEARCH_ARMS = team.sopa.boar.engine.answer.SearchArm.ALL
     private val ANSWER_ONLY = listOf("questions", "answerAnyway", "evalSetVersion", "install", "answerSettings", "confirmLargeModels")
 
     private fun stringList(value: JsonElement?, field: String): List<String>? {
@@ -174,6 +182,10 @@ object DeviceEval {
         }
         return EvalRequest(
             preset = preset,
+            searchArm = raw["searchArm"]?.let { v ->
+                (v as? JsonPrimitive)?.takeIf { it.isString && it.content in SEARCH_ARMS }?.content
+                    ?: throw EvalRequestException("\"searchArm\" must be one of ${SEARCH_ARMS.joinToString(", ")}")
+            },
             searchOnly = raw["searchOnly"]?.let { v -> if (!v.isBool()) throw EvalRequestException("\"searchOnly\" must be a boolean"); (v as JsonPrimitive).content == "true" },
             languageArm = (raw["languageArm"] as? JsonPrimitive)?.content?.toIntOrNull()?.also {
                 if (it !in 0..3) throw EvalRequestException("\"languageArm\" must be 0, 1, 2 or 3")

@@ -287,7 +287,7 @@ class DeviceEvalRunner(
                     writeStatus(request.requestId, "state" to "running", "configs" to configs, "total" to total, "completed" to completed,
                         "installedModels" to installedIds, "runId" to runId)
                 }
-            }, retrievalMode, request.style, info, searchOnly = request.searchOnly == true)
+            }, retrievalMode, request.style, info, searchOnly = request.searchOnly == true, searchArm = request.searchArm)
             writeStatus(request.requestId, "state" to "done", "configs" to configs, "total" to total, "completed" to result.rows.size, "runId" to result.runId,
                 "resultPath" to "files/eval/${result.runId}.jsonl", "stopped" to result.stopped, "installedModels" to installedIds,
                 "scorecardPath" to "files/eval/${result.runId}.scorecard.txt", "preset" to plan?.preset?.name)
@@ -351,6 +351,11 @@ class DeviceEvalRunner(
         info: RunInfo = RunInfo(),
         /** Only each question's search, its sources with their scores; no answer (a device request's "searchOnly"). */
         searchOnly: Boolean = false,
+        /**
+         * The sources every answer reads (a device request's "searchArm", SearchArm: "D" or "S1-1000"). Null: as the
+         * chat would on this phone (Settings › Read more sources on a 12 GB phone; Deep Research there).
+         */
+        searchArm: String? = null,
     ): RunResult = withContext(Dispatchers.IO) {
         stopRequested = false
         val runId = DeviceEval.newRunId()
@@ -372,6 +377,8 @@ class DeviceEvalRunner(
             android.app.ActivityManager.MemoryInfo().also { context.getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(it) }.totalMem
         }.getOrDefault(0L)
         val retrieval = openRetrieval(topology)
+        // Read more sources as the chat decides it (adam, 1 Dec), unless the request names the arm; every row says it.
+        val readMore = runCatching { team.sopa.boar.app.BoarServices.get(context).let { services -> services.settings.readMoreSources } }.getOrDefault(false)
         // The context every model is opened with here (Auto), which Personal Files' whole parts must fit.
         runTweaks = info.tweaks ?: EngineTweaks()
         // What the Bench runner shows, read-only: an adb run loads Auto unless the request brings a setup (adam, 1 Dec).
@@ -427,9 +434,12 @@ class DeviceEvalRunner(
                                     val style = if (team.sopa.boar.engine.routing.ShortAnswer.reason(runStyle, q.query, null) != null) "succinct" else runStyle
                                     val (systemPrompt, styleReminder) = personalities.promptFor(style, null, small)
                                     val limit = if (team.sopa.boar.engine.routing.ShortAnswer.isSmallTalk(q.query)) minOf(maxTokens, team.sopa.boar.engine.settings.AppSettings.AUTO_MAX_TOKENS) else maxTokens
-                                    val r = if (pass.deep) deepRow(s, retrieval, runId, config, q, style, systemPrompt, limit, residency, loadMs, retrievalMode)
+                                    val r = if (pass.deep) deepRow(s, retrieval, runId, config, q, style, systemPrompt, limit, residency, loadMs, retrievalMode,
+                                        searchArm ?: team.sopa.boar.engine.answer.SearchArm.forDeepResearch(totalRam))
                                     else answerRow(s, retrieval, runId, config, q, style, systemPrompt, styleReminder, limit, residency, loadMs, retrievalMode,
-                                        if (personal) contextSize else null)
+                                        if (personal) contextSize else null,
+                                        // Personal Files sends the user's parts whole: no arm.
+                                        if (personal) null else searchArm ?: team.sopa.boar.engine.answer.SearchArm.forChat(readMore, totalRam))
                                     running = null
                                     if (stopRequested) JsonObject(r + ("outcome" to JsonPrimitive("cancelled"))) else r
                                 }
@@ -486,6 +496,8 @@ class DeviceEvalRunner(
     private suspend fun deepRow(
         s: team.sopa.boar.engine.TextModel, retrieval: Retrieval?, runId: String, config: EvalConfig.Model, q: EvalQuery, personalityId: String,
         systemPrompt: String, maxTokens: Int, residency: String, loadMs: Double, mode: team.sopa.boar.engine.rag.RetrievalMode,
+        /** The sources each sub-question reads (SearchArm): S1-1000 on a 12 GB phone, as the chat's Deep Research. */
+        arm: String,
     ): JsonObject {
         val params = mode.params()
         val tweaks = runTweaks
@@ -497,7 +509,8 @@ class DeviceEvalRunner(
         var error: String? = null
         try {
             result = team.sopa.boar.engine.answer.DeepResearch(team.sopa.boar.engine.answer.SessionEngine(s),
-                { query, k -> retrieval?.retriever?.retrieve(query, k, params = params) ?: emptyList() }, tweaks::stageTimeoutMs, tweaks::writeUpTimeoutMs)
+                { query, k -> retrieval?.retriever?.retrieve(query, k, params = params) ?: emptyList() }, tweaks::stageTimeoutMs, tweaks::writeUpTimeoutMs,
+                moreSources = retrieval?.moreOfArticle?.researchFor(arm))
                 .run(q.query, systemPrompt, null, maxTokens,
                     onToken = { tokens++; if (firstToken == 0L) firstToken = System.nanoTime() },
                     shouldStop = { stopRequested },
@@ -531,11 +544,16 @@ class DeviceEvalRunner(
             "timedOut" to (r?.timedOut == true), "createdAt" to System.currentTimeMillis(), "engine" to "native", "appVersion" to appVersion,
             "inferenceEngine" to config.engine, "retrievalMode" to mode.name.lowercase(),
             "path" to BenchPass.PATH_DEEP, "subQuestions" to r?.subQuestions,
+            "searchArm" to arm,
         )
     }
 
     /** The knowledge base, embedder and packs at the Expo app's paths; null when the knowledge base is missing. */
-    private class Retrieval(val retriever: Retriever, val embedder: LlamaSession, val closeables: List<AutoCloseable>) : AutoCloseable {
+    private class Retrieval(
+        val retriever: Retriever, val embedder: LlamaSession, val closeables: List<AutoCloseable>,
+        /** Read more sources (S1), over the same knowledge base, packs and search model as [retriever]. */
+        val moreOfArticle: team.sopa.boar.engine.rag.MoreOfArticle,
+    ) : AutoCloseable {
         override fun close() { closeables.forEach { runCatching { it.close() } }; embedder.close() }
     }
 
@@ -565,9 +583,11 @@ class DeviceEvalRunner(
         val lexicon: Map<String, String> = runCatching {
             context.assets.open("lexicon/pt-en.json").bufferedReader().use { r -> Json.parseToJsonElement(r.readText()).jsonObject.mapValues { it.value.jsonPrimitive.content } }
         }.getOrDefault(emptyMap())
-        val retriever = Retriever(KnowledgeBase(kbDb), { packs }, { text -> runBlocking { embedder.embed(text) } }, { lexicon })
+        val kb = KnowledgeBase(kbDb)
+        val embed: (String) -> FloatArray = { text -> runBlocking { embedder.embed(text) } }
+        val retriever = Retriever(kb, { packs }, embed, { lexicon })
         log("[EVAL] retrieval: knowledge base + ${packs.size} packs, lexicon ${lexicon.size} names")
-        return Retrieval(retriever, embedder, closeables)
+        return Retrieval(retriever, embedder, closeables, team.sopa.boar.engine.rag.MoreOfArticle(kb, { packs }, embed))
     }
 
     /**
@@ -599,8 +619,11 @@ class DeviceEvalRunner(
         mode: team.sopa.boar.engine.rag.RetrievalMode,
         /** Set in the Personal Files style: the context its whole parts must fit; the chat's decisions follow (PersonalFiles). */
         filesContext: Int? = null,
+        /** The sources it reads (SearchArm, "D" or "S1-1000"); null in Personal Files, which sends the parts whole. */
+        arm: String? = null,
     ): JsonObject {
         val personal = filesContext != null
+        val buildSources = retrieval?.moreOfArticle?.contextFor(arm)
         // The tool slot (Boar Labs), as in the chat: a tool's instant answer is the row, no generation; a context is read by the model.
         // In Personal Files only a safety card answers.
         val toolStart = System.nanoTime()
@@ -611,8 +634,9 @@ class DeviceEvalRunner(
         val params = if (personal) PersonalFiles.retrieval(mode.params()) else mode.params()
         if (!personal && (runStaged ?: team.sopa.boar.plugins.AnswerModes.staged()))
             return stagedRow(s, { query, k -> retrieval?.retriever?.retrieve(query, k, params = params) ?: emptyList() }, runId, config, q, personalityId,
-                AnswerTools.systemPrompt(systemPrompt, tool), styleReminder, maxTokens, residency, loadMs, mode, tool)
-        val pipeline = AnswerPipeline(s, { query, k -> retrieval?.retriever?.retrieve(query, k, params = params) ?: emptyList() }, classify, retrievalIrrelevant)
+                AnswerTools.systemPrompt(systemPrompt, tool), styleReminder, maxTokens, residency, loadMs, mode, tool, arm, buildSources)
+        val pipeline = AnswerPipeline(s, { query, k -> retrieval?.retriever?.retrieve(query, k, params = params) ?: emptyList() }, classify, retrievalIrrelevant,
+            context = buildSources)
         val peak = PeakRss().apply { start() }
         val start = System.nanoTime()
         var genStart = 0L
@@ -672,6 +696,8 @@ class DeviceEvalRunner(
             "retrievalMode" to mode.name.lowercase(),
             // Personal Files: the user's files held nothing for this question (the fixed line, no model).
             "notFound" to d?.notFound,
+            // Which sources it read (SearchArm): D, or S1-1000 (Read more sources); with the source tokens sent.
+            "searchArm" to arm,
         )
     }
 
@@ -740,6 +766,8 @@ class DeviceEvalRunner(
         s: team.sopa.boar.engine.TextModel, retrieve: (String, Int) -> List<team.sopa.boar.engine.rag.Chunk>, runId: String, config: EvalConfig.Model, q: EvalQuery,
         personalityId: String, systemPrompt: String, styleReminder: String?, maxTokens: Int, residency: String, loadMs: Double,
         mode: team.sopa.boar.engine.rag.RetrievalMode, tool: ToolResult?,
+        /** The sources it reads (SearchArm) and their builder (MoreOfArticle.contextFor; null for D). */
+        arm: String?, buildSources: ((String, List<team.sopa.boar.engine.rag.Chunk>, String) -> team.sopa.boar.engine.rag.Compress.Result)?,
     ): JsonObject {
         val shortReminder = Personalities.parse(asset("personalities.json")).promptFor("succinct", null).second
         val peak = PeakRss().apply { start() }
@@ -748,7 +776,7 @@ class DeviceEvalRunner(
         var done: team.sopa.boar.engine.answer.StagedEvent.Done? = null
         var error: String? = null
         try {
-            team.sopa.boar.engine.answer.StagedAnswer(retrieve, classify, retrievalIrrelevant)
+            team.sopa.boar.engine.answer.StagedAnswer(retrieve, classify, retrievalIrrelevant, context = buildSources)
                 .answer(team.sopa.boar.engine.answer.StagedRequest(q.query, systemPrompt, shortReminder, styleReminder.takeIf { personalityId != "succinct" }, maxTokens,
                     note = if (team.sopa.boar.engine.rag.BoarPack.selfQuestion(q.query)) runCatching { team.sopa.boar.labs.LabHooks.pluginsNote(context,
                         team.sopa.boar.engine.answer.AnswerLanguage.of(q.query) == team.sopa.boar.engine.answer.AnswerLanguage.Lang.PT) }.getOrNull() else null),
@@ -793,6 +821,9 @@ class DeviceEvalRunner(
             "unsupportedNumbers" to d?.unsupported,
             // The user's own files among the sources (a custom collection), for the scorecard's noFileSources rule.
             "fileSources" to d?.sources.orEmpty().filter { it.collectionId != null }.map { it.title },
+            // Which sources it read (SearchArm): D, or S1-1000 (Read more sources).
+            "searchArm" to arm,
+            "sourceTokens" to d?.sources?.sumOf { team.sopa.boar.engine.rag.Compress.approxTokens("${it.title}\n${it.body}") },
         )
     }
 

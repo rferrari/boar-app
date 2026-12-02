@@ -99,6 +99,11 @@ class StagedAnswer(
     private val classify: (String) -> String,
     private val retrievalIrrelevant: (String) -> Boolean,
     private val clock: () -> Double = { System.nanoTime() / 1e6 },
+    /**
+     * The passages the model reads, from what the search found (query, found, task type), as AnswerPipeline's. Null:
+     * today's [Compress.forAnswer] (SearchArm.D, the prompt byte for byte as before). S1: MoreOfArticle.contextFor.
+     */
+    private val context: ((String, List<Chunk>, String) -> Compress.Result)? = null,
 ) {
     fun answer(req: StagedRequest, load: suspend () -> TextModel?, shouldStop: () -> Boolean): Flow<StagedEvent> = flow {
         val t0 = clock()
@@ -112,7 +117,7 @@ class StagedAnswer(
         if (!retrievalIrrelevant(task) || team.sopa.boar.engine.rag.BoarPack.searchesAnyway(req.query)) {
             emit(StagedEvent.Step(StagedStep.SOURCES))
             val found = FollowUp.search(req.query, req.history, { c: Chunk -> "${c.title} ${c.body}" }) { retrieve(it, AnswerPipeline.ANSWER_CONTEXT_CHUNKS) }
-            sources = Compress.forAnswer(found.searchedFor, found.chunks, task).chunks
+            sources = (context?.invoke(found.searchedFor, found.chunks, task) ?: Compress.forAnswer(found.searchedFor, found.chunks, task)).chunks
             keyFacts = keyFacts(found.searchedFor, sources)
             retrievalMs = now()
             times = times.copy(sourcesMs = retrievalMs)

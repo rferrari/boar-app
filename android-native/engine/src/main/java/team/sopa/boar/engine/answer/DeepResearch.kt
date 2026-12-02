@@ -54,6 +54,11 @@ class DeepResearch(
     private val timeoutFor: (Int) -> Long? = EngineTweaks()::stageTimeoutMs,
     /** The final write-up's limit (EngineTweaks.writeUpTimeoutMs: none on Auto, since Stop ends it). */
     private val writeUpTimeoutFor: (Int) -> Long? = timeoutFor,
+    /**
+     * More sources for each sub-question (sub-question, what its search found, the sources kept today): S1 on a 12 GB
+     * phone (MoreOfArticle.researchFor). Null: the kept sources as they are (SearchArm.D, as before).
+     */
+    private val moreSources: ((String, List<Chunk>, List<Chunk>) -> List<Chunk>)? = null,
 ) {
     suspend fun run(
         query: String,
@@ -114,7 +119,9 @@ class DeepResearch(
             for (c in retrieved) fullById.putIfAbsent(c.chunkId, c)
             val compressed = ResearchContext.compressContext(sub, retrieved, tokenBudget = SUB_QUESTION_CONTEXT_TOKENS).chunks
             // A source off the topic of this sub-question, or of the whole question, is not read, numbered or shown.
-            val chunks = compressed.filter { ResearchContext.onTopic(sub, it) || ResearchContext.onTopic(query, it) }
+            val kept = compressed.filter { ResearchContext.onTopic(sub, it) || ResearchContext.onTopic(query, it) }
+            // S1 on a 12 GB phone: more of the top articles among those kept (MoreOfArticle.researchFor); D: as kept.
+            val chunks = moreSources?.invoke(sub, retrieved, kept) ?: kept
             perQuestion += chunks
             val merged = ResearchContext.mergeSources(perQuestion)
             val grew = merged.sources.size > all.size

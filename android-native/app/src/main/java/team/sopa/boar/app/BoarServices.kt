@@ -297,6 +297,14 @@ class BoarServices private constructor(private val context: Context) {
         Retriever(knowledgeBase, { packs }, { text -> runBlocking { embed(text) } }, { lexicon })
     }
 
+    /**
+     * Read more sources (S1-1000, SearchArm): more of the top articles, over the same knowledge base, packs and search
+     * model as [retriever]. Used only on a 12 GB phone: the chat with the switch on, and Deep Research.
+     */
+    val moreOfArticle: team.sopa.boar.engine.rag.MoreOfArticle by lazy {
+        team.sopa.boar.engine.rag.MoreOfArticle(knowledgeBase, { packs }, { text -> runBlocking { embed(text) } })
+    }
+
     // --- The generation model ----------------------------------------------------------------------------------
 
     /** One generation model at a time, loaded with the user's Advanced tweaks. */
