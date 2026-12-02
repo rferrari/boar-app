@@ -770,6 +770,11 @@ class DeviceEvalRunner(
         out["device"] = "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}"
         out["thermalStart"] = thermal(); out["batteryStart"] = battery()
         val sha = team.sopa.boar.app.EmbeddingTestSwitch.sha256(model); out["sha256"] = sha
+        // The test questions (pushed to files/embedding-test/), each in English then Portuguese; none: no query timings.
+        // Read before the model loads, so a bad file fails with nothing to close.
+        val qFile = File(files, cfg.questions)
+        require(qFile.canonicalPath.startsWith(files.canonicalPath + File.separator)) { "${cfg.questions} is not under files/" }
+        val qs = if (qFile.isFile) EmbedBench.questions(qFile.readText()) else emptyList<EmbedBench.Question>().also { log("[EVAL] embedBench: no ${qFile.path}, no questions") }
         writeStatus(requestId, "state" to "running", "phase" to "load")
         System.gc(); delay(500)
         out["rssBeforeLoad"] = rssBytes(); out["memAvailableBeforeLoad"] = memAvailableBytes()
@@ -777,10 +782,6 @@ class DeviceEvalRunner(
         val emb = LlamaSession.load(model.absolutePath, EngineParams(nCtx = EmbedBench.N_CTX, threads = cfg.threads, embeddings = true)) ?: error("model failed to load")
         out["loadMs"] = ms(t)
         out["rssAfterLoad"] = rssBytes(); out["memAvailableAfterLoad"] = memAvailableBytes()
-        // The test questions (pushed to files/embedding-test/), each in English then Portuguese; none: no query timings.
-        val qFile = File(files, cfg.questions)
-        require(qFile.canonicalPath.startsWith(files.canonicalPath + File.separator)) { "${cfg.questions} is not under files/" }
-        val qs = if (qFile.isFile) EmbedBench.questions(qFile.readText()) else emptyList<EmbedBench.Question>().also { log("[EVAL] embedBench: no ${qFile.path}, no questions") }
         var queryMs: List<Double> = emptyList()
         val passageMs = ArrayList<Double>()
         try {

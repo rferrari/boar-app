@@ -113,7 +113,7 @@ Push files into a debug build's own folder with `run-as` (debug builds only):
 ```bash
 PKG=team.sopa.aoair.debug
 adb push granite.gguf /data/local/tmp/
-adb shell run-as $PKG sh -c 'mkdir -p files/embedding-test && cp /data/local/tmp/granite.gguf files/embedding-test/embedding.gguf'
+adb shell "run-as $PKG sh -c 'mkdir -p files/embedding-test && cp /data/local/tmp/granite.gguf files/embedding-test/embedding.gguf'"
 adb push android-native/engine/src/test/resources/embedding-test/questions.v1.json /data/local/tmp/
 adb shell run-as $PKG cp /data/local/tmp/questions.v1.json files/embedding-test/questions.v1.json
 adb push build/knowledge-pack/et-l4-granite.sqlite /data/local/tmp/
