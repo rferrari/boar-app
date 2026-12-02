@@ -55,7 +55,7 @@ export function lawDocuments(lines, { law, splitLevel = 4, minChars = 400, maxCh
   let cur = { path: [], lines: [] };
   const flush = () => {
     const text = cur.lines.join("\n\n").trim();
-    if (text) docs.push({ path: [...cur.path], text });
+    if (text) docs.push({ path: [...cur.path], text, first: cur.lines.find((l) => /^Art(\.|igo)\s*\d/i.test(l))?.match(/^Art(?:\.|igo)\s*[\d.ºo°]+/i)?.[0] });
     cur = { path: [...path], lines: [] };
   };
   for (let i = 0; i < lines.length; i++) {
@@ -76,6 +76,11 @@ export function lawDocuments(lines, { law, splitLevel = 4, minChars = 400, maxCh
       cur.lines.push(`${"#".repeat(Math.min(6, level + 1))} ${line}`);
       continue;
     }
+    // A long run without division headings (a constitution without Títulos in its markup) is cut before an article.
+    if (/^Art(\.|igo)\s*\d/i.test(line) && cur.lines.join("\n\n").length >= maxChars) {
+      flush();
+      cur.part = (cur.part ?? 1) + 1;
+    }
     cur.lines.push(line);
   }
   flush();
@@ -83,7 +88,8 @@ export function lawDocuments(lines, { law, splitLevel = 4, minChars = 400, maxCh
     const parts = d.path.filter(Boolean);
     const where = parts.map((p) => p.split(" – ")[0]).join(", ");
     const name = parts.at(-1)?.split(" – ").slice(1).join(" – ");
-    return { title: where ? `${law} – ${where}${name ? `: ${name}` : ""}` : law, text: d.text };
+    const title = where ? `${law} – ${where}${name ? `: ${name}` : ""}` : d.first ? `${law} – a partir do ${d.first.replace(/^Art(?:igo|\.)?\s*/i, "artigo ")}` : law;
+    return { title, text: d.text };
   });
 }
 
@@ -94,7 +100,7 @@ export function lawDocuments(lines, { law, splitLevel = 4, minChars = 400, maxCh
  */
 export function pdfLawLines(text) {
   const raw = text.replace(/\f/g, "\n").split("\n").map((l) => l.replace(/\s+/g, " ").trim());
-  const header = /^(\d{1,4}|Página \d+.*|Jornal da Rep[úu]blica.*|S[ée]rie I.*|I S[ÉE]RIE.*|BOLETIM DA REP[ÚU]BLICA.*|\d+ DE [A-ZÇ]+ DE \d{4}.*)$/i;
+  const header = /^(\d{1,4}|Página \d+.*|Jornal da Rep[úu]blica.*|S[ée]rie I.*|I S[ÉE]RIE.*|BOLETIM DA REP[ÚU]BLICA.*|\d+ DE [A-ZÇ]+ DE \d{4}.*|(Segunda|Terça|Quarta|Quinta|Sexta)-[Ff]eira,? \d+ de \S+ de \d{4}.*|S[áa]bado,? \d+ de .*|Domingo,? \d+ de .*|www\.dre\.pt|\d{6,})$/i;
   const starts = /^(Art(\.|igo)\s*\d|ARTIGO|\d+\s*[.–-]\s|\d+\.º|[a-z]\)\s|[IVXL]+\s*[–-]\s|§|PARTE|LIVRO|T[ÍI]TULO|CAP[ÍI]TULO|SEC[ÇC][ÃA]O|SUBSEC[ÇC][ÃA]O|Sec[çc][ãa]o)/;
   const out = [];
   for (const l of raw) {

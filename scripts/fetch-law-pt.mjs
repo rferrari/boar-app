@@ -40,7 +40,22 @@ for (const c of spec) {
     let lines;
     try {
       const raw = download(law.url, file);
-      if (law.format === "pdf") lines = pdfLawLines(execFileSync("pdftotext", ["-enc", "UTF-8", file, "-"], { maxBuffer: 1 << 30 }).toString("utf8"));
+      if (law.format === "pdf") {
+        let raw = execFileSync("pdftotext", ["-enc", "UTF-8", file, "-"], { maxBuffer: 1 << 30 }).toString("utf8").replace(/\f/g, "\n").split("\n");
+        // A gazette issue holds several acts: "from" (regex, its "fromNth" match, default the last) starts the law's own
+        // text, "until" (regex) is the next act's heading.
+        if (law.fromRe) {
+          const hits = raw.map((l, i) => (new RegExp(law.fromRe, "i").test(l.trim()) ? i : -1)).filter((i) => i >= 0);
+          const at = law.fromNth ? hits[law.fromNth - 1] : hits.at(-1);
+          if (at === undefined) throw new Error(`no "${law.fromRe}" in ${law.url}`);
+          raw = raw.slice(at);
+        }
+        if (law.untilRe) {
+          const end = raw.findIndex((l, i) => i > 0 && new RegExp(law.untilRe).test(l.trim()));
+          if (end > 0) raw = raw.slice(0, end);
+        }
+        lines = pdfLawLines(raw.join("\n"));
+      }
       else {
         const enc = law.encoding ?? (raw[0] === 0xff && raw[1] === 0xfe ? "utf-16le" : raw[0] === 0xfe && raw[1] === 0xff ? "utf-16be"
           : /charset=["']?utf-8/i.test(raw.subarray(0, 3000).toString("latin1")) ? "utf-8" : "windows-1252");
@@ -54,7 +69,11 @@ for (const c of spec) {
       const at = lines.findIndex((l) => l.startsWith(law.from));
       if (at > 0) lines = lines.slice(at);
     }
-    const docs = lawDocuments(lines, { law: law.name, splitLevel: law.splitLevel ?? 4 });
+    if (law.until && law.format !== "pdf") {
+      const end = lines.findIndex((l, i) => i > 0 && l.includes(law.until));
+      if (end > 0) lines = lines.slice(0, end);
+    }
+    const docs = lawDocuments(lines, { law: law.name, splitLevel: law.splitLevel ?? 4, maxChars: law.maxChars ?? 12000 });
     for (const d of docs) {
       if (d.text.length < 200) continue;
       appendFileSync(shard, `${JSON.stringify({

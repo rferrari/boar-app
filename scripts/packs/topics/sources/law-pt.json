@@ -83,6 +83,94 @@
     "format": "html",
     "splitLevel": 4
    }
+  ],
+  "snapshot": "2026-12-02 (textos compilados do planalto.gov.br nessa data)"
+ },
+ {
+  "country": "Portugal",
+  "code": "pt",
+  "id": 2,
+  "snapshot": "2026-12-02 (Constituição: VII revisão, 2005, texto da Assembleia da República; Lei 58/2019 como publicada no Diário da República)",
+  "license": "Texto oficial: excluído da proteção (Código do Direito de Autor e dos Direitos Conexos, art. 8.º). Fontes: Assembleia da República (parlamento.pt) e Diário da República (files.diariodarepublica.pt, texto publicado). Só os textos: nenhuma cópia em massa da base de dados do Diário da República (possível direito sui generis da INCM sobre a base consolidada). Não é aconselhamento jurídico.",
+  "laws": [
+   {
+    "name": "Constituição da República Portuguesa (VII revisão, 2005)",
+    "url": "https://www.parlamento.pt/Legislacao/Paginas/ConstituicaoRepublicaPortuguesa.aspx",
+    "format": "html",
+    "encoding": "utf-8",
+    "from": "PREÂMBULO",
+    "until": "Versão em Word"
+   },
+   {
+    "name": "Lei 58/2019 (execução do RGPD, proteção de dados pessoais)",
+    "url": "https://files.diariodarepublica.pt/1s/2019/08/15100/0000300040.pdf",
+    "format": "pdf",
+    "fromRe": "^Lei n\\.º 58/2019$",
+    "fromNth": 1,
+    "untilRe": "^(Decreto-Lei|Decreto|Portaria|Resolução|Lei) n\\.º (?!58/2019)\\d+/\\d{4}$"
+   }
+  ]
+ },
+ {
+  "country": "Moçambique",
+  "code": "mz",
+  "id": 3,
+  "snapshot": "2026-12-02 (Constituição de 2004 com a revisão da Lei 1/2018, texto da Assembleia da República; a revisão de 2023 não está incluída)",
+  "license": "Texto oficial: excluído da proteção (Lei 9/2022, art. 7, n.º 1, a)). Fonte: Assembleia da República de Moçambique (parlamento.mz). Não é uma consolidação oficial; não é aconselhamento jurídico.",
+  "laws": [
+   {
+    "name": "Constituição da República de Moçambique (2004, revista em 2018)",
+    "url": "https://www.parlamento.mz/wp-content/uploads/2022/08/Constittuicao_Republica.pdf",
+    "format": "pdf"
+   }
+  ]
+ },
+ {
+  "country": "Timor-Leste",
+  "code": "tl",
+  "id": 4,
+  "snapshot": "2026-12-02 (textos do Jornal da República como publicados; alterações posteriores não estão incorporadas)",
+  "license": "Texto oficial: excluído da proteção (Lei 14/2022, art. 15, n.º 1, e)). Fonte: Jornal da República, Ministério da Justiça (mj.gov.tl). Textos refeitos a partir das edições do jornal oficial: não são consolidações oficiais; não é aconselhamento jurídico.",
+  "laws": [
+   {
+    "name": "Constituição da República Democrática de Timor-Leste (2002)",
+    "url": "https://www.mj.gov.tl/jornal/public/docs/ConstituicaoRDTL_Portugues.pdf",
+    "format": "pdf",
+    "fromRe": "^PREÂMBULO$"
+   },
+   {
+    "name": "Código Civil (Lei 10/2011)",
+    "url": "https://www.mj.gov.tl/jornal/public/docs/2011/serie_1/serie1_no34a.pdf",
+    "format": "pdf",
+    "fromRe": "^LEI Nº 10/2011$",
+    "fromNth": 1
+   },
+   {
+    "name": "Lei do Trabalho (Lei 4/2012)",
+    "url": "https://www.mj.gov.tl/jornal/public/docs/2012/serie_1/serie1_no7.pdf",
+    "format": "pdf",
+    "fromRe": "^LEI N\\.º 4 ?/2012$",
+    "untilRe": "^DECRETO-LEI N\\.º 9/2012"
+   },
+   {
+    "name": "Lei de Proteção ao Consumidor (Lei 8/2016)",
+    "url": "https://www.mj.gov.tl/jornal/public/docs/2016/serie_1/SERIE_I_NO_26A.pdf",
+    "format": "pdf",
+    "fromRe": "^LEI N\\.º 8/2016$",
+    "untilRe": "^LEI N\\.º 9/2016"
+   },
+   {
+    "name": "Lei de Proteção das Crianças e Jovens em Perigo (Lei 6/2023)",
+    "url": "https://www.mj.gov.tl/jornal/public/docs/2023/serie_1/SERIE_I_NO_8.pdf",
+    "format": "pdf",
+    "fromRe": "^Lei N\\.º 6/2023$",
+    "untilRe": "^DIPLOMA MINISTERIAL"
+   },
+   {
+    "name": "Código da Estrada (Decreto-Lei 6/2003)",
+    "url": "https://www.mj.gov.tl/jornal/public/docs/2002_2005/decreto_lei_governo/6_2003.pdf",
+    "format": "pdf"
+   }
   ]
  }
 ]
