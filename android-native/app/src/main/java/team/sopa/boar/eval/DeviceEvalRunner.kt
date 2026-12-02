@@ -585,7 +585,7 @@ class DeviceEvalRunner(
         }.getOrDefault(emptyMap())
         val kb = KnowledgeBase(kbDb)
         val embed: (String) -> FloatArray = { text -> runBlocking { embedder.embed(text) } }
-        val retriever = Retriever(kb, { packs }, embed, { lexicon })
+        val retriever = Retriever(kb, { packs }, embed, { lexicon }, team.sopa.boar.engine.rag.SearchModelFloors.forModel(sha))
         log("[EVAL] retrieval: knowledge base + ${packs.size} packs, lexicon ${lexicon.size} names")
         return Retrieval(retriever, embedder, closeables, team.sopa.boar.engine.rag.MoreOfArticle(kb, { packs }, embed))
     }

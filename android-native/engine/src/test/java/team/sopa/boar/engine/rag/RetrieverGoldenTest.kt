@@ -24,12 +24,14 @@ class RetrieverGoldenTest {
         val tmp = Files.createTempDirectory("boar-retrieve").toFile()
         fun copy(name: String) = File(tmp, name).also { File(dir, name).copyTo(it) }.path
         val kb = KnowledgeBase(JdbcSqlite(copy("kb.sqlite")))
+        // retrieve.ts's packs have the fixed named-title gate (0.5); the app scales it with the pack's size (WikiPackGateTest).
+        fun wiki(name: String) = WikiPack.open(JdbcSqlite(copy(name)), jvmZstd).also { it.tuning = it.tuning.copy(namedMinShare = WikiPackText.NAMED_MIN_SHARE) }
         // knowledgePacks(): local pack files in name order.
         val packs = listOf(
-            OpenPack.Format2("local-dest", WikiPack.open(JdbcSqlite(copy("dest.sqlite")), jvmZstd)),
+            OpenPack.Format2("local-dest", wiki("dest.sqlite")),
             OpenPack.Format1("local-fixture", JdbcSqlite(copy("format1.sqlite"))),
-            OpenPack.Format2("local-mini", WikiPack.open(JdbcSqlite(copy("mini.sqlite")), jvmZstd)),
-            OpenPack.Format2("local-sources", WikiPack.open(JdbcSqlite(copy("sources.sqlite")), jvmZstd)),
+            OpenPack.Format2("local-mini", wiki("mini.sqlite")),
+            OpenPack.Format2("local-sources", wiki("sources.sqlite")),
         )
         val r = Retriever(kb, { packs }, GoldenEmbedding::hashVec, { RagTextGoldenTest.lexicon })
         val lines = PacksGoldenTest()

@@ -294,7 +294,8 @@ class BoarServices private constructor(private val context: Context) {
     }
 
     val retriever: Retriever by lazy {
-        Retriever(knowledgeBase, { packs }, { text -> runBlocking { embed(text) } }, { lexicon })
+        // The search model's own similarity floors (bge-small's today).
+        Retriever(knowledgeBase, { packs }, { text -> runBlocking { embed(text) } }, { lexicon }, team.sopa.boar.engine.rag.SearchModelFloors.forModel(embeddingSha))
     }
 
     /**

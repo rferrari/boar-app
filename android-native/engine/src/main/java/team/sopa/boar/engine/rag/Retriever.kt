@@ -21,19 +21,26 @@ class Retriever(
     private val packs: () -> List<OpenPack>,
     private val embed: (String) -> FloatArray,
     private val lexicon: () -> Map<String, String>,
+    /**
+     * The similarity floors of the search model that embedded the knowledge base and the packs
+     * (SearchModelFloors.forModel of its SHA-256). bge-small's are today's.
+     */
+    private val floors: SearchModelFloors = SearchModelFloors.BGE_SMALL,
 ) {
     /** [params]: fusion weights and similarity floors; the default is the retrieval the golden tests pin. */
     fun retrieve(
         query: String, topK: Int = 6, queryVec: FloatArray? = null, includeWikiPacks: Boolean = true, params: RetrievalParams = RetrievalParams.DEFAULT,
     ): List<Chunk> {
+        // The model's own floors replace bge-small's defaults; floors set by hand stay.
+        @Suppress("NAME_SHADOWING") val params = params.withModelFloors(floors)
         if (!params.ownOnly) {
             // A question about BOAR itself: its own passages (guide and FAQ, BoarPack) first, then the search as before.
             if (!BoarPack.aboutBoar(query)) return OwnFiles.dropCoveredCards(retrieveAll(query, topK, queryVec, includeWikiPacks, params))
             val vec = queryVec ?: embed(query)
             val lang = if (team.sopa.boar.engine.answer.AnswerLanguage.of(query) == team.sopa.boar.engine.answer.AnswerLanguage.Lang.PT) "pt" else "en"
             // A question to BOAR about itself reads "What BOAR is" and "Plugins" first (adam, 30 Nov): every BOAR passage is a candidate.
-            val boar = if (BoarPack.selfQuestion(query)) BoarPack.forSelfQuestion(kb.boarSearch(query, vec, SELF_CANDIDATES), lang, SELF_MAX)
-                else BoarPack.rank(kb.boarSearch(query, vec, topK * 2), lang).take(BOAR_MAX)
+            val boar = if (BoarPack.selfQuestion(query)) BoarPack.forSelfQuestion(kb.boarSearch(query, vec, SELF_CANDIDATES), lang, SELF_MAX, floors.minSemanticSimilarity)
+                else BoarPack.rank(kb.boarSearch(query, vec, topK * 2), lang, floors.minSemanticSimilarity).take(BOAR_MAX)
             val rest = OwnFiles.dropCoveredCards(retrieveAll(query, topK, vec, includeWikiPacks, params))
             return (boar + rest).distinctBy { it.chunkId }.take(topK)
         }
@@ -89,7 +96,13 @@ class Retriever(
         }
         val wiki = if (!includeWikiPacks) emptyList() else installed.filterIsInstance<OpenPack.Format2>().mapNotNull { p ->
             runCatching {
-                p.id to p.pack.searchDetailed(query, PackSearchOptions(titles = titles ?: emptyList(), k = topK, action = action, explain = explain, queryVec = vec)).hits
+                p.id to p.pack.searchDetailed(
+                    query,
+                    PackSearchOptions(
+                        titles = titles ?: emptyList(), k = topK, action = action, explain = explain, queryVec = vec,
+                        semanticKeep = floors.packSemanticKeep, meaningFloor = floors.packMeaningFloor,
+                    ),
+                ).hits
             }.getOrNull()
         }
         fun chunks(keep: (PackHit) -> Boolean) = wiki.flatMap { (id, hits) -> hits.filter(keep).map { Packs.packHitToChunk(id, it) } }

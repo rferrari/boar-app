@@ -39,7 +39,7 @@ data class PackHit(
     val start: Int,
     val end: Int,
     val score: Double,
-    /** "title": named by the question; "bm25": whole-index keyword hit. */
+    /** "title": named by the question; "bm25": whole-index keyword hit; "meaning": found by its lead vector alone. */
     val via: String,
     val source: PackSource,
     val views: Long,
@@ -58,6 +58,15 @@ data class PackSearchOptions(
     val minHits: Int = 2,
     val queryVec: FloatArray? = null,
     val expand: ((String) -> List<String>)? = null,
+    /** A keyword hit is kept on its article's lead similarity alone at this cosine (the search model's). */
+    val semanticKeep: Double = WikiPackText.SEMANTIC_KEEP,
+    /**
+     * The search model's meaning floor for this pack's lead vectors (SearchModelFloors.packMeaningFloor). Set, and with
+     * [queryVec] and lead vectors in the pack: the articles whose lead is closest to the question are a candidate list of
+     * their own, merged with the keyword shortlist by reciprocal rank, and a keyword hit under the floor is dropped.
+     * Null: keyword candidates only, as before.
+     */
+    val meaningFloor: Double? = null,
 )
 
 data class PackTuning(
@@ -65,7 +74,8 @@ data class PackTuning(
     val weights: List<Double> = listOf(2.0, 1.0, 1.0),
     /** Popularity prior: + prior × log10(1 + monthly views). */
     val prior: Double = 0.5,
-    val namedMinShare: Double = WikiPackText.NAMED_MIN_SHARE,
+    /** Null: from the pack's size (WikiPackText.namedMinShare). */
+    val namedMinShare: Double? = null,
     val pool: Int = 80,
     val semanticWeight: Double = 0.0,
 )
@@ -73,6 +83,26 @@ data class PackTuning(
 /** The pure helpers of wikiPack.ts. */
 object WikiPackText {
     const val NAMED_MIN_SHARE = 0.5
+    /** The gate for packs this small or smaller (a 49 K-article Encyclopedia core, a topic pack). */
+    const val NAMED_MIN_SHARE_SMALL = 0.15
+    /** Packs up to here use [NAMED_MIN_SHARE_SMALL]; from [NAMED_SHARE_FULL_ARTICLES] up, [NAMED_MIN_SHARE]. */
+    const val NAMED_SHARE_SMALL_ARTICLES = 50_000L
+    const val NAMED_SHARE_FULL_ARTICLES = 1_000_000L
+
+    /**
+     * The share of the question's weight a title it names must hold to count as named, for a pack of [articles].
+     * The gate keeps everyday words that happen to be titles out ("Quick", "Main" and "Overview" are all articles in a
+     * whole Wikipedia), so the fixed 0.5 was set on full-Wikipedia packs (millions of titles). A 49 K-article pack has
+     * few such titles, and its idf makes ordinary words weigh more, so 0.5 drops real names ("Singapore" holds 0.22 of
+     * "Give me a quick overview of Singapore…"). Measured on the Encyclopedia core (2 Dec 2026): 0.10–0.15 best, 0.5
+     * loses 15 of 48 named articles. Between the two sizes the gate grows with log(articles).
+     */
+    fun namedMinShare(articles: Long): Double = when {
+        articles >= NAMED_SHARE_FULL_ARTICLES -> NAMED_MIN_SHARE
+        articles <= NAMED_SHARE_SMALL_ARTICLES -> NAMED_MIN_SHARE_SMALL
+        else -> NAMED_MIN_SHARE_SMALL + (NAMED_MIN_SHARE - NAMED_MIN_SHARE_SMALL) *
+            ln(articles.toDouble() / NAMED_SHARE_SMALL_ARTICLES) / ln(NAMED_SHARE_FULL_ARTICLES.toDouble() / NAMED_SHARE_SMALL_ARTICLES)
+    }
     const val SEMANTIC_KEEP = 0.7
     const val LONG_TAIL_VIEWS = 5000
     private const val STEPS_SHARE = 0.35
@@ -306,6 +336,9 @@ class WikiPack private constructor(
     private val topicSources: List<PackSource>,
     /** The pack's Wikipedia: pt.wikipedia for a Portuguese pack (meta.language "pt"), else en.wikipedia. */
     val wikiSource: PackSource = PackSource.ENWIKI,
+    /** Articles in the pack: the named-title gate scales with it. */
+    val articleCount: Long = 0,
+    private val hasLeadVecs: Boolean = false,
 ) {
     var tuning = PackTuning()
     private val blocks = lru<Long, ByteArray>(16)
@@ -556,7 +589,8 @@ class WikiPack private constructor(
     /** Named articles first (lead + best sections, round-robin), then BM25 hits covering at least half the topic. */
     fun searchDetailed(query: String, opts: PackSearchOptions = PackSearchOptions()): Result {
         val stems = stems(query)
-        val ids = titlesInQuestion(query, stems).filter { it.share >= tuning.namedMinShare }.map { it.id }.toMutableList()
+        val gate = tuning.namedMinShare ?: WikiPackText.namedMinShare(articleCount)
+        val ids = titlesInQuestion(query, stems).filter { it.share >= gate }.map { it.id }.toMutableList()
         for (t in opts.titles) {
             val id = resolveTitle(t)
             if (id != null && id !in ids) ids += id
@@ -571,7 +605,12 @@ class WikiPack private constructor(
         var keyword: List<Candidate>? = null
         if (hits.size < limit) {
             var kw = bm25Candidates(stems)
-            val sem = opts.queryVec?.let { leadSimilarity(kw.map { c -> c.articleId }, it) }
+            val floor = opts.meaningFloor
+            // The meaning path: the articles whose lead is closest to the question, merged with the keyword shortlist.
+            val meaning = if (floor != null && opts.queryVec != null && hasLeadVecs) nearestLeads(opts.queryVec, floor, MEANING_POOL) else emptyList()
+            val sem: Map<Long, Double>? = opts.queryVec?.let { leadSimilarity(kw.map { c -> c.articleId }, it) + meaning.toMap() }
+            val meaningOnly = HashSet<Long>()
+            if (meaning.isNotEmpty()) kw = mergeByRank(kw, meaning, meaningOnly)
             val w = tuning.semanticWeight
             if (sem != null && sem.isNotEmpty() && w > 0 && kw.isNotEmpty()) {
                 val known = sem.values.sorted()
@@ -584,8 +623,13 @@ class WikiPack private constructor(
             for (c in kw) {
                 if (hits.size >= limit) break
                 if (c.chunkId in seen) continue
-                val h = materialize(c)
-                val relevant = WikiPackText.coverage("${h.title} ${h.text}", topicOrStems) >= 0.5 || (sem?.get(c.articleId) ?: 0.0) >= WikiPackText.SEMANTIC_KEEP
+                val h = materialize(c).let { if (c.chunkId in meaningOnly) it.copy(via = "meaning") else it }
+                val s = sem?.get(c.articleId)
+                val covered = WikiPackText.coverage("${h.title} ${h.text}", topicOrStems) >= 0.5
+                // With a meaning floor, a keyword hit whose article is far from the question is dropped even when its words
+                // match ("Quadratic function" for quadratic funding); an article without a lead vector keeps the old test.
+                val relevant = if (floor != null && s != null) s >= opts.semanticKeep || (covered && s >= floor)
+                    else covered || (s ?: 0.0) >= opts.semanticKeep
                 val perArticle = hits.count { it.articleId == c.articleId }
                 if (action && perArticle >= 3) continue
                 if (relevant && hits.none { WikiPackText.nearDuplicate(it.text, h.text) }) {
@@ -654,6 +698,83 @@ class WikiPack private constructor(
         return hits
     }
 
+    /** Every lead vector in memory (int8, one row per article) with its norm, read once: the meaning path's scan. */
+    private class LeadMatrix(val ids: LongArray, val vecs: ByteArray, val norms: FloatArray, val dims: Int)
+
+    private val leadMatrix: LeadMatrix? by lazy {
+        runCatching {
+            val rows = db.query("SELECT article_id, vec FROM lead_vecs") { it.long(0) to it.blob(1)!! }
+            if (rows.isEmpty()) return@runCatching null
+            val dims = rows[0].second.size
+            val ids = LongArray(rows.size)
+            val vecs = ByteArray(rows.size * dims)
+            val norms = FloatArray(rows.size)
+            rows.forEachIndexed { i, (id, v) ->
+                ids[i] = id
+                System.arraycopy(v, 0, vecs, i * dims, dims)
+                var n = 0.0
+                for (x in v) n += x * x
+                norms[i] = kotlin.math.sqrt(n).toFloat()
+            }
+            LeadMatrix(ids, vecs, norms, dims)
+        }.getOrNull()
+    }
+
+    /**
+     * The [pool] articles whose lead vector is closest to [queryVec], at or above [floor], closest first. A brute-force
+     * scan of every lead (49 K × 384 int8 ≈ 19 MB for the Encyclopedia core); the vectors are read on the first call.
+     */
+    fun nearestLeads(queryVec: FloatArray, floor: Double, pool: Int): List<Pair<Long, Double>> {
+        val m = leadMatrix ?: return emptyList()
+        if (queryVec.size != m.dims) return emptyList()
+        var qn = 0.0
+        for (x in queryVec) qn += x * x
+        val qNorm = kotlin.math.sqrt(qn)
+        if (qNorm == 0.0) return emptyList()
+        val best = java.util.PriorityQueue<Pair<Long, Double>>(pool + 1, compareBy { it.second })
+        for (i in m.ids.indices) {
+            if (m.norms[i] == 0f) continue
+            var dot = 0.0f
+            val off = i * m.dims
+            for (d in 0 until m.dims) dot += queryVec[d] * m.vecs[off + d]
+            val cos = dot / (m.norms[i] * qNorm)
+            if (cos < floor) continue
+            if (best.size < pool) best.add(m.ids[i] to cos)
+            else if (cos > best.peek().second) { best.poll(); best.add(m.ids[i] to cos) }
+        }
+        return best.sortedByDescending { it.second }
+    }
+
+    /**
+     * The keyword shortlist and the meaning list merged by reciprocal rank (k = 60) per article. An article keeps its
+     * keyword passages; one only the meaning path found brings its lead passage.
+     */
+    private fun mergeByRank(keyword: List<Candidate>, meaning: List<Pair<Long, Double>>, meaningOnly: MutableSet<Long>): List<Candidate> {
+        val byArticle = LinkedHashMap<Long, MutableList<Candidate>>()
+        for (c in keyword) byArticle.getOrPut(c.articleId) { ArrayList() } += c
+        val score = HashMap<Long, Double>()
+        byArticle.keys.forEachIndexed { r, id -> score[id] = 1.0 / (RRF_K + r + 1) }
+        meaning.forEachIndexed { r, (id, _) -> score[id] = (score[id] ?: 0.0) + 1.0 / (RRF_K + r + 1) }
+        val out = ArrayList<Candidate>()
+        for (id in score.keys.sortedWith(compareByDescending<Long> { score[it]!! }.thenByDescending { it })) {
+            val own = byArticle[id]
+            if (own != null) out += own
+            else leadCandidate(id, meaning.first { it.first == id }.second)?.let { out += it; meaningOnly += it.chunkId }
+        }
+        return out
+    }
+
+    /** The article's lead chunk as a candidate (after its "Key facts:" box when it has one). */
+    private fun leadCandidate(articleId: Long, score: Double): Candidate? {
+        val rows = db.query("SELECT id, start, end FROM chunks WHERE article_id = ? ORDER BY id LIMIT 2", listOf(articleId)) {
+            Triple(it.long(0), it.long(1).toInt(), it.long(2).toInt())
+        }
+        if (rows.isEmpty()) return null
+        val a = article(articleId)
+        val lead = if (a.text.startsWith("Key facts:", rows[0].second) && rows.size > 1) rows[1] else rows[0]
+        return Candidate(lead.first, articleId, lead.second, lead.third, score)
+    }
+
     /** Cosine of each article's lead embedding to the question (articles without one are left out). */
     fun leadSimilarity(ids: List<Long>, queryVec: FloatArray): Map<Long, Double> =
         leadVectors(ids.distinct()).mapValues { RagPure.cosineInt8(queryVec, it.value) }
@@ -678,6 +799,10 @@ class WikiPack private constructor(
         /** Keyword-index tokenizers a pack may name in meta.tokenizer (the builder's per-language choice). */
         val TOKENIZERS = setOf("porter unicode61 remove_diacritics 2", "unicode61 remove_diacritics 2")
         const val DEFAULT_TOKENIZER = "porter unicode61 remove_diacritics 2"
+        /** Articles the meaning path brings (before the merge with the keyword shortlist). */
+        const val MEANING_POOL = 30
+        /** Reciprocal-rank fusion constant. */
+        private const val RRF_K = 60
         private val DISAMBIG = Regex("(?i)\\(disambiguation\\)\\z")
         private val UPPER_START = Regex("^\\p{Lu}")
         private val REGION_BEFORE = Regex("\\p{Lu}[\\p{L}\\p{N}.'’-]*,${Js.WS}*\\z")
@@ -700,7 +825,12 @@ class WikiPack private constructor(
             } else emptyList()
             val indexed = meta["indexedChunks"]?.toDoubleOrNull()?.takeIf { it != 0.0 && !it.isNaN() } ?: 1.0
             val wikiSource = if (meta["language"] == "pt") PackSource.PTWIKI else PackSource.ENWIKI
-            return WikiPack(db, zstd, meta, indexed, "redirects" in tables, "df" in tables, "article_meta" in tables, topicSources, wikiSource)
+            val articles = meta["articles"]?.toLongOrNull()?.takeIf { it > 0 }
+                ?: db.query("SELECT COUNT(*) FROM articles") { it.long(0) }.firstOrNull() ?: 0L
+            return WikiPack(
+                db, zstd, meta, indexed, "redirects" in tables, "df" in tables, "article_meta" in tables, topicSources, wikiSource,
+                articles, "lead_vecs" in tables,
+            )
         }
 
         /** JavaScript's Number → string for the bm25 weights (2 → "2", 1.5 → "1.5"). */
