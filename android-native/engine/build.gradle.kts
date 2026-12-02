@@ -35,11 +35,24 @@ android {
 
 kotlin { jvmToolchain(17) }
 
+// The desktop runner (DesktopRunner in src/test, skipped unless BOAR_DESKTOP_QUESTIONS is set; docs/DESKTOP_RUNNER.md):
+// the host build of libboar_engine.so (desktop/build.sh) is found through java.library.path. Nothing here changes the
+// Android build, and without those variables the unit tests run as before.
+tasks.withType<Test>().configureEach {
+    System.getenv("BOAR_DESKTOP_LIB_DIR")?.let { systemProperty("java.library.path", it) }
+    if (System.getenv("BOAR_DESKTOP_QUESTIONS") != null) {
+        maxHeapSize = "4g"
+        testLogging { showStandardStreams = true }
+    }
+}
+
 dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.junit)
     testImplementation(libs.sqlite.jdbc)
     testImplementation(libs.zstd.jni)
+    // LlamaSession's JSON (org.json) is Android's stub in unit tests; the desktop runner needs a real one on the JVM.
+    testImplementation(libs.org.json)
     testImplementation(libs.kotlinx.coroutines.android)
 }

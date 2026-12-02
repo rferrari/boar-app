@@ -202,6 +202,9 @@ cd android-native
 CI runs the same two on pull requests (`.github/workflows/ci.yml`). They don't prove the
 APK installs or runs. Don't claim a build or install works without a real device.
 
+To answer a question set with the app's answer path on a Linux computer, without a phone (a skipped test unless
+`BOAR_DESKTOP_QUESTIONS` is set): [docs/DESKTOP_RUNNER.md](docs/DESKTOP_RUNNER.md).
+
 ## After install: first-launch setup
 
 First launch shows a one-time setup that downloads:
