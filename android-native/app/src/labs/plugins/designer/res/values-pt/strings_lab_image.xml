@@ -16,7 +16,7 @@
     <string name="native_labs_image_delete" formatted="false">Apagar</string>
     <string name="native_labs_image_body" formatted="false">Desenha uma imagem com poucas palavras, no celular.</string>
     <string name="native_labs_image_fromChat" formatted="false">↳ Da sua última conversa: “{{title}}”</string>
-    <string name="native_labs_image_illustrateNotReady" formatted="false">Para ilustrar respostas, baixe o modelo de imagem em Plugins → Designer.</string>
+    <string name="native_labs_image_illustrateNotReady" formatted="false">Para ilustrar respostas, baixe o modelo de desenho em Plugins → Designer ou no Catálogo de Modelos.</string>
     <string name="native_labs_image_illustrateChoosing" formatted="false">Escolhendo o que desenhar…</string>
     <string name="native_labs_image_illustrateDrawing" formatted="false">Desenhando: {{subject}}…</string>
     <string name="native_labs_image_illustrate" formatted="false">Ilustrar esta resposta</string>
@@ -40,7 +40,7 @@
     <string name="native_labs_image_shape_square" formatted="false">Quadrado</string>
     <string name="native_labs_image_shape_portrait" formatted="false">Retrato</string>
     <string name="native_labs_image_shape_banner" formatted="false">Paisagem</string>
-    <string name="native_labs_image_illustrateNeedsModel" formatted="false">Ilustrar (baixe antes o modelo de desenho em Plugins, Designer)</string>
+    <string name="native_labs_image_illustrateNeedsModel" formatted="false">Ilustrar (baixe antes o modelo de desenho, no Designer ou no Catálogo de Modelos)</string>
     <string name="native_labs_image_removeModel" formatted="false">Remover o modelo de imagem (683 MB)</string>
     <string name="native_labs_image_removeConfirm" formatted="false">Remover o modelo de imagem? Seus desenhos ficam. Para desenhar de novo, o BOAR baixa o modelo outra vez (683 MB, internet uma vez).</string>
     <string name="native_labs_image_remove" formatted="false">Remover</string>
@@ -87,4 +87,12 @@
     <string name="native_labs_image_deleteOneConfirm" formatted="false">Apagar este desenho? Não dá para desfazer.</string>
     <string name="native_labs_image_queueNote" formatted="false">Desenhados a seguir, em ordem</string>
     <string name="native_labs_image_clearQueue" formatted="false">Limpar a fila</string>
+    <string name="native_labs_image_illustrateNeedsEngine" formatted="false">Ilustrar (esta versão não tem o motor de desenho)</string>
+    <string name="native_labs_image_illustrateNoEngine" formatted="false">Esta versão do BOAR não tem o motor de desenho, então o Designer não ilustra respostas. É preciso uma versão com o motor do Designer.</string>
+    <string name="native_labs_image_askDownloadTitle" formatted="false">Baixar o modelo de desenho do Designer?</string>
+    <string name="native_labs_image_askDownload" formatted="false">O Designer desenha com o SDXS-512 (683 MB), baixado uma vez com internet; depois, desenha offline. A licença (CreativeML Open RAIL++-M) proíbe alguns usos, como prejudicar ou assediar pessoas, conteúdo enganoso para causar dano e aconselhamento médico. Dá para removê-lo depois aqui ou no Catálogo de Modelos.</string>
+    <string name="native_labs_image_notNow" formatted="false">Agora não</string>
+    <string name="native_labs_image_noRoom" formatted="false">Ainda falta espaço: libere mais {{missing}} no celular antes.</string>
+    <string name="native_labs_image_cancelDownload" formatted="false">Cancelar download</string>
+    <string name="native_labs_image_catalogNote" formatted="false">Modelo de desenho do Designer: faz ilustrações offline. CreativeML Open RAIL++-M, com restrições de uso. Seus desenhos ficam quando você o remove.</string>
 </resources>

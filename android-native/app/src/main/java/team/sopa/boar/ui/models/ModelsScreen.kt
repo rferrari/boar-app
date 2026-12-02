@@ -105,6 +105,21 @@ fun ModelsScreen(state: ModelsState, vm: ModelsViewModel, onBrowse: () -> Unit =
                 val active = if (a.kind == AssetKind.LLM) a.id == state.activeLlm else state.rows[a.id]?.present == true
                 CatalogCard(a, state.rows[a.id], active, state.totalRamBytes, state.activating == a.id, state.activating != null, vm)
             }
+            // Plugin models (adam, Dec 2): what a plugin downloads for itself (Designer's drawing model), in their own place
+            // after the answer models, whatever the sort and the chips pick. Unlike the search model the user downloads and removes
+            // them here, and a removed one stays listed with Download, to get it back.
+            if (state.pluginModels.isNotEmpty()) {
+                item {
+                    Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(t("native.models.pluginModelsTitle"), style = Boar.type.titleSm, color = c.textHeading)
+                        Text(t("native.models.pluginModelsNote"), style = Boar.type.subtext, color = c.textMuted)
+                    }
+                }
+                items(state.pluginModels, key = { "plugin:" + it.asset.id }) { p ->
+                    val row = state.pluginRows[p.asset.id]
+                    CatalogCard(p.asset, row, false, state.totalRamBytes, false, false, vm, plugin = p)
+                }
+            }
             // After the models (adam, Nov 28: "send discover and evaluations to bottom"): more models, then Models Evaluation.
             item { HfCta(onBrowse) }
             onEvaluation?.let { open -> item { EvaluationCard(open) } }
@@ -147,7 +162,8 @@ private fun formatEta(s: Double?, calculating: String) = when {
 }
 
 @Composable
-private fun CatalogCard(item: CatalogAsset, row: AssetRow?, active: Boolean, ramBytes: Long, activating: Boolean, busy: Boolean, vm: ModelsViewModel) {
+private fun CatalogCard(item: CatalogAsset, row: AssetRow?, active: Boolean, ramBytes: Long, activating: Boolean, busy: Boolean, vm: ModelsViewModel,
+                        plugin: team.sopa.boar.plugins.PluginModels.Declared? = null) {
     val c = Boar.colors
     val mono = Boar.type["mono.xs"]
     val present = row?.present == true
@@ -165,7 +181,8 @@ private fun CatalogCard(item: CatalogAsset, row: AssetRow?, active: Boolean, ram
                 // a Labs engine's model as "Qwen3.6 35B · Big Boar" (its engine's technical name is on its lab's page).
                 Text(item.shortName, style = Boar.type.titleSm, color = c.textHeading)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text(t("catalogItemCard.kind.${item.kind.name.lowercase()}"), style = mono.copy(fontSize = 9.sp), fontWeight = FontWeight.Bold, color = c.textSecondary,
+                    // A plugin model is tagged with its plugin's name ("Designer"), not a kind.
+                    Text(plugin?.let { t(it.titleKey).uppercase() } ?: t("catalogItemCard.kind.${item.kind.name.lowercase()}"), style = mono.copy(fontSize = 9.sp), fontWeight = FontWeight.Bold, color = c.textSecondary,
                         modifier = Modifier.background(Boar.colors.wash(0.08f), RoundedCornerShape(4.dp)).padding(horizontal = 5.dp, vertical = 1.dp))
                     Text(formatMB(item.sizeBytes), style = mono, color = c.textDim)
                     Text("•", style = mono, color = c.textDim)
@@ -176,9 +193,9 @@ private fun CatalogCard(item: CatalogAsset, row: AssetRow?, active: Boolean, ram
             StatusBadge(present, active, row?.downloading == true)
         }
         // The memory badge for every LLM, a Labs engine's model too: the user sees it's bigger than the phone's RAM.
-        if (item.kind == AssetKind.LLM) RamBadge(item.sizeBytes, ramBytes, streamedBy(item))
+        if (item.kind == AssetKind.LLM && plugin == null) RamBadge(item.sizeBytes, ramBytes, streamedBy(item))
         // A Labs engine's model, while that engine runs it (not moved to BOAR's own by the user): it streams from storage.
-        val engine = item.engine?.let { team.sopa.boar.plugins.EnginePlugins.forEngine(it) }
+        val engine = if (plugin != null) null else item.engine?.let { team.sopa.boar.plugins.EnginePlugins.forEngine(it) }
         val onEngine = engine?.takeIf { !team.sopa.boar.plugins.EnginePlugins.prefersBuiltIn(item) }
         if (onEngine != null) Row(
             Modifier.background(c.cyanBgSubtle, RoundedCornerShape(6.dp)).border(1.dp, c.cyanBorder, RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 3.dp),
@@ -189,17 +206,25 @@ private fun CatalogCard(item: CatalogAsset, row: AssetRow?, active: Boolean, ram
             Text(t("native.models.engineTag", "engine" to onEngine.engineLabel), style = mono, color = c.textAccentCyan, fontWeight = FontWeight.Bold)
         }
         // Boar Labs' rows for this model (Big Boar's engine choice), or a line from a lab that's off; nothing while Labs is off.
-        team.sopa.boar.labs.LabHooks.CatalogCardExtra(item)
-        team.sopa.boar.labs.LabHooks.CatalogCardHint(item)
+        if (plugin == null) {
+            team.sopa.boar.labs.LabHooks.CatalogCardExtra(item)
+            team.sopa.boar.labs.LabHooks.CatalogCardHint(item)
+        }
         // Line height follows the text size (a fixed 18 sp packed the lines at Large).
         // Models added before the rename keep the old name in their saved description.
-        Text(item.description.replace("not vetted by aoair", "not vetted by BOAR"), style = Boar.type.caption.let { it.copy(lineHeight = it.fontSize * 1.4f) }, color = c.textSecondary)
+        Text(plugin?.model?.noteKey?.let { t(it) } ?: item.description.replace("not vetted by aoair", "not vetted by BOAR"), style = Boar.type.caption.let { it.copy(lineHeight = it.fontSize * 1.4f) }, color = c.textSecondary)
         row?.error?.let { e ->
             Row(Modifier.fillMaxWidth().background(c.crimsonBgSubtle, RoundedCornerShape(6.dp)).border(1.dp, c.crimsonBorder, RoundedCornerShape(6.dp)).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(team.sopa.boar.R.drawable.ic_settings_recovery), null,
                     Modifier.size(14.dp), tint = c.crimson400)
                 Text(e, style = mono, color = c.crimson400)
             }
+        }
+        // A plugin model that wouldn't fit: how much space is missing, before the tap (the download says it too if tapped).
+        if (plugin != null && !present && row?.downloading != true && row?.error == null) {
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            val short = remember(present) { team.sopa.boar.plugins.PluginModels.shortBy(ctx, item) }
+            if (short > 0) Text(t("native.models.pluginModelNoRoom", "missing" to formatMB(short)), style = mono, color = c.textAccentAmber)
         }
         val calculating = t("catalogItemCard.calculating")
         if (row?.downloading == true) Column(
@@ -234,6 +259,11 @@ private fun CatalogCard(item: CatalogAsset, row: AssetRow?, active: Boolean, ram
                 !present && item.externalPath != null -> Text(t("native.models.placeOverUsb", "engine" to (engine?.engineLabel ?: "")), style = mono, color = c.textMuted)
                 !present -> SmallButton(if (row?.error != null) t("catalogItemCard.retryDownload") else t("catalogItemCard.downloadAsset")) { vm.download(item) }
                 row?.indexing == true -> Busy(t("setupWizard.step3.buildingIndex"))
+                // On the phone: the plugin uses it by itself, there is nothing to select.
+                plugin != null -> Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Check(t("native.models.pluginModelUsedBy", "plugin" to t(plugin.titleKey)))
+                    if (!plugin.labOn) Text(t("native.models.pluginModelOff", "plugin" to t(plugin.titleKey)), style = mono, color = c.textMuted)
+                }
                 corpus -> Check(t("catalogItemCard.indexedNote"))
                 active -> Check(t("catalogItemCard.activeNote"))
                 activating -> Busy(t("catalogItemCard.loadingModel"))

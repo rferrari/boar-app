@@ -37,6 +37,8 @@ Each finished answer shows how long it took and how fast it was written. Below i
 ## Models
 The answer model writes the answers. Setup recommends one for your phone's memory: Qwen3 4B (about 2.5 GB) on phones with 12 GB of memory, Qwen3 1.7B (about 1.1 GB) on smaller phones. On 12 GB phones, LFM2.5 8B is marked as the fast pick. The catalog also has Llama 3.2 3B (about 2 GB, Built with Llama, under Meta's Llama 3.2 Community License) and, as an option for phones with 12 GB of memory, Ling 3.0 tiny (about 4.6 GB, a mixture of experts by inclusionAI under the MIT License). Open Model Catalog in the menu: see what is installed, Select & Use another model, Download one, or Remove one you don't need. A colored badge shows how well each model fits the phone's memory. If BOAR's search model is missing, a warning at the top of the Model Catalog says so. Bigger models answer better but more slowly and need more memory. The name of the model answering shows under "BOAR" at the top of the chat.
 
+Plugin models, in the Model Catalog after the answer models, lists the models plugins use by themselves, such as Designer's drawing model (683 MB): Download it there, or Remove it to free its space. A removed one stays listed with Download, to get it back. If the build has no drawing engine, Designer and 🎨 Illustrate say so instead of asking for the model.
+
 ## Finding more models
 Discover GGUF models, in the Model Catalog and in setup, searches Hugging Face for more models. It needs internet only while it searches and downloads, and your search words go to Hugging Face. These models are not vetted by BOAR. Models that need a Hugging Face account can't be downloaded by BOAR. If a model may not fit the phone's memory, BOAR warns before loading it and offers Load anyway or Pick another model.
 
@@ -67,7 +69,7 @@ Plugins are extra tools in the menu and under answers. Open Plugins in the menu:
 - Facts: one fact about a country, city, mountain, river, landmark or award, from a Wikidata table.
 - Cohazard: a fixed carbon monoxide safety answer for running fuel-burning devices indoors.
 - Distance: how far apart two cities are, and how long to walk, cycle or drive it, as an estimate.
-- Designer: draws an illustration from a few words, offline. It downloads its drawing model (683 MB) the first time. Every drawing is square; Crop saves a wide or tall copy. A chat message that starts with "draw me…" is drawn by Designer.
+- Designer: draws an illustration from a few words, offline. It asks before downloading its drawing model (683 MB) the first time. Every drawing is square; Crop saves a wide or tall copy. A chat message that starts with "draw me…" is drawn by Designer.
 - Press: collect answers into a basket and compile them into a PDF or a Markdown file.
 - Cards: from 🧩 under an answer, Create a card: the model picks a bar, line or pie chart, a table, steps, a comparison or key facts, from the answer, earlier answers in the chat and the answer's sources, and BOAR draws it. Every number must be in one of those; anything that isn't is left out and listed. Switch the same data between bars, line, pie and table, copy it, or open it full screen. Under the card, Make it interactive builds a small interactive page from the answer; it takes longer.
 - Nomad: a compass from the phone's sensors, offline, no location needed.

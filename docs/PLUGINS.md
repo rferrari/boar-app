@@ -140,6 +140,7 @@ object MyLab : LabPlugin {
 | `AnswerExtra(a: AnswerRef)` | **Under an answer** | Something shown under a finished answer, above its footer (e.g. an illustration) |
 | `HeaderBadge(go)` | **Chat header** | A small badge at the top of the chat; `go("lab:<id>")` opens the lab |
 | `engine` | **Engine** | An `EngineProvider`: models this lab runs on its own engine (see [Engines](#engines)) |
+| `catalogModels` | **Model Catalog** | `PluginModel(asset, noteKey)`s: models this lab downloads for itself, not answer models (see [Plugin models](#plugin-models)) |
 | `answerTool` | **Before the model** | An `AnswerTool` (`plugins/AnswerTools.kt`): sees the question and the chat's earlier turns first and returns `ToolResult.Instant` (the answer itself, shown and saved with no model call) or `ToolResult.Context` (text the model reads after the system prompt), or null to pass (example: `plugins/calc`). The chat and the device evaluation use it, not Deep Research, except safety tools (`safety-*`, e.g. Cohazard); never for a recap of the chat or after "Ask BOAR instead". The receipt keeps the tool's name. Give it the lab's prefix (`<id>-…`) and map that prefix to the lab in `AnswerTools.speaker` (`LabHooks.kt`), or the instant answer shows as BOAR's own. One that throws is skipped |
 | `answerCheck` | **After the model** | An `AnswerCheck` (`plugins/AnswerChecks.kt`): reads a model's finished answer with its question and returns a `Repair` (the text that replaces it, and a name for the receipt) or null to leave it (example: `plugins/guard`). Only the chat's default and adaptive paths, before the answer is saved; never a tool's instant answer, Deep Research, or a stopped, timed-out or failed answer. One that throws is skipped |
 | `recognizes(query)` | **When off** | True for this lab's questions. With the lab off, the chat says under the model's answer that the lab could have answered it (example: `plugins/lunar`) |
@@ -147,7 +148,7 @@ object MyLab : LabPlugin {
 | `eraseUserData(context, scope)` | **Erase** | Delete what the lab made (see [Erase](#erase)) |
 
 A slot is only filled while Labs is on and the lab is enabled (`LabRegistry.active`). With Labs off every slot is
-empty, and the app behaves as if Labs didn't exist.
+empty, and the app behaves as if Labs didn't exist. `catalogModels` is the exception: see [Plugin models](#plugin-models).
 
 ### What a lab gets about an answer: AnswerRef
 
@@ -225,6 +226,30 @@ object MyEngineLab : LabPlugin, EngineProvider {
   memory pressure or after 5 minutes idle in the background (`BoarServices.onTrimMemory`/`onBackground`), never on a
   plain app switch; the next answer loads it again.
 - Examples: `plugins/bmoe` (BigMoeOnEdge, JSON lines) and `plugins/colibri` (a framed text protocol).
+
+## Plugin models
+
+A lab that downloads a model for itself (Designer's drawing model, SDXS-512, 683 MB) declares it in `catalogModels`:
+
+```kotlin
+override val catalogModels = listOf(PluginModel(ImageLab.MODEL, "native.labs.image.catalogNote"))
+```
+
+- The Model Catalog lists it under **Plugin models**, after the answer models and outside the sort and filter, tagged with
+  the lab's name. The user downloads it there (size shown; a model that doesn't fit says how much space is missing) and
+  removes it with 🗑. A removed model stays listed with Download, a reference to get it back.
+- Listed while the lab is in the build (released labs, not a locked teaser), switched on or off: an off lab's model can
+  still be removed, and its card says the lab is off. With Boar Labs' master switch off, only a model still on the phone
+  is listed (`engine/…/labs/PluginModelList.kt`).
+- One state for every screen: `plugins/PluginModels.kt` downloads (the catalog's `AssetStore`: storage check, resume,
+  sha256), cancels and removes, in its own scope. The lab's own page calls the same functions and collects
+  `PluginModels.states`, so a removal in the catalog shows on the page and back.
+- These models are never in `BoarServices.catalog`: the chat, setup and Evaluation don't see them. Keep the asset's id and
+  file name stable, or downloads already on phones stop counting.
+
+Designer's page asks before downloading (size and licence note), then shows the progress with Cancel. The chat's 🎨
+Illustrate says which piece is missing: the engine (a build without `libsdcli*.so`) before the model
+(`engine/…/labs/DesignerReady.kt`).
 
 ## Erase
 

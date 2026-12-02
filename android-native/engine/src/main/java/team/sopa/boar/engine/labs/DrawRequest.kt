@@ -12,10 +12,14 @@ object DrawRequest {
     /** [subject]: what to draw, as the user wrote it; [lang]: the request's language (the subject's too, most likely). */
     data class Ask(val subject: String, val lang: Lang)
 
-    /** Designer draws it; it is off; its model isn't on the phone; the subject is refused (ImageSafety). */
+    /**
+     * Designer draws it; it is off; its model isn't on the phone; its engine isn't in this build; the subject is refused
+     * (ImageSafety).
+     */
     const val TOOL = "designer-draw"
     const val TOOL_OFF = "designer-off"
     const val TOOL_NO_MODEL = "designer-no-model"
+    const val TOOL_NO_ENGINE = "designer-no-engine"
     const val TOOL_REFUSED = "designer-refused"
 
     // DOT_MATCHES_ALL: a subject may run over lines ("draw me a cat\nwearing a hat"); the ^ anchor stays the message start.
@@ -110,9 +114,16 @@ object DrawRequest {
 
     /** Designer is on, its drawing model isn't downloaded. */
     fun noModel(lang: Lang): String = when (lang) {
-        Lang.EN -> "Designer can draw this once its drawing model (683 MB) is on the phone: open Designer in Plugins to download it."
-        Lang.PT -> "O Designer desenha isso depois que o modelo de desenho (683 MB) estiver no celular: abra o Designer em Plugins para baixar."
-        Lang.ES -> "Designer dibuja esto cuando su modelo de dibujo (683 MB) esté en el teléfono: abre Designer en Plugins para descargarlo."
+        Lang.EN -> "Designer can draw this once its drawing model (683 MB) is on the phone: open Designer in Plugins, or the Model Catalog, to download it."
+        Lang.PT -> "O Designer desenha isso depois que o modelo de desenho (683 MB) estiver no celular: abra o Designer em Plugins, ou o Catálogo de Modelos, para baixar."
+        Lang.ES -> "Designer dibuja esto cuando su modelo de dibujo (683 MB) esté en el teléfono: abre Designer en Plugins, o el Catálogo de modelos, para descargarlo."
+    }
+
+    /** This build has no drawing engine (libsdcli*.so): downloading the model wouldn't help. */
+    fun noEngine(lang: Lang): String = when (lang) {
+        Lang.EN -> "Designer can't draw in this build of BOAR: its drawing engine isn't included. A build with Designer's engine is needed."
+        Lang.PT -> "O Designer não desenha nesta versão do BOAR: o motor de desenho não foi incluído. É preciso uma versão com o motor do Designer."
+        Lang.ES -> "Designer no puede dibujar en esta versión de BOAR: su motor de dibujo no está incluido. Hace falta una versión con el motor de Designer."
     }
 
     /** The subject is one the image model shouldn't draw (ImageSafety). */

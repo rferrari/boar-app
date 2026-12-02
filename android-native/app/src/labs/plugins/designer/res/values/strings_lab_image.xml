@@ -16,7 +16,7 @@
     <string name="native_labs_image_delete" formatted="false">Delete</string>
     <string name="native_labs_image_body" formatted="false">Draws a picture from a few words, on this phone.</string>
     <string name="native_labs_image_fromChat" formatted="false">↳ From your last chat: “{{title}}”</string>
-    <string name="native_labs_image_illustrateNotReady" formatted="false">To illustrate answers, download the image model in Plugins → Designer.</string>
+    <string name="native_labs_image_illustrateNotReady" formatted="false">To illustrate answers, download the drawing model in Plugins → Designer or in the Model Catalog.</string>
     <string name="native_labs_image_illustrateChoosing" formatted="false">Choosing what to draw…</string>
     <string name="native_labs_image_illustrateDrawing" formatted="false">Drawing: {{subject}}…</string>
     <string name="native_labs_image_illustrate" formatted="false">Illustrate this answer</string>
@@ -40,7 +40,7 @@
     <string name="native_labs_image_shape_square" formatted="false">Square</string>
     <string name="native_labs_image_shape_portrait" formatted="false">Portrait</string>
     <string name="native_labs_image_shape_banner" formatted="false">Wide</string>
-    <string name="native_labs_image_illustrateNeedsModel" formatted="false">Illustrate (download the drawing model in Plugins, Designer, first)</string>
+    <string name="native_labs_image_illustrateNeedsModel" formatted="false">Illustrate (download the drawing model first, in Designer or the Model Catalog)</string>
     <string name="native_labs_image_removeModel" formatted="false">Remove the image model (683 MB)</string>
     <string name="native_labs_image_removeConfirm" formatted="false">Remove the image model? Your drawings stay. To draw again, BOAR downloads it once more (683 MB, internet once).</string>
     <string name="native_labs_image_remove" formatted="false">Remove</string>
@@ -87,4 +87,12 @@
     <string name="native_labs_image_deleteOneConfirm" formatted="false">Delete this drawing? It can\'t be undone.</string>
     <string name="native_labs_image_queueNote" formatted="false">Drawn next, in order</string>
     <string name="native_labs_image_clearQueue" formatted="false">Clear the queue</string>
+    <string name="native_labs_image_illustrateNeedsEngine" formatted="false">Illustrate (this build has no drawing engine)</string>
+    <string name="native_labs_image_illustrateNoEngine" formatted="false">This build of BOAR has no drawing engine, so Designer can\'t illustrate answers. A build with Designer\'s engine is needed.</string>
+    <string name="native_labs_image_askDownloadTitle" formatted="false">Download Designer\'s drawing model?</string>
+    <string name="native_labs_image_askDownload" formatted="false">Designer draws with SDXS-512 (683 MB), downloaded once with internet; after that it draws offline. Its license (CreativeML Open RAIL++-M) rules out some uses, such as harming or harassing people, misleading content meant to harm, and medical advice. You can remove it later here or in the Model Catalog.</string>
+    <string name="native_labs_image_notNow" formatted="false">Not now</string>
+    <string name="native_labs_image_noRoom" formatted="false">Not enough free space yet: free {{missing}} more on the phone first.</string>
+    <string name="native_labs_image_cancelDownload" formatted="false">Cancel download</string>
+    <string name="native_labs_image_catalogNote" formatted="false">Designer\'s drawing model: draws illustrations offline. CreativeML Open RAIL++-M, with use restrictions. Your drawings stay when you remove it.</string>
 </resources>

@@ -60,6 +60,12 @@ object LabHooks {
         team.sopa.boar.plugins.EnginePlugins.route = { a -> LabRegistry.active.firstNotNullOfOrNull { lab -> lab.engine?.takeIf { it.claims(a) }?.id } }
         // A model of an active lab's engine the user moved to BOAR's own (the BOAR chip on the 35B's card).
         team.sopa.boar.plugins.EnginePlugins.builtIn = { a -> LabRegistry.active.any { lab -> lab.engine?.let { it.id == a.engine && it.prefersBuiltIn(a) } == true } }
+        // The model slot: the models of every plugin in this build that isn't a locked teaser, on or off (an off plugin's
+        // model can still be removed, or downloaded ahead), for the Model Catalog's Plugin models.
+        team.sopa.boar.plugins.PluginModels.declared = {
+            LabRegistry.visible.mapNotNull(LabRegistry::opened).flatMap { lab -> lab.catalogModels.map { m -> team.sopa.boar.plugins.PluginModels.Declared(lab.id, "native.labs.${lab.id}.title", m, LabPrefs.enabled(lab.id)) } }
+        }
+        team.sopa.boar.plugins.PluginModels.labsOn = { LabPrefs.labsOn }
         // About → credits: the engines Boar Labs ships and the models its labs use (android-native/NOTICE lists them too).
         team.sopa.boar.ui.about.AboutCredits.extra = {
             listOf(
