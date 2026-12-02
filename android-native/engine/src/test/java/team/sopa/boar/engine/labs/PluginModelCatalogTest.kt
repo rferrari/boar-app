@@ -160,7 +160,8 @@ class PluginModelCatalogTest {
         assertTrue(body.contains("start = CoroutineStart.UNDISPATCHED"))
         val tryBlock = section(body, "try {", "} catch (e: kotlinx.coroutines.CancellationException)")
         // A cancelled job still deleting its file finishes first, so it can't delete the new file or end the new row.
-        assertTrue(body.contains("val previous = jobs[asset.id]") && tryBlock.contains("previous?.join()"))
+        // Waited for even when this one is cancelled meanwhile, so ordering holds through a cancelled waiter.
+        assertTrue(body.contains("val previous = tails[asset.id]") && tryBlock.contains("withContext(NonCancellable) { previous?.join() }"))
         // Everything that can throw is inside the try, so a failure always reaches a row with downloading false.
         assertTrue(tryBlock.contains("AssetStore("))
     }
@@ -173,5 +174,24 @@ class PluginModelCatalogTest {
         assertTrue(plugin.contains("spaceKey = state.onPhone"))
         val vm = read("main/java/team/sopa/boar/models/ModelsViewModel.kt")
         assertTrue(vm.contains("val onPhone: Set<String> get() = (rows + pluginRows).filterValues { it.present }.keys"))
+    }
+
+    @Test fun `a removal and a download of one model run one after the other`() {
+        val store = read("main/java/team/sopa/boar/plugins/PluginModels.kt")
+        val remove = section(store, "fun remove(context: Context, asset: CatalogAsset", "\n    }\n")
+        // Registered as the model's last operation, so a download asked after it waits for the deletion.
+        assertTrue(remove.contains("synchronized(jobs)") && remove.contains("val previous = tails[asset.id]") && remove.contains("tails[asset.id] = it"))
+        assertTrue(remove.contains("withContext(NonCancellable) { previous?.join() }"))
+        val download = section(store, "fun download(context: Context, asset: CatalogAsset) {", "    /** Stops [asset]'s download")
+        assertTrue(download.contains("tails[asset.id] = it"))
+    }
+
+    @Test fun `Designer reads the download's last row when it ends, even one equal to the row before`() {
+        val lab = read("$designer/ImageLab.kt")
+        val download = section(lab, "    fun download() {", "\n    }\n")
+        // A retry that fails the same way at once publishes a row equal to the last one, which the collector never sees.
+        assertTrue(download.contains("PluginModels.awaitIdle(ImageLab.MODEL.id)") && download.contains("PluginModels.states.value[ImageLab.MODEL.id]"))
+        assertTrue(download.contains("downloadPct = null") && download.contains("error = r.error"))
+        assertTrue(read("main/java/team/sopa/boar/plugins/PluginModels.kt").contains("suspend fun awaitIdle(id: String)"))
     }
 }

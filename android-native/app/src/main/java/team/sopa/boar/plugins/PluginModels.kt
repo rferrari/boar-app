@@ -7,11 +7,12 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import team.sopa.boar.engine.UserErrors
 import team.sopa.boar.engine.labs.PluginModelList
 import team.sopa.boar.engine.models.AssetStore
@@ -50,6 +51,11 @@ object PluginModels {
     val states: StateFlow<Map<String, Row>> = _states
 
     private val jobs = ConcurrentHashMap<String, Job>()
+    /**
+     * Each model's last operation, a download or a removal: the next one waits for it to end (even when it is cancelled
+     * meanwhile), so one never deletes the other's file or ends the other's row.
+     */
+    private val tails = ConcurrentHashMap<String, Job>()
     @Volatile private var scope: CoroutineScope? = null
 
     private fun scope(app: Application): CoroutineScope = scope ?: synchronized(this) {
@@ -86,23 +92,32 @@ object PluginModels {
 
     fun downloading(id: String) = jobs[id]?.isActive == true
 
+    /** Returns when [id]'s download or removal, and any queued behind it, has ended. */
+    suspend fun awaitIdle(id: String) {
+        while (true) {
+            val j = tails[id]
+            if (j == null || j.isCompleted) return
+            j.join()
+        }
+    }
+
     /** Downloads [asset] with the catalog's checks (AssetStore: storage, resume, sha256). A second tap while it runs does nothing. */
     fun download(context: Context, asset: CatalogAsset) {
         val app = context.applicationContext as Application
         synchronized(jobs) {
             if (downloading(asset.id)) return
-            // A cancelled download may still be deleting its file: the new one waits for it (below).
-            val previous = jobs[asset.id]
+            // A cancelled download or a removal may still be deleting the file: the new one waits for it (below).
+            val previous = tails[asset.id]
             set(asset.id) { Row(downloading = true) }
             // Started at once, up to its first suspension: a Cancel can't come before the try, whose catch ends the row
             // (a queued job cancelled before it ran would leave Row(downloading = true) for good).
-            jobs[asset.id] = scope(app).launch(start = CoroutineStart.UNDISPATCHED) {
+            scope(app).launch(start = CoroutineStart.UNDISPATCHED) {
                 var store: AssetStore? = null
                 var lastT = System.nanoTime()
                 var lastB = 0L
                 var speed: Double? = null
                 try {
-                    previous?.join()
+                    withContext(NonCancellable) { previous?.join() }
                     set(asset.id) { Row(downloading = true) }
                     val s = AssetStore(app.filesDir, team.sopa.boar.app.BoarServices.get(app).catalog).also { store = it }
                     team.sopa.boar.app.DebugLog.download(asset.id, asset.sizeBytes) {
@@ -129,9 +144,9 @@ object PluginModels {
                 } catch (e: Exception) {
                     set(asset.id) { Row(error = team.sopa.boar.ui.I18n.t(app, UserErrors.downloadKey(e), *UserErrors.downloadArgs(e))) }
                 } finally {
-                    coroutineContext[Job]?.let { jobs.remove(asset.id, it) }
+                    coroutineContext[Job]?.let { jobs.remove(asset.id, it); tails.remove(asset.id, it) }
                 }
-            }
+            }.also { if (!it.isCompleted) { jobs[asset.id] = it; tails[asset.id] = it } }
         }
     }
 
@@ -141,13 +156,21 @@ object PluginModels {
     /** Deletes [asset]'s file (after stopping its download): it stays listed, with Download. [onDone] runs after, off the main thread. */
     fun remove(context: Context, asset: CatalogAsset, onDone: () -> Unit = {}) {
         val app = context.applicationContext as Application
-        scope(app).launch {
-            jobs[asset.id]?.cancelAndJoin()
-            AssetStore(app.filesDir, team.sopa.boar.app.BoarServices.get(app).catalog).delete(asset)
-            // An older Designer kept its partial download beside the model.
-            File(file(app, asset).path + ".part").delete()
-            set(asset.id) { Row() }
-            onDone()
+        synchronized(jobs) {
+            val previous = tails[asset.id]
+            jobs[asset.id]?.cancel()
+            scope(app).launch {
+                try {
+                    withContext(NonCancellable) { previous?.join() }
+                    AssetStore(app.filesDir, team.sopa.boar.app.BoarServices.get(app).catalog).delete(asset)
+                    // An older Designer kept its partial download beside the model.
+                    File(file(app, asset).path + ".part").delete()
+                    set(asset.id) { Row() }
+                    onDone()
+                } finally {
+                    coroutineContext[Job]?.let { tails.remove(asset.id, it) }
+                }
+            }.also { tails[asset.id] = it }
         }
     }
 }

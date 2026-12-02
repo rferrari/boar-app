@@ -234,6 +234,14 @@ class ImageLabViewModel(app: Application) : AndroidViewModel(app) {
         if (_state.value.downloadPct != null) return
         _state.update { it.copy(downloadPct = 0, error = null) }
         team.sopa.boar.plugins.PluginModels.download(getApplication(), ImageLab.MODEL)
+        // The collector can miss the end: a retry that fails the same way at once ends on a row equal to the one before,
+        // which StateFlow doesn't send again, and downloadPct (the retry guard) would stay. So the last row is read here too.
+        viewModelScope.launch {
+            team.sopa.boar.plugins.PluginModels.awaitIdle(ImageLab.MODEL.id)
+            val r = team.sopa.boar.plugins.PluginModels.states.value[ImageLab.MODEL.id] ?: return@launch
+            if (!r.downloading) _state.update { it.copy(downloadPct = null, downloadBytes = 0,
+                modelPresent = r.present || SdRunner.modelFile(getApplication()).length() == ImageLab.MODEL.sizeBytes, error = r.error ?: it.error) }
+        }
     }
 
     /**
