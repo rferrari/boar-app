@@ -325,7 +325,8 @@ async function addWikipedia(w, opts, views, fullIds) {
     if (opts.limit && w.stats.articles >= opts.limit) return;
     const sel = (!own && selected?.get(pid)) || { skip: 0, cap: null };
     const cap = sel.cap ?? opts.capChars;
-    const full = !fullIds || fullIds.has(pid);
+    // Documents from other sources and articles picked by --select are kept whole (up to their cap), not cut to the lead.
+    const full = !fullIds || own || Boolean(selected) || fullIds.has(pid);
     let body;
     if (sel.skip > 0) {
       // The rest of an article another pack (the core) holds up to `skip`: no infobox, it's there already.
