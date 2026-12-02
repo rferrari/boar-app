@@ -34,6 +34,8 @@ function args(argv) {
   }
   if (!o.categories || !o.out) throw new Error("usage: category-titles.mjs --lang pt --categories FILE --out FILE [--depth 1] [--min-views 1000]");
   if (!/^[a-z]{2,3}$/.test(o.lang)) throw new Error("--lang must be a Wikipedia language code");
+  if (!Number.isInteger(o.depth) || o.depth < 0) throw new Error("--depth must be a whole number, 0 or more");
+  if (!Number.isFinite(o.minViews) || o.minViews < 0) throw new Error("--min-views must be a number, 0 or more");
   return o;
 }
 
@@ -114,6 +116,7 @@ async function main() {
   for (const line of lines) {
     const [name, d] = line.split("|").map((s) => s.trim());
     const depth = d === undefined ? o.depth : Number(d);
+    if (!Number.isInteger(depth) || depth < 0) throw new Error(`${o.categories}: "${line}": the depth after | must be a whole number, 0 or more`);
     const seen = new Set([name]);
     let level = [name];
     for (let i = 0; i <= depth && level.length; i++) {

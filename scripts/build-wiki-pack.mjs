@@ -26,16 +26,16 @@
 // build_redirects.py (https://github.com/Phineas1500/AndroidLM, Apache-2.0).
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { createReadStream, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, statfsSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, statfsSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve as resolvePath } from "node:path";
-import { createInterface } from "node:readline";
 import { DatabaseSync } from "node:sqlite";
-import { constants as zc, createGunzip, zstdCompressSync, zstdDecompressSync } from "node:zlib";
+import { constants as zc, zstdCompressSync, zstdDecompressSync } from "node:zlib";
 import { parseArgs } from "node:util";
 import { asyncBufferFromFile, parquetMetadataAsync, parquetReadObjects } from "hyparquet";
 import { compressors } from "hyparquet-compressors";
 import { capText, chunkArticle, cleanWikivoyage, infoboxText, isTable, leadChunkIndex, leadOf, parseDumpPage, parseIndexLine, parseRedirectRows, normalizeUrl, embedOnlyMeta } from "./lib/wiki-pack-lib.mjs";
 import { quantizeInt8 } from "./lib/knowledge-pack-lib.mjs";
+import { commandLines, fileLines } from "./lib/lines.mjs";
 import { EMBEDDING_MODEL, embedChunks, ensureEmbeddingModel, sha256File, useEmbeddingModel } from "./lib/embedding.mjs";
 
 const USAGE = `usage: node scripts/build-wiki-pack.mjs --out FILE --shards A.parquet [B.parquet ...] [options]
@@ -171,8 +171,8 @@ function options() {
 
 /** Lines of a .bz2 file, decompressed by the system's bzcat (no bzip2 in node:zlib). */
 function bz2Lines(path) {
-  const child = spawn("bzcat", [path], { stdio: ["ignore", "pipe", "inherit"] });
-  return createInterface({ input: child.stdout, crlfDelay: Infinity });
+  // A truncated .bz2 fails the run: bzcat ends its output normally and only its exit code says the file was cut.
+  return commandLines("bzcat", [path]);
 }
 
 function loadPageviews(path, days) {
@@ -458,7 +458,7 @@ async function addRedirects(db, opts, voyageRedirects, aliases = []) {
             CREATE TABLE idx (page_id INTEGER PRIMARY KEY, title TEXT NOT NULL);`);
     const insRd = s.prepare("INSERT OR IGNORE INTO rd VALUES (?, ?)");
     s.exec("BEGIN");
-    const gz = createInterface({ input: createReadStream(opts.redirects).pipe(createGunzip()), crlfDelay: Infinity });
+    const gz = fileLines(opts.redirects);
     let n = 0;
     for await (const line of gz) for (const [from, target] of parseRedirectRows(line)) (insRd.run(from, target), n++);
     s.exec("COMMIT; BEGIN");

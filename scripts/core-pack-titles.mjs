@@ -23,13 +23,11 @@
 // per-article API rate-limits a list this size): DIR/<lang>-pageviews.tsv is page_id<TAB>views over those days, for
 // build-wiki-pack.mjs --pageviews with --pageview-days <number of dumps>.
 // Output: DIR/<lang>-select.tsv (page_id, title, lists), DIR/<lang>-pageviews.tsv and DIR/<lang>-lists.json (counts).
-import { spawn } from "node:child_process";
-import { createReadStream, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { createInterface } from "node:readline";
-import { createGunzip } from "node:zlib";
 import { parseArgs } from "node:util";
 import { keepCategoryTitle } from "./lib/knowledge-pack-lib.mjs";
+import { fileLines } from "./lib/lines.mjs";
 import { parseIndexLine, parseLanglinkRows, parsePageviewLine, parseRedirectRows } from "./lib/wiki-pack-lib.mjs";
 
 const UA = process.env.FETCH_USER_AGENT ?? "Mozilla/5.0 (X11; Linux x86_64) pack-title-lists/1.0";
@@ -78,10 +76,8 @@ async function getJson(url, attempt = 0) {
   return res.json();
 }
 
-function lines(path) {
-  const input = path.endsWith(".bz2") ? spawn("bzcat", [path], { stdio: ["ignore", "pipe", "inherit"] }).stdout : createReadStream(path).pipe(createGunzip());
-  return createInterface({ input, crlfDelay: Infinity });
-}
+// A truncated or unreadable dump fails the run (a cut .bz2 only shows in bzcat's exit code).
+const lines = fileLines;
 
 /** Page ids of `titles` (ns 0) from the dump index, following redirects once. Returns Map title -> [id, currentTitle]. */
 async function resolve(titles) {
@@ -129,8 +125,10 @@ const months = (() => {
  */
 async function dumpViews() {
   const cache = join(o.out, `${lang}-dump-views.tsv`);
+  // The dumps the cache was summed over: other dumps (another day count) sum it again.
+  const dumps = o["pageview-dumps"].map((f) => f.split("/").pop()).sort().join("\n") + "\n";
   const views = new Map();
-  if (existsSync(cache)) {
+  if (existsSync(cache) && existsSync(`${cache}.dumps`) && readFileSync(`${cache}.dumps`, "utf8") === dumps) {
     for (const l of readFileSync(cache, "utf8").split("\n")) { const [id, , v] = l.split("\t"); if (id) views.set(Number(id), Number(v)); }
     log(`pageviews: ${views.size} pages from ${cache}`);
     return views;
@@ -148,7 +146,10 @@ async function dumpViews() {
     }
     log(`pageviews: ${f}: ${views.size} pages so far`);
   }
-  writeFileSync(cache, [...views].map(([id, v]) => `${id}\t${titles.get(id)}\t${v}`).join("\n") + "\n");
+  // Written whole, then renamed: a run stopped while writing leaves no cut cache.
+  writeFileSync(`${cache}.tmp`, [...views].map(([id, v]) => `${id}\t${titles.get(id)}\t${v}`).join("\n") + "\n");
+  renameSync(`${cache}.tmp`, cache);
+  writeFileSync(`${cache}.dumps`, dumps);
   return views;
 }
 

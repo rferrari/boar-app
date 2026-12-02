@@ -7,7 +7,7 @@
 //   node scripts/fetch-parquet-columns.mjs --out-dir DIR --columns page_id,title,text,infoboxes URL [URL ...]
 //
 // Resumable: finished ranges are listed in <file>.ranges; a shard is complete when <file>.done names every column asked for.
-import { appendFileSync, closeSync, existsSync, ftruncateSync, mkdirSync, openSync, readFileSync, writeSync, writeFileSync } from "node:fs";
+import { appendFileSync, closeSync, existsSync, ftruncateSync, mkdirSync, openSync, readFileSync, rmSync, statSync, writeSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { parquetMetadataAsync } from "hyparquet";
@@ -36,7 +36,7 @@ mkdirSync(values["out-dir"], { recursive: true });
 /** The signed CDN URL behind a Hub "resolve" URL (one Hub request; the CDN serves the ranges). */
 async function signed(url, attempt = 0) {
   try {
-    return await signedOnce(url);
+    return await signedSized(url);
   } catch (e) {
     if (attempt >= 8) throw e;
     log(`${url}: ${e.message}; retry ${attempt + 1}`);
@@ -52,6 +52,13 @@ async function signedOnce(url) {
   if (res.status >= 300 && res.status < 400 && loc) return { url: new URL(loc, url).href, size: Number(res.headers.get("x-linked-size")) };
   const size = Number(res.headers.get("content-length"));
   return { url, size };
+}
+
+/** signedOnce, refusing a size that can't be a parquet file's (a missing header reads as 0). */
+async function signedSized(url) {
+  const s = await signedOnce(url);
+  if (!Number.isFinite(s.size) || s.size <= 8) throw new Error(`HEAD ${url}: no usable file size (${s.size})`);
+  return s;
 }
 
 async function range(src, start, end, attempt = 0) {
@@ -81,6 +88,9 @@ for (const url of positionals) {
     continue;
   }
   const src = { resolve: url, ...(await signed(url)) };
+  // Finished ranges count only for the same file at the same size: a shard deleted, or changed upstream, starts over.
+  const doneFile = `${dest}.ranges`;
+  if (!existsSync(dest) || statSync(dest).size !== src.size) rmSync(doneFile, { force: true });
   const fd = openSync(dest, existsSync(dest) ? "r+" : "w+");
   ftruncateSync(fd, src.size); // sparse: no blocks until written
   // The footer: the last 8 bytes give its length.
@@ -91,7 +101,6 @@ for (const url of positionals) {
   const ab = footer.buffer.slice(footer.byteOffset, footer.byteOffset + footer.length);
   const md = await parquetMetadataAsync({ byteLength: footer.length, slice: (s, e) => Promise.resolve(ab.slice(s, e)) });
   const ranges = columnRanges(md, columns);
-  const doneFile = `${dest}.ranges`;
   const done = new Set(existsSync(doneFile) ? readFileSync(doneFile, "utf8").split("\n").filter(Boolean) : []);
   const todo = ranges.filter(([s, e]) => !done.has(`${s}-${e}`));
   const total = ranges.reduce((a, [s, e]) => a + e - s, 0);
