@@ -542,7 +542,7 @@
     <string name="native_memorySettings_clearAllButton" formatted="false">Limpar</string>
     <string name="native_modelSetupScreen_sections_displayTheme" formatted="false">Exibição e tema</string>
     <string name="native_voiceSettings_unavailable" formatted="false">Indisponível neste celular</string>
-    <string name="native_personalities_detailed_description" formatted="false">Respostas estruturadas e aprofundadas sobre o que conhece bem.</string>
+    <string name="native_personalities_detailed_description" formatted="false">Primeiro a resposta direta, depois os detalhes que as fontes sustentam.</string>
     <string name="native_tour_openBoar" formatted="false">Abrir o BOAR</string>
     <string name="native_tour_ready" formatted="false">O BOAR está pronto</string>
     <string name="native_tour_lineDownloading" formatted="false">Baixando · {{pct}}%</string>

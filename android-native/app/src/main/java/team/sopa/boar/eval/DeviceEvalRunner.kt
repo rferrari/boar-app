@@ -30,6 +30,7 @@ import team.sopa.boar.engine.eval.BenchPresets
 import team.sopa.boar.engine.eval.BenchRunState
 import team.sopa.boar.engine.eval.BenchTopic
 import team.sopa.boar.engine.eval.DeviceEval
+import team.sopa.boar.engine.eval.EmbedBench
 import team.sopa.boar.engine.eval.RunMeta
 import team.sopa.boar.engine.eval.SavedRunStore
 import team.sopa.boar.engine.eval.Scorecard
@@ -41,6 +42,8 @@ import team.sopa.boar.engine.eval.EvalSets
 import team.sopa.boar.engine.eval.ModelRef
 import team.sopa.boar.engine.eval.Resolved
 import team.sopa.boar.engine.rag.KnowledgeBase
+import team.sopa.boar.engine.rag.MeaningScan
+import team.sopa.boar.engine.rag.RagPure
 import team.sopa.boar.engine.rag.OpenPack
 import team.sopa.boar.engine.rag.Packs
 import team.sopa.boar.engine.rag.Retriever
@@ -217,6 +220,20 @@ class DeviceEvalRunner(
     }
 
     private suspend fun runRequest(request: EvalRequest) {
+        // The debug bench tools (DeviceEval.debugOnlyFields): a release build refuses them before anything runs, so none
+        // is reachable there, even over adb; a request without them runs exactly as before.
+        val debugOnly = DeviceEval.debugOnlyFields(request)
+        if (debugOnly.isNotEmpty() && !team.sopa.boar.BuildConfig.DEBUG) {
+            writeStatus(request.requestId, "state" to "failed", "error" to "${debugOnly.joinToString(", ") { "\"$it\"" }} are for debug builds only")
+            return
+        }
+        request.embedBench?.let { cfg ->
+            runCatching { runEmbedBench(request.requestId, cfg) }.onFailure { e ->
+                log("[EVAL] embedBench failed: $e")
+                writeStatus(request.requestId, "state" to "failed", "error" to "embedBench: ${e.message ?: e}")
+            }
+            return
+        }
         val installed = installedModels()
         val installedIds = installed.map { it.first.id }
         if (request.pipeline == "answer") {
@@ -260,8 +277,12 @@ class DeviceEvalRunner(
         runLabIds = labs?.map { it.id }
         runStaged = runStagedRequested
         // How search ranks: the request's "retrieval", else BALANCED (today's search). Per run, never kept on the runner.
-        val retrievalMode = request.retrieval?.let { m -> team.sopa.boar.engine.rag.RetrievalMode.entries.first { it.name.lowercase() == m } }
-            ?: team.sopa.boar.engine.rag.RetrievalMode.BALANCED
+        // "meaning-all" (debug builds) isn't a RetrievalMode: its rows say "meaning" there and "meaning-all" in searchMode.
+        val retrievalMode = request.retrieval?.let { m -> team.sopa.boar.engine.rag.RetrievalMode.entries.firstOrNull { it.name.lowercase() == m } }
+            ?: if (request.retrieval == DeviceEval.MEANING_ALL) team.sopa.boar.engine.rag.RetrievalMode.MEANING else team.sopa.boar.engine.rag.RetrievalMode.BALANCED
+        // The debug search options (refused above in a release build); the default is the search as before.
+        val search = BenchSearch(scanAll = request.retrieval == DeviceEval.MEANING_ALL, packs = request.packs, knowledgeBase = request.knowledgeBase != false)
+        packProblem(request.packs)?.let { writeStatus(request.requestId, "state" to "failed", "error" to it, "installedModels" to installedIds); return }
         // The request's answer style ("personal" for Personal Files), else the default; an unknown id fails the run.
         if (request.style != null && Personalities.parse(asset("personalities.json")).personalities.none { it.id == request.style }) {
             writeStatus(request.requestId, "state" to "failed", "error" to "unknown style \"${request.style}\"", "installedModels" to installedIds)
@@ -287,7 +308,7 @@ class DeviceEvalRunner(
                     writeStatus(request.requestId, "state" to "running", "configs" to configs, "total" to total, "completed" to completed,
                         "installedModels" to installedIds, "runId" to runId)
                 }
-            }, retrievalMode, request.style, info, searchOnly = request.searchOnly == true, searchArm = request.searchArm)
+            }, retrievalMode, request.style, info, searchOnly = request.searchOnly == true, search = search, searchArm = request.searchArm)
             writeStatus(request.requestId, "state" to "done", "configs" to configs, "total" to total, "completed" to result.rows.size, "runId" to result.runId,
                 "resultPath" to "files/eval/${result.runId}.jsonl", "stopped" to result.stopped, "installedModels" to installedIds,
                 "scorecardPath" to "files/eval/${result.runId}.scorecard.txt", "preset" to plan?.preset?.name)
@@ -356,6 +377,8 @@ class DeviceEvalRunner(
          * chat would on this phone (Settings › Read more sources on a 12 GB phone; Deep Research there).
          */
         searchArm: String? = null,
+        /** The debug search options (a device request's "retrieval": "meaning-all", "packs", "knowledgeBase"); default: as before. */
+        search: BenchSearch = BenchSearch(),
     ): RunResult = withContext(Dispatchers.IO) {
         stopRequested = false
         val runId = DeviceEval.newRunId()
@@ -376,7 +399,7 @@ class DeviceEvalRunner(
         val totalRam = runCatching {
             android.app.ActivityManager.MemoryInfo().also { context.getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(it) }.totalMem
         }.getOrDefault(0L)
-        val retrieval = openRetrieval(topology)
+        val retrieval = openRetrieval(topology, search)
         // Read more sources as the chat decides it (adam, 1 Dec), unless the request names the arm; every row says it.
         val readMore = runCatching { team.sopa.boar.app.BoarServices.get(context).let { services -> services.settings.readMoreSources } }.getOrDefault(false)
         // The context every model is opened with here (Auto), which Personal Files' whole parts must fit.
@@ -409,6 +432,7 @@ class DeviceEvalRunner(
                         atomicWrite(File(evalDir, "$runId.run.json"), json(
                             "runId" to runId, "configs" to configs.map { it.id }, "queries" to queries.map { it.id }, "current" to current,
                         ).toString())
+                        retrieval?.probe?.reset()
                         val row = when (config) {
                             is EvalConfig.Adaptive -> failureRow(runId, config, q, runStyle, maxTokens, "adaptive routing is not in the native build yet")
                             is EvalConfig.Model -> {
@@ -453,7 +477,7 @@ class DeviceEvalRunner(
                             plan?.topicOf?.get(q.id)?.let { "topic" to JsonPrimitive(it) },
                             plan?.topicOf?.get(q.id)?.let { t -> topics?.get(t)?.let { "topicVersion" to JsonPrimitive(it.version) } },
                             runLabIds?.let { ids -> "labsOn" to kotlinx.serialization.json.JsonArray(ids.map { JsonPrimitive(it) }) },
-                        )
+                        ) + retrieval?.probeFields().orEmpty()
                         val styled = JsonObject(row + extra)
                         rows += styled
                         atomicWrite(rowsFile, rows.joinToString("") { it.toString() + "\n" })
@@ -509,7 +533,7 @@ class DeviceEvalRunner(
         var error: String? = null
         try {
             result = team.sopa.boar.engine.answer.DeepResearch(team.sopa.boar.engine.answer.SessionEngine(s),
-                { query, k -> retrieval?.retriever?.retrieve(query, k, params = params) ?: emptyList() }, tweaks::stageTimeoutMs, tweaks::writeUpTimeoutMs,
+                { query, k -> retrieval?.search(query, k, params) ?: emptyList() }, tweaks::stageTimeoutMs, tweaks::writeUpTimeoutMs,
                 moreSources = retrieval?.moreOfArticle?.researchFor(arm))
                 .run(q.query, systemPrompt, null, maxTokens,
                     onToken = { tokens++; if (firstToken == 0L) firstToken = System.nanoTime() },
@@ -548,26 +572,151 @@ class DeviceEvalRunner(
         )
     }
 
+    /**
+     * The debug search options for one run (a device request's "retrieval": "meaning-all", "packs", "knowledgeBase";
+     * debug builds only, runRequest refuses them in a release build). The default is the search as before.
+     */
+    class BenchSearch(
+        /** "retrieval": "meaning-all": brute force over every chunk of the loaded format-1 packs ([MeaningScan]). */
+        val scanAll: Boolean = false,
+        /** Only these corpus packs load (file names without ".sqlite"); null: all of them. */
+        val packs: List<String>? = null,
+        /** False: an empty knowledge base, so the packs are the only library. */
+        val knowledgeBase: Boolean = true,
+    )
+
+    /**
+     * One row's search timings and free memory (debug builds only): the question's embedding, every embedding and
+     * search call, and MemAvailable right before each search. Reset before each row; the calls run one at a time.
+     */
+    private class SearchProbe {
+        var questionEmbedMs: Double? = null
+        var embedMs = 0.0
+        var embedCalls = 0
+        /** Embedding time spent inside a search call, so searchExEmbedMs is the search's own work. */
+        var embedInSearchMs = 0.0
+        var inSearch = false
+        var firstSearchMs: Double? = null
+        var searchMs = 0.0
+        var searchCalls = 0
+        var memBefore: Long? = null
+        var memBeforeMin: Long? = null
+        fun reset() {
+            questionEmbedMs = null; embedMs = 0.0; embedCalls = 0; embedInSearchMs = 0.0; inSearch = false
+            firstSearchMs = null; searchMs = 0.0; searchCalls = 0; memBefore = null; memBeforeMin = null
+        }
+        fun embedded(ms: Double) {
+            if (embedCalls == 0) questionEmbedMs = ms
+            embedMs += ms; embedCalls++
+            if (inSearch) embedInSearchMs += ms
+        }
+        fun searching(memAvailable: Long?) {
+            if (searchCalls == 0) memBefore = memAvailable
+            if (memAvailable != null) memBeforeMin = minOf(memBeforeMin ?: memAvailable, memAvailable)
+            inSearch = true
+        }
+        fun searched(ms: Double) { inSearch = false; if (searchCalls == 0) firstSearchMs = ms; searchMs += ms; searchCalls++ }
+    }
+
     /** The knowledge base, embedder and packs at the Expo app's paths; null when the knowledge base is missing. */
     private class Retrieval(
         val retriever: Retriever, val embedder: LlamaSession, val closeables: List<AutoCloseable>,
         /** Read more sources (S1), over the same knowledge base, packs and search model as [retriever]. */
         val moreOfArticle: team.sopa.boar.engine.rag.MoreOfArticle,
+        val packs: List<OpenPack> = emptyList(),
+        /** Debug builds only: timings per row. Null in a release build, where the search runs exactly as before. */
+        val probe: SearchProbe? = null,
+        val search: BenchSearch = BenchSearch(),
+        val embedderLoadMs: Double = 0.0,
+        val embedderFile: String = "",
+        val embedderSha256: String = "",
+        val embed: (String) -> FloatArray = { FloatArray(0) },
+        val after: () -> Unit = {},
     ) : AutoCloseable {
-        override fun close() { closeables.forEach { runCatching { it.close() } }; embedder.close() }
+        /** Format-1 chunks a "meaning-all" search compares the question with, counted once. */
+        val scannedChunks: Long by lazy { MeaningScan.chunkCount(packs) }
+
+        /**
+         * The search every row runs. Release builds (no [probe]): the retriever, as before. Debug builds: timed, and the
+         * brute-force scan for "meaning-all".
+         */
+        fun search(query: String, k: Int, params: team.sopa.boar.engine.rag.RetrievalParams): List<team.sopa.boar.engine.rag.Chunk> {
+            val p = probe ?: return retriever.retrieve(query, k, params = params)
+            p.searching(memAvailableBytes())
+            val t0 = System.nanoTime()
+            try {
+                return if (search.scanAll) MeaningScan.top(packs, embed(query), k) else retriever.retrieve(query, k, params = params)
+            } finally {
+                p.searched((System.nanoTime() - t0) / 1e6)
+            }
+        }
+
+        /** The row's search fields (debug builds); empty in a release build. */
+        fun probeFields(): List<Pair<String, kotlinx.serialization.json.JsonElement>> {
+            val p = probe ?: return emptyList()
+            return json(
+                "embedderLoadMs" to embedderLoadMs, "embedderFile" to embedderFile, "embedderSha256" to embedderSha256,
+                "searchMode" to if (search.scanAll) DeviceEval.MEANING_ALL else "retriever",
+                "searchPacks" to packs.map { it.id }, "searchKnowledgeBase" to search.knowledgeBase,
+                "scannedChunks" to if (search.scanAll) scannedChunks else null,
+                "questionEmbedMs" to p.questionEmbedMs, "embedCalls" to p.embedCalls, "embedMs" to p.embedMs,
+                "searchCalls" to p.searchCalls, "firstSearchMs" to p.firstSearchMs, "searchMs" to p.searchMs.takeIf { p.searchCalls > 0 },
+                "searchExEmbedMs" to (p.searchMs - p.embedInSearchMs).takeIf { p.searchCalls > 0 },
+                "memAvailableBeforeSearchBytes" to p.memBefore, "memAvailableBeforeSearchMinBytes" to p.memBeforeMin,
+            ).entries.map { it.key to it.value }
+        }
+
+        override fun close() { closeables.forEach { runCatching { it.close() } }; embedder.close(); after() }
     }
 
-    private suspend fun openRetrieval(topology: CpuTopology): Retrieval? {
+    /** The catalog's required search model's SHA-256: packs built with it open. */
+    private fun catalogEmbeddingSha(): String = Json.parseToJsonElement(asset("catalog.json")).jsonObject["models"]!!.jsonArray.map { it.jsonObject }
+        .first { it["kind"]!!.jsonPrimitive.content == "embedding" && it["required"]?.jsonPrimitive?.content == "true" }["sha256"]!!.jsonPrimitive.content
+
+    /**
+     * The search model the bench loads, with its SHA-256: in a debug build the embedding test's file when pushed
+     * (EmbeddingTestSwitch, null in a release build whatever is on disk), else the app's, as before.
+     */
+    private val searchModel: Pair<File, String> by lazy {
+        team.sopa.boar.app.EmbeddingTestSwitch.file(files)?.let { f -> f to team.sopa.boar.app.EmbeddingTestSwitch.sha256(f) }
+            ?: (File(files, "models/embedding.gguf") to catalogEmbeddingSha())
+    }
+
+    /** Why a request's "packs" can't load (missing, or built with another search model); null: they can, or none named. */
+    private fun packProblem(names: List<String>?, model: Pair<File, String> = searchModel): String? {
+        if (names == null) return null
+        val sha = model.second
+        for (n in names) {
+            if (!EmbedBench.safeRelativePath(n) || '/' in n) return "pack \"$n\" must be a file name in files/corpus, without .sqlite"
+            val f = File(files, "corpus/$n.sqlite")
+            if (!f.isFile) return "pack \"$n\" is not in files/corpus"
+            val ok = runCatching {
+                NativeSqlite.open(f.absolutePath, readOnly = true).use { db ->
+                    Packs.packFormat(db.query("SELECT key, value FROM meta") { it.string(0)!! to (it.string(1) ?: "") }.toMap(), sha) != null
+                }
+            }.getOrDefault(false)
+            if (!ok) return "pack \"$n\" was not built with the loaded search model (${model.first.name}, sha256 ${sha.take(12)}…)"
+        }
+        return null
+    }
+
+    private suspend fun openRetrieval(topology: CpuTopology, search: BenchSearch = BenchSearch(), model: Pair<File, String>? = null,
+        /** The search model's threads: embedBench's own ("threads"), else 2 as for every evaluation. */
+        threads: Int = EmbedBench.DEFAULT_THREADS): Retrieval? {
         val dbFile = File(files, "SQLite/aoair_knowledge.db")
-        val embFile = File(files, "models/embedding.gguf")
-        if (!dbFile.isFile || !embFile.isFile) { log("[EVAL] no knowledge base or embedding model: answers without retrieval"); return null }
-        val embedder = LlamaSession.load(embFile.absolutePath, EngineParams(nCtx = 512, threads = 2, embeddings = true)) ?: return null
-        val kbDb = NativeSqlite.open(dbFile.absolutePath)
+        // Release builds: the app's search model and the catalog's hash, as before (searchModel's switch is debug-only).
+        val (embFile, sha) = model ?: searchModel
+        if ((search.knowledgeBase && !dbFile.isFile) || !embFile.isFile) { log("[EVAL] no knowledge base or embedding model: answers without retrieval"); return null }
+        val loadStart = System.nanoTime()
+        val embedder = LlamaSession.load(embFile.absolutePath, EngineParams(nCtx = EmbedBench.N_CTX, threads = threads, embeddings = true)) ?: return null
+        val embedderLoadMs = (System.nanoTime() - loadStart) / 1e6
+        // Debug, "knowledgeBase": false: an empty knowledge base in the cache (its schema only), deleted after the run.
+        val emptyKb = if (search.knowledgeBase) null else File(context.cacheDir, "bench-empty-kb.sqlite").also { it.delete() }
+        val kbDb = NativeSqlite.open((emptyKb ?: dbFile).absolutePath)
         val closeables = mutableListOf<AutoCloseable>(kbDb)
-        val sha = Json.parseToJsonElement(asset("catalog.json")).jsonObject["models"]!!.jsonArray.map { it.jsonObject }
-            .first { it["kind"]!!.jsonPrimitive.content == "embedding" && it["required"]?.jsonPrimitive?.content == "true" }["sha256"]!!.jsonPrimitive.content
         // Local pack files in name order (knowledgePacks lists catalog packs first; same files, by name).
-        val packs = File(files, "corpus").listFiles { f -> f.name.endsWith(".sqlite") }.orEmpty().sortedBy { it.name }.mapNotNull { f ->
+        val packs = File(files, "corpus").listFiles { f -> f.name.endsWith(".sqlite") }.orEmpty().sortedBy { it.name }
+            .filter { f -> search.packs == null || f.name.removeSuffix(".sqlite") in search.packs }.mapNotNull { f ->
             runCatching {
                 val db = NativeSqlite.open(f.absolutePath, readOnly = true)
                 val meta = db.query("SELECT key, value FROM meta") { it.string(0)!! to (it.string(1) ?: "") }.toMap()
@@ -584,15 +733,126 @@ class DeviceEvalRunner(
             context.assets.open("lexicon/pt-en.json").bufferedReader().use { r -> Json.parseToJsonElement(r.readText()).jsonObject.mapValues { it.value.jsonPrimitive.content } }
         }.getOrDefault(emptyMap())
         val kb = KnowledgeBase(kbDb)
-        val embed: (String) -> FloatArray = { text -> runBlocking { embedder.embed(text) } }
+        // Debug builds: every embedding is timed for the row's fields. Release: as before, no probe.
+        val probe = if (team.sopa.boar.BuildConfig.DEBUG) SearchProbe() else null
+        val embed: (String) -> FloatArray = if (probe == null) { text -> runBlocking { embedder.embed(text) } } else { text ->
+            val t0 = System.nanoTime()
+            runBlocking { embedder.embed(text) }.also { probe.embedded((System.nanoTime() - t0) / 1e6) }
+        }
         val retriever = Retriever(kb, { packs }, embed, { lexicon }, team.sopa.boar.engine.rag.SearchModelFloors.forModel(sha))
-        log("[EVAL] retrieval: knowledge base + ${packs.size} packs, lexicon ${lexicon.size} names")
+        log("[EVAL] retrieval: ${if (emptyKb != null) "empty knowledge base" else "knowledge base"} + ${packs.size} packs, lexicon ${lexicon.size} names" +
+            (if (probe != null) ", search model ${embFile.name} loaded in ${"%.0f".format(embedderLoadMs)} ms" else "") + (if (search.scanAll) ", meaning-all" else ""))
         // As the app does when it opens (BoarServices.warmUpSearch): the first question's search doesn't build the
         // Portuguese names' index or read the vectors. Timed here, apart from the searches.
         val warm = System.nanoTime()
         retriever.warmUp()
         log("[EVAL] search warm-up ${"%.0f".format((System.nanoTime() - warm) / 1e6)} ms")
-        return Retrieval(retriever, embedder, closeables, team.sopa.boar.engine.rag.MoreOfArticle(kb, { packs }, embed))
+        return Retrieval(retriever, embedder, closeables, team.sopa.boar.engine.rag.MoreOfArticle(kb, { packs }, embed),
+            packs, probe, search, embedderLoadMs, embFile.relativeTo(files).path, sha, embed, after = { emptyKb?.delete() })
+    }
+
+    /**
+     * The search model bench (a device request's "embedBench", [EmbedBench]; debug builds only, runRequest refuses it in
+     * a release build): loads one search model the way the app does (nCtx 512, 2 threads unless asked), measures load
+     * time and memory, times the test questions' embeddings and the library's passages (setup's exact texts,
+     * "title\nbody": the built-in corpus, then the standard and full corpora), then, with a "pack", searches that pack
+     * alone with that model (the app's retriever and the brute-force scan) for recall at 4. No answer model loads.
+     * Writes eval/embedbench-<requestId>.json.
+     */
+    private suspend fun runEmbedBench(requestId: String, cfg: EmbedBench.Config) = withContext(Dispatchers.IO) {
+        check(team.sopa.boar.BuildConfig.DEBUG) { "embedBench is for debug builds only" }
+        val model = File(files, cfg.model)
+        require(model.canonicalPath.startsWith(files.canonicalPath + File.separator)) { "${cfg.model} is not under files/" }
+        require(model.isFile) { "files/${cfg.model} is not a file" }
+        val pm = context.getSystemService(android.os.PowerManager::class.java)
+        fun thermal(): Int? = runCatching { pm.currentThermalStatus }.getOrNull()
+        fun battery(): List<Any?> = runCatching {
+            val i = context.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))!!
+            listOf(i.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1), i.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, 0) / 10.0)
+        }.getOrDefault(listOf(null, null))
+        fun ms(t0: Long) = (System.nanoTime() - t0) / 1e6
+        val out = LinkedHashMap<String, Any?>()
+        out["requestId"] = requestId; out["model"] = cfg.model; out["modelBytes"] = model.length()
+        out["threads"] = cfg.threads; out["nCtx"] = EmbedBench.N_CTX
+        out["device"] = "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}"
+        out["thermalStart"] = thermal(); out["batteryStart"] = battery()
+        val sha = team.sopa.boar.app.EmbeddingTestSwitch.sha256(model); out["sha256"] = sha
+        // The test questions (pushed to files/embedding-test/), each in English then Portuguese; none: no query timings.
+        // Read before the model loads, so a bad file fails with nothing to close.
+        val qFile = File(files, cfg.questions)
+        require(qFile.canonicalPath.startsWith(files.canonicalPath + File.separator)) { "${cfg.questions} is not under files/" }
+        val qs = if (qFile.isFile) EmbedBench.questions(qFile.readText()) else emptyList<EmbedBench.Question>().also { log("[EVAL] embedBench: no ${qFile.path}, no questions") }
+        writeStatus(requestId, "state" to "running", "phase" to "load")
+        System.gc(); delay(500)
+        out["rssBeforeLoad"] = rssBytes(); out["memAvailableBeforeLoad"] = memAvailableBytes()
+        var t = System.nanoTime()
+        val emb = LlamaSession.load(model.absolutePath, EngineParams(nCtx = EmbedBench.N_CTX, threads = cfg.threads, embeddings = true)) ?: error("model failed to load")
+        out["loadMs"] = ms(t)
+        out["rssAfterLoad"] = rssBytes(); out["memAvailableAfterLoad"] = memAvailableBytes()
+        var queryMs: List<Double> = emptyList()
+        val passageMs = ArrayList<Double>()
+        try {
+            queryMs = qs.map { q -> t = System.nanoTime(); emb.embed(q.text); ms(t) }
+            out["dims"] = emb.embed("dimension probe").size
+            out["queryEmbedMs"] = queryMs
+            out["rssAfterQueries"] = rssBytes()
+            // The library's passages, as setup embeds them.
+            val docs = buildList {
+                addAll(team.sopa.boar.engine.rag.SeedCorpus.docs("builtin", context.assets.open("corpus/corpus.json").bufferedReader().use { it.readText() }))
+                for (n in listOf("corpus-standard", "corpus-full")) File(files, "corpus/$n.json").takeIf { it.isFile }?.let {
+                    addAll(team.sopa.boar.engine.rag.SeedCorpus.docs(n, it.readText()))
+                }
+            }.let { all -> cfg.limit?.let { all.take(it) } ?: all }
+            val peak = PeakRss().apply { start() }
+            val chars = ArrayList<Int>(docs.size)
+            val pStart = System.nanoTime()
+            try {
+                docs.forEachIndexed { i, d ->
+                    val text = "${d.title}\n${d.body}"
+                    t = System.nanoTime(); emb.embed(text); passageMs += ms(t); chars += text.length
+                    if (i % 250 == 0) writeStatus(requestId, "state" to "running", "phase" to "passages", "completed" to i, "total" to docs.size)
+                }
+            } finally { out["peakRssPassages"] = peak.stop() }
+            out["passages"] = docs.size; out["passagesWallMs"] = ms(pStart)
+            out["passageMs"] = passageMs; out["passageChars"] = chars
+            out["memAvailableAfterPassages"] = memAvailableBytes()
+            out["thermalAfterPassages"] = thermal()
+        } finally { emb.close() }
+        // Search over one pack built with this model, the pack alone (an empty knowledge base).
+        val searchRows = ArrayList<EmbedBench.SearchRow>()
+        cfg.pack?.let { pack ->
+            writeStatus(requestId, "state" to "running", "phase" to "search")
+            packProblem(listOf(pack), model to sha)?.let { error(it) }
+            val r = openRetrieval(CpuTopology.read(), BenchSearch(packs = listOf(pack), knowledgeBase = false), model to sha, threads = cfg.threads) ?: error("retrieval did not open")
+            r.use { ret ->
+                require(ret.packs.isNotEmpty()) { "pack $pack did not open with this model" }
+                out["searchPack"] = pack; out["scannedChunks"] = ret.scannedChunks
+                val params = team.sopa.boar.engine.rag.RetrievalMode.BALANCED.params()
+                val rows = qs.map { q ->
+                    ret.probe?.reset()
+                    t = System.nanoTime()
+                    val app = ret.retriever.retrieve(q.text, RagPure.ANSWER_CONTEXT_CHUNKS, params = params).map { it.title }
+                    val appMs = ms(t)
+                    val qEmb = ret.probe?.questionEmbedMs
+                    t = System.nanoTime()
+                    val mean = MeaningScan.top(ret.packs, ret.embed(q.text), RagPure.ANSWER_CONTEXT_CHUNKS).map { it.title }
+                    val meanMs = ms(t)
+                    searchRows += EmbedBench.SearchRow(q.id, q.lang, q.title in app, q.title in mean, appMs, meanMs)
+                    json("id" to q.id, "lang" to q.lang, "title" to q.title, "appMs" to appMs, "appEmbedMs" to qEmb, "appHit" to (q.title in app),
+                        "app" to app, "meaningMs" to meanMs, "meaningHit" to (q.title in mean), "meaning" to mean)
+                }
+                out["search"] = rows
+                out["memAvailableAfterSearch"] = memAvailableBytes()
+            }
+        }
+        out["summary"] = EmbedBench.summary(queryMs, passageMs, searchRows)
+        out["thermalEnd"] = thermal(); out["batteryEnd"] = battery()
+        val f = File(evalDir, "embedbench-$requestId.json")
+        evalDir.mkdirs()
+        atomicWrite(f, json(*out.entries.map { it.key to it.value }.toTypedArray()).toString())
+        mirror(f)
+        writeStatus(requestId, "state" to "done", "resultPath" to "files/eval/embedbench-$requestId.json")
+        log("[EVAL] embedBench done: ${f.path}")
     }
 
     /**
@@ -638,9 +898,9 @@ class DeviceEvalRunner(
         if (tool is ToolResult.Instant) return toolRow(runId, config, q, personalityId, maxTokens, residency, loadMs, tool, (System.nanoTime() - toolStart) / 1e6)
         val params = if (personal) PersonalFiles.retrieval(mode.params()) else mode.params()
         if (!personal && (runStaged ?: team.sopa.boar.plugins.AnswerModes.staged()))
-            return stagedRow(s, { query, k -> retrieval?.retriever?.retrieve(query, k, params = params) ?: emptyList() }, runId, config, q, personalityId,
+            return stagedRow(s, { query, k -> retrieval?.search(query, k, params) ?: emptyList() }, runId, config, q, personalityId,
                 AnswerTools.systemPrompt(systemPrompt, tool), styleReminder, maxTokens, residency, loadMs, mode, tool, arm, buildSources)
-        val pipeline = AnswerPipeline(s, { query, k -> retrieval?.retriever?.retrieve(query, k, params = params) ?: emptyList() }, classify, retrievalIrrelevant,
+        val pipeline = AnswerPipeline(s, { query, k -> retrieval?.search(query, k, params) ?: emptyList() }, classify, retrievalIrrelevant,
             context = buildSources)
         val peak = PeakRss().apply { start() }
         val start = System.nanoTime()
@@ -731,7 +991,7 @@ class DeviceEvalRunner(
         val start = System.nanoTime()
         var error: String? = null
         val found = try {
-            retrieval?.retriever?.retrieve(q.query, team.sopa.boar.engine.rag.RagPure.ANSWER_CONTEXT_CHUNKS, params = mode.params()) ?: run { error = "no retrieval"; emptyList() }
+            retrieval?.search(q.query, RagPure.ANSWER_CONTEXT_CHUNKS, mode.params()) ?: run { error = "no retrieval"; emptyList() }
         } catch (e: Throwable) { error = e.message ?: e.toString(); emptyList() }
         val ms = (System.nanoTime() - start) / 1e6
         val sources = JsonArray(found.map { c ->
@@ -857,6 +1117,16 @@ private class PeakRss {
     fun stop(): Long { running = false; return maxOf(peak, rss()) }
 }
 
+/** MemAvailable from /proc/meminfo, in bytes; null when it can't be read. */
+private fun memAvailableBytes(): Long? = runCatching {
+    File("/proc/meminfo").useLines { lines -> lines.first { it.startsWith("MemAvailable:") }.split(Regex("\\s+"))[1].toLong() * 1024 }
+}.getOrNull()
+
+/** This process's resident memory (VmRSS), in bytes; null when it can't be read. */
+private fun rssBytes(): Long? = runCatching {
+    File("/proc/self/status").readLines().first { it.startsWith("VmRSS:") }.split(Regex("\\s+"))[1].toLong() * 1024
+}.getOrNull()
+
 private fun atomicWrite(f: File, text: String) {
     val tmp = File(f.parentFile, f.name + ".tmp")
     tmp.writeText(text)
@@ -867,11 +1137,13 @@ private fun atomicWrite(f: File, text: String) {
 internal fun json(vararg pairs: Pair<String, Any?>): JsonObject = JsonObject(pairs.mapNotNull { (k, v) -> v?.let { k to toJsonElement(it) } }.toMap())
 
 private fun toJsonElement(v: Any): kotlinx.serialization.json.JsonElement = when (v) {
+    is kotlinx.serialization.json.JsonElement -> v
     is String -> JsonPrimitive(v)
     is Boolean -> JsonPrimitive(v)
     is Int -> JsonPrimitive(v)
     is Long -> JsonPrimitive(v)
     is Double -> JsonPrimitive(v)
     is List<*> -> JsonArray(v.filterNotNull().map(::toJsonElement))
+    is Map<*, *> -> JsonObject(v.entries.mapNotNull { (k, x) -> x?.let { k.toString() to toJsonElement(it) } }.toMap())
     else -> JsonPrimitive(v.toString())
 }

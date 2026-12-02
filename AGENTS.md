@@ -148,10 +148,10 @@ environment, or as a Gradle property with `-P`.
 
 | `.env` / environment | Gradle property | Default | Effect |
 |---|---|---|---|
-| `EXPERIMENTAL_FEATURES` | `boar.experimentalFeatures` | false | Boar Labs exists, in Settings → Experimental. It starts on, with every lab off until the user turns it on |
+| `EXPERIMENTAL_FEATURES` | `boar.experimentalFeatures` | false | Boar Labs (the plugins) exists, in Settings → Plugins. It starts on, with the labs in `LabDefaults.ON` on |
 | `EVAL_SHARING` | `boar.evalSharing` | false | Builds in the results server (`EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` from `.env`). Off: no Share button, runs stay on the phone as files. Both values are built into the app: only the publishable key, never a secret key |
-| `SHOW_EVAL_IN_MENU` | `boar.showEvalInMenu` | false | Evaluation in the side menu (always reachable from Advanced tweaks) |
-| `ALLOW_DEBUG_LOG` | `boar.allowDebugLog` | false | Settings › Advanced tweaks › Debug log exists |
+| `SHOW_EVAL_IN_MENU` | `boar.showEvalInMenu` | false | Evaluation in the side menu (always reachable from Model Catalog → Models Evaluation) |
+| `ALLOW_DEBUG_LOG` | `boar.allowDebugLog` | false | Models Evaluation › Device setup › Diagnostics › Debug log exists |
 | `ALLOW_DRAWER_STATS` | `boar.allowDrawerStats` | true | The menu's memory and storage bars can be turned on |
 | `ALLOW_UNCENSORED_MODELS` | `boar.allowUncensoredModels` | false | Uncensored models show in Discover GGUF models |
 | | `boar.appIdSuffix` | none | `.labs` gives `team.sopa.aoair.labs`, labelled "BOAR Labs", installed beside BOAR with its own data |
@@ -201,6 +201,9 @@ cd android-native
 
 CI runs the same two on pull requests (`.github/workflows/ci.yml`). They don't prove the
 APK installs or runs. Don't claim a build or install works without a real device.
+
+To answer a question set with the app's answer path on a Linux computer, without a phone (a skipped test unless
+`BOAR_DESKTOP_QUESTIONS` is set): [docs/DESKTOP_RUNNER.md](docs/DESKTOP_RUNNER.md).
 
 ## After install: first-launch setup
 
@@ -285,6 +288,11 @@ Presets: `scripts/bench-preset.sh fast-plugins` starts a level (`fast`: Succinct
 (`android-native/app/src/main/assets/boar-data/topics/<id>.v<n>.json`; the level alone runs the fixed 17), follows
 the status, pulls the run and prints its scorecard. The request is `{"requestId":…,"preset":"fast-plugins"}`. Every run
 is also listed on the app's Evaluations page.
+
+Debug builds only (refused by a release build): `"embedBench"` (one search model's load, memory, embedding times
+and a pack's recall), `"retrieval": "meaning-all"`, `"packs"`, `"knowledgeBase": false`, search timings and memory on
+every row, and a search model pushed to `files/embedding-test/embedding.gguf` (docs/DEVICE_EVALUATION.md, "Debug
+builds only").
 
 A request can also name the Boar Labs plugins that answer and check, with `"labs": [ids]`
 (for example `"labs":["calc","facts"]`), as in the chat with only those labs on. Without it,
