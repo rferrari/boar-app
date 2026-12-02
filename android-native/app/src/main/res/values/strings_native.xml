@@ -542,7 +542,7 @@
     <string name="native_memorySettings_clearAllButton" formatted="false">Clear</string>
     <string name="native_modelSetupScreen_sections_displayTheme" formatted="false">Display &amp; theme</string>
     <string name="native_voiceSettings_unavailable" formatted="false">Not available on this phone</string>
-    <string name="native_personalities_detailed_description" formatted="false">Structured, in-depth answers on what it knows well.</string>
+    <string name="native_personalities_detailed_description" formatted="false">A direct answer first, then the detail the sources support.</string>
     <string name="native_tour_openBoar" formatted="false">Open BOAR</string>
     <string name="native_tour_ready" formatted="false">BOAR is ready</string>
     <string name="native_tour_lineDownloading" formatted="false">Downloading · {{pct}}%</string>

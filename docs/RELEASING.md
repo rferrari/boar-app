@@ -30,8 +30,8 @@ models.
 
 1. **Version.** `versionCode` in `android-native/app/build.gradle.kts` must be higher than
    the last published release, or the APK won't install over it (2.0.0-rc1 is
-   `versionCode` 4, 2.0.0-rc2 is 5, 2.0.0 is 8). The version name is 2.0.0 unless the build
-   command gives another, and the release APK is named after it (`boar-2.0.0.apk`).
+   `versionCode` 4, 2.0.0-rc2 is 5, 2.0.0 is 8, 2.1.0 is 9). The version name is 2.1.0 unless the build
+   command gives another, and the release APK is named after it (`boar-2.1.0.apk`).
 
 2. **Review the prompts and the guide** (adam, 30 Nov; Caldo BOAR-116 logs each review). Before the build, read
    these against what this release changed (new or renamed features and settings, removed screens, new plugins):
@@ -55,7 +55,7 @@ models.
    `7cf514f9ab8253cbd78eb7d112d66fd05c2ad27e6fc987bf8f3276a7eedf1f01`:
 
    ```bash
-   apksigner verify --print-certs app/build/outputs/apk/release/boar-2.0.0.apk
+   apksigner verify --print-certs app/build/outputs/apk/release/boar-2.1.0.apk
    ```
 
    `scripts/check-release-apk.sh <apk>` checks the same signer, the application id
@@ -64,8 +64,8 @@ models.
 5. **Name it and hash it.**
 
    ```bash
-   cp app/build/outputs/apk/release/boar-2.0.0.apk boar-v2.0.0-arm64.apk
-   sha256sum boar-v2.0.0-arm64.apk > boar-v2.0.0-arm64.apk.sha256
+   cp app/build/outputs/apk/release/boar-2.1.0.apk boar-v2.1.0-arm64.apk
+   sha256sum boar-v2.1.0-arm64.apk > boar-v2.1.0-arm64.apk.sha256
    ```
 
 6. **Install it on a phone over the previous release** (no uninstall), and check that
@@ -76,13 +76,13 @@ models.
    and hash them as in step 4:
 
    ```bash
-   BOAR_VERSION_NAME=2.0.0 scripts/build-offline-apk.sh release
-   BOAR_VERSION_NAME=2.0.0 BOAR_OFFLINE_MODEL=qwen3-4b-instruct-2507-q4km scripts/build-offline-apk.sh release
+   BOAR_VERSION_NAME=2.1.0 scripts/build-offline-apk.sh release
+   BOAR_VERSION_NAME=2.1.0 BOAR_OFFLINE_MODEL=qwen3-4b-instruct-2507-q4km scripts/build-offline-apk.sh release
    # -> build/boar-offline.apk, build/boar-offline-qwen3-4b-instruct-2507-q4km.apk
-   cp build/boar-offline.apk boar-v2.0.0-offline-arm64.apk
-   cp build/boar-offline-qwen3-4b-instruct-2507-q4km.apk boar-v2.0.0-offline-qwen3-4b-arm64.apk
-   sha256sum boar-v2.0.0-offline-arm64.apk > boar-v2.0.0-offline-arm64.apk.sha256
-   sha256sum boar-v2.0.0-offline-qwen3-4b-arm64.apk > boar-v2.0.0-offline-qwen3-4b-arm64.apk.sha256
+   cp build/boar-offline.apk boar-v2.1.0-offline-arm64.apk
+   cp build/boar-offline-qwen3-4b-instruct-2507-q4km.apk boar-v2.1.0-offline-qwen3-4b-arm64.apk
+   sha256sum boar-v2.1.0-offline-arm64.apk > boar-v2.1.0-offline-arm64.apk.sha256
+   sha256sum boar-v2.1.0-offline-qwen3-4b-arm64.apk > boar-v2.1.0-offline-qwen3-4b-arm64.apk.sha256
    ```
 
    Check each with `scripts/check-release-apk.sh` (its default mode: the offline APK is
@@ -97,21 +97,21 @@ models.
 7. **Tag and publish.**
 
    ```bash
-   git tag v2.0.0 <commit>
-   git push origin v2.0.0
-   gh release create v2.0.0 --title "BOAR 2.0.0" \
-     boar-v2.0.0-arm64.apk boar-v2.0.0-arm64.apk.sha256 \
-     boar-v2.0.0-offline-arm64.apk boar-v2.0.0-offline-arm64.apk.sha256
-   hf upload BOAR-App/boar-offline boar-v2.0.0-offline-arm64.apk
-   hf upload BOAR-App/boar-offline boar-v2.0.0-offline-arm64.apk.sha256
-   hf upload BOAR-App/boar-offline boar-v2.0.0-offline-qwen3-4b-arm64.apk
-   hf upload BOAR-App/boar-offline boar-v2.0.0-offline-qwen3-4b-arm64.apk.sha256
+   git tag v2.1.0 <commit>
+   git push origin v2.1.0
+   gh release create v2.1.0 --title "BOAR 2.1.0" \
+     boar-v2.1.0-arm64.apk boar-v2.1.0-arm64.apk.sha256 \
+     boar-v2.1.0-offline-arm64.apk boar-v2.1.0-offline-arm64.apk.sha256
+   hf upload BOAR-App/boar-offline boar-v2.1.0-offline-arm64.apk
+   hf upload BOAR-App/boar-offline boar-v2.1.0-offline-arm64.apk.sha256
+   hf upload BOAR-App/boar-offline boar-v2.1.0-offline-qwen3-4b-arm64.apk
+   hf upload BOAR-App/boar-offline boar-v2.1.0-offline-qwen3-4b-arm64.apk.sha256
    ```
 
    The Hugging Face upload needs a login with write access to `BOAR-App` (`hf auth login`);
    never put the token in a file or a message.
 
-   Write the notes on the release. For `v2.0.0`, leave out `--prerelease` so it becomes
+   Write the notes on the release. For a release (not a candidate), leave out `--prerelease` so it becomes
    Latest.
 
 ## The GitHub Actions workflow

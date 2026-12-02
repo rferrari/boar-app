@@ -39,9 +39,9 @@ believe: [MANIFESTO.md](MANIFESTO.md).
 ## Install
 
 1. Download the APK from the [releases page](https://github.com/rferrari/boar-app/releases)
-   (any 64-bit ARM phone, Android 8 or newer). The current release is 2.0.0.
+   (any 64-bit ARM phone, Android 8 or newer). The current release is 2.1.0.
 2. Check it against `SHA256SUMS`, next to it on the release (`sha256sum -c SHA256SUMS`), then
-   open it on the phone or run `adb install boar-2.0.0.apk`.
+   open it on the phone or run `adb install boar-2.1.0.apk`.
 3. On first launch, setup downloads three things: the answer model, the search model
    (BGE Small) and the Wikipedia Vital Articles pack (about 164 MB, from the
    `knowledge-pack-v1` release). The answer model is Qwen3 4B (about 2.5 GB) on 12 GB phones
@@ -49,7 +49,7 @@ believe: [MANIFESTO.md](MANIFESTO.md).
    short on space, setup offers a smaller package without the Vital Articles pack. While it
    downloads, setup walks you through BOAR's main choices.
 
-No internet at all, not even once? 2.0.0 has no offline APK. The last ones are 2.0.0-rc2's, on
+No internet at all, not even once? 2.1.0 has no offline APK. The last ones are 2.0.0-rc2's, on
 [Hugging Face](https://huggingface.co/BOAR-App/boar-offline): an **offline APK** with the
 model, the search model, the Vital Articles pack and Designer's drawing model inside, which
 unpacks them on first launch and never needs the network (Qwen3 1.7B, about 2 GB, or Qwen3 4B,
@@ -70,7 +70,7 @@ GrapheneOS.
 
 | You want to… | Branch | What's there |
 |---|---|---|
-| Build or change the Android app | **`main`** | The native app (Kotlin, llama.cpp). 2.0.0 is built from it. |
+| Build or change the Android app | **`main`** | The native app (Kotlin, llama.cpp). 2.1.0 is built from it. |
 | Send a pull request | a branch off `main` | `feat/…`, `fix/…`, `docs/…`, then a pull request into `main` |
 | Write a Boar Lab or plugin | a branch off `main` | One plugin folder, then a pull request into `main`: [docs/PLUGINS.md](docs/PLUGINS.md) |
 | Use BOAR on iPhone or Mac | [sopa-agency/boar-ios-app](https://github.com/sopa-agency/boar-ios-app) | Its own repository: SwiftUI and llama.cpp, kept in step with the Android work |
@@ -90,7 +90,7 @@ NDK 27.1.12297006 and CMake 3.22.1, and JDK 17.
 git clone --recursive https://github.com/rferrari/boar-app.git
 cd boar-app/android-native
 ./gradlew assembleRelease -Pboar.experimentalFeatures=true
-# -> app/build/outputs/apk/release/boar-2.0.0.apk
+# -> app/build/outputs/apk/release/boar-2.1.0.apk
 ```
 
 Without the release key the APK is debug-signed. That is fine for your own phone.
@@ -102,7 +102,7 @@ read BOAR's log, run a benchmark and run the checks. `make help` lists the same 
 
 ## Boar Labs
 
-Boar Labs, the plugins, exists only in builds made with `EXPERIMENTAL_FEATURES=true`, as 2.0.0
+Boar Labs, the plugins, exists only in builds made with `EXPERIMENTAL_FEATURES=true`, as 2.1.0
 is. Each plugin is one folder under `android-native/app/src/labs/plugins/`; a release build
 carries the ones listed in `android-native/app/src/labs/released.txt`, each with its tests.
 
