@@ -114,7 +114,9 @@ class Retriever(
         // Passages from articles the question names come first, in the pack's own order; a named disambiguation page
         // is a list of links, not a source. The pack's keyword hits compete with everything else.
         val named = chunks { it.via == "title" }.filter { !isDisambiguation(it) }
-        val wikiLexical = chunks { it.via != "title" }
+        // Packs in two languages: the other language's keyword hits are fused on their own, after, so they neither take
+        // a place from the question's own language nor change its scores (fuse scales each list by its best hit).
+        val (wikiLexical, wikiOther) = chunks { it.via != "title" }.partition { order?.otherLanguage(it) != true }
         // The knowledge base and format-1 packs pass the relevance gate first; large-pack hits have their own
         // ranking and no similarity, so they aren't gated here.
         // With keyword weight 0 (MEANING) the large-pack hits still compete at the meaning weight: they are the
@@ -129,11 +131,12 @@ class Retriever(
             // Only the user's files can come back in Personal Files, so their meaning hits pass at the search floor
             // (0.55): a lower floor can't pull in the library there.
             RagPure.gateByRelevance(semantic + f1.flatMap { it.semantic }, if (params.ownOnly) params.minSemanticSimilarity else params.answerMinSimilarity),
-            // Every candidate when the other language's hits are put last, so they never take a place from the question's own.
-            if (order != null) Int.MAX_VALUE else topK,
+            topK,
             if (keywordOff) params.semanticWeight else params.lexicalWeight,
             params.semanticWeight,
         )
+        val fusedOther = if (wikiOther.isEmpty()) emptyList()
+            else RagPure.fuse(wikiOther, emptyList(), topK, if (keywordOff) params.semanticWeight else params.lexicalWeight, params.semanticWeight)
         // A what-to-do question: up to three pack sections that say what to do, right after the named articles.
         val isAction = action ?: WikiPackText.ACTION_INTENT.containsMatchIn(query)
         val steps = if (isAction) chunks { it.via != "title" && it.action }.take(3) else emptyList()
@@ -141,13 +144,13 @@ class Retriever(
         val seen = first.map { it.chunkId }.toHashSet()
         // One copy per article passage across libraries, before the cut.
         // An other-language named article doesn't widen the cut: it only fills a place left.
-        val candidates = (first + fused.filter { it.chunkId !in seen }).let { order?.questionLanguageFirst(it) ?: it }
+        val candidates = (first + (fused + fusedOther).filter { it.chunkId !in seen }).let { order?.questionLanguageFirst(it) ?: it }
         val keepNamed = if (order == null) named.size else named.count { !order.otherLanguage(it) }
         val result = Dedupe.dedupeArticleCopies(candidates).take(maxOf(topK, keepNamed)).toMutableList()
         // The lay sources the pack search added past its limit (a first-aid manual next to the clinical article) stay.
         if (isAction) {
             val inResult = result.map { it.chunkId }.toHashSet()
-            val lay = chunks { it.source in WikiPackText.LAY_SOURCES }.filter { it.chunkId !in inResult }
+            val lay = chunks { it.source in WikiPackText.LAY_SOURCES }.filter { it.chunkId !in inResult && order?.otherLanguage(it) != true }
             result += Dedupe.dedupeArticleCopies(result + lay).drop(result.size).take(2)
         }
         return result
