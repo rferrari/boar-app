@@ -99,7 +99,7 @@ results land in `eval-results/`; print a report with
 
 1. Build and install the app as described in [AGENTS.md](../AGENTS.md), finish
    first-run setup, and download any extra models you want to compare
-   (Settings → Reasoning Models → Open the model catalog).
+   (Model Catalog, in the menu).
 2. Keep the phone plugged in with the screen on (for example, Developer options
    → Stay awake). Backgrounding or locking the phone can interrupt a run.
 3. Open Model Catalog → **Models Evaluation** (or the menu,
