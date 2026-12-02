@@ -34,4 +34,18 @@ class EvalCloseButtonTest {
         assertTrue(header.contains("fun CloseButton(onClose: () -> Unit)"))
         assertTrue(header.contains("if (onClose != null) CloseButton(onClose)"))
     }
+
+    @Test fun `closing drops a wizard or saved run still loading, so it can't come back after`() {
+        val vmSrc = src("eval/EvaluationViewModel.kt")
+        for (marker in listOf("fun leave()", "fun newEvaluation()", "fun open(runId: String)")) assertTrue(marker, vmSrc.contains(marker))
+        val leave = vmSrc.substringAfter("fun leave()").substringBefore("fun closeOpened()")
+        assertTrue(leave, leave.contains("pageLoad.incrementAndGet()"))
+        // Each load takes the generation when asked and publishes only if no close came in between.
+        val newEval = vmSrc.substringAfter("fun newEvaluation()").substringBefore("fun wizard(")
+        val open = vmSrc.substringAfter("fun open(runId: String)").substringBefore("fun leave()")
+        for ((name, body) in listOf("newEvaluation" to newEval, "open" to open)) {
+            assertTrue(name, body.contains("val load = pageLoad.get()"))
+            assertTrue(name, body.contains("if (pageLoad.get() != load) it else"))
+        }
+    }
 }
