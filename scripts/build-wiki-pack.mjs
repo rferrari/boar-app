@@ -549,7 +549,8 @@ async function addLeadEmbeddings(db, opts) {
   let n = 0;
   // Each batch has its own cache file, so an interrupted build re-embeds at most one batch.
   for (const leads of leadBatches(db, 50000, opts.embedTop, opts.wiki.source)) {
-    const cache = `${opts.out}.leads-${n}-${leads.length}.f32`;
+    // The model's SHA is in the name: vectors cached by another model are never reused.
+    const cache = `${opts.out}.leads-${EMBEDDING_MODEL.sha256.slice(0, 12)}-${n}-${leads.length}.f32`;
     caches.push(cache);
     const { data, scales } = quantizeInt8(await embedChunks(leads, cache, opts.embedThreads), dims);
     db.exec("BEGIN");
