@@ -32,7 +32,16 @@ import java.net.URL
  * end the answer (no extra stops). The sampling is the JNI's chain (top-k, top-p, min-p, temperature; repeat penalty
  * 1.0), and the server's timings become GenerationMetrics.
  */
-class ServerModel(private val base: String, private val templater: LlamaSession?) : TextModel {
+class ServerModel(
+    private val base: String,
+    private val templater: LlamaSession?,
+    /** The longest wait for the server's next bytes (BOAR_DESKTOP_SERVER_TIMEOUT_S, default 600 s). */
+    private val readTimeoutMs: Int = 600_000,
+) : TextModel {
+    companion object {
+        const val CONNECT_TIMEOUT_MS = 10_000
+    }
+
     @Volatile private var cancelled = false
 
     /** Who formats the chat prompt: "jni" (BOAR's formatChat) or "server" (/apply-template). */
@@ -48,6 +57,10 @@ class ServerModel(private val base: String, private val templater: LlamaSession?
     private fun post(path: String, body: JsonObject): HttpURLConnection {
         // HttpURLConnection: the unit tests compile against android.jar, which has no java.net.http.
         val conn = URL("$base$path").openConnection() as HttpURLConnection
+        // Finite waits: a server that accepts and then stalls fails the question instead of hanging the run. The read
+        // wait covers the longest gap between streamed pieces (a long prompt read on a partly offloaded model).
+        conn.connectTimeout = CONNECT_TIMEOUT_MS
+        conn.readTimeout = readTimeoutMs
         conn.requestMethod = "POST"
         conn.doOutput = true
         conn.setRequestProperty("Content-Type", "application/json")
@@ -62,8 +75,9 @@ class ServerModel(private val base: String, private val templater: LlamaSession?
             "chat_template_kwargs" to JsonObject(mapOf("enable_thinking" to JsonPrimitive(enableThinking))),
         ))
         val conn = post("/apply-template", body)
-        val prompt = conn.inputStream.bufferedReader(Charsets.UTF_8).use { Json.parseToJsonElement(it.readText()).jsonObject["prompt"]!!.jsonPrimitive.content }
-        conn.disconnect()
+        val prompt = try {
+            conn.inputStream.bufferedReader(Charsets.UTF_8).use { Json.parseToJsonElement(it.readText()).jsonObject["prompt"]!!.jsonPrimitive.content }
+        } finally { conn.disconnect() }
         FormattedPrompt(prompt = prompt, supportsThinking = false, thinkingStart = "", thinkingEnd = emptyList(), stops = emptyList())
     }
 
@@ -88,7 +102,7 @@ class ServerModel(private val base: String, private val templater: LlamaSession?
         val conn = post("/completion", body)
         var last: JsonObject? = null
         var firstMs = -1.0
-        conn.inputStream.bufferedReader(Charsets.UTF_8).use { r ->
+        try { conn.inputStream.bufferedReader(Charsets.UTF_8).use { r ->
             while (true) {
                 val line = r.readLine() ?: break
                 if (!line.startsWith("data: ")) continue
@@ -101,8 +115,7 @@ class ServerModel(private val base: String, private val templater: LlamaSession?
                 if (o["stop"]?.jsonPrimitive?.content == "true") { last = o; break }
                 if (cancelled) break
             }
-        }
-        conn.disconnect()
+        } } finally { conn.disconnect() }
         val totalMs = (System.nanoTime() - t0) / 1e6
         val t = last?.get("timings")?.jsonObject
         val promptN = t?.get("prompt_n")?.jsonPrimitive?.int ?: 0

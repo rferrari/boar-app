@@ -127,6 +127,10 @@ class DesktopRunner {
         val commit = env("BOAR_DESKTOP_COMMIT") ?: runCatching {
             ProcessBuilder("git", "-C", repo.path, "rev-parse", "--short=8", "HEAD").start().inputStream.bufferedReader().readText().trim()
         }.getOrDefault("").ifBlank { "unknown" }
+        // Uncommitted changes in the checkout: the rows say so ("dirty"), since appVersion names only the commit.
+        val dirty = env("BOAR_DESKTOP_COMMIT") == null && runCatching {
+            ProcessBuilder("git", "-C", repo.path, "status", "--porcelain", "--untracked-files=no").start().inputStream.bufferedReader().readText().isNotBlank()
+        }.getOrDefault(false)
         // The app's versionName (app/build.gradle.kts's default) and where it ran.
         val versionName = runCatching {
             Regex("""versionName = .*?\?: "([^"]+)"""").find(File(repo, "android-native/app/build.gradle.kts").readText())?.groupValues?.get(1)
@@ -184,7 +188,8 @@ class DesktopRunner {
             val model: TextModel = if (server != null) {
                 // A model our pin can't open is formatted by the server's own template instead (ServerModel).
                 ServerModel(server, if (env("BOAR_DESKTOP_SERVER_TEMPLATE") != null) null
-                    else LlamaSession.load(modelFile.path, EngineParams(nCtx = 256, threads = 1, repack = false)))
+                    else LlamaSession.load(modelFile.path, EngineParams(nCtx = 256, threads = 1, repack = false)),
+                    readTimeoutMs = (env("BOAR_DESKTOP_SERVER_TIMEOUT_S")?.toInt() ?: 600) * 1000)
             } else LlamaSession.load(modelFile.path, params) ?: error("can't load ${modelFile.path}")
             closeables += model
             val session: TextModel = env("BOAR_DESKTOP_PROMPT_LOG")?.let { PromptLog(model, File(it)) } ?: model
@@ -242,7 +247,7 @@ class DesktopRunner {
                 // rows also say the arm, the host and who formatted the prompt.
                 val styled = JsonObject(row + listOfNotNull(
                     "style" to JsonPrimitive(runStyle), "labsOn" to JsonArray(emptyList()),
-                    "arm" to JsonPrimitive(arm), "searchArm" to JsonPrimitive(searchArm),
+                    "arm" to JsonPrimitive(arm), "searchArm" to JsonPrimitive(searchArm), "dirty" to JsonPrimitive(dirty),
                     armNote.takeIf { it.isNotEmpty() }?.let { "armNote" to JsonObject(it) },
                     "host" to JsonPrimitive(if (server != null) "desktop-server" else "desktop"),
                     "promptFormatter" to JsonPrimitive((model as? ServerModel)?.formatter ?: "jni"), "threads" to JsonPrimitive(threads),

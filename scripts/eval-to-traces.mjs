@@ -41,7 +41,9 @@ for (const r of rows) {
     runId: r.runId,
     itemId: r.queryId,
     question: questions.get(r.queryId).question,
-    engine: { commit: version, arm, dirty: false },
+    // A desktop row says whether the checkout had uncommitted changes ("dirty"); a phone's row doesn't, and an
+    // installed build is taken as its commit (About shows it).
+    engine: { commit: version, arm, dirty: r.dirty === true },
     runtime: { adapter: "android-app", host, model: r.modelId, sampler: {}, versions: { boar: version } },
     config: {
       commit: version.length >= 7 ? version : `${version}-release`,

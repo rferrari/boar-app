@@ -68,10 +68,10 @@ BOAR_DESKTOP_SERVER=http://127.0.0.1:18080 BOAR_DESKTOP_MODEL=/path/to/model.ggu
 kill "$(cat "${TMPDIR:-/tmp}/boar-serve-18080.pid")"
 ```
 
-- `serve.sh` starts the server with one slot (`-np 1`), context 4096 and prompt caching, like BOAR's single session.
-  It offloads every layer when the model and about 1 GB fit in the free VRAM; otherwise llama-server's `--fit` picks the
-  layers that fit. A third argument sets `-ngl` by hand. It refuses a port that is in use, so it never touches another
-  server.
+- `serve.sh` starts the server with one slot (`-np 1`), context 4096 and prompt caching, like BOAR's single session. A
+  server that doesn't come up within 120 s is stopped. It offloads every layer when the model and about 1 GB fit in
+  the free VRAM; otherwise llama-server's `--fit` picks the layers that fit. A third argument sets `-ngl` by hand. It
+  refuses a port that is in use, so it never touches another server.
 - **LD_LIBRARY_PATH**: a CUDA build of llama-server often ships its CUDA runtime libraries (cudart, cublas) in a folder
   beside it rather than system-wide. Without them it silently runs on the CPU. `serve.sh` puts the binary's folder and
   `LLAMA_CUDART` (that folder) on `LD_LIBRARY_PATH`, and stops if `libggml-cuda.so` can't find them.
@@ -111,6 +111,7 @@ kill "$(cat "${TMPDIR:-/tmp}/boar-serve-18080.pid")"
 | `BOAR_DESKTOP_STYLE` | the request's, else the app's default (Detailed) | The answer style (`personalities.json` id) |
 | `BOAR_DESKTOP_ARM` | the request's `searchArm`, else `A` | Which answer path and sources, below |
 | `BOAR_DESKTOP_SERVER` | none: generation on the CPU | A llama-server URL for the GPU path |
+| `BOAR_DESKTOP_SERVER_TIMEOUT_S` | 600 | The longest wait for the server's next bytes; then the question fails instead of hanging |
 | `BOAR_DESKTOP_SERVER_TEMPLATE` | unset | Set: the server formats the prompt (a model the pin can't open) |
 | `BOAR_DESKTOP_PROMPT_LOG` | none | A file that gets every prompt sent to the model, one JSON string per line |
 | `BOAR_DESKTOP_COMMIT` | `git rev-parse --short=8 HEAD` | The commit in the rows' `appVersion` (`<versionName>-desktop-<commit>`) |
@@ -139,6 +140,7 @@ how many it added; N: the measure hints, the figures added and where they came f
 Desktop rows also have:
 
 - `host` (`desktop` or `desktop-server`), `promptFormatter`, `threads`, `arm`, `searchArm`, `armNote`;
+- `dirty`: the checkout had uncommitted changes to tracked files (then `appVersion`'s commit isn't the whole story);
 - `sourcesSent` (each source as the prompt has it: title and body) and `sourceTokens`;
 - `unsupportedNumbers` on every path (the answer's numbers that no source and not the question has);
 - `appVersion` `<versionName>-desktop-<commit>`.
@@ -148,9 +150,10 @@ Desktop rows also have:
 To boar-bench's traces (EvalTrace v1), with boar-bench's public questions:
 
 ```bash
+traces="$PWD/traces.jsonl"
 node scripts/eval-to-traces.mjs <out>/<runId>.jsonl ../boar-bench/bench/v0.1/questions.public.jsonl \
-  --host "desktop runner, <CPU or GPU>" > traces.jsonl
-cd ../boar-bench && node harness/validate.mjs traces.jsonl
+  --host "desktop runner, <CPU or GPU>" > "$traces"
+(cd ../boar-bench && node harness/validate.mjs "$traces")
 ```
 
 The same script converts a phone's rows (`--host "<phone>"`, `--ram-gb` its RAM).
