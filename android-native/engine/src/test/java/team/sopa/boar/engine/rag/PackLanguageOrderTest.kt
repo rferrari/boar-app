@@ -63,7 +63,7 @@ class PackLanguageOrderTest {
     }
 
     @Test fun `the question's own language ranks as with its pack alone, the other language only adds after it`() {
-        for (q in listOf(ptQuestion, "O que é o Pantanal?", "Tell me about the French Revolution and fado in Lisbon")) {
+        for (q in listOf(ptQuestion, "O que é o Pantanal?", "O Pantanal e a Mata Atlântica na Revolução Industrial", "Fado, Lisboa e a Revolução Francesa", "Tell me about the French Revolution and fado in Lisbon")) {
             val other = if (PackLanguageOrder.questionLanguage(q) == "pt") en.id else pt.id
             val alone = search(q, if (other == en.id) pt else en).map { it.chunkId.replace("local-mini-en", "x").replace("local-pt-mini", "x") }
             val both = search(q, en, pt).filter { packOf(it) != other }.map { it.chunkId.replace("local-mini-en", "x").replace("local-pt-mini", "x") }

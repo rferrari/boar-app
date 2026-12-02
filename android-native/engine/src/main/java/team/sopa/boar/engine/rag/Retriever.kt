@@ -73,10 +73,11 @@ class Retriever(
         val named = names.map { it.lowercase() }.toSet()
         // What-to-do sections first in an action question, then articles named exactly; disambiguation lists never.
         fun rank(c: Chunk) = if (action && c.action) 0 else if (c.title.lowercase() in named) 1 else 2
-        val english = found.filter { !isDisambiguation(it) }.sortedBy(::rank)
+        // With a Portuguese pack installed, an English pack's exact title doesn't take one of the leading places either.
+        val english = found.filter { !isDisambiguation(it) }.sortedBy(::rank).let { order?.questionLanguageFirst(it) ?: it }
         val first = if (action) english.filter { it.action } else english
         val seen = HashSet<String>()
-        // The English names' hits lead, except a hit from an English pack when a Portuguese one is installed: it fills after.
+        // The English names' hits lead, except a hit from a pack in another language: it fills after.
         val merged = (first.take(ceil(topK * 2 / 3.0).toInt()) + main + english).filter { !isDisambiguation(it) && seen.add(it.chunkId) }
             .let { order?.questionLanguageFirst(it) ?: it }
         fun byId(c: Chunk) = ids.any { Identifiers.titleHasIdentifier(c.title, it) }
