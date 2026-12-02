@@ -2,24 +2,20 @@ package team.sopa.boar.plugins
 
 import android.app.Application
 import android.content.Context
+import android.util.Log
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import team.sopa.boar.engine.UserErrors
+import team.sopa.boar.engine.labs.PluginModelJobs
 import team.sopa.boar.engine.labs.PluginModelList
 import team.sopa.boar.engine.models.AssetStore
 import team.sopa.boar.engine.models.CatalogAsset
 import team.sopa.boar.models.Row
 import java.io.File
-import java.util.concurrent.ConcurrentHashMap
 
 /** A model a plugin downloads for itself ([asset]); [noteKey]: the string key of its line in the Model Catalog. */
 data class PluginModel(val asset: CatalogAsset, val noteKey: String? = null)
@@ -50,13 +46,11 @@ object PluginModels {
     /** Each plugin model's row, by catalog id: on the phone, downloading with progress, or failed. */
     val states: StateFlow<Map<String, Row>> = _states
 
-    private val jobs = ConcurrentHashMap<String, Job>()
-    /**
-     * Each model's last operation, a download or a removal: the next one waits for it to end (even when it is cancelled
-     * meanwhile), so one never deletes the other's file or ends the other's row.
-     */
-    private val tails = ConcurrentHashMap<String, Job>()
+    /** Downloads and removals, one model's in order (PluginModelJobs); made with the scope on first use. */
+    @Volatile private var jobs: PluginModelJobs? = null
     @Volatile private var scope: CoroutineScope? = null
+
+    private fun jobs(app: Application): PluginModelJobs = jobs ?: synchronized(this) { jobs ?: PluginModelJobs(scope(app)).also { jobs = it } }
 
     private fun scope(app: Application): CoroutineScope = scope ?: synchronized(this) {
         scope ?: CoroutineScope(SupervisorJob() + Dispatchers.IO + team.sopa.boar.app.Safe.handler(app)).also { scope = it }
@@ -90,87 +84,69 @@ object PluginModels {
 
     private fun set(id: String, change: (Row) -> Row) = _states.update { it + (id to change(it[id] ?: Row())) }
 
-    fun downloading(id: String) = jobs[id]?.isActive == true
+    fun downloading(id: String) = jobs?.downloading(id) == true
 
     /** Returns when [id]'s download or removal, and any queued behind it, has ended. */
-    suspend fun awaitIdle(id: String) {
-        while (true) {
-            val j = tails[id]
-            if (j == null || j.isCompleted) return
-            j.join()
-        }
-    }
+    suspend fun awaitIdle(id: String) { jobs?.awaitIdle(id) }
 
-    /** Downloads [asset] with the catalog's checks (AssetStore: storage, resume, sha256). A second tap while it runs does nothing. */
+    /**
+     * Downloads [asset] with the catalog's checks (AssetStore: storage, resume, sha256), on this object's IO scope, never on
+     * the thread that tapped. A second tap while it runs does nothing; after a failure the next tap is a new attempt.
+     */
     fun download(context: Context, asset: CatalogAsset) {
         val app = context.applicationContext as Application
-        synchronized(jobs) {
-            if (downloading(asset.id)) return
-            // A cancelled download or a removal may still be deleting the file: the new one waits for it (below).
-            val previous = tails[asset.id]
-            set(asset.id) { Row(downloading = true) }
-            // Started at once, up to its first suspension: a Cancel can't come before the try, whose catch ends the row
-            // (a queued job cancelled before it ran would leave Row(downloading = true) for good).
-            scope(app).launch(start = CoroutineStart.UNDISPATCHED) {
-                var store: AssetStore? = null
-                var lastT = System.nanoTime()
-                var lastB = 0L
-                var speed: Double? = null
-                try {
-                    withContext(NonCancellable) { previous?.join() }
-                    set(asset.id) { Row(downloading = true) }
-                    val s = AssetStore(app.filesDir, team.sopa.boar.app.BoarServices.get(app).catalog).also { store = it }
-                    team.sopa.boar.app.DebugLog.download(asset.id, asset.sizeBytes) {
-                        s.download(asset) { p ->
-                            val now = System.nanoTime()
-                            val dt = (now - lastT) / 1e9
-                            if (dt >= 1.0) {
-                                val inst = (p.bytesDone - lastB) / dt
-                                speed = speed?.let { it * 0.7 + inst * 0.3 } ?: inst
-                                lastT = now
-                                lastB = p.bytesDone
-                            }
-                            val eta = speed?.takeIf { it > 0 }?.let { (p.bytesTotal - p.bytesDone) / it }
-                            set(asset.id) { it.copy(progress = if (p.bytesTotal > 0) p.bytesDone.toDouble() / p.bytesTotal else 0.0, bytesWritten = p.bytesDone,
-                                speedBytesPerSec = speed, etaSeconds = eta) }
-                        }
+        var store: AssetStore? = null
+        fun store() = store ?: AssetStore(app.filesDir, team.sopa.boar.app.BoarServices.get(app).catalog).also { store = it }
+        var lastT = System.nanoTime()
+        var lastB = 0L
+        var speed: Double? = null
+        jobs(app).download(
+            asset.id,
+            onStart = { set(asset.id) { Row(downloading = true) } },
+            onFailed = { e ->
+                // The cause in logcat (class and message: sizes, the host, never a token), as the debug log keeps it.
+                Log.w("BOAR", "plugin model ${asset.id}: download failed: ${e.javaClass.simpleName}: ${e.message?.take(300)}")
+                // The store's reason (no room, BOAR's storage limit, no connection), the same text the catalog shows.
+                set(asset.id) { Row(error = team.sopa.boar.ui.I18n.t(app, UserErrors.downloadKey(e), *UserErrors.downloadArgs(e))) }
+            },
+            onCancelled = {
+                // Cancelled by the user: the partial file goes too, as in the catalog.
+                runCatching { store().delete(asset) }
+                set(asset.id) { Row() }
+            },
+        ) {
+            val s = store()
+            team.sopa.boar.app.DebugLog.download(asset.id, asset.sizeBytes) {
+                s.download(asset) { p ->
+                    val now = System.nanoTime()
+                    val dt = (now - lastT) / 1e9
+                    if (dt >= 1.0) {
+                        val inst = (p.bytesDone - lastB) / dt
+                        speed = speed?.let { it * 0.7 + inst * 0.3 } ?: inst
+                        lastT = now
+                        lastB = p.bytesDone
                     }
-                    set(asset.id) { Row(present = true) }
-                } catch (e: kotlinx.coroutines.CancellationException) {
-                    // Cancelled by the user: the partial file goes too, as in the catalog.
-                    runCatching { (store ?: AssetStore(app.filesDir, team.sopa.boar.app.BoarServices.get(app).catalog)).delete(asset) }
-                    set(asset.id) { Row() }
-                    throw e
-                } catch (e: Exception) {
-                    set(asset.id) { Row(error = team.sopa.boar.ui.I18n.t(app, UserErrors.downloadKey(e), *UserErrors.downloadArgs(e))) }
-                } finally {
-                    coroutineContext[Job]?.let { jobs.remove(asset.id, it); tails.remove(asset.id, it) }
+                    val eta = speed?.takeIf { it > 0 }?.let { (p.bytesTotal - p.bytesDone) / it }
+                    set(asset.id) { it.copy(progress = if (p.bytesTotal > 0) p.bytesDone.toDouble() / p.bytesTotal else 0.0, bytesWritten = p.bytesDone,
+                        speedBytesPerSec = speed, etaSeconds = eta) }
                 }
-            }.also { if (!it.isCompleted) { jobs[asset.id] = it; tails[asset.id] = it } }
+            }
+            set(asset.id) { Row(present = true) }
         }
     }
 
     /** Stops [asset]'s download and deletes what it wrote. */
-    fun cancel(asset: CatalogAsset) { jobs[asset.id]?.cancel() }
+    fun cancel(asset: CatalogAsset) { jobs?.cancel(asset.id) }
 
     /** Deletes [asset]'s file (after stopping its download): it stays listed, with Download. [onDone] runs after, off the main thread. */
     fun remove(context: Context, asset: CatalogAsset, onDone: () -> Unit = {}) {
         val app = context.applicationContext as Application
-        synchronized(jobs) {
-            val previous = tails[asset.id]
-            jobs[asset.id]?.cancel()
-            scope(app).launch {
-                try {
-                    withContext(NonCancellable) { previous?.join() }
-                    AssetStore(app.filesDir, team.sopa.boar.app.BoarServices.get(app).catalog).delete(asset)
-                    // An older Designer kept its partial download beside the model.
-                    File(file(app, asset).path + ".part").delete()
-                    set(asset.id) { Row() }
-                    onDone()
-                } finally {
-                    coroutineContext[Job]?.let { tails.remove(asset.id, it) }
-                }
-            }.also { tails[asset.id] = it }
+        jobs(app).remove(asset.id) {
+            AssetStore(app.filesDir, team.sopa.boar.app.BoarServices.get(app).catalog).delete(asset)
+            // An older Designer kept its partial download beside the model.
+            File(file(app, asset).path + ".part").delete()
+            set(asset.id) { Row() }
+            onDone()
         }
     }
 }

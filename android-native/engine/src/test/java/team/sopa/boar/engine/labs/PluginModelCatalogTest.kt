@@ -153,17 +153,18 @@ class PluginModelCatalogTest {
         }
     }
 
-    @Test fun `a download cancelled before it starts still ends its row, and waits for a cancelled one`() {
+    @Test fun `PluginModels downloads through PluginModelJobs, with the store's error and its cause in logcat`() {
         val store = read("main/java/team/sopa/boar/plugins/PluginModels.kt")
         val body = section(store, "fun download(context: Context, asset: CatalogAsset) {", "    /** Stops [asset]'s download")
-        // Started at once in the caller: a Cancel can't come before the try, so its catch always clears the row.
-        assertTrue(body.contains("start = CoroutineStart.UNDISPATCHED"))
-        val tryBlock = section(body, "try {", "} catch (e: kotlinx.coroutines.CancellationException)")
-        // A cancelled job still deleting its file finishes first, so it can't delete the new file or end the new row.
-        // Waited for even when this one is cancelled meanwhile, so ordering holds through a cancelled waiter.
-        assertTrue(body.contains("val previous = tails[asset.id]") && tryBlock.contains("withContext(NonCancellable) { previous?.join() }"))
-        // Everything that can throw is inside the try, so a failure always reaches a row with downloading false.
-        assertTrue(tryBlock.contains("AssetStore("))
+        // The order, the second-tap guard and cancel-before-start live in PluginModelJobs (PluginModelJobsTest runs them).
+        assertTrue(body.contains("jobs(app).download(") && !body.contains("CoroutineStart"))
+        val failed = section(body, "onFailed = { e ->", "onCancelled = {")
+        assertTrue(failed.contains("Log.w(\"BOAR\", ") && failed.contains("e.javaClass.simpleName"))
+        assertTrue(failed.contains("UserErrors.downloadKey(e)") && failed.contains("UserErrors.downloadArgs(e)"))
+        // Everything that can throw (the store, its catalog) runs inside the job, so a failure always ends the row.
+        assertTrue(body.contains("onCancelled = {"))
+        val work = body.substringAfter("onCancelled = {")
+        assertTrue(work.contains("store()") && work.contains("s.download(asset)"))
     }
 
     @Test fun `the catalog's no-room line reads the space again when a model is removed or downloaded`() {
@@ -179,11 +180,18 @@ class PluginModelCatalogTest {
     @Test fun `a removal and a download of one model run one after the other`() {
         val store = read("main/java/team/sopa/boar/plugins/PluginModels.kt")
         val remove = section(store, "fun remove(context: Context, asset: CatalogAsset", "\n    }\n")
-        // Registered as the model's last operation, so a download asked after it waits for the deletion.
-        assertTrue(remove.contains("synchronized(jobs)") && remove.contains("val previous = tails[asset.id]") && remove.contains("tails[asset.id] = it"))
-        assertTrue(remove.contains("withContext(NonCancellable) { previous?.join() }"))
-        val download = section(store, "fun download(context: Context, asset: CatalogAsset) {", "    /** Stops [asset]'s download")
-        assertTrue(download.contains("tails[asset.id] = it"))
+        assertTrue(remove.contains("jobs(app).remove(asset.id)"))
+        val jobs = java.io.File("src/main/java/team/sopa/boar/engine/labs/PluginModelJobs.kt").readText()
+        val r = section(jobs, "fun remove(id: String", "\n    }\n")
+        assertTrue(r.contains("synchronized(jobs)") && r.contains("val previous = tails[id]") && r.contains("tails[id] = it"))
+        assertTrue(r.contains("withContext(NonCancellable) { previous?.join() }"))
+    }
+
+    @Test fun `Designer shows the store's own error, never a download line of its own`() {
+        val lab = read("$designer/ImageLab.kt")
+        assertTrue(!lab.contains("image.downloadFailed"))
+        val collector = section(lab, "PluginModels.states.collect { rows ->", "lastError = r.error")
+        assertTrue(collector.contains("r.error"))
     }
 
     @Test fun `Designer reads the download's last row when it ends, even one equal to the row before`() {
