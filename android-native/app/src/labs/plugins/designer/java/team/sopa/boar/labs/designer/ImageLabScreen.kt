@@ -474,11 +474,24 @@ private fun RoundOverlay(icon: Int, label: String, onClick: () -> Unit) {
     }
 }
 
-/** The latest 12 drawings; "All N ›" opens the media manager. */
+/**
+ * The latest 12 drawings; "All N ›" opens the media manager. A drawing that finishes (Draw, each of 4 variations, a crop's
+ * copy) scrolls the strip to it, at the front, newest first (adam, Dec 2): the strip kept its place and the new picture
+ * came in out of sight. Only a picture newer than any seen here scrolls it: opening the page or deleting one doesn't.
+ */
 @Composable
 private fun HistoryStrip(state: ImageLabState, onShow: (File) -> Unit, onManage: () -> Unit) {
     val c = Boar.colors
-    LazyRow(Modifier.fillMaxWidth().height(60.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    val newest = state.gallery.firstOrNull()
+    var seen by remember { mutableStateOf(newest?.lastModified() ?: 0L) }
+    androidx.compose.runtime.LaunchedEffect(newest) {
+        if (newest != null && newest.lastModified() > seen) {
+            seen = newest.lastModified()
+            list.animateScrollToItem(0)
+        }
+    }
+    LazyRow(Modifier.fillMaxWidth().height(60.dp), state = list, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
         contentPadding = PaddingValues(horizontal = 10.dp)) {
         items(state.gallery.take(STRIP), key = { it.path }) { f ->
             val sel = f == state.image
