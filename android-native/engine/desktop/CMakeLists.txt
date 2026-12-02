@@ -10,7 +10,12 @@ if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
 endif()
 
-find_package(JNI REQUIRED)
+# jni.h from the JDK named by JAVA_HOME (build.sh passes it). Not find_package(JNI): CMake 3.22's FindJNI also wants
+# AWT, which a headless JDK doesn't have, and this library links neither AWT nor the JVM.
+set(JNI_INCLUDE_DIRS ${JAVA_HOME}/include ${JAVA_HOME}/include/linux)
+if(NOT EXISTS ${JAVA_HOME}/include/jni.h OR NOT EXISTS ${JAVA_HOME}/include/linux/jni_md.h)
+    message(FATAL_ERROR "no jni.h under JAVA_HOME=${JAVA_HOME}: set it to a JDK 17")
+endif()
 
 set(CPP ${CMAKE_CURRENT_LIST_DIR}/../src/main/cpp)
 

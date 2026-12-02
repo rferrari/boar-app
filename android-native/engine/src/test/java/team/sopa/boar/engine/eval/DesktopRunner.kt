@@ -146,6 +146,13 @@ class DesktopRunner {
 
         val catalog = Json.parseToJsonElement(asset("catalog.json")).jsonObject["models"]!!.jsonArray.map { it.jsonObject }
         val embSha = catalog.first { it["kind"]!!.jsonPrimitive.content == "embedding" && it["required"]?.jsonPrimitive?.content == "true" }["sha256"]!!.jsonPrimitive.content
+        // The search model must be the app's: packs are checked against its checksum, and the knowledge base's vectors
+        // aren't re-embedded when it changes, so another one would mix two models' vectors.
+        val embFileSha = java.security.MessageDigest.getInstance("SHA-256").let { md ->
+            embFile.inputStream().use { input -> val buf = ByteArray(1 shl 20); while (true) { val n = input.read(buf); if (n < 0) break; md.update(buf, 0, n) } }
+            md.digest().joinToString("") { "%02x".format(it) }
+        }
+        check(embFileSha == embSha) { "${embFile.path} isn't the app's search model (sha256 $embFileSha, catalog.json has $embSha)" }
         val modelLabel = catalog.firstOrNull { it["id"]?.jsonPrimitive?.content == modelId }?.get("label")?.jsonPrimitive?.content ?: modelId
 
         BoarEngine.init(env("BOAR_DESKTOP_LIB_DIR") ?: System.getProperty("java.library.path").split(':').first(), "best")

@@ -37,7 +37,8 @@ engine/desktop/build.sh            # -> engine/build/desktop-native/libboar_engi
 
 The same `boar_jni.cpp` and `boar_sqlite.cpp` as the app, the pinned llama.cpp, SQLite and zstd, built for this CPU
 (`GGML_NATIVE`, one CPU backend, OpenMP). `include/android/log.h` stands in for the NDK's: the engine's log lines go to
-stderr (debug lines only with `BOAR_DESKTOP_VERBOSE=1`). `run.sh` builds it when it's missing.
+stderr (debug lines only with `BOAR_DESKTOP_VERBOSE=1`). `run.sh` runs it before every run; CMake rebuilds only what
+changed, so the library always matches the checkout.
 
 ## Run on the CPU
 
@@ -65,7 +66,7 @@ cd android-native
 LLAMA_SERVER=/path/to/llama-server engine/desktop/serve.sh /path/to/model.gguf 18080   # prints "ready"
 BOAR_DESKTOP_SERVER=http://127.0.0.1:18080 BOAR_DESKTOP_MODEL=/path/to/model.gguf BOAR_DESKTOP_PACKS=... BOAR_DESKTOP_KB=... \
   engine/desktop/run.sh <request.json> <out-dir> [limit]
-kill "$(cat "${TMPDIR:-/tmp}/boar-serve-18080.pid")"
+kill "$(cat "${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/boar-serve-18080.pid")"
 ```
 
 - `serve.sh` starts the server with one slot (`-np 1`), context 4096 and prompt caching, like BOAR's single session. A
@@ -104,7 +105,7 @@ kill "$(cat "${TMPDIR:-/tmp}/boar-serve-18080.pid")"
 | `BOAR_DESKTOP_LIB_DIR` | | The folder with the host `libboar_engine.so` (`run.sh` sets it) |
 | `BOAR_DESKTOP_MODEL` | `~/.local/share/boar-test-models/qwen3-1.7b-q4km.gguf` | The answer model |
 | `BOAR_DESKTOP_MODEL_ID` | the file name without `.gguf` | The row's `modelId`; a catalog id also gives its label |
-| `BOAR_DESKTOP_EMBEDDING` | `~/.local/share/boar-test-models/embedding.gguf` | The search model (BGE Small) |
+| `BOAR_DESKTOP_EMBEDDING` | `~/.local/share/boar-test-models/embedding.gguf` | The search model; it must be the catalog's BGE Small (checked by sha256) |
 | `BOAR_DESKTOP_KB` | `<out>/aoair_knowledge.db` | The knowledge base file, built on the first run and reused |
 | `BOAR_DESKTOP_PACKS` | none | Pack files, colon-separated, opened read-only, in name order |
 | `BOAR_DESKTOP_THREADS` | every core | Threads for the answer model (the search model uses at most 4) |
