@@ -84,6 +84,9 @@ download it:
    the `sourceUrl`, and the size and SHA-256 from the `.json` summary (the
    `wiki-vital5` entry is an example).
 3. To offer it in the setup wizard, add its id to a tier's `corpusPackIds` (`tiers` in the same file).
+   A pack in a tier also records the search model it was embedded with, `"embeddingModelSha256"` (the pack's
+   `meta.embeddingModelSha256`), and it must be the catalog's search model: the app skips a pack built with another
+   one, so setup would download it for nothing (`EssentialPackTest` checks this).
 
 ## How the app searches a pack
 

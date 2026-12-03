@@ -78,16 +78,21 @@ chosen answer model. They differ in the knowledge they add:
 
 | Package | Catalog tier | Knowledge | Extra download |
 |---|---|---|---|
-| Essential | `full` | the 300 built-in topics + `corpus-standard` (1,000) + `corpus-full` (4,000) | about 3 MB |
-| Encyclopedia | `encyclopedia` | Essential + the Wikipedia Vital Articles pack (`wiki-vital5`, about 50,000 article introductions) | about 167 MB |
+| Essential | `full` | the 300 built-in topics + the Essential pack (`wiki-essential`, 1,000 Wikipedia articles) | about 4.4 MB |
+| Encyclopedia | `encyclopedia` | Essential + the Wikipedia Vital Articles pack (`wiki-vital5`, about 50,000 article introductions) | about 164 MB more |
 
 Setup recommends the biggest package that fits in the free space, so most phones get
 the Vital Articles pack at setup. The pack is a release asset,
 [`knowledge-pack-v1`](https://github.com/rferrari/boar-app/releases/tag/knowledge-pack-v1).
 How it is built: [KNOWLEDGE_PACKS.md](KNOWLEDGE_PACKS.md).
 
-The corpus packs (`corpus-standard`, `corpus-full`) are committed to this repo and
-downloaded from a `raw.githubusercontent.com` URL pinned to a commit.
+The Essential pack is the whole library of a phone without room for the Vital Articles. It holds
+the 1,000 titles of the old `corpus-standard` set, as full articles (cut at 5,500 characters,
+like the Encyclopedia core), built with `scripts/build-wiki-pack.mjs --select`; the titles
+FineWiki doesn't have (disambiguation pages, lists) keep the set's introduction. It is a release
+asset of the `knowledge-packs` tag, embedded with the catalog's search model. The old JSON sets
+(`corpus-standard.json`, `corpus-full.json`) stay in `assets/corpus/` for the engine's tests only:
+the app neither ships nor downloads them, and `corpus-full` (4,000 random articles) is gone.
 
 **Scope note**: this is not the whole English Wikipedia. That needs dump processing,
 compression and a real ANN index, which BOAR does not attempt. More packs can be added
