@@ -30,7 +30,9 @@ class EssentialPackTest {
         assertEquals(listOf("wiki-essential"), essential.map { it.id })
         assertEquals("sqlite-pack", essential.single().format)
         assertEquals("corpus/wiki-essential.sqlite", essential.single().filename)
-        assertTrue(essential.single().sourceUrl.startsWith("https://github.com/rferrari/boar-app/releases/download/knowledge-packs/"))
+        // BOAR's Hugging Face first, its GitHub release as the backup (adam, Dec 3).
+        assertTrue(essential.single().sourceUrl.startsWith("https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/"))
+        assertTrue(essential.single().fallbackUrl!!.startsWith("https://github.com/rferrari/boar-app/releases/download/knowledge-packs/"))
         // A small pack: about a thousand full articles, not a second Encyclopedia.
         assertTrue(essential.single().sizeBytes in 1_000_000L..60_000_000L)
     }
