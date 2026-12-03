@@ -140,7 +140,9 @@ object ImageGenLab : team.sopa.boar.labs.LabPlugin {
         // The download offer pops up only when the page opened without the model, not after a removal made while it's open
         // (CodeRabbit, PR 151). Read off the file, as reload() does: the state's first value is a default, not the phone.
         val entryContext = LocalContext.current
-        val offerOnEntry = androidx.compose.runtime.saveable.rememberSaveable { SdRunner.modelFile(entryContext).length() != ImageLab.MODEL.sizeBytes }
+        var offerOnEntry by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(SdRunner.modelFile(entryContext).length() != ImageLab.MODEL.sizeBytes) }
+        // Spent once the model is on the phone: a removal later in the same visit doesn't bring it back (CodeRabbit).
+        androidx.compose.runtime.LaunchedEffect(state.modelPresent) { if (state.modelPresent) offerOnEntry = false }
         val view = androidx.compose.ui.platform.LocalView.current
         androidx.compose.runtime.DisposableEffect(state.phase, state.downloadPct) {
             view.keepScreenOn = state.phase != null || state.downloadPct != null
