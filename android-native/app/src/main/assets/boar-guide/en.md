@@ -55,7 +55,7 @@ While BOAR writes an answer, it shows a "BOAR is answering…" notification; tap
 Settings → Display & theme changes the theme, the text size (Compact, Standard, Large) and the screen rotation (Auto, Portrait, Landscape; Portrait by default). Every theme is always available: Moonlight (the default), Campfire and the others are listed there, ready to pick.
 
 ## Boarverse and Boar Avatars
-Boarverse is a playful layer, always on in BOAR's releases (a build made without plugins doesn't have it): using BOAR unlocks Boar Avatars, characters you can use as BOAR's picture in the chat and the menu. When you unlock one, BOAR says "New avatar unlocked". Pick one under Boar Avatar in Settings → Display & theme, which shows a few; the last box, All, opens every avatar with its clue. Everything is counted on the phone and never leaves it.
+Boarverse is a playful layer, always on in BOAR's releases (a build made without plugins doesn't have it): using BOAR unlocks Boar Avatars, characters you can use as BOAR's picture in the chat, the menu and the PIN screen. The first, BOAR's own mascot, comes with your first answer. When you unlock one, BOAR says "New avatar unlocked". Pick one under Boar Avatar in Settings → Display & theme, which shows a few; the last box, All, opens every avatar with its clue. Everything is counted on the phone and never leaves it.
 
 ## Answers in steps
 Answers come in steps (Staged answers, built in): the quotes from the sources first, then the answer, written in one go, and a check of the numbers. Stop when you have enough. Staged quotes, in Evaluation's Device setup (Model Catalog → Evaluation), turns it off.

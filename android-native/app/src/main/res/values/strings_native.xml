@@ -222,6 +222,7 @@
     <string name="native_browse_kindMoe" formatted="false">Mixture of experts</string>
     <string name="native_browse_files" formatted="false">Files</string>
     <!-- Truffle Vault -->
+    <string name="native_truffle_mascot" formatted="false">BOAR Mascot</string>
     <string name="native_truffle_cosmo" formatted="false">Cosmo Boar</string>
     <string name="native_truffle_quantum" formatted="false">Quantum Boar</string>
     <string name="native_truffle_tactical" formatted="false">Tactical Boar</string>
@@ -279,6 +280,7 @@
     <string name="native_rule_ALWAYS" formatted="false">Night-vision gear, issued to everyone.</string>
     <string name="native_rule_FIRST_ANSWER" formatted="false">Ask BOAR your first question.</string>
     <string name="native_rule_FIRST_SOURCED" formatted="false">Get an answer that cites a source.</string>
+    <string name="native_rule_ANSWERS_5" formatted="false">5 answers.</string>
     <string name="native_rule_ANSWERS_10" formatted="false">10 answers.</string>
     <string name="native_rule_ANSWERS_50" formatted="false">50 answers.</string>
     <string name="native_rule_ANSWERS_100" formatted="false">100 answers.</string>

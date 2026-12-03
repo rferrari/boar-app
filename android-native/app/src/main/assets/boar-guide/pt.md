@@ -55,7 +55,7 @@ Enquanto escreve uma resposta, o BOAR mostra a notificação "O BOAR está respo
 Configurações → Exibição e tema muda o tema, o tamanho do texto (Compacto, Padrão, Grande) e a rotação da tela (Automática, Retrato, Paisagem; Retrato é o padrão). Todos os temas estão sempre disponíveis: Moonlight (o padrão), Campfire e os outros aparecem ali, prontos para escolher.
 
 ## Boarverse e Avatares do Boar
-O Boarverse é uma camada divertida, sempre ligada nas versões publicadas do BOAR (uma versão montada sem plugins não o tem): usar o BOAR libera Avatares do Boar, personagens que você pode usar como a imagem do BOAR na conversa e no menu. Quando você libera um, o BOAR avisa "Novo avatar". Escolha um em Avatar do Boar, em Configurações → Exibição e tema, que mostra alguns; o último quadro, Todos, abre todos os avatares com as pistas. Tudo é contado no celular e nunca sai dele.
+O Boarverse é uma camada divertida, sempre ligada nas versões publicadas do BOAR (uma versão montada sem plugins não o tem): usar o BOAR libera Avatares do Boar, personagens que você pode usar como a imagem do BOAR na conversa, no menu e na tela do PIN. O primeiro, o próprio mascote do BOAR, vem com a sua primeira resposta. Quando você libera um, o BOAR avisa "Novo avatar". Escolha um em Avatar do Boar, em Configurações → Exibição e tema, que mostra alguns; o último quadro, Todos, abre todos os avatares com as pistas. Tudo é contado no celular e nunca sai dele.
 
 ## Respostas em etapas
 As respostas chegam em etapas (Respostas em etapas, já embutido): primeiro as citações das fontes, depois a resposta, escrita de uma vez, e a conferência dos números. Pare quando bastar. Citações em etapas, nos Ajustes do aparelho da Avaliação (Catálogo de Modelos → Avaliação), desliga.

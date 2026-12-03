@@ -9,6 +9,7 @@ object TruffleArt {
     data class Art(val avatar: Int, val alias: String)
 
     val byId: Map<String, Art> = linkedMapOf(
+        "mascot" to Art(R.drawable.truffle_mascot, ".Launcher_mascot"),
         "cosmo" to Art(R.drawable.truffle_cosmo, ".Launcher_cosmo"),
         "quantum" to Art(R.drawable.truffle_quantum, ".Launcher_quantum"),
         "tactical" to Art(R.drawable.truffle_tactical, ".Launcher_tactical"),
