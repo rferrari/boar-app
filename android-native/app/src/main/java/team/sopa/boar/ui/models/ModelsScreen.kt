@@ -78,7 +78,14 @@ fun ModelsScreen(state: ModelsState, vm: ModelsViewModel, onBrowse: () -> Unit =
         // Except downloads (adam, Nov 13): one that starts goes to the top, where its progress is easy to follow, and stays
         // there until the catalog is closed, so a download that ends or fails doesn't jump away either.
         val pinned = remember { mutableSetOf<String>() }.apply { addAll(facts.downloading) }
-        val models = ModelOrder.downloadsFirst(frozen, pinned) { it.id }
+        val listed = ModelOrder.downloadsFirst(frozen, pinned) { it.id }
+        // Too big for this phone (adam, Dec 3: "hide those models high memory so user even dont try"): folded at the end of
+        // the answer models, closed, so nobody tries one by accident. One already on the phone, active or downloading stays.
+        fun folds(a: CatalogAsset) = team.sopa.boar.engine.models.SetupModel.tooBigForPhone(a, state.totalRamBytes) && a.id != state.activeLlm &&
+            state.rows[a.id]?.present != true && state.rows[a.id]?.downloading != true
+        val tooBig = listed.filter(::folds)
+        val models = listed.filterNot(::folds)
+        var showTooBig by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
         LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             // The search model missing (its warning lived in Settings → Models until rc3, slice 5): it reads the packs and
             // the documents, so nothing is found without it. Said first, where models are.
@@ -100,10 +107,21 @@ fun ModelsScreen(state: ModelsState, vm: ModelsViewModel, onBrowse: () -> Unit =
                     ), state.filter, vm::setFilter)
                 }
             }
-            if (models.isEmpty()) item { Text(t("native.models.emptyFilter"), style = Boar.type.body, color = c.textMuted, modifier = Modifier.padding(vertical = 8.dp)) }
+            if (models.isEmpty() && tooBig.isEmpty()) item { Text(t("native.models.emptyFilter"), style = Boar.type.body, color = c.textMuted, modifier = Modifier.padding(vertical = 8.dp)) }
             items(models, key = { it.id }) { a ->
                 val active = if (a.kind == AssetKind.LLM) a.id == state.activeLlm else state.rows[a.id]?.present == true
                 CatalogCard(a, state.rows[a.id], active, state.totalRamBytes, state.activating == a.id, state.activating != null, vm)
+            }
+            if (tooBig.isNotEmpty()) {
+                item(key = "too-big") {
+                    Column(Modifier.fillMaxWidth().clickable { showTooBig = !showTooBig }.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text((if (showTooBig) "▾ " else "▸ ") + t("native.models.tooBig", "n" to tooBig.size), style = Boar.type.titleSm, color = c.textHeading)
+                        Text(t("native.models.tooBigNote"), style = Boar.type.subtext, color = c.textMuted)
+                    }
+                }
+                if (showTooBig) items(tooBig, key = { "too-big:" + it.id }) { a ->
+                    CatalogCard(a, state.rows[a.id], false, state.totalRamBytes, state.activating == a.id, state.activating != null, vm)
+                }
             }
             // Plugin models (adam, Dec 2): what a plugin downloads for itself (Designer's drawing model), in their own place
             // after the answer models, whatever the sort and the chips pick. Unlike the search model the user downloads and removes

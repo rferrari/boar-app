@@ -140,7 +140,9 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
         // (pickDiscovered), one at a time, as the user picks them; a Labs engine's model (Big Boar, Hummingbird) is
         // copied over USB and never set up here.
         val added = services.discovered().map { it.id }.toSet()
-        val answer = services.catalog.setupModels.filter { it.engine == null && it.id !in added }
+        // A model too big for this phone isn't offered (adam, Dec 3), unless it's already on the phone.
+        val answer = SetupModel.forSetup(services.catalog.setupModels.filter { it.engine == null && it.id !in added }, ram,
+            services.catalog.setupModels.filter { services.fileOf(it).isFile }.map { it.id }.toSet())
         val rec = SetupModel.recommended(services.catalog.answerModels, ram)
         _state.update { it.copy(totalRamBytes = ram, models = answer, recommendedId = rec?.id, chosenId = rec?.id, pages = guidePages()) }
         unfinished = restore()

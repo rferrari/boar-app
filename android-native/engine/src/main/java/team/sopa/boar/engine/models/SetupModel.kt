@@ -36,6 +36,19 @@ object SetupModel {
     }
 
     /**
+     * Too big for this phone, not just heavy: an answer model whose file is over half the RAM (adam, Dec 3: on the 8 GB
+     * F3, LFM2.5 8B took 2 min 20 s for two sentences, "hide those models high memory so user even dont try"). The Model
+     * Catalog folds it under "Too big for this phone" and setup doesn't offer it. The 4B on an 8 GB phone is heavy, not
+     * too big; on a 12 GB phone (reads 10.7 GB) no catalog model is. Never when the RAM is unknown, never the compact tier.
+     */
+    fun tooBigForPhone(model: CatalogAsset, totalRamBytes: Long): Boolean =
+        model.kind == AssetKind.LLM && model.answerTier != AnswerTier.COMPACT && totalRamBytes > 0 && model.sizeBytes > totalRamBytes / 2
+
+    /** Setup's answer models: those that fit this phone, plus any already on it ([present], by id). */
+    fun forSetup(models: List<CatalogAsset>, totalRamBytes: Long, present: Set<String>): List<CatalogAsset> =
+        models.filter { !tooBigForPhone(it, totalRamBytes) || it.id in present }
+
+    /**
      * A second suggestion (the catalog's [CatalogAsset.pick]) on phones of 12 GB and up: LFM2.5 8B answered at about
      * 13 tok/s on a 12 GB phone (Oct 18), while an 8 GB phone closed the app after switching to it (chaos run 13, Oct 20).
      */

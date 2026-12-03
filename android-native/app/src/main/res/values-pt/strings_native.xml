@@ -910,6 +910,8 @@
     <string name="native_bench_speedButton" formatted="false">Rodar o teste de velocidade</string>
     <string name="native_bench_askButton" formatted="false">Fazer uma pergunta de teste</string>
     <string name="native_models_typeImage" formatted="false">Modelos de imagem</string>
+    <string name="native_models_tooBig" formatted="false">Grandes demais para este celular ({{n}})</string>
+    <string name="native_models_tooBigNote" formatted="false">Por sua conta e risco: cada um precisa de mais da metade da memória deste celular, então as respostas ficam muito lentas e o Android pode fechar o BOAR.</string>
     <string name="native_models_pluginModelUsedBy" formatted="false">No celular, usado pelo {{plugin}}</string>
     <string name="native_models_pluginModelOff" formatted="false">O {{plugin}} está desligado: ligue-o em Plugins para usar.</string>
     <string name="native_models_pluginModelNoRoom" formatted="false">Ainda não cabe: libere mais {{missing}} no celular antes.</string>
