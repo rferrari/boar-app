@@ -196,6 +196,17 @@ class PluginModelCatalogTest {
         assertTrue(collector.contains("r.error"))
     }
 
+    @Test fun `a retried state update starts from the same owned error line`() {
+        // MutableStateFlow.update may run its transform again: the attempt must not see an earlier attempt's ownership (CodeRabbit, PR 153).
+        val lab = read("$designer/ImageLab.kt")
+        val collector = section(lab, "PluginModels.states.collect { rows ->", "lastError = r.error")
+        val transform = section(collector, "_state.update { s ->", "owned = ownedAfter")
+        assertTrue(collector.contains("val ownedBefore = owned"))
+        assertTrue(transform.contains("ownedAfter = ownedBefore"))
+        assertTrue(!transform.contains("owned = "))
+        assertTrue(transform.contains("s.error == ownedBefore"))
+    }
+
     @Test fun `Designer reads the download's last row when it ends, even one equal to the row before`() {
         val lab = read("$designer/ImageLab.kt")
         val download = section(lab, "    fun download() {", "\n    }\n")

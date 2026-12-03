@@ -181,15 +181,20 @@ class ImageLabViewModel(app: Application) : AndroidViewModel(app) {
             var owned: String? = null
             team.sopa.boar.plugins.PluginModels.states.collect { rows ->
                 val r = rows[ImageLab.MODEL.id] ?: return@collect
+                // update may run the transform again (a concurrent change): each attempt starts from the same owned line.
+                val ownedBefore = owned
+                var ownedAfter = ownedBefore
                 _state.update { s ->
+                    ownedAfter = ownedBefore
                     s.copy(downloadPct = if (r.downloading) (r.progress * 100).toInt() else null, downloadBytes = if (r.downloading) r.bytesWritten else 0,
                         modelPresent = if (r.downloading) false else r.present || SdRunner.modelFile(app).length() == ImageLab.MODEL.sizeBytes,
                         error = when {
-                            r.error != null && r.error != lastError -> r.error.also { owned = it }
-                            r.error == null && owned != null && s.error == owned -> null.also { owned = null }
+                            r.error != null && r.error != lastError -> r.error.also { ownedAfter = it }
+                            r.error == null && ownedBefore != null && s.error == ownedBefore -> null.also { ownedAfter = null }
                             else -> s.error
                         })
                 }
+                owned = ownedAfter
                 lastError = r.error
             }
         }
