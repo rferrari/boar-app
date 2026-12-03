@@ -13,7 +13,6 @@
     <string name="time_minutesAgo" formatted="false">{{count}}m ago</string>
     <string name="time_hoursAgo" formatted="false">{{count}}h ago</string>
     <string name="time_daysAgo" formatted="false">{{count}}d ago</string>
-    <string name="drawer_subtitle" formatted="false">Adaptive Local Intelligence</string>
     <string name="drawer_newChat" formatted="false">New chat</string>
     <string name="drawer_recentSessions" formatted="false">Recent sessions</string>
     <string name="modelCatalogScreen_title" formatted="false">Model Catalog</string>
