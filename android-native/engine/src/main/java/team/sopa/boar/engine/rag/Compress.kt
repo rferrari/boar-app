@@ -196,8 +196,13 @@ object Compress {
         return Result(out, kept, tokensBefore, out.sumOf { count("${it.title}\n${it.body}") })
     }
 
-    /** The passages a fast answer sends: a lookup gets 450 tokens, other questions 700. */
+    /**
+     * The passages a fast answer sends: a lookup gets 450 tokens, other questions 700. A comparison keeps both sides'
+     * articles (Comparison.pinnedSides): "Brasil e Rússia comparados" cut Brazil, whose English text shares no word
+     * with the question (X6, Dec 3).
+     */
     fun forAnswer(query: String, chunks: List<Chunk>, taskType: String): Result =
         if (chunks.isEmpty()) Result(chunks, emptyList(), 0, 0)
-        else compress(query, chunks, tokenBudget = if (taskType == "lookup") FAST_LOOKUP_TOKENS else FAST_OTHER_TOKENS)
+        else compress(query, chunks, tokenBudget = if (taskType == "lookup") FAST_LOOKUP_TOKENS else FAST_OTHER_TOKENS,
+            pinned = Comparison.pinnedSides(query, chunks))
 }

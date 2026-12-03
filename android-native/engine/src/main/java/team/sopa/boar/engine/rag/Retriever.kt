@@ -98,7 +98,9 @@ class Retriever(
         if (!RagPure.searchesInPortuguese(query)) return main
         // A standard's number (EIP-1559, ERC-20, BIP-32) names its page exactly: it goes before any lexicon name.
         val ids = Identifiers.identifiersIn(query)
-        val names = ids + PtLexicon.englishNamesIn(query, lexicon()).filter { it !in ids }
+        // A comparison's sides first, each read on its own: "Brasil e Rússia comparados" lost Brasil (X6, Dec 3).
+        val sides = Comparison.englishSideNames(query, lexicon())
+        val names = ids + (sides + PtLexicon.englishNamesIn(query, lexicon())).distinct().filter { it !in ids }.take(maxOf(4, sides.size))
         if (names.isEmpty()) return main
         val action = WikiPackText.ACTION_INTENT.containsMatchIn(query)
         val found = retrieveOne(run, names.joinToString(" "), topK, null, includeWikiPacks, names, action, Explain.EXPLAIN_INTENT.containsMatchIn(query), params, order)
