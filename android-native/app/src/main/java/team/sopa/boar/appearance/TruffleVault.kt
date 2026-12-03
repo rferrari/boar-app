@@ -23,9 +23,13 @@ class TruffleVault(private val context: Context, private val settings: AppSettin
     val state: StateFlow<Vault.State> = _state
 
     // A channel, not a SharedFlow: a truffle unearthed at start (checkVault runs before the UI collects) waits for it.
-    private val _fresh = kotlinx.coroutines.channels.Channel<String>(kotlinx.coroutines.channels.Channel.UNLIMITED)
-    /** Truffles unearthed since the app opened, for the "Truffle unearthed" message. */
-    val fresh: kotlinx.coroutines.flow.Flow<String> = _fresh.receiveAsFlow()
+    private val _fresh = kotlinx.coroutines.channels.Channel<List<String>>(kotlinx.coroutines.channels.Channel.UNLIMITED)
+    /**
+     * Truffles unearthed since the app opened, for the "Unlocked" message: the ones one event unlocked together, in
+     * Vault.RULES order, so they share one message (the first answer gives the mascot and, with sources, the Solar
+     * Guardian: one message used to cover the other, adam on the F3, Dec 3).
+     */
+    val fresh: kotlinx.coroutines.flow.Flow<List<String>> = _fresh.receiveAsFlow()
 
     private val prefs = context.getSharedPreferences("vault", Context.MODE_PRIVATE)
     // Only builds with EXPERIMENTAL_FEATURES=true (app/build.gradle.kts) have Boarverse; others keep it off. Since Nov 28
@@ -57,7 +61,7 @@ class TruffleVault(private val context: Context, private val settings: AppSettin
         _state.value = after
         settings.truffleVault = Vault.toJson(after)
         // The default truffle isn't news.
-        if (_enabled.value) fresh.filter { Vault.RULES[it] != Vault.Rule.ALWAYS }.forEach { _fresh.trySend(it) }
+        if (_enabled.value) fresh.filter { Vault.RULES[it] != Vault.Rule.ALWAYS }.takeIf { it.isNotEmpty() }?.let { _fresh.trySend(it) }
     }
 
     /** On app start: the day, airplane mode, and what can be read from the phone and the app's own data. */
