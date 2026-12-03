@@ -53,6 +53,7 @@ object Vault {
     enum class Rule(val test: (Facts, LocalDate) -> Boolean) {
         ALWAYS({ _, _ -> true }),
         FIRST_ANSWER({ f, _ -> f.answers >= 1 }),
+        ANSWERS_5({ f, _ -> f.answers >= 5 }),
         FIRST_SOURCED({ f, _ -> f.sourcedAnswers >= 1 }),
         ANSWERS_10({ f, _ -> f.answers >= 10 }),
         ANSWERS_50({ f, _ -> f.answers >= 50 }),
@@ -99,7 +100,10 @@ object Vault {
 
     /** Each truffle's rule, in the vault's order (art/icons/truffles.json has the same ids). */
     val RULES: Map<String, Rule> = linkedMapOf(
-        "cosmo" to Rule.FIRST_ANSWER,
+        // BOAR's own mascot (brand_pfp, the About and PIN face) is the first one earned (adam, Dec 3); cosmo, the first
+        // until then, comes at five answers.
+        "mascot" to Rule.FIRST_ANSWER,
+        "cosmo" to Rule.ANSWERS_5,
         "quantum" to Rule.FAST_15,
         "tactical" to Rule.ALWAYS,
         "hacker" to Rule.SOURCE_BUILD,

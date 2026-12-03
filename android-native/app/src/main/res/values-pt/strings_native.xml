@@ -222,6 +222,7 @@
     <string name="native_browse_kindMoe" formatted="false">Mistura de especialistas</string>
     <string name="native_browse_files" formatted="false">Arquivos</string>
     <!-- Truffle Vault -->
+    <string name="native_truffle_mascot" formatted="false">Mascote do BOAR</string>
     <string name="native_truffle_cosmo" formatted="false">Boar Cósmico</string>
     <string name="native_truffle_quantum" formatted="false">Boar Quântico</string>
     <string name="native_truffle_tactical" formatted="false">Boar Tático</string>
@@ -274,12 +275,12 @@
     <string name="native_vault_equip" formatted="false">Usar</string>
     <string name="native_vault_unlockedOn" formatted="false">Liberado em {{date}}</string>
     <string name="native_vault_fresh" formatted="false">Novo avatar: {{name}}</string>
-    <string name="native_vault_themesLocked" formatted="false">Mais {{n}} temas são liberados pelos plugins e pelos avatares.</string>
     <string name="native_vault_themes" formatted="false">Temas</string>
     <string name="native_vault_labClue" formatted="false">Liberado por um plugin</string>
     <string name="native_rule_ALWAYS" formatted="false">Óculos de visão noturna, para todos.</string>
     <string name="native_rule_FIRST_ANSWER" formatted="false">Faça sua primeira pergunta ao BOAR.</string>
     <string name="native_rule_FIRST_SOURCED" formatted="false">Receba uma resposta com uma fonte.</string>
+    <string name="native_rule_ANSWERS_5" formatted="false">5 respostas.</string>
     <string name="native_rule_ANSWERS_10" formatted="false">10 respostas.</string>
     <string name="native_rule_ANSWERS_50" formatted="false">50 respostas.</string>
     <string name="native_rule_ANSWERS_100" formatted="false">100 respostas.</string>

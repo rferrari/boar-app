@@ -11,6 +11,7 @@ and the launcher icons, which the app only builds in when the flag boar.truffleL
   launcherIcons/AndroidManifest.xml                  one disabled <activity-alias> per icon, between the truffle markers
 
 A 1024 px file at art/icons/hires/<id>.png or .webp (no frame) replaces that icon's grid crop: drop it in and run again.
+An icon with "file" (a path relative to art/icons) instead of a grid uses that image whole, as the mascot uses brand_pfp.
 
   python3 -I scripts/build-truffle-icons.py                 # write
   python3 -I scripts/build-truffle-icons.py --sheet out.png # also a contact sheet of every avatar
@@ -40,6 +41,9 @@ FRAME_INSET = 0.085  # share of the tile on each side taken by the baked-in roun
 
 
 def art_for(icon, grids):
+    # Art used whole, no frame to crop (the mascot: BOAR's own brand_pfp, not a new drawing).
+    if "file" in icon:
+        return Image.open(ART / icon["file"]).convert("RGB")
     for ext in ("png", "webp"):
         hires = ART / "hires" / f"{icon['id']}.{ext}"
         if hires.exists():

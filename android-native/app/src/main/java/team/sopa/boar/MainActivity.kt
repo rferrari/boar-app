@@ -158,8 +158,8 @@ class MainActivity : ComponentActivity() {
                 override fun setLanguage(id: String?) { recreate() }
             }
             androidx.compose.runtime.CompositionLocalProvider(team.sopa.boar.appearance.LocalTruffle provides truffle) {
-                // A theme unlocked by Boar Avatars applies only while that experiment is on.
-                BoarTheme(theme.takeIf { avatarsOn || it == null || it in team.sopa.boar.ui.theme.Themes.open }, fontScale) {
+                // Every theme applies, whatever Boar Avatars is (adam, Dec 3).
+                BoarTheme(theme, fontScale) {
                     if (locked.value) team.sopa.boar.ui.security.LockScreen(services.pinLock) { locked.value = false }
                     else androidx.compose.foundation.layout.Box {
                         App(services, prefs)
