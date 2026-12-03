@@ -321,9 +321,11 @@ class BoarServices private constructor(private val context: Context) {
         }.getOrDefault(0)
     }
 
+    /** The search model's own similarity floors (granite r2's: the catalog's search model), for every Retriever. */
+    val searchFloors: team.sopa.boar.engine.rag.SearchModelFloors get() = team.sopa.boar.engine.rag.SearchModelFloors.forModel(embeddingSha)
+
     val retriever: Retriever by lazy {
-        // The search model's own similarity floors (granite r2's: the catalog's search model).
-        Retriever(knowledgeBase, { packs }, { text -> runBlocking { embed(text) } }, { lexicon }, team.sopa.boar.engine.rag.SearchModelFloors.forModel(embeddingSha))
+        Retriever(knowledgeBase, { packs }, { text -> runBlocking { embed(text) } }, { lexicon }, searchFloors)
     }
 
     /**

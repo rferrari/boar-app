@@ -30,7 +30,9 @@ object RetrievalParityRunner {
         val questions = JSONArray(questionsJson).let { a -> List(a.length()) { a.getString(it) } }
         val services = BoarServices.get(context)
         val embedded = LinkedHashMap<String, FloatArray>()
-        val retriever = Retriever(services.knowledgeBase, { services.packs }, { t -> runBlocking { services.embed(t) }.also { embedded[t] = it } }, { services.lexicon })
+        // The chat's floors: without them the adb diagnostic searched r2's vectors with bge-small's (Exp 3, Dec 3).
+        val retriever = Retriever(services.knowledgeBase, { services.packs }, { t -> runBlocking { services.embed(t) }.also { embedded[t] = it } }, { services.lexicon },
+            services.searchFloors)
         val results = JSONArray()
         for ((i, q) in questions.withIndex()) {
             val t0 = android.os.SystemClock.elapsedRealtime()
