@@ -908,8 +908,7 @@
     <string name="native_bench_engine" formatted="false">Engine settings</string>
     <string name="native_bench_speedButton" formatted="false">Run the speed test</string>
     <string name="native_bench_askButton" formatted="false">Ask a test question</string>
-    <string name="native_models_pluginModelsTitle" formatted="false">Plugin models</string>
-    <string name="native_models_pluginModelsNote" formatted="false">Models plugins use by themselves. Remove one to free its space: it stays here, so you can download it again.</string>
+    <string name="native_models_typeImage" formatted="false">Image models</string>
     <string name="native_models_pluginModelUsedBy" formatted="false">On the phone, used by {{plugin}}</string>
     <string name="native_models_pluginModelOff" formatted="false">{{plugin}} is off: turn it on in Plugins to use it.</string>
     <string name="native_models_pluginModelNoRoom" formatted="false">Doesn\'t fit yet: free {{missing}} more on the phone first.</string>
