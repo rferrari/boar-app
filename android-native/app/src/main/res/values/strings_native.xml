@@ -915,4 +915,10 @@
     <string name="native_models_pluginModelUsedBy" formatted="false">On the phone, used by {{plugin}}</string>
     <string name="native_models_pluginModelOff" formatted="false">{{plugin}} is off: turn it on in Plugins to use it.</string>
     <string name="native_models_pluginModelNoRoom" formatted="false">Doesn\'t fit yet: free {{missing}} more on the phone first.</string>
+    <string name="native_eval_vitals_peak" formatted="false">peak</string>
+    <string name="native_eval_vitals_ram" formatted="false">RAM {{free}} GB free of {{total}} GB</string>
+    <string name="native_eval_vitals_cool" formatted="false">not throttling</string>
+    <string name="native_eval_vitals_light" formatted="false">light throttling</string>
+    <string name="native_eval_vitals_moderate" formatted="false">moderate throttling</string>
+    <string name="native_eval_vitals_severe" formatted="false">severe throttling</string>
 </resources>

@@ -915,4 +915,10 @@
     <string name="native_models_pluginModelUsedBy" formatted="false">No celular, usado pelo {{plugin}}</string>
     <string name="native_models_pluginModelOff" formatted="false">O {{plugin}} está desligado: ligue-o em Plugins para usar.</string>
     <string name="native_models_pluginModelNoRoom" formatted="false">Ainda não cabe: libere mais {{missing}} no celular antes.</string>
+    <string name="native_eval_vitals_peak" formatted="false">pico</string>
+    <string name="native_eval_vitals_ram" formatted="false">RAM {{free}} GB livres de {{total}} GB</string>
+    <string name="native_eval_vitals_cool" formatted="false">sem redução</string>
+    <string name="native_eval_vitals_light" formatted="false">redução leve</string>
+    <string name="native_eval_vitals_moderate" formatted="false">redução moderada</string>
+    <string name="native_eval_vitals_severe" formatted="false">redução forte</string>
 </resources>

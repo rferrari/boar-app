@@ -50,8 +50,18 @@ import java.util.Locale
  * free RAM and BOAR's own memory. Read every second, as the Vitals plugin does, with no plugin needed (the bench is in
  * every build, the plugin is not). English only, like the rest of the bench (adb only).
  */
+/**
+ * The card's words: English on the bench (adb only); the Evaluation page passes its translated ones (adam, Dec 3: the
+ * bench's vitals on the evaluation page). [ram] has {{free}} and {{total}}; [thermal] is none, light, moderate, severe.
+ */
+internal data class VitalsWords(
+    val peak: String = "peak",
+    val ram: String = "RAM {{free}} GB free of {{total}} GB",
+    val thermal: List<String> = listOf("not throttling", "light throttling", "moderate throttling", "severe throttling"),
+)
+
 @Composable
-internal fun BenchVitals() {
+internal fun BenchVitals(words: VitalsWords = VitalsWords()) {
     val c = Boar.colors
     val type = Boar.type
     val ctx = LocalContext.current
@@ -70,7 +80,7 @@ internal fun BenchVitals() {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(s.tempC?.let { String.format(Locale.US, "%.1f °C", it) } ?: "— °C", style = type.titleSm, color = heatColor(s.tempC), fontWeight = FontWeight.ExtraBold)
             Column(Modifier.weight(1f)) {
-                Text(listOfNotNull(thermalWord(s.thermal), temps.maxOrNull()?.let { String.format(Locale.US, "peak %.1f", it) }).joinToString(" · "),
+                Text(listOfNotNull(thermalWord(s.thermal, words), temps.maxOrNull()?.let { words.peak + String.format(Locale.US, " %.1f", it) }).joinToString(" · "),
                     style = type["mono.xs"], color = c.textMuted, maxLines = 1)
                 Spark(temps, Modifier.fillMaxWidth().height(14.dp))
             }
@@ -93,7 +103,7 @@ internal fun BenchVitals() {
             Column(Modifier.weight(1f)) {
                 Text(listOfNotNull(avg?.let { String.format(Locale.US, "CPU %.1f GHz", it / 1000) }, String.format(Locale.US, "BOAR %s GB", gb(s.boarBytes))).joinToString(" · "),
                     style = type["mono.xs"], color = c.textSecondary, maxLines = 1)
-                Text(String.format(Locale.US, "RAM %s GB free of %s GB", gb(s.ramFree), gb(s.ramTotal)), style = type["mono.xs"], color = c.textSecondary, maxLines = 1)
+                Text(words.ram.replace("{{free}}", gb(s.ramFree)).replace("{{total}}", gb(s.ramTotal)), style = type["mono.xs"], color = c.textSecondary, maxLines = 1)
             }
         }
     }
@@ -125,12 +135,12 @@ private fun readSample(ctx: Context): BenchSample {
 
 private fun gb(b: Long) = String.format(Locale.US, "%.1f", b / 1073741824.0)
 
-private fun thermalWord(status: Int?): String? = when (status) {
+private fun thermalWord(status: Int?, words: VitalsWords): String? = when (status) {
     null -> null
-    PowerManager.THERMAL_STATUS_NONE -> "not throttling"
-    PowerManager.THERMAL_STATUS_LIGHT -> "light throttling"
-    PowerManager.THERMAL_STATUS_MODERATE -> "moderate throttling"
-    else -> "severe throttling"
+    PowerManager.THERMAL_STATUS_NONE -> words.thermal[0]
+    PowerManager.THERMAL_STATUS_LIGHT -> words.thermal[1]
+    PowerManager.THERMAL_STATUS_MODERATE -> words.thermal[2]
+    else -> words.thermal[3]
 }
 
 @Composable

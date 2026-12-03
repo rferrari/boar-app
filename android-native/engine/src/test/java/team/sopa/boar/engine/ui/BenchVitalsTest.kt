@@ -19,7 +19,7 @@ class BenchVitalsTest {
     }
 
     @Test fun `CPU and BOAR on one line, the free RAM on its own, in words`() {
-        assertTrue(vitals.contains("\"RAM %s GB free of %s GB\"") && !vitals.contains("RAM %s / %s GB free"))
+        assertTrue(vitals.contains("\"RAM {{free}} GB free of {{total}} GB\"") && !vitals.contains("RAM %s / %s GB free"))
         assertTrue(vitals.contains("\"BOAR %s GB\"") && vitals.contains("maxLines = 1"))
     }
 }
