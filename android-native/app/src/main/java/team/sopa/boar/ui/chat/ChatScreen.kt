@@ -175,6 +175,17 @@ fun ChatScreen(
         // runs on every streamed token.
         if (follow && !list.isScrollInProgress && state.messages.isNotEmpty()) list.scrollToItem(state.messages.size - 1, Int.MAX_VALUE / 2)
     }
+    // What grows after the text (a plugin's card, the receipt row, the Keep going step, a picture) and a change of the
+    // screen's height (the keyboard going) change neither key above: while following, any room below the end is
+    // scrolled to (adam, Nov 28: "the auto scroll to end on chat page do not work very well").
+    val count by androidx.compose.runtime.rememberUpdatedState(state.messages.size)
+    LaunchedEffect(list) {
+        // All three in the flow: room that appears during a scroll is caught when the scroll ends (adam on the F3, Dec 3:
+        // the end of an answer stopped above its number check).
+        snapshotFlow { follow && list.canScrollForward && !list.isScrollInProgress }.collect { behind ->
+            if (behind && count > 0) list.scrollToItem(count - 1, Int.MAX_VALUE / 2)
+        }
+    }
     Box(Modifier.fillMaxSize().background(c.bgTerminal)) {
         Ambient()
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
