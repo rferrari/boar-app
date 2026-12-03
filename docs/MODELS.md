@@ -54,10 +54,10 @@ when the user asks:
 downloads it. Knowledge packs must be embedded with this exact file (checked by SHA-256), or the app ignores them.
 Its similarity floors are its own (`SearchModelFloors.GRANITE_R2`), picked by that SHA-256.
 
-Memory: the weights take about 186 MB resident once loaded (bge-small, the 2.x model: 43 MB). llama.cpp also keeps an
-output buffer of vocabulary × tokens × 4 bytes for the longest text embedded so far, and r2's vocabulary is 180,000
-tokens (bge-small's 30,522): a 512-token text grows it to about 350 MB (bge-small: about 60 MB). A question is a few
-tokens; long passages (the built-in articles, your files) are what grow it.
+Memory: about 186 MB resident once loaded, and about 200 MB after a 512-token text (bge-small, the 2.x model: 43 and
+56 MB). Unpatched llama.cpp would also keep a logits buffer of vocabulary × tokens × 4 bytes, about 350 MB for r2's
+180,000-token vocabulary; BOAR's build-time patch 1 (`engine/src/main/cpp/llama-patches.cmake`) gives a pooled
+embeddings context no logits buffer. The embeddings are bit-identical with and without it.
 
 ## Local knowledge base and retrieval index
 
