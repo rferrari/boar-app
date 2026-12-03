@@ -117,6 +117,13 @@ interface LabPlugin {
     /** The engine slot: models this lab runs on its own engine, listed with the app's (team.sopa.boar.plugins.EnginePlugins). */
     val engine: team.sopa.boar.plugins.EngineProvider? get() = null
 
+    /**
+     * The model slot: models this lab downloads for itself (Designer's drawing model), not answer models. The Model Catalog
+     * lists them in Plugin models, where the user downloads and removes them, and a removed one stays listed with Download
+     * (team.sopa.boar.plugins.PluginModels). Listed while the lab is in the build, switched on or off.
+     */
+    val catalogModels: List<team.sopa.boar.plugins.PluginModel> get() = emptyList()
+
     /** The tool slot: looks at the question before the model and answers it or adds context (team.sopa.boar.plugins.AnswerTools). */
     val answerTool: team.sopa.boar.plugins.AnswerTool? get() = null
 

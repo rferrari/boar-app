@@ -13,7 +13,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import team.sopa.boar.app.BoarServices
 import team.sopa.boar.engine.models.AssetKind
-import team.sopa.boar.engine.models.AssetStore
 import team.sopa.boar.engine.models.CatalogAsset
 import team.sopa.boar.engine.labs.DesignerCanvas
 import team.sopa.boar.engine.labs.DesignerCrop
@@ -134,6 +133,8 @@ data class ImageLabState(
     val engineFound: Boolean = true,
     val modelPresent: Boolean = false,
     val downloadPct: Int? = null,
+    /** Bytes of the model downloaded so far, while downloading. */
+    val downloadBytes: Long = 0,
     val style: ImageLab.Style = ImageLab.Style.ENGRAVING,
     val defaultStyle: ImageLab.Style = ImageLab.Style.ENGRAVING,
     val defaultSize: ImageLab.Canvas = ImageLab.CANVASES.first(),
@@ -162,7 +163,6 @@ data class ImageLabState(
 
 class ImageLabViewModel(app: Application) : AndroidViewModel(app) {
     private val services = BoarServices.get(app)
-    private val store = AssetStore(app.filesDir, services.catalog)
     private val _state = MutableStateFlow(ImageLabState())
     val state: StateFlow<ImageLabState> = _state
     private var job: Job? = null
@@ -173,6 +173,19 @@ class ImageLabViewModel(app: Application) : AndroidViewModel(app) {
         val dz = ImageLab.defaultCanvas()
         _state.update { it.copy(style = ds, defaultStyle = ds, size = dz, defaultSize = dz) }
         refresh()
+        // The model's download and removal live in PluginModels, shared with the Model Catalog: what happens there shows here.
+        viewModelScope.launch {
+            var lastError: String? = null
+            team.sopa.boar.plugins.PluginModels.states.collect { rows ->
+                val r = rows[ImageLab.MODEL.id] ?: return@collect
+                _state.update { s ->
+                    s.copy(downloadPct = if (r.downloading) (r.progress * 100).toInt() else null, downloadBytes = if (r.downloading) r.bytesWritten else 0,
+                        modelPresent = if (r.downloading) false else r.present || SdRunner.modelFile(app).length() == ImageLab.MODEL.sizeBytes,
+                        error = if (r.error != null && r.error != lastError) r.error else s.error)
+                }
+                lastError = r.error
+            }
+        }
     }
 
     /** "From your last chat": read each time the screen opens (the view model outlives it), so it's the latest chat. */
@@ -190,28 +203,44 @@ class ImageLabViewModel(app: Application) : AndroidViewModel(app) {
         _state.value.variations?.let { v -> _state.update { s -> s.copy(variations = v.filter { it.isFile }.ifEmpty { null }) } }
     }
 
-    /** Deletes the image model (its 683 MB come back); the drawings stay. Not while drawing or downloading. */
+    /**
+     * Deletes the image model (its 683 MB come back); the drawings stay. Not while drawing or downloading. Through
+     * PluginModels, as the Model Catalog does, so the catalog shows it removed (and still listed, with Download).
+     */
     fun removeModel() {
         if (_state.value.phase != null || _state.value.downloadPct != null) return
-        val f = SdRunner.modelFile(getApplication())
-        f.delete(); java.io.File(f.path + ".part").delete()
-        refresh()
+        _state.update { it.copy(modelPresent = false) }
+        team.sopa.boar.plugins.PluginModels.remove(getApplication(), ImageLab.MODEL) { viewModelScope.launch { refresh() } }
     }
+
+    /** Stops the model's download and deletes what it wrote (the same as Cancel in the Model Catalog). */
+    fun cancelDownload() = team.sopa.boar.plugins.PluginModels.cancel(ImageLab.MODEL)
+
+    /** How much more free space the model's download needs; 0 when it fits. */
+    fun shortBy(): Long = team.sopa.boar.plugins.PluginModels.shortBy(getApplication(), ImageLab.MODEL)
 
     private fun refresh() {
         val ctx = getApplication<Application>()
         val gallery = SdRunner.outDir(ctx).listFiles { f -> f.extension == "png" }.orEmpty().sortedByDescending { it.lastModified() }
-        _state.update { it.copy(engineFound = SdRunner.engine(ctx) != null, modelPresent = SdRunner.modelFile(ctx).length() == ImageLab.MODEL.sizeBytes, gallery = gallery) }
+        _state.update { it.copy(engineFound = SdRunner.engine(ctx) != null, modelPresent = it.downloadPct == null && SdRunner.modelFile(ctx).length() == ImageLab.MODEL.sizeBytes, gallery = gallery) }
     }
 
+    /**
+     * Downloads the model through PluginModels (the Model Catalog's store: storage check, resume, sha256), so the catalog
+     * shows its progress too and leaving this page doesn't stop it. A failure's reason (no room, no connection) comes back
+     * as the state's error.
+     */
     fun download() {
         if (_state.value.downloadPct != null) return
         _state.update { it.copy(downloadPct = 0, error = null) }
+        team.sopa.boar.plugins.PluginModels.download(getApplication(), ImageLab.MODEL)
+        // The collector can miss the end: a retry that fails the same way at once ends on a row equal to the one before,
+        // which StateFlow doesn't send again, and downloadPct (the retry guard) would stay. So the last row is read here too.
         viewModelScope.launch {
-            runCatching { store.download(ImageLab.MODEL) { p -> _state.update { it.copy(downloadPct = (p.bytesDone * 100 / p.bytesTotal.coerceAtLeast(1)).toInt()) } } }
-                .onFailure { _ -> _state.update { it.copy(error = team.sopa.boar.ui.I18n.t(getApplication(), "native.labs.image.downloadFailed")) } }
-            _state.update { it.copy(downloadPct = null) }
-            refresh()
+            team.sopa.boar.plugins.PluginModels.awaitIdle(ImageLab.MODEL.id)
+            val r = team.sopa.boar.plugins.PluginModels.states.value[ImageLab.MODEL.id] ?: return@launch
+            if (!r.downloading) _state.update { it.copy(downloadPct = null, downloadBytes = 0,
+                modelPresent = r.present || SdRunner.modelFile(getApplication()).length() == ImageLab.MODEL.sizeBytes, error = r.error ?: it.error) }
         }
     }
 

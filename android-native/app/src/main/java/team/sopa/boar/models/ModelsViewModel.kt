@@ -66,7 +66,14 @@ data class ModelsState(
     val lastUsed: Map<String, Long> = emptyMap(),
     val added: Map<String, Long> = emptyMap(),
     val mine: Set<String> = emptySet(),
-)
+    /** Plugin models (team.sopa.boar.plugins.PluginModels): their own section, listed after removal too. */
+    val pluginModels: List<team.sopa.boar.plugins.PluginModels.Declared> = emptyList(),
+    /** Their rows, from the state the plugins' pages share. */
+    val pluginRows: Map<String, Row> = emptyMap(),
+) {
+    /** The models on the phone: changes when one is removed or finishes downloading, so the catalog's no-room line reads the space again. */
+    val onPhone: Set<String> get() = (rows + pluginRows).filterValues { it.present }.keys
+}
 
 /** The models and knowledge catalog (port of ModelCatalogScreen.tsx): download, use, remove. */
 class ModelsViewModel(app: Application) : AndroidViewModel(app) {
@@ -82,7 +89,11 @@ class ModelsViewModel(app: Application) : AndroidViewModel(app) {
         val filter = services.settings.modelFilter?.let { runCatching { ModelOrder.Filter.valueOf(it) }.getOrNull() } ?: ModelOrder.Filter.ALL
         _state.update { it.copy(items = sortedItems(), totalRamBytes = ram, sort = sort, filter = filter) }
         refresh()
+        // Plugin models: one state with the plugins' own pages (a removal in Designer shows here at once, and back).
+        viewModelScope.launch { team.sopa.boar.plugins.PluginModels.states.collect { rows -> _state.update { it.copy(pluginRows = rows) } } }
     }
+
+    private fun pluginModel(a: CatalogAsset) = _state.value.pluginModels.any { it.asset.id == a.id }
 
     // Answer models first (curated, then discovered), then the embedding model, then knowledge, as the catalog lists them.
     // A hidden model (no longer suggested) is listed only when it's on the phone.
@@ -160,8 +171,11 @@ class ModelsViewModel(app: Application) : AndroidViewModel(app) {
         val added = items.associate { a -> a.id to (stamped[a.id] ?: services.fileOf(a).takeIf { store.status(a).present }?.lastModified()) }
             .mapNotNull { (k, v) -> v?.let { k to it } }.toMap()
         val mine = services.discovered().map { it.id }.toSet()
+        val app = getApplication<Application>()
+        val plugins = team.sopa.boar.plugins.PluginModels.listed(app)
+        team.sopa.boar.plugins.PluginModels.refresh(app, plugins.map { it.asset })
         _state.update { s ->
-            s.copy(items = items, activeLlm = services.activeModel()?.id, lastUsed = lastUsed, added = added, mine = mine, rows = items.associate { a ->
+            s.copy(items = items, pluginModels = plugins, activeLlm = services.activeModel()?.id, lastUsed = lastUsed, added = added, mine = mine, rows = items.associate { a ->
                 val prev = s.rows[a.id] ?: Row()
                 // A Labs engine model placed over USB: present when its file or folder is there; the store never touches it.
                 a.id to prev.copy(present = if (a.externalPath != null) services.isInstalled(a) else store.status(a).present)
@@ -174,6 +188,7 @@ class ModelsViewModel(app: Application) : AndroidViewModel(app) {
     private val downloads = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.Job>()
 
     fun download(a: CatalogAsset) {
+        if (pluginModel(a)) { team.sopa.boar.plugins.PluginModels.download(getApplication(), a); return }
         if (a.externalPath != null) return // copied over USB, never downloaded
         if (_state.value.rows[a.id]?.downloading == true) return
         row(a.id) { Row(downloading = true) }
@@ -215,6 +230,7 @@ class ModelsViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Stops a download and deletes what it wrote so far. */
     fun cancelDownload(a: CatalogAsset) {
+        if (pluginModel(a)) { team.sopa.boar.plugins.PluginModels.cancel(a); return }
         downloads[a.id]?.cancel() ?: return
         refresh()
     }
@@ -277,6 +293,8 @@ class ModelsViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun remove(a: CatalogAsset) {
+        // A plugin model: its file goes, its card stays with Download (PluginModels).
+        if (pluginModel(a)) { team.sopa.boar.plugins.PluginModels.remove(getApplication(), a); return }
         safeScope.launch(Dispatchers.IO) {
             // The answer being written (and the queue) stop first, as with Use: the next question must not start on a
             // deleted model (validator Q-5). Still answering after the wait: nothing is deleted.

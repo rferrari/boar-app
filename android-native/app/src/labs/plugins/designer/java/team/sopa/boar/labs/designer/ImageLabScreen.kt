@@ -104,10 +104,15 @@ object ImageGenLab : team.sopa.boar.labs.LabPlugin {
         when {
             ask == null -> null
             team.sopa.boar.engine.routing.ImageSafety.blocked(ask.subject) -> team.sopa.boar.plugins.ToolResult.Instant(DrawRequest.TOOL_REFUSED, DrawRequest.refused(ask.lang))
-            ctx == null || !SdRunner.ready(ctx) -> team.sopa.boar.plugins.ToolResult.Instant(DrawRequest.TOOL_NO_MODEL, DrawRequest.noModel(ask.lang))
+            // The engine missing (a build without libsdcli*.so) is said as such: downloading the model wouldn't help.
+            ctx == null || SdRunner.engine(ctx) == null -> team.sopa.boar.plugins.ToolResult.Instant(DrawRequest.TOOL_NO_ENGINE, DrawRequest.noEngine(ask.lang))
+            !SdRunner.ready(ctx) -> team.sopa.boar.plugins.ToolResult.Instant(DrawRequest.TOOL_NO_MODEL, DrawRequest.noModel(ask.lang))
             else -> { Illustrator.ask(query, ask); team.sopa.boar.plugins.ToolResult.Instant(DrawRequest.TOOL, DrawRequest.drawing(ask.lang, ask.subject)) }
         }
     }
+
+    /** The model slot: the drawing model, listed in the Model Catalog's Plugin models (download and remove there too). */
+    override val catalogModels = listOf(team.sopa.boar.plugins.PluginModel(ImageLab.MODEL, "native.labs.image.catalogNote"))
 
     override val emoji = "🎨"
     override val art = team.sopa.boar.R.drawable.truffle_retrowave
@@ -162,10 +167,13 @@ object ImageGenLab : team.sopa.boar.labs.LabPlugin {
         if (!Illustrator.drawable(a)) return emptyList()
         val st = Illustrator.status(ctx, a.id)
         val running = st is Illustrator.Status.Choosing || st is Illustrator.Status.Drawing
-        val notReady = t("native.labs.image.illustrateNotReady")
-        // No drawing model (or engine) on the phone yet: 🎨 is greyed out and says where to get it, instead of failing on tap.
-        val ready = SdRunner.ready(ctx) // a file check, read each time the sheet is drawn so a fresh download counts
-        val label = t(when { !ready -> "native.labs.image.illustrateNeedsModel"; running -> "native.labs.image.illustrateRunning"; st is Illustrator.Status.Done -> "native.labs.image.illustrateAgain"; else -> "native.labs.image.illustrate" })
+        // No drawing engine in this build, or no model on the phone yet: 🎨 is greyed out and says which (the engine first:
+        // downloading the model can't help without it), instead of failing on tap. File checks, read each time the sheet is
+        // drawn so a fresh download counts.
+        val missing = team.sopa.boar.engine.labs.DesignerReady.missing(SdRunner.engine(ctx) != null, SdRunner.modelFile(ctx).length() == ImageLab.MODEL.sizeBytes)
+        val ready = missing == team.sopa.boar.engine.labs.DesignerReady.Missing.NONE
+        val notReady = t(team.sopa.boar.engine.labs.DesignerReady.notReadyKey(missing))
+        val label = t(team.sopa.boar.engine.labs.DesignerReady.illustrateKey(missing, running, st is Illustrator.Status.Done))
         // The row draws at once with the defaults; ✎ opens the style and size sheet first (adam, Nov 11), in every profile.
         return listOf(team.sopa.boar.labs.LabAction("🎨", label, done = st is Illustrator.Status.Done, enabled = ready && !running, art = art,
             onEdit = { Illustrator.asking = a.id }) { Illustrator.start(ctx, a, notReady) })
@@ -369,11 +377,33 @@ private fun CanvasArt(state: ImageLabState, vm: ImageLabViewModel, ready: Boolea
         !state.engineFound -> EmptyFrame(frame) { Text(t("native.labs.image.noEngine"), style = Boar.type.body, color = c.textSecondary, textAlign = TextAlign.Center) }
         // No model yet: the frame holds the download (one tap, its percentage), with the model's licence note.
         !state.modelPresent -> EmptyFrame(frame) {
+            // Asked once when the page opens without the model (adam, Dec 2); "Not now" leaves the same offer in the frame.
+            var asked by rememberSaveable { mutableStateOf(false) }
+            val short = remember(state.downloadPct, state.error) { vm.shortBy() }
+            if (!asked && state.downloadPct == null) androidx.compose.material3.AlertDialog({ asked = true },
+                title = { Text(t("native.labs.image.askDownloadTitle")) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(t("native.labs.image.askDownload"))
+                        if (short > 0) Text(t("native.labs.image.noRoom", "missing" to team.sopa.boar.ui.models.formatMB(short)), color = c.textAccentAmber)
+                    }
+                },
+                confirmButton = { androidx.compose.material3.TextButton({ asked = true; vm.download() }) { Text(t("native.labs.image.download"), color = c.textAccentEmerald) } },
+                dismissButton = { androidx.compose.material3.TextButton({ asked = true }) { Text(t("native.labs.image.notNow")) } },
+                containerColor = c.bgCard, titleContentColor = c.textHeading, textContentColor = c.textSecondary)
             Column(Modifier.verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(t("native.labs.image.noModelTitle"), style = Boar.type.titleSm, color = c.textHeading, textAlign = TextAlign.Center)
                 Text(t("native.labs.image.needModel"), style = Boar.type.caption, color = c.textMuted, textAlign = TextAlign.Center)
-                if (state.downloadPct != null) Busy(t("native.labs.image.downloading", "pct" to state.downloadPct))
-                else Pill(t("native.labs.image.download"), primary = true) { vm.download() }
+                if (state.downloadPct != null) {
+                    // The download with its progress (the Model Catalog shows the same one), and Cancel.
+                    Busy(t("native.labs.image.downloading", "pct" to state.downloadPct))
+                    androidx.compose.material3.LinearProgressIndicator(progress = { state.downloadPct / 100f }, modifier = Modifier.fillMaxWidth(0.8f), color = c.emerald500)
+                    Text("${team.sopa.boar.ui.models.formatMB(state.downloadBytes)} / ${team.sopa.boar.ui.models.formatMB(ImageLab.MODEL.sizeBytes)}", style = Boar.type["mono.xs"], color = c.textDim)
+                    Pill(t("native.labs.image.cancelDownload")) { vm.cancelDownload() }
+                } else {
+                    if (short > 0) Text(t("native.labs.image.noRoom", "missing" to team.sopa.boar.ui.models.formatMB(short)), style = Boar.type.caption, color = c.textAccentAmber, textAlign = TextAlign.Center)
+                    Pill(t("native.labs.image.download"), primary = true) { vm.download() }
+                }
             }
         }
         // 4 variations: a 2×2 that fills one by one; a finished one opens on the canvas when tapped.
@@ -444,11 +474,24 @@ private fun RoundOverlay(icon: Int, label: String, onClick: () -> Unit) {
     }
 }
 
-/** The latest 12 drawings; "All N ›" opens the media manager. */
+/**
+ * The latest 12 drawings; "All N ›" opens the media manager. A drawing that finishes (Draw, each of 4 variations, a crop's
+ * copy) scrolls the strip to it, at the front, newest first (adam, Dec 2): the strip kept its place and the new picture
+ * came in out of sight. Only a picture newer than any seen here scrolls it: opening the page or deleting one doesn't.
+ */
 @Composable
 private fun HistoryStrip(state: ImageLabState, onShow: (File) -> Unit, onManage: () -> Unit) {
     val c = Boar.colors
-    LazyRow(Modifier.fillMaxWidth().height(60.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    val newest = state.gallery.firstOrNull()
+    var seen by remember { mutableStateOf(newest?.lastModified() ?: 0L) }
+    androidx.compose.runtime.LaunchedEffect(newest) {
+        if (newest != null && newest.lastModified() > seen) {
+            seen = newest.lastModified()
+            list.animateScrollToItem(0)
+        }
+    }
+    LazyRow(Modifier.fillMaxWidth().height(60.dp), state = list, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
         contentPadding = PaddingValues(horizontal = 10.dp)) {
         items(state.gallery.take(STRIP), key = { it.path }) { f ->
             val sel = f == state.image
@@ -803,7 +846,8 @@ private fun Busy(label: String) = Row(verticalAlignment = Alignment.CenterVertic
 private fun IllustrateSheet(a: team.sopa.boar.plugins.AnswerRef, onClose: () -> Unit) {
     val c = Boar.colors
     val ctx = LocalContext.current
-    val notReady = t("native.labs.image.illustrateNotReady")
+    val notReady = t(team.sopa.boar.engine.labs.DesignerReady.notReadyKey(
+        team.sopa.boar.engine.labs.DesignerReady.missing(SdRunner.engine(ctx) != null, SdRunner.modelFile(ctx).length() == ImageLab.MODEL.sizeBytes)))
     var style by remember { mutableStateOf(ImageLab.defaultStyle()) }
     val size = ImageLab.defaultCanvas()
     androidx.compose.material3.ModalBottomSheet(onDismissRequest = onClose, containerColor = c.bgCardElevated) {
