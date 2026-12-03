@@ -107,20 +107,20 @@ fun ModelsScreen(state: ModelsState, vm: ModelsViewModel, onBrowse: () -> Unit =
             }
             // Plugin models (adam, Dec 2): what a plugin downloads for itself (Designer's drawing model), in their own place
             // after the answer models, whatever the sort and the chips pick. Unlike the search model the user downloads and removes
-            // them here, and a removed one stays listed with Download, to get it back.
-            if (state.pluginModels.isNotEmpty()) {
-                item {
-                    Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(t("native.models.pluginModelsTitle"), style = Boar.type.titleSm, color = c.textHeading)
-                        Text(t("native.models.pluginModelsNote"), style = Boar.type.subtext, color = c.textMuted)
-                    }
+            // them here, and a removed one stays listed with Download, to get it back. One heading per type, "Image models",
+            // with no note (adam, Dec 3: "i think its intuitive").
+            for ((type, ofType) in state.pluginModels.groupBy { it.model.type }) {
+                item(key = "plugin-type:" + type.name) {
+                    Text(t(type.titleKey), style = Boar.type.titleSm, color = c.textHeading, modifier = Modifier.padding(top = 8.dp))
                 }
-                items(state.pluginModels, key = { "plugin:" + it.asset.id }) { p ->
+                items(ofType, key = { "plugin:" + it.asset.id }) { p ->
                     val row = state.pluginRows[p.asset.id]
                     CatalogCard(p.asset, row, false, state.totalRamBytes, false, false, vm, plugin = p, spaceKey = state.onPhone)
                 }
             }
             // After the models (adam, Nov 28: "send discover and evaluations to bottom"): more models, then Models Evaluation.
+            // A line between the catalog and Discover GGUF models (adam, Dec 3).
+            item(key = "discover-divider") { androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = 8.dp), color = c.borderSubtle) }
             item { HfCta(onBrowse) }
             onEvaluation?.let { open -> item { EvaluationCard(open) } }
         }

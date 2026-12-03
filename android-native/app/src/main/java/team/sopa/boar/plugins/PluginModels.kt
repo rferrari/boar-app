@@ -18,7 +18,10 @@ import team.sopa.boar.models.Row
 import java.io.File
 
 /** A model a plugin downloads for itself ([asset]); [noteKey]: the string key of its line in the Model Catalog. */
-data class PluginModel(val asset: CatalogAsset, val noteKey: String? = null)
+data class PluginModel(val asset: CatalogAsset, val type: Type, val noteKey: String? = null) {
+    /** What the model makes; the Model Catalog lists plugin models under their type's heading (adam, Dec 3: "Image models"). */
+    enum class Type(val titleKey: String) { IMAGE("native.models.typeImage") }
+}
 
 /**
  * The model slot (adam, Dec 2): models a Boar Labs plugin downloads for itself, such as Designer's drawing model, not

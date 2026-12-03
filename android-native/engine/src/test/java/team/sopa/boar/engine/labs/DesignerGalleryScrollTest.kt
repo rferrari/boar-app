@@ -28,10 +28,10 @@ class DesignerGalleryScrollTest {
 
     @Test fun `no jump when the page opens or a picture is deleted`() {
         val s = strip()
-        // What was newest when the strip appeared is remembered, so opening the page doesn't scroll; a delete leaves an
-        // older newest, which isn't newer than what was seen.
+        // What was newest when the strip appeared is remembered, and the decision is DesignerGallery.scrollsToNewest
+        // (its behaviour: DesignerGalleryTest): opening the page doesn't scroll; a delete leaves an older newest.
         assertTrue(s.contains("var seen by remember { mutableStateOf(newest?.lastModified() ?: 0L) }"))
-        assertTrue(s.contains("newest.lastModified() > seen"))
+        assertTrue(s.contains("DesignerGallery.scrollsToNewest(newest?.lastModified(), seen)"))
     }
 
     @Test fun `the new picture is the selected one in the strip`() {

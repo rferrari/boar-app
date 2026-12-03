@@ -175,13 +175,20 @@ class ImageLabViewModel(app: Application) : AndroidViewModel(app) {
         refresh()
         // The model's download and removal live in PluginModels, shared with the Model Catalog: what happens there shows here.
         viewModelScope.launch {
+            // The download's own failure line, as last shown: cleared when that download restarts or ends well (a retry from the
+            // Model Catalog), while a drawing's error stays (CodeRabbit, PR 151).
             var lastError: String? = null
+            var owned: String? = null
             team.sopa.boar.plugins.PluginModels.states.collect { rows ->
                 val r = rows[ImageLab.MODEL.id] ?: return@collect
                 _state.update { s ->
                     s.copy(downloadPct = if (r.downloading) (r.progress * 100).toInt() else null, downloadBytes = if (r.downloading) r.bytesWritten else 0,
                         modelPresent = if (r.downloading) false else r.present || SdRunner.modelFile(app).length() == ImageLab.MODEL.sizeBytes,
-                        error = if (r.error != null && r.error != lastError) r.error else s.error)
+                        error = when {
+                            r.error != null && r.error != lastError -> r.error.also { owned = it }
+                            r.error == null && owned != null && s.error == owned -> null.also { owned = null }
+                            else -> s.error
+                        })
                 }
                 lastError = r.error
             }

@@ -112,7 +112,7 @@ object ImageGenLab : team.sopa.boar.labs.LabPlugin {
     }
 
     /** The model slot: the drawing model, listed in the Model Catalog's Plugin models (download and remove there too). */
-    override val catalogModels = listOf(team.sopa.boar.plugins.PluginModel(ImageLab.MODEL, "native.labs.image.catalogNote"))
+    override val catalogModels = listOf(team.sopa.boar.plugins.PluginModel(ImageLab.MODEL, team.sopa.boar.plugins.PluginModel.Type.IMAGE, "native.labs.image.catalogNote"))
 
     override val emoji = "🎨"
     override val art = team.sopa.boar.R.drawable.truffle_retrowave
@@ -137,6 +137,12 @@ object ImageGenLab : team.sopa.boar.labs.LabPlugin {
         val vm: ImageLabViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
         androidx.compose.runtime.LaunchedEffect(Unit) { vm.refreshLastChat(); vm.reload() }
         val state by vm.state.collectAsState()
+        // The download offer pops up only when the page opened without the model, not after a removal made while it's open
+        // (CodeRabbit, PR 151). Read off the file, as reload() does: the state's first value is a default, not the phone.
+        val entryContext = LocalContext.current
+        var offerOnEntry by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(SdRunner.modelFile(entryContext).length() != ImageLab.MODEL.sizeBytes) }
+        // Spent once the model is on the phone: a removal later in the same visit doesn't bring it back (CodeRabbit).
+        androidx.compose.runtime.LaunchedEffect(state.modelPresent) { if (state.modelPresent) offerOnEntry = false }
         val view = androidx.compose.ui.platform.LocalView.current
         androidx.compose.runtime.DisposableEffect(state.phase, state.downloadPct) {
             view.keepScreenOn = state.phase != null || state.downloadPct != null
@@ -155,7 +161,7 @@ object ImageGenLab : team.sopa.boar.labs.LabPlugin {
                 // made so far from the grid (CodeRabbit). It comes back when the run ends.
                 MediaManager(state.gallery, vm, onInfo = if (state.phase == null) { f -> vm.show(f); infoNext = true; managing = false } else null) { managing = false }
             }
-        } else DesignerCanvasScreen(state, vm, openInfo = infoNext, onInfoOpened = { infoNext = false }) { managing = true }
+        } else DesignerCanvasScreen(state, vm, offerDownload = offerOnEntry, openInfo = infoNext, onInfoOpened = { infoNext = false }) { managing = true }
     }
 
     /** 🎨 in the answer's 🧩 sheet: Illustrator picks what to draw and draws it below the answer. */
@@ -268,7 +274,7 @@ private fun styleName(key: String?) = t("native.labs.image.style.${key ?: "none"
  * button is the ⋯ menu (the drawings) and whose right one draws (Stop while drawing). Settings: the header's gear.
  */
 @Composable
-fun DesignerCanvasScreen(state: ImageLabState, vm: ImageLabViewModel, openInfo: Boolean = false, onInfoOpened: () -> Unit = {}, onManage: () -> Unit) {
+fun DesignerCanvasScreen(state: ImageLabState, vm: ImageLabViewModel, offerDownload: Boolean = true, openInfo: Boolean = false, onInfoOpened: () -> Unit = {}, onManage: () -> Unit) {
     val c = Boar.colors
     val ctx = LocalContext.current
     var subject by rememberSaveable { mutableStateOf("") }
@@ -296,7 +302,7 @@ fun DesignerCanvasScreen(state: ImageLabState, vm: ImageLabViewModel, openInfo: 
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).fillMaxWidth().background(c.bgSubtle).padding(start = 12.dp, end = 12.dp, top = 12.dp)) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                CanvasArt(state, vm, ready, busy, onInfo = { info = true }, onFull = { full = true }, onDelete = { deleting = true }, onShow = showFile)
+                CanvasArt(state, vm, ready, busy, offerDownload, onInfo = { info = true }, onFull = { full = true }, onDelete = { deleting = true }, onShow = showFile)
             }
             // The status line: nothing to tap (the gear is in the header since Nov 14).
             Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -370,7 +376,7 @@ private sealed interface Art {
 }
 
 @Composable
-private fun CanvasArt(state: ImageLabState, vm: ImageLabViewModel, ready: Boolean, busy: Boolean, onInfo: () -> Unit, onFull: () -> Unit, onDelete: () -> Unit, onShow: (File) -> Unit) {
+private fun CanvasArt(state: ImageLabState, vm: ImageLabViewModel, ready: Boolean, busy: Boolean, offerDownload: Boolean, onInfo: () -> Unit, onFull: () -> Unit, onDelete: () -> Unit, onShow: (File) -> Unit) {
     val c = Boar.colors
     val frame = Modifier.aspectRatio(state.size.w.toFloat() / state.size.h)
     when {
@@ -380,7 +386,7 @@ private fun CanvasArt(state: ImageLabState, vm: ImageLabViewModel, ready: Boolea
             // Asked once when the page opens without the model (adam, Dec 2); "Not now" leaves the same offer in the frame.
             var asked by rememberSaveable { mutableStateOf(false) }
             val short = remember(state.downloadPct, state.error) { vm.shortBy() }
-            if (!asked && state.downloadPct == null) androidx.compose.material3.AlertDialog({ asked = true },
+            if (offerDownload && !asked && state.downloadPct == null) androidx.compose.material3.AlertDialog({ asked = true },
                 title = { Text(t("native.labs.image.askDownloadTitle")) },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -486,8 +492,8 @@ private fun HistoryStrip(state: ImageLabState, onShow: (File) -> Unit, onManage:
     val newest = state.gallery.firstOrNull()
     var seen by remember { mutableStateOf(newest?.lastModified() ?: 0L) }
     androidx.compose.runtime.LaunchedEffect(newest) {
-        if (newest != null && newest.lastModified() > seen) {
-            seen = newest.lastModified()
+        if (team.sopa.boar.engine.labs.DesignerGallery.scrollsToNewest(newest?.lastModified(), seen)) {
+            seen = newest!!.lastModified()
             list.animateScrollToItem(0)
         }
     }
