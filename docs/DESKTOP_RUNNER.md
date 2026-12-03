@@ -19,12 +19,12 @@ phone. It doesn't replace the phone: speed, memory and heat are only measured th
 - Linux x86_64, JDK 17 (`JAVA_HOME`), CMake 3.22 or newer, a C++17 compiler (GCC or Clang).
 - The git submodules (llama.cpp and zstd under `android-native/engine/src/main/cpp`):
   `git submodule update --init`.
-- An answer model (GGUF) and the search model, BGE Small (`bge-small-en-v1.5-q8_0.gguf`, sha256 `ec38e8da…`). Both are
+- An answer model (GGUF) and the search model, granite-embedding-97m-multilingual-r2 (`granite-embedding-97m-multilingual-r2-Q8_0.gguf`, sha256 `bf3cc111…`). Both are
   listed with their download links and checksums in `android-native/app/src/main/assets/boar-data/catalog.json`
   (`sourceUrl`, `sha256`). By default the runner looks in `~/.local/share/boar-test-models/`
   (`qwen3-1.7b-q4km.gguf`, `embedding.gguf`).
 - Optional: knowledge packs (`.sqlite`), for example the Wikipedia Vital Articles pack from the GitHub release
-  `knowledge-pack-v1` (`wiki-vital5.sqlite`), or one you build (`docs/KNOWLEDGE_PACKS.md`). A pack embedded with
+  `knowledge-packs` (`wiki-vital5-en-r2.sqlite`), or one you build (`docs/KNOWLEDGE_PACKS.md`). A pack embedded with
   another search model is skipped, as on the phone. Packs, models and results are never committed.
 - For the GPU path: a llama-server binary built with CUDA, and an NVIDIA GPU (`nvidia-smi`).
 
@@ -105,7 +105,7 @@ kill "$(cat "${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/boar-serve-18080.pid")"
 | `BOAR_DESKTOP_LIB_DIR` | | The folder with the host `libboar_engine.so` (`run.sh` sets it) |
 | `BOAR_DESKTOP_MODEL` | `~/.local/share/boar-test-models/qwen3-1.7b-q4km.gguf` | The answer model |
 | `BOAR_DESKTOP_MODEL_ID` | the file name without `.gguf` | The row's `modelId`; a catalog id also gives its label |
-| `BOAR_DESKTOP_EMBEDDING` | `~/.local/share/boar-test-models/embedding.gguf` | The search model; it must be the catalog's BGE Small (checked by sha256) |
+| `BOAR_DESKTOP_EMBEDDING` | `~/.local/share/boar-test-models/embedding.gguf` | The search model; it must be the catalog's search model (checked by sha256). A knowledge base built with another one mixes two models' vectors: start a new `BOAR_DESKTOP_KB` |
 | `BOAR_DESKTOP_KB` | `<out>/aoair_knowledge.db` | The knowledge base file, built on the first run and reused |
 | `BOAR_DESKTOP_PACKS` | none | Pack files, colon-separated, opened read-only, in name order |
 | `BOAR_DESKTOP_THREADS` | every core | Threads for the answer model (the search model uses at most 4) |

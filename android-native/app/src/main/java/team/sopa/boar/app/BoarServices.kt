@@ -206,8 +206,8 @@ class BoarServices private constructor(private val context: Context) {
     /**
      * Debug and devtest builds only (EmbeddingTestSwitch): a search model pushed to files/embedding-test/embedding.gguf
      * replaces the catalog's from the next app start, and only packs built with that file load. Null in a release build
-     * whatever is on disk, so a release reads neither the file nor its hash. The built-in knowledge base keeps its
-     * bge-small vectors, so its meaning hits mean nothing while the switch is on: this is for timing and memory.
+     * whatever is on disk, so a release reads neither the file nor its hash. The built-in knowledge base keeps the
+     * catalog model's vectors, so its meaning hits mean nothing while the switch is on: this is for timing and memory.
      */
     private val testEmbedder: File? = EmbeddingTestSwitch.file(files)
 
@@ -321,7 +321,7 @@ class BoarServices private constructor(private val context: Context) {
     }
 
     val retriever: Retriever by lazy {
-        // The search model's own similarity floors (bge-small's today).
+        // The search model's own similarity floors (granite r2's: the catalog's search model).
         Retriever(knowledgeBase, { packs }, { text -> runBlocking { embed(text) } }, { lexicon }, team.sopa.boar.engine.rag.SearchModelFloors.forModel(embeddingSha))
     }
 

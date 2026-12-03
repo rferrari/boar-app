@@ -72,7 +72,7 @@ const USAGE = `usage: node scripts/build-wiki-pack.mjs --out FILE --shards A.par
                           keyword index without the English stemmer (meta.language, meta.tokenizer)
   --select FILE           keep only these articles: one page_id per line (anything after a tab is ignored)
   --cap-chars N           cut each article at N characters at a paragraph boundary, lead always kept (0 = whole)
-  --embedding-model GGUF  embed leads with this search model instead of the app's bge-small (its SHA-256 goes in meta)
+  --embedding-model GGUF  embed leads with this search model instead of the app's granite r2 (its SHA-256 goes in meta)
   --llama-embedding BIN   with --embedding-model: llama.cpp's llama-embedding built from the app's llama.cpp submodule`;
 
 const log = (msg) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${msg}`);

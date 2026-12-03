@@ -9,6 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import team.sopa.boar.engine.rag.SearchModelFloors
 import java.io.File
 
 /**
@@ -57,6 +58,20 @@ class EssentialPackTest {
             val entry: JsonObject = raw.single { it["id"]!!.jsonPrimitive.content == id }
             assertEquals(id, search.sha256, entry["embeddingModelSha256"]?.jsonPrimitive?.content)
         }
+    }
+
+    @Test fun `the search model is granite r2 and the retriever knows its floors`() {
+        // The clean-install release searches with granite-embedding-97m-multilingual-r2 (Q8_0): the topic packs, the
+        // Encyclopedia and Essential are built with it. A model SearchModelFloors doesn't know would get bge-small's
+        // floors, which let r2's unrelated passages (cosine ~0.67) through.
+        val search = catalog.models.single { it.kind == AssetKind.EMBEDDING && it.required }
+        assertEquals(SearchModelFloors.GRANITE_R2_SHA256, search.sha256)
+        assertEquals(SearchModelFloors.GRANITE_R2, SearchModelFloors.forModel(search.sha256))
+        assertEquals("models/embedding.gguf", search.filename)
+        assertTrue(catalog.models.none { it.sha256 == SearchModelFloors.BGE_SMALL_SHA256 })
+        // The Encyclopedia's Vital Articles pack is the r2 build, not the bge-small one on knowledge-pack-v1.
+        val vital = catalog.byId("wiki-vital5")!!
+        assertFalse(vital.sourceUrl.contains("/knowledge-pack-v1/"))
     }
 
     @Test fun `the APK carries the 300 built-in articles and no other article set`() {

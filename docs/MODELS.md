@@ -47,12 +47,17 @@ when the user asks:
 
 ## Search (embedding) model
 
-**[bge-small-en-v1.5](https://huggingface.co/BAAI/bge-small-en-v1.5)** (BAAI, MIT
-license), GGUF from
-[CompendiumLabs/bge-small-en-v1.5-gguf](https://huggingface.co/CompendiumLabs/bge-small-en-v1.5-gguf),
-file `bge-small-en-v1.5-q8_0.gguf` (37 MB). 33M parameters. Setup always downloads it.
-Knowledge packs must be embedded with this exact file (checked by SHA-256), or the app
-ignores them.
+**[granite-embedding-97m-multilingual-r2](https://huggingface.co/ibm-granite/granite-embedding-97m-multilingual-r2)**
+(IBM, Apache-2.0), converted to GGUF Q8_0 with the llama.cpp submodule's converter and hosted on the GitHub release
+`knowledge-packs` (`granite-embedding-97m-multilingual-r2-Q8_0.gguf`, 115 MB, sha256 `bf3cc111…`). 97M parameters,
+384 dimensions, CLS pooling, no query or passage prefix; the app reads at most 512 tokens per text. Setup always
+downloads it. Knowledge packs must be embedded with this exact file (checked by SHA-256), or the app ignores them.
+Its similarity floors are its own (`SearchModelFloors.GRANITE_R2`), picked by that SHA-256.
+
+Memory: the weights take about 186 MB resident once loaded (bge-small, the 2.x model: 43 MB). llama.cpp also keeps an
+output buffer of vocabulary × tokens × 4 bytes for the longest text embedded so far, and r2's vocabulary is 180,000
+tokens (bge-small's 30,522): a 512-token text grows it to about 350 MB (bge-small: about 60 MB). A question is a few
+tokens; long passages (the built-in articles, your files) are what grow it.
 
 ## Local knowledge base and retrieval index
 
@@ -79,7 +84,7 @@ chosen answer model. They differ in the knowledge they add:
 | Package | Catalog tier | Knowledge | Extra download |
 |---|---|---|---|
 | Essential | `full` | the 300 built-in topics + the Essential pack (`wiki-essential`, 1,000 Wikipedia articles) | about 4.4 MB |
-| Encyclopedia | `encyclopedia` | Essential + the Wikipedia Vital Articles pack (`wiki-vital5`, about 50,000 article introductions) | about 164 MB more |
+| Encyclopedia | `encyclopedia` | Essential + the Wikipedia Vital Articles pack (`wiki-vital5`, about 49,000 whole articles up to 5,500 characters) | about 284 MB more |
 
 Setup recommends the biggest package that fits in the free space, so most phones get
 the Vital Articles pack at setup. The pack is a release asset,
@@ -100,8 +105,8 @@ within the 50 GB storage budget without changing how retrieval works.
 
 ## Language scope
 
-The app's interface is in English and Portuguese. The search model (bge-small-en-v1.5)
-and the knowledge packs are English. Questions in other languages reach an English
+The app's interface is in English and Portuguese. The search model (granite r2) is
+multilingual, but the catalog's knowledge packs are English. Questions in other languages reach an English
 library, and their retrieval quality has not been evaluated.
 
 ## Deep Research: scope note

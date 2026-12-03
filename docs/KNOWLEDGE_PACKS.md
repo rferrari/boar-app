@@ -8,8 +8,8 @@ embeddings, all built on a computer so the phone doesn't have to index anything.
 
 ## Using the ready-made pack
 
-Setup downloads the Wikipedia Vital Articles pack (`wiki-vital5`, about 164 MB, from
-the GitHub release `knowledge-pack-v1`) as part of the Encyclopedia package, which it
+Setup downloads the Wikipedia Vital Articles pack (`wiki-vital5`, about 284 MB, from
+the GitHub release `knowledge-packs`, built with `scripts/build-wiki-pack.mjs`) as part of the Encyclopedia package, which it
 recommends when the phone has room. With the smaller Essential package, get it later in
 Settings → Offline Knowledge Base (RAG). You don't need anything below unless you want a
 bigger or custom pack.
@@ -39,10 +39,11 @@ What the builder does:
 2. Downloads each article's introduction through the Wikipedia API.
 3. Splits the introductions into chunks of about 600 characters (at most 3 per
    article).
-4. Embeds every chunk with the same bge-small-en-v1.5 model the app uses
-   (`assets/models/embedding.gguf`, downloaded and checksum-verified if missing),
-   using llama.cpp through `node-llama-cpp`. Desktop and phone embeddings match
-   (cosine similarity 0.9999).
+4. Embeds every chunk with the same search model the app uses, granite-embedding-97m-multilingual-r2
+   (`assets/models/embedding.gguf`, downloaded and checksum-verified if missing), through llama.cpp's
+   `llama-embedding` built from the app's own llama.cpp submodule (`BOAR_LLAMA_EMBEDDING=/path/to/llama-embedding`;
+   the builder stops without it). `node-llama-cpp`'s bundled llama.cpp doesn't reproduce this model (cosine 0.90),
+   the submodule's does (0.9999).
 5. Writes one SQLite file with the chunks, an FTS5 keyword index and the
    embeddings (8-bit), plus metadata.
 

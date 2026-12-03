@@ -183,7 +183,8 @@ class DesktopRunner {
                 Json.parseToJsonElement(File(repo, "assets/lexicon/pt-en.json").readText()).jsonObject.mapValues { it.value.jsonPrimitive.content }
             }.getOrDefault(emptyMap())
             val embed: (String) -> FloatArray = { text -> runBlocking { embedder.embed(text) } }
-            val retriever = Retriever(kb, { packs }, embed, { lexicon })
+            // The search model's own similarity floors, as BoarServices.retriever and DeviceEvalRunner pass them.
+            val retriever = Retriever(kb, { packs }, embed, { lexicon }, team.sopa.boar.engine.rag.SearchModelFloors.forModel(embSha))
             say("retrieval: knowledge base (${kb.chunkCount()} chunks) + ${packs.size} packs (${packs.joinToString { it.id }}), lexicon ${lexicon.size} names")
 
             // Auto settings for an 8 GB phone (the F3): context 4096, batch 512, F16 KV, repacked weights; this machine's threads.
