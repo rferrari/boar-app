@@ -158,10 +158,14 @@ fun VaultScreen(vault: TruffleVault, onBack: () -> Unit) {
 fun FreshTruffle(vault: TruffleVault) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     androidx.compose.runtime.LaunchedEffect(vault) {
-        vault.fresh.collect { id ->
-            val art = TruffleArt.byId[id] ?: return@collect
+        vault.fresh.collect { ids ->
+            // Several at once share one message: every name, the first one's face and Equip.
+            val known = ids.filter { it in TruffleArt.byId }
+            val id = known.firstOrNull() ?: return@collect
+            val art = TruffleArt.byId.getValue(id)
+            val names = known.joinToString(", ") { team.sopa.boar.ui.I18n.t(ctx, "native.truffle.$it") }
             team.sopa.boar.ui.Toasts.show(team.sopa.boar.ui.Toasts.Toast(
-                team.sopa.boar.ui.I18n.t(ctx, "native.vault.fresh", "name" to team.sopa.boar.ui.I18n.t(ctx, "native.truffle.$id")),
+                team.sopa.boar.ui.I18n.t(ctx, "native.vault.fresh", "name" to names),
                 image = art.avatar, action = team.sopa.boar.ui.I18n.t(ctx, "native.vault.equip"), onAction = { vault.equip(id) }))
         }
     }
