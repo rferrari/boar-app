@@ -34,7 +34,7 @@ class TruffleVault(private val context: Context, private val settings: AppSettin
     private val _enabled = MutableStateFlow(team.sopa.boar.BuildConfig.EXPERIMENTAL_FEATURES && (!SWITCH_SHOWN || prefs.getBoolean("experimental.on", true)))
     /**
      * Settings → Advanced tweaks → Boar Avatars (experimental), off by default. Off: BOAR's own avatar and launcher
-     * icon, only the open themes, no "Truffle unearthed" messages. Truffles are still counted, so turning it on later
+     * icon, no "Truffle unearthed" messages. Truffles are still counted, so turning it on later
      * finds them waiting.
      */
     val enabled: StateFlow<Boolean> = _enabled
@@ -96,16 +96,6 @@ class TruffleVault(private val context: Context, private val settings: AppSettin
                 portuguese = f.portuguese || portuguese,
                 bestTokPerSec = maxOf(f.bestTokPerSec, tokPerSec ?: 0.0),
             )
-        }
-    }
-
-    /** A plugin (a Lab) grants a theme. */
-    fun grantTheme(id: String) {
-        if (id in _state.value.themes) return
-        synchronized(this) {
-            val s = _state.value.copy(themes = _state.value.themes + (id to System.currentTimeMillis()))
-            _state.value = s
-            settings.truffleVault = Vault.toJson(s)
         }
     }
 

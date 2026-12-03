@@ -59,22 +59,15 @@ private val SILHOUETTE = ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
 @Composable
 fun ThemePicker(vault: TruffleVault, themeId: String?, onTheme: (String) -> Unit) {
     val c = Boar.colors
-    val state by vault.state.collectAsState()
-    val avatarsOn by vault.enabled.collectAsState()
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(t("native.vault.themes"), style = Boar.type.caption, color = c.textSecondary, fontWeight = FontWeight.SemiBold)
-        // Unlocked themes show (and apply) only while Boar Avatars is on.
-        val openThemes = Themes.all.filter {
-            it.id in Themes.open || (avatarsOn && (it.id in Themes.starter || it.id in state.themes || Themes.byAvatar[it.id]?.let { a -> a in state.unlocked } == true))
-        }
-        val selected = Themes.byId(themeId?.takeIf { avatarsOn || it in Themes.open }).id
+        // Every theme, always: none is locked or tied to Boar Avatars (adam, Dec 3). Only the avatars are earned by usage.
+        val selected = Themes.byId(themeId).id
         // Wraps like Settings' other choices: scrolling sideways cut the third theme at the edge (Large text, Oct 15).
         @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
         androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (th in openThemes) Chip("${th.icon} ${th.name}", th.id == selected) { onTheme(th.id) }
+            for (th in Themes.all) Chip("${th.icon} ${th.name}", th.id == selected) { onTheme(th.id) }
         }
-        val locked = Themes.all.size - openThemes.size
-        if (avatarsOn && locked > 0) Text(t("native.vault.themesLocked", "n" to locked), style = Boar.type.subtext, color = c.textMuted)
     }
 }
 
