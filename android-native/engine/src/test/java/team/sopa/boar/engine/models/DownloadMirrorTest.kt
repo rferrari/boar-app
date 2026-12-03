@@ -1,0 +1,22 @@
+package team.sopa.boar.engine.models
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class DownloadMirrorTest {
+    private val pack = "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/wiki-essential-en.sqlite"
+    private val hf = "https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/resolve/abc/Qwen3-1.7B-Q4_K_M.gguf"
+
+    @Test fun `a normal build fetches every file from its own address`() {
+        assertEquals(pack, DownloadMirror.url(pack, base = ""))
+        assertEquals(hf, DownloadMirror.url(hf, base = ""))
+    }
+
+    @Test fun `a mirror build fetches BOAR's release files from the mirror, keeping tag and name`() {
+        assertEquals("http://127.0.0.1:8899/knowledge-packs/wiki-essential-en.sqlite", DownloadMirror.url(pack, base = "http://127.0.0.1:8899/"))
+    }
+
+    @Test fun `a mirror build leaves other hosts alone`() {
+        assertEquals(hf, DownloadMirror.url(hf, base = "http://127.0.0.1:8899"))
+    }
+}

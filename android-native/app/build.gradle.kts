@@ -118,6 +118,12 @@ android {
         buildConfigField("boolean", "ALLOW_DEBUG_LOG", "$allowDebugLog")
         buildConfigField("boolean", "ALLOW_DRAWER_STATS", "$allowDrawerStats")
         buildConfigField("boolean", "ALLOW_UNCENSORED_MODELS", "$allowUncensored")
+        // Test builds only: BOAR's release files from a local mirror over adb reverse (DownloadMirror); http, so cleartext is
+        // allowed in that build alone.
+        val downloadMirror = providers.gradleProperty("boar.downloadMirror").orNull?.trim().orEmpty()
+        require(downloadMirror.isEmpty() || Regex("^http://(127\\.0\\.0\\.1|localhost):\\d+/?$").matches(downloadMirror)) { "boar.downloadMirror must be http://127.0.0.1:<port>" }
+        buildConfigField("String", "DOWNLOAD_MIRROR", "\"$downloadMirror\"")
+        manifestPlaceholders["cleartext"] = downloadMirror.isNotEmpty().toString()
         buildConfigField("boolean", "TRUFFLE_LAUNCHER_ICONS", "$truffleLauncherIcons")
         buildConfigField("boolean", "EXPERIMENTAL_FEATURES", "$experimental")
         // Lab ids to leave out of the grid (labs/LabPlugin.kt), e.g. boar.labs.hide=bigBrain,signboard.

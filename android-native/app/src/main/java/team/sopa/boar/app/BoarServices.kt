@@ -43,6 +43,7 @@ class BoarServices private constructor(private val context: Context) {
     val settings = AppSettings(File(files, "settings.json"))
 
     init {
+        team.sopa.boar.engine.models.DownloadMirror.base = team.sopa.boar.BuildConfig.DOWNLOAD_MIRROR
         // Staged answers are core since Nov 12 (adam): the setting decides. The old plugin's switch, once: off stays off.
         team.sopa.boar.plugins.AnswerModes.staged = { settings.stagedQuotes }
         runCatching {

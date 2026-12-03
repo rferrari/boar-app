@@ -145,7 +145,7 @@ class AssetStore(
         if (resumeFrom > 0) hashInto(md, dest, resumeFrom) {}
 
         for (attempt in 0..1) {
-            val conn = (URL(asset.sourceUrl).openConnection() as HttpURLConnection).apply {
+            val conn = (URL(DownloadMirror.url(asset.sourceUrl)).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 30_000
                 readTimeout = INACTIVITY_TIMEOUT_MS
                 instanceFollowRedirects = true
