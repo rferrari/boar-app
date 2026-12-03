@@ -13,10 +13,11 @@ class ChatFollowEndTest {
     private val chat = java.io.File("../app/src/main/java/team/sopa/boar/ui/chat/ChatScreen.kt").readText()
 
     @Test fun `the chat follows any growth below the end, not only the text`() {
-        val marker = "snapshotFlow { list.canScrollForward }"
+        // Following, room below and no scroll running, all read in the flow: room that appears during a scroll is caught
+        // when the scroll ends (Dec 3, F3).
+        val marker = "snapshotFlow { follow && list.canScrollForward && !list.isScrollInProgress }"
         assertTrue("ChatScreen follows canScrollForward", chat.contains(marker))
         val block = chat.substringAfter(marker).take(400)
-        assertTrue(block.contains("follow && !list.isScrollInProgress"))
         // The effect outlives the composition it started in: the count is read fresh, not the first state's.
         assertTrue(chat.contains("val count by androidx.compose.runtime.rememberUpdatedState(state.messages.size)"))
         assertTrue(block.contains("list.scrollToItem(count - 1, Int.MAX_VALUE / 2)"))
