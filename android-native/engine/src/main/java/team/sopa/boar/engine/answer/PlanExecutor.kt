@@ -154,9 +154,9 @@ class PlanExecutor(
                     // Every model uses its own chat template when its GGUF ships one ("if-embedded").
                     format = if (e.hasChatTemplate) "chat-template" else "plain"
                     val req = if (e.hasChatTemplate) {
-                        GenRequest(RagPure.assembleChatMessages(input.query, citations, input.systemPrompt, input.history, input.styleReminder), null, step.maxTokens ?: 512, 0.7f, emptyList(), step.timeoutMs ?: timeoutFor(step.maxTokens ?: 512))
+                        GenRequest(RagPure.assembleChatMessages(input.query, citations, input.systemPrompt, input.history, input.styleReminder), null, step.maxTokens ?: 512, team.sopa.boar.engine.Sampling.ANSWER_TEMPERATURE, emptyList(), step.timeoutMs ?: timeoutFor(step.maxTokens ?: 512))
                     } else {
-                        GenRequest(null, RagPure.assemblePrompt(input.query, citations, input.systemPrompt, input.history, input.styleReminder), step.maxTokens ?: 512, 0.7f, AnswerPipeline.DEFAULT_STOP_SEQUENCES, step.timeoutMs ?: timeoutFor(step.maxTokens ?: 512))
+                        GenRequest(null, RagPure.assemblePrompt(input.query, citations, input.systemPrompt, input.history, input.styleReminder), step.maxTokens ?: 512, team.sopa.boar.engine.Sampling.ANSWER_TEMPERATURE, AnswerPipeline.DEFAULT_STOP_SEQUENCES, step.timeoutMs ?: timeoutFor(step.maxTokens ?: 512))
                     }
                     var first: Double? = null
                     val start = clock()

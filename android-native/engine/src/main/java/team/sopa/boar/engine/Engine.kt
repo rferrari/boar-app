@@ -57,7 +57,7 @@ data class EngineParams(
 
 data class Sampling(
     val nPredict: Int = 512,
-    val temperature: Float = 0.7f,
+    val temperature: Float = ANSWER_TEMPERATURE,
     val topK: Int = 40,
     val topP: Float = 0.95f,
     val minP: Float = 0.05f,
@@ -65,6 +65,11 @@ data class Sampling(
     val seed: Int = -1,
     val stops: List<String> = emptyList(),
 ) {
+    companion object {
+        /** Every answer's sampling temperature (adam, 2 Dec: "lower model temperature from 0.7 to temp 0.3"). */
+        const val ANSWER_TEMPERATURE = 0.3f
+    }
+
     fun toJson(): String = JSONObject()
         .put("nPredict", nPredict).put("temperature", temperature.toDouble()).put("topK", topK)
         .put("topP", topP.toDouble()).put("minP", minP.toDouble()).put("repeatPenalty", repeatPenalty.toDouble())
