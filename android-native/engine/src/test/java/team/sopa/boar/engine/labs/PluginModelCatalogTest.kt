@@ -88,7 +88,7 @@ class PluginModelCatalogTest {
             for (k in listOf("illustrateNeedsEngine", "illustrateNoEngine", "illustrateNeedsModel", "illustrateNotReady", "askDownloadTitle", "askDownload",
                 "notNow", "noRoom", "cancelDownload")) assertTrue("$d $k", s.contains("name=\"native_labs_image_$k\""))
             val n = native(d)
-            for (k in listOf("pluginModelsTitle", "pluginModelsNote", "pluginModelUsedBy", "pluginModelOff", "pluginModelNoRoom"))
+            for (k in listOf("typeImage", "pluginModelUsedBy", "pluginModelOff", "pluginModelNoRoom"))
                 assertTrue("$d $k", n.contains("name=\"native_models_$k\""))
         }
         // The engine label doesn't say "model".
@@ -115,7 +115,9 @@ class PluginModelCatalogTest {
     @Test fun `the Model Catalog lists plugin models in their own section, removed ones too`() {
         val screen = read("main/java/team/sopa/boar/ui/models/ModelsScreen.kt")
         val plugin = section(screen, "// Plugin models", "item { HfCta(onBrowse) }")
-        assertTrue(plugin.contains("state.pluginModels") && plugin.contains("native.models.pluginModelsTitle"))
+        assertTrue(plugin.contains("state.pluginModels") && plugin.contains("groupBy { it.model.type }") && plugin.contains("t(type.titleKey)"))
+        // A heading per type, no note under it (adam, Dec 3).
+        assertTrue(!plugin.contains("pluginModelsNote"))
         // Listed whether on the phone or not: no filter on present here.
         assertTrue(!plugin.contains("present") && !plugin.contains("filter"))
         assertTrue(plugin.contains("state.pluginRows[") && plugin.contains("plugin = p"))

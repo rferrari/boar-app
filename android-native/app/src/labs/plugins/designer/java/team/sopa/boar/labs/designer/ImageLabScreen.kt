@@ -112,7 +112,7 @@ object ImageGenLab : team.sopa.boar.labs.LabPlugin {
     }
 
     /** The model slot: the drawing model, listed in the Model Catalog's Plugin models (download and remove there too). */
-    override val catalogModels = listOf(team.sopa.boar.plugins.PluginModel(ImageLab.MODEL, "native.labs.image.catalogNote"))
+    override val catalogModels = listOf(team.sopa.boar.plugins.PluginModel(ImageLab.MODEL, team.sopa.boar.plugins.PluginModel.Type.IMAGE, "native.labs.image.catalogNote"))
 
     override val emoji = "🎨"
     override val art = team.sopa.boar.R.drawable.truffle_retrowave
