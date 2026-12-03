@@ -12,8 +12,10 @@ class DownloadMirrorTest {
         assertEquals(hf, DownloadMirror.url(hf, base = ""))
     }
 
-    @Test fun `a mirror build fetches BOAR's release files from the mirror, keeping tag and name`() {
-        assertEquals("http://127.0.0.1:8899/knowledge-packs/wiki-essential-en.sqlite", DownloadMirror.url(pack, base = "http://127.0.0.1:8899/"))
+    @Test fun `a mirror build fetches BOAR's own files from the mirror, by file name`() {
+        assertEquals("http://127.0.0.1:8899/wiki-essential-en.sqlite", DownloadMirror.url(pack, base = "http://127.0.0.1:8899/"))
+        val boarHf = "https://huggingface.co/datasets/BOAR-App/boar-knowledge/resolve/main/wiki-essential-en.sqlite"
+        assertEquals("http://127.0.0.1:8899/wiki-essential-en.sqlite", DownloadMirror.url(boarHf, base = "http://127.0.0.1:8899"))
     }
 
     @Test fun `a mirror build leaves other hosts alone`() {

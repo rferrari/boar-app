@@ -105,6 +105,11 @@ data class CatalogAsset(
      * "may be slow" there (SetupModel.heavyForPhone); under it, it is. Ling-3.0-tiny: 10, from the X6 (12 GB), 1 Dec.
      */
     val fineFromRamGiB: Int? = null,
+    /**
+     * A second copy of the same bytes (adam, Dec 3: BOAR's models and packs on Hugging Face, GitHub "as fallback/backup in
+     * case rate limit on hg"): tried when [sourceUrl] refuses or can't be reached. The sha256 check covers both.
+     */
+    val fallbackUrl: String? = null,
 ) {
     /**
      * Short UI name ("Qwen3 4B"), falling back to the technical label (manifest.ts displayNameOf); a model added from

@@ -133,19 +133,28 @@ class AssetStore(
 
         synchronized(activeDownloads) { activeDownloads[asset.id] = asset }
         try {
-            transfer(asset, dest, onProgress)
+            val sources = listOfNotNull(asset.sourceUrl, asset.fallbackUrl?.takeIf { it.isNotBlank() && it != asset.sourceUrl })
+            for ((i, url) in sources.withIndex()) {
+                try {
+                    transfer(asset, dest, url, onProgress)
+                    break
+                } catch (e: IOException) {
+                    if (i == sources.lastIndex || !DownloadSources.tryNext(e)) throw e
+                    log("${asset.id}: ${e.message}; trying its other source")
+                }
+            }
         } finally {
             synchronized(activeDownloads) { activeDownloads.remove(asset.id) }
         }
     }
 
-    private suspend fun transfer(asset: CatalogAsset, dest: File, onProgress: (Progress) -> Unit) {
+    private suspend fun transfer(asset: CatalogAsset, dest: File, url: String, onProgress: (Progress) -> Unit) {
         val md = MessageDigest.getInstance("SHA-256")
         var resumeFrom = if (dest.exists()) dest.length() else 0L
         if (resumeFrom > 0) hashInto(md, dest, resumeFrom) {}
 
         for (attempt in 0..1) {
-            val conn = (URL(DownloadMirror.url(asset.sourceUrl)).openConnection() as HttpURLConnection).apply {
+            val conn = (URL(DownloadMirror.url(url)).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 30_000
                 readTimeout = INACTIVITY_TIMEOUT_MS
                 instanceFollowRedirects = true
