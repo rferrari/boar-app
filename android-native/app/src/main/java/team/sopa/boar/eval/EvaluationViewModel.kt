@@ -98,6 +98,8 @@ class EvaluationViewModel(app: Application) : AndroidViewModel(app) {
     /** The wizard a run was started from, for Run again. */
     private var lastWizard: team.sopa.boar.engine.eval.EvalWizard? = null
     private var topicsById: Map<String, BenchTopic> = emptyMap()
+    /** Bumped by leave(): a wizard or saved run still loading when ✕ closes Evaluation is dropped, not shown on the next visit. */
+    private val pageLoad = java.util.concurrent.atomic.AtomicInteger()
 
     init {
         safeScope.launch(Dispatchers.IO) {
@@ -144,6 +146,7 @@ class EvaluationViewModel(app: Application) : AndroidViewModel(app) {
     /** New evaluation: the wizard over the installed models, the phone's recommended one ticked (as setup picks it). */
     fun newEvaluation() {
         if (_state.value.running) return
+        val load = pageLoad.get()
         safeScope.launch(Dispatchers.IO) {
             val ram = runCatching { android.app.ActivityManager.MemoryInfo().also { getApplication<Application>().getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(it) }.totalMem }.getOrDefault(0L)
             val rec = team.sopa.boar.engine.models.SetupModel.recommended(services.catalog.answerModels, ram)?.id
@@ -154,7 +157,7 @@ class EvaluationViewModel(app: Application) : AndroidViewModel(app) {
                 val heavy = catalog[m.id]?.let { team.sopa.boar.engine.models.SetupModel.heavyForPhone(it, ram) } ?: (ram > 0 && size > ram / 4)
                 WizardModel(m.id, m.label, size, m.id == rec, heavy)
             }.sortedBy { if (it.recommended) 0 else 1 }
-            _state.update { it.copy(wizard = team.sopa.boar.engine.eval.EvalWizard.start(cards.map { c -> ModelRef(c.id, c.label) }, rec),
+            _state.update { if (pageLoad.get() != load) it else it.copy(wizard = team.sopa.boar.engine.eval.EvalWizard.start(cards.map { c -> ModelRef(c.id, c.label) }, rec),
                 wizardModels = cards, level = null, plan = null, estimate = null, opened = null, rows = emptyList(), runId = null, scorecard = null, error = null) }
             replanWizard()
         }
@@ -280,16 +283,25 @@ class EvaluationViewModel(app: Application) : AndroidViewModel(app) {
     /** Shows a saved run as right after it ran: its rows and its scorecard against the run before it. */
     fun open(runId: String) {
         if (_state.value.running) return
+        val load = pageLoad.get()
         safeScope.launch(Dispatchers.IO) {
             val all = runner.store.list(active = runner.activeRunId)
             val meta = all.firstOrNull { it.runId == runId } ?: return@launch
             val rows = runner.store.rows(runId)
             val previous = runner.store.previous(meta, all)?.let { runner.store.rows(it.runId) }
             val card = Scorecard.of(rows, topicsById, previous)
-            _state.update { it.copy(canRunAgain = false, opened = meta, rows = rows, runId = runId, savedPath = runner.store.rowsFile(runId).path, stopped = meta.state == RunMeta.STATE_STOPPED,
+            _state.update { if (pageLoad.get() != load) it else it.copy(canRunAgain = false, opened = meta, rows = rows, runId = runId, savedPath = runner.store.rowsFile(runId).path, stopped = meta.state == RunMeta.STATE_STOPPED,
                 scorecard = card, total = rows.size, error = null, saved = all,
                 setupOffer = team.sopa.boar.engine.eval.SetupForChat.offer(meta.tweaks, services.settings.engineTweaks)) }
         }
+    }
+
+    /** ✕: out of Evaluation from any page (adam, 2 Dec). The wizard and an opened run close, so it opens on its home next time; never while a run goes. */
+    fun leave() {
+        if (_state.value.running) return
+        pageLoad.incrementAndGet()
+        _state.update { it.copy(wizard = null) }
+        closeOpened()
     }
 
     fun closeOpened() = _state.update { it.copy(opened = null, rows = emptyList(), runId = null, savedPath = null, scorecard = null, stopped = false, setupOffer = null) }

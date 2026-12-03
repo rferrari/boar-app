@@ -69,14 +69,18 @@ fun PageHeader(title: String, onBack: () -> Unit, subtitle: String? = null, maxT
             }
             actions?.invoke()
             // ✕: straight to the chat, where ‹ Back goes to the previous page (adam, Nov 13). The chat header's 42 dp round button.
-            if (onClose != null) {
-                val label = t("common.close")
-                Box(Modifier.size(HeaderMetrics.ROW).clip(androidx.compose.foundation.shape.CircleShape).background(c.wash(0.05f))
-                    .clickable(onClickLabel = label, role = androidx.compose.ui.semantics.Role.Button, onClick = onClose), contentAlignment = Alignment.Center) {
-                    PackIcon(team.sopa.boar.R.drawable.ic_close, 20.dp, description = label)
-                }
-            }
+            if (onClose != null) CloseButton(onClose)
         }
     }
     Box(Modifier.fillMaxWidth().height(1.dp).background(c.borderDefault))
+}
+
+/** The header's ✕: straight to the chat (plugin pages, Evaluation). The chat header's 42 dp round button. */
+@Composable
+fun CloseButton(onClose: () -> Unit) {
+    val label = t("common.close")
+    Box(Modifier.size(HeaderMetrics.ROW).clip(androidx.compose.foundation.shape.CircleShape).background(Boar.colors.wash(0.05f))
+        .clickable(onClickLabel = label, role = androidx.compose.ui.semantics.Role.Button, onClick = onClose), contentAlignment = Alignment.Center) {
+        PackIcon(team.sopa.boar.R.drawable.ic_close, 20.dp, description = label)
+    }
 }
