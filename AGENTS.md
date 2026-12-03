@@ -214,9 +214,9 @@ First launch shows a one-time setup that downloads:
 - the answer model: Qwen3 4B (about 2.5 GB) when Android reports 10 GiB of RAM or more (12 GB
   phones), Qwen3 1.7B (about 1.1 GB) below that (`SetupModel.recommended` in the engine). The
   user can pick another one. On 12 GB phones LFM2.5 8B is also badged, as the fast pick.
-- BGE Small, the search (embedding) model.
-- a knowledge package: Encyclopedia (with the Wikipedia Vital Articles pack, about 164 MB,
-  from the GitHub release `knowledge-pack-v1`) when it fits in the free space, else Essential.
+- Granite Embedding R2 (granite-embedding-97m-multilingual-r2, 115 MB), the search (embedding) model.
+- a knowledge package: Encyclopedia (with the Wikipedia Vital Articles pack, about 284 MB,
+  from the GitHub release `knowledge-packs`) when it fits in the free space, else Essential.
 
 While it downloads, setup walks through its own pages (look, answer styles, your files, the
 PIN, notifications, privacy, plugins). The app is gated behind this download. After it, BOAR

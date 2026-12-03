@@ -24,6 +24,8 @@ set(LLAMA_CURL OFF CACHE BOOL "" FORCE)
 
 set(LLAMA_SRC ${CMAKE_CURRENT_LIST_DIR}/llama.cpp)
 add_subdirectory(${LLAMA_SRC} build-llama)
+# BOAR's build-time patches to llama.cpp (copies in the build folder; the submodule stays as pinned).
+include(${CMAKE_CURRENT_LIST_DIR}/llama-patches.cmake)
 
 # SQLite with FTS5 (same feature flags as expo-sqlite) and zstd decompression, compiled in.
 add_library(boar_sqlite STATIC sqlite/sqlite3.c)

@@ -225,11 +225,14 @@ android {
 kotlin { jvmToolchain(17) }
 
 // Data the Expo app ships in the repo's assets/, copied at build time so it stays in one place: the Portuguese name
-// lexicon (assets/lexicon/pt-en.json) and the bundled corpus (assets/corpus).
+// lexicon (assets/lexicon/pt-en.json) and the 300 built-in articles (assets/corpus/corpus.json), searchable before any
+// download. Not corpus-standard.json or corpus-full.json: the Essential package is a knowledge pack setup downloads
+// (wiki-essential in the catalog), and those two files stay in the repo only for the engine's tests. Sync, not Copy:
+// a file dropped from the list also leaves a build folder that copied it before.
 val sharedAssets = layout.buildDirectory.dir("generated/sharedAssets")
-val copySharedAssets by tasks.registering(Copy::class) {
+val copySharedAssets by tasks.registering(Sync::class) {
     from(rootProject.file("../assets")) {
-        include("lexicon/pt-en.json", "corpus/*.json")
+        include("lexicon/pt-en.json", "corpus/corpus.json")
     }
     into(sharedAssets)
 }

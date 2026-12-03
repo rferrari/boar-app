@@ -20,7 +20,8 @@ class SetupKnowledgeTest {
     @Test fun `the Encyclopedia adds exactly the Wikipedia pack, as the catalog sizes it`() {
         val extra = SetupKnowledge.extraBytes(packs("full"), packs("encyclopedia"))
         assertEquals(catalog.byId("wiki-vital5")!!.sizeBytes, extra)
-        assertTrue(extra in 150_000_000L..180_000_000L)
+        // The r2 Vital Articles pack (whole articles up to 5,500 characters): about 284 MB.
+        assertTrue(extra in 250_000_000L..320_000_000L)
     }
 
     @Test fun `setup's Continue goes through the rule, and the low-space card says the difference`() {

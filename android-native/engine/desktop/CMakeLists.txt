@@ -36,6 +36,8 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 set(LLAMA_SRC ${CPP}/llama.cpp)
 add_subdirectory(${LLAMA_SRC} build-llama)
+# BOAR's build-time patches to llama.cpp (copies in the build folder; the submodule stays as pinned).
+include(${CPP}/llama-patches.cmake)
 
 add_library(boar_sqlite STATIC ${CPP}/sqlite/sqlite3.c)
 target_compile_definitions(boar_sqlite PRIVATE

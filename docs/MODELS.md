@@ -47,12 +47,17 @@ when the user asks:
 
 ## Search (embedding) model
 
-**[bge-small-en-v1.5](https://huggingface.co/BAAI/bge-small-en-v1.5)** (BAAI, MIT
-license), GGUF from
-[CompendiumLabs/bge-small-en-v1.5-gguf](https://huggingface.co/CompendiumLabs/bge-small-en-v1.5-gguf),
-file `bge-small-en-v1.5-q8_0.gguf` (37 MB). 33M parameters. Setup always downloads it.
-Knowledge packs must be embedded with this exact file (checked by SHA-256), or the app
-ignores them.
+**[granite-embedding-97m-multilingual-r2](https://huggingface.co/ibm-granite/granite-embedding-97m-multilingual-r2)**
+(IBM, Apache-2.0), converted to GGUF Q8_0 with the llama.cpp submodule's converter and hosted on the GitHub release
+`knowledge-packs` (`granite-embedding-97m-multilingual-r2-Q8_0.gguf`, 115 MB, sha256 `bf3cc111…`). 97M parameters,
+384 dimensions, CLS pooling, no query or passage prefix; the app reads at most 512 tokens per text. Setup always
+downloads it. Knowledge packs must be embedded with this exact file (checked by SHA-256), or the app ignores them.
+Its similarity floors are its own (`SearchModelFloors.GRANITE_R2`), picked by that SHA-256.
+
+Memory: about 186 MB resident once loaded, and about 200 MB after a 512-token text (bge-small, the 2.x model: 43 and
+56 MB). Unpatched llama.cpp would also keep a logits buffer of vocabulary × tokens × 4 bytes, about 350 MB for r2's
+180,000-token vocabulary; BOAR's build-time patch 1 (`engine/src/main/cpp/llama-patches.cmake`) gives a pooled
+embeddings context no logits buffer. The embeddings are bit-identical with and without it.
 
 ## Local knowledge base and retrieval index
 
@@ -78,16 +83,21 @@ chosen answer model. They differ in the knowledge they add:
 
 | Package | Catalog tier | Knowledge | Extra download |
 |---|---|---|---|
-| Essential | `full` | the 300 built-in topics + `corpus-standard` (1,000) + `corpus-full` (4,000) | about 3 MB |
-| Encyclopedia | `encyclopedia` | Essential + the Wikipedia Vital Articles pack (`wiki-vital5`, about 50,000 article introductions) | about 167 MB |
+| Essential | `full` | the 300 built-in topics + the Essential pack (`wiki-essential`, 1,000 Wikipedia articles) | about 4.4 MB |
+| Encyclopedia | `encyclopedia` | Essential + the Wikipedia Vital Articles pack (`wiki-vital5`, about 49,000 whole articles up to 5,500 characters) | about 284 MB more |
 
 Setup recommends the biggest package that fits in the free space, so most phones get
 the Vital Articles pack at setup. The pack is a release asset,
 [`knowledge-pack-v1`](https://github.com/rferrari/boar-app/releases/tag/knowledge-pack-v1).
 How it is built: [KNOWLEDGE_PACKS.md](KNOWLEDGE_PACKS.md).
 
-The corpus packs (`corpus-standard`, `corpus-full`) are committed to this repo and
-downloaded from a `raw.githubusercontent.com` URL pinned to a commit.
+The Essential pack is the whole library of a phone without room for the Vital Articles. It holds
+the 1,000 titles of the old `corpus-standard` set, as full articles (cut at 5,500 characters,
+like the Encyclopedia core), built with `scripts/build-wiki-pack.mjs --select`; the titles
+FineWiki doesn't have (disambiguation pages, lists) keep the set's introduction. It is a release
+asset of the `knowledge-packs` tag, embedded with the catalog's search model. The old JSON sets
+(`corpus-standard.json`, `corpus-full.json`) stay in `assets/corpus/` for the engine's tests only:
+the app neither ships nor downloads them, and `corpus-full` (4,000 random articles) is gone.
 
 **Scope note**: this is not the whole English Wikipedia. That needs dump processing,
 compression and a real ANN index, which BOAR does not attempt. More packs can be added
@@ -95,8 +105,8 @@ within the 50 GB storage budget without changing how retrieval works.
 
 ## Language scope
 
-The app's interface is in English and Portuguese. The search model (bge-small-en-v1.5)
-and the knowledge packs are English. Questions in other languages reach an English
+The app's interface is in English and Portuguese. The search model (granite r2) is
+multilingual, but the catalog's knowledge packs are English. Questions in other languages reach an English
 library, and their retrieval quality has not been evaluated.
 
 ## Deep Research: scope note
