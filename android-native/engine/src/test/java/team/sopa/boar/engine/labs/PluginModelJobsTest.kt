@@ -98,6 +98,32 @@ class PluginModelJobsTest {
         assertEquals(0, attempts.size)
     }
 
+    @Test fun `Stop during a download, then Download again - the first ends as cancelled, the second reaches the store`() = runBlocking {
+        val rows = Rows()
+        val started = CompletableDeferred<Unit>()
+        val attempts = Collections.synchronizedList(mutableListOf<Int>())
+        fun tap(n: Int, work: suspend () -> Unit) = jobs.download(
+            id,
+            onStart = { rows.downloading = true; rows.error = null },
+            onFailed = { e -> rows.downloading = false; rows.events += "failed ${e.javaClass.simpleName}" },
+            onCancelled = { rows.downloading = false; rows.events += "cancelled" },
+        ) { attempts += n; work() }
+
+        // The first download hangs on the network until it is stopped.
+        assertTrue(tap(1) { started.complete(Unit); kotlinx.coroutines.awaitCancellation() })
+        withTimeout(5_000) { started.await() }
+        jobs.cancel(id)
+        withTimeout(5_000) { jobs.awaitIdle(id) }
+        assertTrue(!jobs.downloading(id))
+
+        // Download again: a new attempt, which runs to its own end.
+        assertTrue(tap(2) { throw IOException("connection reset") })
+        withTimeout(5_000) { jobs.awaitIdle(id) }
+        assertEquals(listOf(1, 2), attempts.toList())
+        assertEquals(listOf("cancelled", "failed IOException"), rows.events.toList())
+        assertTrue(!rows.downloading)
+    }
+
     @Test fun `BOAR's storage limit refusing the download reaches Designer as the limit's own line`() = runBlocking {
         val rows = Rows()
         // AssetStore checks the limit before any network, on whatever thread it runs: a refusal is a Storage error.

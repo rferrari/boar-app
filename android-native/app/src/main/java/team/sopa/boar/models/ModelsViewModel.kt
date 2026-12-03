@@ -294,7 +294,7 @@ class ModelsViewModel(app: Application) : AndroidViewModel(app) {
 
     fun remove(a: CatalogAsset) {
         // A plugin model: its file goes, its card stays with Download (PluginModels).
-        if (pluginModel(a)) { team.sopa.boar.plugins.PluginModels.remove(getApplication(), a); return }
+        if (pluginModel(a)) { team.sopa.boar.plugins.PluginModels.remove(getApplication(), a) { refresh() }; return }
         safeScope.launch(Dispatchers.IO) {
             // The answer being written (and the queue) stop first, as with Use: the next question must not start on a
             // deleted model (validator Q-5). Still answering after the wait: nothing is deleted.
