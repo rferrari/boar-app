@@ -44,7 +44,9 @@ Claude Code reads skills from `.claude/skills`. Link each one, which keeps any s
 BOAR 2.x is a native Android app:
 
 - `android-native/app`: the app (Kotlin, Jetpack Compose). Package `team.sopa.boar`,
-  application id `team.sopa.aoair` (kept from 1.x so a release installs over it).
+  application id `team.sopa.boar` since 2.2. Up to 2.1 it was `team.sopa.aoair` (kept from 1.x); the 2.2 release
+  changed it, so it does not install over older builds: users uninstall the old BOAR (losing its models and chats)
+  and install the new one. The signing key is the same.
 - `android-native/engine`: llama.cpp, SQLite and zstd through JNI (`libboar_engine.so`),
   plus the retrieval, routing, model and evaluation code. Most unit tests live here.
 - `android-native/app/src/labs/plugins/<folder>/`: Boar Labs plugins, one folder each, usually named by the
@@ -82,7 +84,7 @@ branch and the tag `expo-final`.
 `make start` at the repo root opens a numbered menu of the commands below (Build, Check and Knowledge packs submenus, install on a phone or the emulator,
 logcat, pull eval-out, bench presets, the dashboard, the checks) and comes back to it after each one. Every entry is
 also a plain target for scripts and agents: `make help` lists them (`make build-debug`, `make install SERIAL=5485cf25`,
-`make bench-preset PRESET=fast PKG=team.sopa.aoair.debug`, `make test`). The actions live in `scripts/start.sh`.
+`make bench-preset PRESET=fast PKG=team.sopa.boar.debug`, `make test`). The actions live in `scripts/start.sh`.
 Nothing there uninstalls, wipes app data or pushes; an install that hits `INSTALL_FAILED_UPDATE_INCOMPATIBLE` stops and
 explains instead of uninstalling. Phone names come from `scripts/phones.local.json` (`{"<serial>": "X6"}`, gitignored).
 
@@ -118,9 +120,9 @@ shows the version, the git commit and the build date.
 
 Other build types:
 
-- `./gradlew assembleDebug`: id `team.sopa.aoair.debug`. It installs beside a release
+- `./gradlew assembleDebug`: id `team.sopa.boar.debug`. It installs beside a release
   BOAR, never over it.
-- `devtest`: id `team.sopa.aoair.devtest`, a throwaway install for instrumented tests that
+- `devtest`: id `team.sopa.boar.devtest`, a throwaway install for instrumented tests that
   wipe data (`./gradlew :app:assembleDevtestAndroidTest`).
 
 ## Signing
@@ -154,7 +156,7 @@ environment, or as a Gradle property with `-P`.
 | `ALLOW_DEBUG_LOG` | `boar.allowDebugLog` | false | Models Evaluation › Device setup › Diagnostics › Debug log exists |
 | `ALLOW_DRAWER_STATS` | `boar.allowDrawerStats` | true | The menu's memory and storage bars can be turned on |
 | `ALLOW_UNCENSORED_MODELS` | `boar.allowUncensoredModels` | false | Uncensored models show in Discover GGUF models |
-| | `boar.appIdSuffix` | none | `.labs` gives `team.sopa.aoair.labs`, labelled "BOAR Labs", installed beside BOAR with its own data |
+| | `boar.appIdSuffix` | none | `.labs` gives `team.sopa.boar.labs`, labelled "BOAR Labs", installed beside BOAR with its own data |
 | | `boar.labs.executables` | true | In experimental builds, false leaves the labs' engines out of the APK |
 | | `boar.labs.hide` | empty | Lab ids to leave out of the grid, comma-separated |
 | | `boar.labs.released` | by task | `true` builds only the labs in `app/src/labs/released.txt` (each with its tests), code included; every build does this unless all its tasks are Debug or Devtest. `false` keeps every lab (a Labs build for advanced users) |
@@ -248,17 +250,17 @@ or wireless debugging) can start it. It works on release builds.
 ```bash
 adb devices                                        # exactly one device, state "device"
 req=$(printf '%s' '{"requestId":"req-1","models":["qwen2.5"],"queries":["greeting-1"]}' | base64 -w0)
-adb shell am start -n team.sopa.aoair/team.sopa.boar.bench.BenchActivity \
+adb shell am start -n team.sopa.boar/team.sopa.boar.bench.BenchActivity \
   --es run eval --es request64 "$req"
 adb logcat | grep -i eval                          # progress
-mkdir -p eval-results && adb pull /sdcard/Android/data/team.sopa.aoair/files/eval-out eval-results/
+mkdir -p eval-results && adb pull /sdcard/Android/data/team.sopa.boar/files/eval-out eval-results/
 node scripts/eval-summary.mjs --report eval-results/eval-out/<runId>.jsonl
 ```
 
 - `models` matches part of an installed model's id or label. Leave out `queries` for
   the full question set (`docs/EVAL_QUERIES.md`). `--ei waitmin 10` is how long the runner
   waits for the request.
-- For a debug build use `team.sopa.aoair.debug`, for a Labs build `team.sopa.aoair.labs`,
+- For a debug build use `team.sopa.boar.debug`, for a Labs build `team.sopa.boar.labs`,
   in both the component and the pull path.
 - Results: `<runId>.jsonl` (one row per answer, the source of truth), `<runId>.run.json`
   and `requests/<requestId>.status.json`, copied to `files/eval-out` when the run ends.
@@ -307,7 +309,7 @@ tooling in `scripts/`, separate from the app build. Run it from the repo root.
 npm --prefix scripts install                                      # once
 npm --prefix scripts run pack:build -- --limit 200 --id test-pack # quick check that the pipeline works
 npm --prefix scripts run pack:build                               # the full Vital Articles level 5 pack
-npm --prefix scripts run pack:push -- build/knowledge-pack/<id>.sqlite --package team.sopa.aoair.debug  # a USB-connected debug build
+npm --prefix scripts run pack:push -- build/knowledge-pack/<id>.sqlite --package team.sopa.boar.debug  # a USB-connected debug build
 npm --prefix scripts test                                         # the tools' unit tests
 ```
 

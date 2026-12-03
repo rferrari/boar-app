@@ -176,7 +176,7 @@ class ZzPressGTest {
         assertFalse("a mark pointing at a source answer 1 never had now reads as S-B1", t.contains("cites [2]"))
     }
     @Test fun markdown_export_has_no_private_paths_or_files() {
-        val l = lib(ans("a1", "t [1]", "S"), Block.Picture("d", Kind.DRAWING, "/data/user/0/team.sopa.aoair/files/labs/images/secret.png", caption = "cap",
+        val l = lib(ans("a1", "t [1]", "S"), Block.Picture("d", Kind.DRAWING, "/data/user/0/team.sopa.boar/files/labs/images/secret.png", caption = "cap",
             recipe = PressDoc.Recipe("a cat", "ink", "512x512", 42)), Block.Picture("p", Kind.PHOTO, "photo-1234.jpg", caption = ""))
         val t = md(l.current)
         for (bad in listOf("/data/", "secret.png", "photo-1234", "files/labs", "team.sopa", "a cat", "512")) assertFalse("export leaks <$bad>:\n$t", t.contains(bad))

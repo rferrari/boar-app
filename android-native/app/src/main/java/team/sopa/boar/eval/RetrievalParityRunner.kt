@@ -20,7 +20,7 @@ import java.io.File
  *   same search with the same vectors;
  * - kb.sqlite (a copy of the knowledge base) and manifest.json (the installed packs, their files and sizes);
  * - packs/: the pack files themselves, only with copyPacks (they can be gigabytes).
- * Started from adb: am start -n team.sopa.aoair/team.sopa.boar.bench.BenchActivity --es run retrieval --es q64 <base64> [--ez copyPacks true]
+ * Started from adb: am start -n team.sopa.boar/team.sopa.boar.bench.BenchActivity --es run retrieval --es q64 <base64> [--ez copyPacks true]
  */
 object RetrievalParityRunner {
     const val TOP_K = 6

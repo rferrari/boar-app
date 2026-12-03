@@ -59,7 +59,7 @@ models.
    ```
 
    `scripts/check-release-apk.sh <apk>` checks the same signer, the application id
-   (`team.sopa.aoair`) and the `versionCode`, and exits 1 on any mismatch.
+   (`team.sopa.boar`) and the `versionCode`, and exits 1 on any mismatch.
 
 5. **Hash it.** From `android-native/`, copy the APK out under its own name and write
    `SHA256SUMS` beside it (the README tells users to check `sha256sum -c SHA256SUMS`):
@@ -69,7 +69,8 @@ models.
    (cd ../dist && sha256sum boar-2.1.0.apk > SHA256SUMS)
    ```
 
-6. **Install it on a phone over the previous release** (no uninstall), and check that
+6. **Install it on a phone over the previous release** (no uninstall; for 2.2, the first
+   `team.sopa.boar` release, install it beside the old `team.sopa.aoair` app instead), and check that
    setup, a chat answer and About (version, commit, build date) work.
 
    **Offline APKs (optional; 2.0.0 and 2.1.0 have none, and README says so).** Only when a
@@ -87,7 +88,7 @@ models.
    ```
 
    Check each with `scripts/check-release-apk.sh` (its default mode: the offline APK is
-   `team.sopa.aoair` too), and test a first launch in airplane mode. The 1.7B one goes on
+   `team.sopa.boar` too), and test a first launch in airplane mode. The 1.7B one goes on
    GitHub and Hugging Face (`BOAR-App/boar-offline`), the 4B one on Hugging Face only (over
    GitHub's 2 GiB per file).
 

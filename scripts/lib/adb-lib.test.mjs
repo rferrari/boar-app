@@ -36,7 +36,7 @@ describe("helpers", () => {
   it("detects debuggable, installed packages", () => {
     expect(isDebuggable("    pkgFlags=[ DEBUGGABLE HAS_CODE ALLOW_BACKUP ]")).toBe(true);
     expect(isDebuggable("    pkgFlags=[ HAS_CODE ALLOW_BACKUP ]")).toBe(false);
-    expect(isPackageListed("package:team.sopa.aoair\n", "team.sopa.aoair")).toBe(true);
-    expect(isPackageListed("package:team.sopa.aoair.other\n", "team.sopa.aoair")).toBe(false);
+    expect(isPackageListed("package:team.sopa.boar\n", "team.sopa.boar")).toBe(true);
+    expect(isPackageListed("package:team.sopa.boar.other\n", "team.sopa.boar")).toBe(false);
   });
 });

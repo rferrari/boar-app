@@ -60,8 +60,9 @@ After setup, chat, search and sources work without a connection. The network per
 stays for things you start yourself: more models, packs, or searching Hugging Face for
 other GGUF models.
 
-If you have BOAR 1.x (the Expo app) installed, an official release installs over it and
-keeps your models.
+Since 2.2 the app's id is `team.sopa.boar`. It doesn't install over BOAR 2.1 or older (id
+`team.sopa.aoair`, including the 1.x Expo app): uninstall the old BOAR first, which deletes its
+models and chats, then install the new one and run setup again.
 
 The APK has no Google Play Services dependencies. 2.0.0-rc1 was tested on a Pixel 8a with
 GrapheneOS.

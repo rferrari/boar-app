@@ -4,8 +4,8 @@
 # per-UID history (UID stats). Exit 0 when both are empty for the app, 1 when it has traffic, 2 when it
 # can't tell (a section missing from this Android's dump, or more than one uid for the package).
 #
-#   scripts/netstats-uid.sh team.sopa.aoair.offline     # expect: 0 bytes, exit 0
-#   scripts/netstats-uid.sh team.sopa.aoair              # the downloader app: its downloads show up here
+#   scripts/netstats-uid.sh team.sopa.boar.offline     # expect: 0 bytes, exit 0
+#   scripts/netstats-uid.sh team.sopa.boar              # the downloader app: its downloads show up here
 #
 # ADB=/path/to/adb and ANDROID_SERIAL=<serial> are honoured. Needs USB debugging, not root.
 set -euo pipefail

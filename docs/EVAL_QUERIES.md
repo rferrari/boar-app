@@ -121,11 +121,11 @@ on the model and phone.
 Any of these works:
 
 - **Share sheet**: the export buttons (file manager, email, Nearby Share, …).
-- **adb** (debuggable builds; a debug build's package is `team.sopa.aoair.debug`):
+- **adb** (debuggable builds; a debug build's package is `team.sopa.boar.debug`):
 
   ```bash
-  adb exec-out run-as team.sopa.aoair.debug ls files/eval
-  adb exec-out run-as team.sopa.aoair.debug cat files/eval/<runId>.jsonl > <runId>.jsonl
+  adb exec-out run-as team.sopa.boar.debug ls files/eval
+  adb exec-out run-as team.sopa.boar.debug cat files/eval/<runId>.jsonl > <runId>.jsonl
   ```
 
 ## Comparing results

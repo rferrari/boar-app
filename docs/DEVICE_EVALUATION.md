@@ -33,10 +33,10 @@ identical in shape and comparable.
 ```bash
 adb devices                                        # exactly one device, state "device"
 req=$(printf '%s' '{"requestId":"req-1","models":["qwen2.5"],"queries":["greeting-1"]}' | base64 -w0)
-adb shell am start -n team.sopa.aoair/team.sopa.boar.bench.BenchActivity \
+adb shell am start -n team.sopa.boar/team.sopa.boar.bench.BenchActivity \
   --es run eval --es request64 "$req"
 adb logcat | grep -i eval                          # progress
-adb pull /sdcard/Android/data/team.sopa.aoair/files/eval-out eval-results/
+adb pull /sdcard/Android/data/team.sopa.boar/files/eval-out eval-results/
 node scripts/eval-summary.mjs --report eval-results/eval-out/<runId>.jsonl
 node scripts/eval-summary.mjs --answers eval-results/eval-out/<runId>.jsonl   # answers side by side, for grading
 ```
@@ -55,7 +55,7 @@ node scripts/eval-summary.mjs --answers eval-results/eval-out/<runId>.jsonl   # 
   Personal Files rows (the parts go whole) and instant tool answers (no search) have no `searchArm`,
   override or not. S1 also needs a context of at least 4,096 tokens; under it the row reads D.
 - `--ei waitmin 10` is how long the runner waits for the request.
-- For a debug build use `team.sopa.aoair.debug`, for a Labs build `team.sopa.aoair.labs`,
+- For a debug build use `team.sopa.boar.debug`, for a Labs build `team.sopa.boar.labs`,
   in both the component and the pull path.
 
 ## Test switches
@@ -71,7 +71,7 @@ reachable from the app's screens. Logs go to logcat under the tag shown.
 | `ask` | One question to one model with the same settings | as `bench`, plus `--es prompt "…"`, `--ei npredict` | `BOAR_BENCH` |
 | `labtest` | A Boar Labs self-test without its screen: `image` (Designer: every size, a cancel check), `printer` (Press: made-up baskets to PDF and Markdown) | `--es lab image\|printer`, `--es args "all=1;seed=7"` | `BOAR_LABTEST` |
 
-Example: `adb shell am start -n team.sopa.aoair/team.sopa.boar.bench.BenchActivity --es run labtest --es lab printer`.
+Example: `adb shell am start -n team.sopa.boar/team.sopa.boar.bench.BenchActivity --es run labtest --es lab printer`.
 
 ## Results
 
@@ -102,7 +102,7 @@ questions and every result field are described in [EVAL_QUERIES.md](EVAL_QUERIES
 
 ## Debug builds only
 
-A debug or devtest build (`./gradlew assembleDebug`, id `team.sopa.aoair.debug`) has a few more bench tools for
+A debug or devtest build (`./gradlew assembleDebug`, id `team.sopa.boar.debug`) has a few more bench tools for
 measuring search and search models. They come only through the `eval` request above (adb, no screen). A release build
 refuses each of them: the request fails at once with `"<field>" are for debug builds only`, nothing runs, and a
 release build never reads `files/embedding-test/` (every entry point checks `BuildConfig.DEBUG`;
@@ -111,7 +111,7 @@ release build never reads `files/embedding-test/` (every entry point checks `Bui
 Push files into a debug build's own folder with `run-as` (debug builds only):
 
 ```bash
-PKG=team.sopa.aoair.debug
+PKG=team.sopa.boar.debug
 adb push granite.gguf /data/local/tmp/
 adb shell "run-as $PKG sh -c 'mkdir -p files/embedding-test && cp /data/local/tmp/granite.gguf files/embedding-test/embedding.gguf'"
 adb push android-native/engine/src/test/resources/embedding-test/questions.v1.json /data/local/tmp/

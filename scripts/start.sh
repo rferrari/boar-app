@@ -51,9 +51,9 @@ pkg_of_apk() {  # the APK's application id (aapt2 when the SDK has it; Labs and 
     local aapt; aapt=$(ls -d "${ANDROID_HOME:-$HOME/Android/Sdk}"/build-tools/*/aapt2 2>/dev/null | tail -1)
     if [[ -x "$aapt" ]]; then "$aapt" dump badging "$1" 2>/dev/null | sed -n "s/^package: name='\([^']*\)'.*/\1/p" | head -1; return; fi
     case "$1" in
-        */debug/*) echo team.sopa.aoair.debug ;;
-        */devtest/*) echo team.sopa.aoair.devtest ;;
-        *) echo "${PKG:-team.sopa.aoair}" ;;
+        */debug/*) echo team.sopa.boar.debug ;;
+        */devtest/*) echo team.sopa.boar.devtest ;;
+        *) echo "${PKG:-team.sopa.boar}" ;;
     esac
 }
 
@@ -62,7 +62,7 @@ last_apk() { ls -t "$APK_DIR"/*/*.apk 2>/dev/null | head -1; }
 pick_pkg() {  # sets PKG: release, debug or Labs id
     [[ -n "${PKG:-}" ]] && return 0
     say "Which BOAR?"
-    select p in team.sopa.aoair "team.sopa.aoair.debug (debug)" "team.sopa.aoair.labs (Labs)"; do
+    select p in team.sopa.boar "team.sopa.boar.debug (debug)" "team.sopa.boar.labs (Labs)"; do
         [[ -n "$p" ]] && PKG=${p%% *} && break
     done
 }
@@ -70,9 +70,9 @@ pick_pkg() {  # sets PKG: release, debug or Labs id
 # ---- Build -------------------------------------------------------------------------------------------------------
 build-release() { say "BOAR release APK, as published: Plugins in Settings, released labs only (signed with the key in ~/.gradle/gradle.properties, else debug-signed)"
                   gradle assembleRelease -Pboar.experimentalFeatures=true && ls -l "$APK_DIR"/release/*.apk; }
-build-debug()   { say "Debug APK (team.sopa.aoair.debug, installs beside the release BOAR)"
+build-debug()   { say "Debug APK (team.sopa.boar.debug, installs beside the release BOAR)"
                   gradle assembleDebug && ls -l "$APK_DIR"/debug/*.apk; }
-build-labs()    { say "Labs APK (team.sopa.aoair.labs, every lab, installs beside BOAR with its own data)"
+build-labs()    { say "Labs APK (team.sopa.boar.labs, every lab, installs beside BOAR with its own data)"
                   gradle assembleRelease -Pboar.experimentalFeatures=true -Pboar.appIdSuffix=.labs -Pboar.labs.released=false \
                       && ls -l "$APK_DIR"/release/*.apk; }
 pack-test()     { say "Knowledge pack, quick pipeline check (200 articles, id test-pack)"
@@ -184,9 +184,9 @@ MENU=(
     ">BENCH|Benchmark ▸"
 )
 BUILD=(
-    "build-release|BOAR release APK (team.sopa.aoair), as published"
-    "build-debug|Debug APK (team.sopa.aoair.debug, beside the release)"
-    "build-labs|BOAR Labs APK (team.sopa.aoair.labs, separate app, every lab)"
+    "build-release|BOAR release APK (team.sopa.boar), as published"
+    "build-debug|Debug APK (team.sopa.boar.debug, beside the release)"
+    "build-labs|BOAR Labs APK (team.sopa.boar.labs, separate app, every lab)"
 )
 CHECK=(
     "unit-test|Engine unit tests"

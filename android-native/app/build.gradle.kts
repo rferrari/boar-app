@@ -125,9 +125,10 @@ android {
         buildConfigField("String", "LABS_HIDE", "\"${labsHide.replace("\"", "")}\"")
         buildConfigField("String", "SUPABASE_URL", "\"${if (evalSharing) env["EXPO_PUBLIC_SUPABASE_URL"] ?: "" else ""}\"")
         buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"${if (evalSharing) env["EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY"] ?: "" else ""}\"")
-        // The release keeps the Expo app's id and key, so it installs over v1.1.x with its models.
-        applicationId = "team.sopa.aoair"
-        // A second install beside BOAR (its own data): -Pboar.appIdSuffix=.labs gives team.sopa.aoair.labs, labelled
+        // Since 2.2 the id is team.sopa.boar (the code's namespace). Up to 2.1 it was team.sopa.aoair, kept from the Expo
+        // app; a 2.2 build doesn't install over those, users uninstall the old app first. The key is the same.
+        applicationId = "team.sopa.boar"
+        // A second install beside BOAR (its own data): -Pboar.appIdSuffix=.labs gives team.sopa.boar.labs, labelled
         // "BOAR Labs", from the same release build.
         val appIdSuffix = (findProperty("boar.appIdSuffix") as String?)?.takeIf { it.isNotBlank() }
         appIdSuffix?.let { applicationIdSuffix = it }
