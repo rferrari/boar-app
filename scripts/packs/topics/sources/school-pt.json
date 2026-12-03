@@ -1,0 +1,44 @@
+[
+ {
+  "type": "mediawiki",
+  "shard": "wikibooks",
+  "api": "https://pt.wikibooks.org/w/api.php",
+  "source": "enwikibooks",
+  "license": "CC BY-SA 4.0",
+  "prefixes": [
+   "Matemática elementar/",
+   "Matemática/",
+   "Álgebra linear/",
+   "Cálculo (Volume 1)/",
+   "Cálculo/",
+   "Geometria/",
+   "Trigonometria/",
+   "Física/",
+   "Física básica/",
+   "Química/",
+   "Química geral/",
+   "Biologia/",
+   "Estatística/",
+   "Introdução à física/",
+   "Mecânica/",
+   "Pré-cálculo/",
+   "Geometria analítica/"
+  ],
+  "minChars": 400
+ },
+ {
+  "type": "mediawiki",
+  "shard": "wikiversidade",
+  "api": "https://pt.wikiversity.org/w/api.php",
+  "source": "reference",
+  "license": "CC BY-SA 4.0 (Wikiversidade)",
+  "categories": [
+   "Matemática",
+   "Física",
+   "Química",
+   "Biologia"
+  ],
+  "depth": 1,
+  "minChars": 600
+ }
+]

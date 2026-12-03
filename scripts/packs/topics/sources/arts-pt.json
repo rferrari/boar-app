@@ -1,0 +1,53 @@
+[
+ {
+  "type": "mediawiki",
+  "shard": "wikisource",
+  "api": "https://pt.wikisource.org/w/api.php",
+  "source": "wikisource",
+  "license": "Domínio público (Wikisource)",
+  "rendered": true,
+  "minChars": 1500,
+  "titles": [
+   "O Alienista",
+   "A Cartomante",
+   "Missa do Galo",
+   "O Espelho",
+   "Uns Braços",
+   "Pai contra mãe",
+   "Noite de Almirante",
+   "A Causa Secreta",
+   "Canção do Exílio",
+   "I-Juca-Pirama",
+   "Navio Negreiro",
+   "O Navio Negreiro",
+   "Vozes d'África",
+   "Ouvir estrelas",
+   "Profissão de Fé",
+   "Versos Íntimos",
+   "Psicologia de um Vencido",
+   "Meus oito anos",
+   "Se eu morresse amanhã",
+   "Lira dos Vinte Anos",
+   "Marília de Dirceu",
+   "Mensagem",
+   "Tabacaria",
+   "Ode Marítima",
+   "Autopsicografia",
+   "O Guardador de Rebanhos"
+  ],
+  "prefixes": [
+   "Dom Casmurro/",
+   "Memórias Póstumas de Brás Cubas/",
+   "Quincas Borba/",
+   "Iracema/",
+   "O Cortiço/",
+   "Triste Fim de Policarpo Quaresma/",
+   "Os Lusíadas/",
+   "O Primo Basílio/",
+   "A Cidade e as Serras/",
+   "Senhora/",
+   "Memórias de um Sargento de Milícias/",
+   "Auto da Barca do Inferno/"
+  ]
+ }
+]

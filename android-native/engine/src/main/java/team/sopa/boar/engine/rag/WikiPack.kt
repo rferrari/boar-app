@@ -17,7 +17,7 @@ import kotlin.math.log10
  * BOAR's additions: title candidates taken from the question itself, action/explain/travel handling, lay sources.
  */
 
-enum class PackSource { ENWIKI, ENWIKIVOYAGE, ENWIKIBOOKS, APPROPEDIA, USGOV, EIPS, ETHSPECS, ETHEREUMORG, BIPS, PTWIKI;
+enum class PackSource { ENWIKI, ENWIKIVOYAGE, ENWIKIBOOKS, APPROPEDIA, USGOV, EIPS, ETHSPECS, ETHEREUMORG, BIPS, PTWIKI, WIKISOURCE, LAWTEXT, REFERENCE;
     /** The id the TS uses ("enwiki", "enwikivoyage", …). */
     val key: String get() = name.lowercase()
 }
@@ -844,6 +844,8 @@ class WikiPack private constructor(
         val SOURCES = listOf(
             PackSource.ENWIKI, PackSource.ENWIKIVOYAGE, PackSource.ENWIKIBOOKS, PackSource.APPROPEDIA, PackSource.USGOV,
             PackSource.EIPS, PackSource.ETHSPECS, PackSource.ETHEREUMORG, PackSource.BIPS, PackSource.PTWIKI,
+            // Topic packs: public-domain texts from Wikisource, official law texts (statutes, gazettes), other open references.
+            PackSource.WIKISOURCE, PackSource.LAWTEXT, PackSource.REFERENCE,
         )
 
         /** Keyword-index tokenizers a pack may name in meta.tokenizer (the builder's per-language choice). */

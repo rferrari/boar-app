@@ -1,0 +1,76 @@
+{
+ "lang": "pt",
+ "coreSkip": 6000,
+ "groups": [
+  {
+   "label": "countries",
+   "enVital": [
+    "Wikipedia:Vital articles/Level/5/Geography/Countries"
+   ],
+   "cap": 30000,
+   "remainderCap": 30000
+  },
+  {
+   "label": "divisions",
+   "categories": [
+    "Unidades federativas do Brasil | 0",
+    "Distritos de Portugal | 0",
+    "Regiões autónomas de Portugal | 0",
+    "Municípios de Portugal | 1",
+    "Províncias de Angola | 0",
+    "Municípios de Angola | 1",
+    "Províncias de Moçambique | 0",
+    "Distritos de Moçambique | 1",
+    "Municípios de Moçambique | 0",
+    "Concelhos de Cabo Verde | 0",
+    "Ilhas de Cabo Verde | 0",
+    "Regiões da Guiné-Bissau | 0",
+    "Setores da Guiné-Bissau | 1",
+    "Distritos de São Tomé e Príncipe | 0",
+    "Municípios de Timor-Leste | 0",
+    "Postos administrativos de Timor-Leste | 1",
+    "Freguesias de Macau | 0"
+   ],
+   "cap": 6000,
+   "remainderCap": 12000
+  },
+  {
+   "label": "brazil-municipalities",
+   "categories": [
+    "Municípios do Brasil | 2"
+   ],
+   "cap": 6000,
+   "remainderCap": 12000
+  },
+  {
+   "label": "physical",
+   "categories": [
+    "Geografia do Brasil | 1",
+    "Geografia de Portugal | 1",
+    "Geografia de Angola | 1",
+    "Geografia de Moçambique | 1",
+    "Geografia de Cabo Verde | 1",
+    "Geografia da Guiné-Bissau | 1",
+    "Geografia de São Tomé e Príncipe | 1",
+    "Geografia de Timor-Leste | 1",
+    "Geografia de Macau | 1",
+    "Geografia da Guiné Equatorial | 1",
+    "Rios do Brasil | 1",
+    "Biomas do Brasil | 1",
+    "Rios de Portugal | 0",
+    "Montanhas do Brasil | 0",
+    "Ilhas do Brasil | 0",
+    "Oceanos | 0",
+    "Continentes | 0"
+   ],
+   "minViews": 0,
+   "cap": 8000,
+   "remainderCap": 12000,
+   "max": 2500,
+   "enVital": [
+    "Wikipedia:Vital articles/Level/5/Geography/Physical",
+    "Wikipedia:Vital articles/Level/5/Geography/Cities"
+   ]
+  }
+ ]
+}

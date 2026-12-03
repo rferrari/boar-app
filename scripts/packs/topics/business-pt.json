@@ -1,0 +1,48 @@
+{
+ "lang": "pt",
+ "coreSkip": 6000,
+ "groups": [
+  {
+   "label": "vital-remainder",
+   "enVital": [
+    "Wikipedia:Vital articles/Level/5/Society and social sciences/Politics and economics#Business and economics"
+   ],
+   "new": false,
+   "remainderCap": 14000
+  },
+  {
+   "label": "business",
+   "categories": [
+    "Economia do Brasil | 1",
+    "Economia de Portugal | 1",
+    "Economia de Angola | 1",
+    "Economia de Moçambique | 1",
+    "Economia de Cabo Verde | 1",
+    "Economia da Guiné-Bissau | 1",
+    "Economia de São Tomé e Príncipe | 1",
+    "Economia de Timor-Leste | 1",
+    "Economia de Macau | 1",
+    "Economia da Guiné Equatorial | 1",
+    "Economia | 1",
+    "Finanças | 1",
+    "Contabilidade | 1",
+    "Empreendedorismo | 1",
+    "Macroeconomia | 1",
+    "Microeconomia | 1",
+    "Mercado financeiro | 1",
+    "Impostos | 1",
+    "Tributos do Brasil | 1",
+    "Bancos do Brasil | 0",
+    "Moedas | 0",
+    "Administração | 1",
+    "Marketing | 1",
+    "Comércio | 1"
+   ],
+   "minViews": 6,
+   "cap": 8000,
+   "remainderCap": 14000,
+   "noLivingPoliticians": true,
+   "max": 3500
+  }
+ ]
+}

@@ -1,0 +1,40 @@
+[
+ {
+  "type": "mediawiki",
+  "shard": "wikibooks",
+  "api": "https://en.wikibooks.org/w/api.php",
+  "source": "enwikibooks",
+  "license": "CC BY-SA 4.0",
+  "prefixes": [
+   "High School Mathematics Extensions/",
+   "Algebra/",
+   "Trigonometry/",
+   "Geometry/",
+   "Calculus/",
+   "Statistics/",
+   "Arithmetic/",
+   "Basic Algebra/",
+   "High School Physics/",
+   "Physics Study Guide/",
+   "High School Chemistry/",
+   "General Chemistry/",
+   "High School Earth Science/",
+   "High School Biology/",
+   "Introduction to Chemistry/",
+   "Fundamentals of Physics/"
+  ],
+  "minChars": 500
+ },
+ {
+  "type": "openstax",
+  "shard": "openstax-physics",
+  "repo": "osbooks-physics",
+  "idOffset": 0
+ },
+ {
+  "type": "openstax",
+  "shard": "openstax-statistics",
+  "repo": "osbooks-statistics",
+  "idOffset": 100000000
+ }
+]

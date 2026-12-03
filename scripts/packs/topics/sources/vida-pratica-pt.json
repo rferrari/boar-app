@@ -1,0 +1,24 @@
+[
+ {
+  "type": "mediawiki",
+  "shard": "wikibooks",
+  "api": "https://pt.wikibooks.org/w/api.php",
+  "source": "enwikibooks",
+  "license": "CC BY-SA 4.0",
+  "prefixes": [
+   "Primeiros socorros/",
+   "Jardinagem/",
+   "Horticultura/",
+   "Agricultura/",
+   "Eletricidade/",
+   "Construção civil/",
+   "Sobrevivência/",
+   "Escotismo/",
+   "Nós/",
+   "Apicultura/",
+   "Compostagem/",
+   "Culinária/"
+  ],
+  "minChars": 300
+ }
+]

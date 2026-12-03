@@ -1,0 +1,33 @@
+[
+ {
+  "type": "mediawiki",
+  "shard": "wikisource",
+  "api": "https://pt.wikisource.org/w/api.php",
+  "source": "wikisource",
+  "license": "Domínio público (Wikisource)",
+  "rendered": true,
+  "minChars": 2000,
+  "titles": [
+   "Lei Áurea",
+   "Carta de Pero Vaz de Caminha",
+   "Constituição Política do Império do Brazil (1824)",
+   "Constituição da República dos Estados Unidos do Brasil (1891)",
+   "Constituição dos Estados Unidos do Brasil (1934)",
+   "Constituição dos Estados Unidos do Brasil (1937)",
+   "Constituição dos Estados Unidos do Brasil (1946)",
+   "Lei do Ventre Livre",
+   "Lei dos Sexagenários",
+   "Lei Eusébio de Queirós",
+   "Carta-testamento de Getúlio Vargas",
+   "Tratado de Tordesilhas",
+   "Tratado de Madrid",
+   "Manifesto Republicano de 1870",
+   "Constituição Política da Monarquia Portuguesa (1822)",
+   "Carta Constitucional de 1826",
+   "Constituição Política da República Portuguesa (1911)",
+   "Declaração dos Direitos do Homem e do Cidadão",
+   "Proclamação da República",
+   "Ato Adicional de 1834"
+  ]
+ }
+]

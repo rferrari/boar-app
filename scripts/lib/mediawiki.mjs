@@ -84,3 +84,30 @@ export async function* wikitexts(api, titles) {
     await sleep(1000);
   }
 }
+
+// Occupations that keep a living politician in: singer, musician, composer, singer-songwriter, writer, poet, novelist,
+// actor, film director, painter, historian, sociologist, philosopher, anthropologist, economist, journalist, athlete.
+const NOT_ONLY_POLITICS = new Set(["Q177220", "Q639669", "Q36834", "Q488205", "Q36180", "Q49757", "Q6625963", "Q33999",
+  "Q2526255", "Q1028181", "Q201788", "Q2306091", "Q4964182", "Q4773904", "Q188094", "Q1930187", "Q2066131"]);
+
+/** Titles of living politicians (Wikidata: occupation politician, human, no date of death, no artist/scholar occupation). */
+export async function livingPoliticians(api, titles) {
+  const out = new Set();
+  for (let i = 0; i < titles.length; i += 50) {
+    const batch = titles.slice(i, i + 50);
+    const d = await get(`${api}?${new URLSearchParams({ action: "query", format: "json", formatversion: "2", prop: "pageprops", ppprop: "wikibase_item", titles: batch.join("|") })}`);
+    const byItem = new Map();
+    for (const p of d?.query?.pages ?? []) if (p.pageprops?.wikibase_item) byItem.set(p.pageprops.wikibase_item, p.title);
+    if (!byItem.size) continue;
+    const w = await get(`https://www.wikidata.org/w/api.php?${new URLSearchParams({ action: "wbgetentities", format: "json", props: "claims", ids: [...byItem.keys()].join("|") })}`);
+    for (const [id, e] of Object.entries(w?.entities ?? {})) {
+      const c = e.claims ?? {};
+      const politician = (c.P106 ?? []).some((x) => x.mainsnak?.datavalue?.value?.id === "Q82955");
+      const human = (c.P31 ?? []).some((x) => x.mainsnak?.datavalue?.value?.id === "Q5");
+      // Someone who is also an artist, writer or scholar (Gilberto Gil, a minister of culture) stays: their work is the point.
+      const other = (c.P106 ?? []).some((x) => NOT_ONLY_POLITICS.has(x.mainsnak?.datavalue?.value?.id));
+      if (human && politician && !other && !c.P570) out.add(byItem.get(id));
+    }
+  }
+  return out;
+}

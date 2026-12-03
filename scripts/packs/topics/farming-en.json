@@ -1,0 +1,6 @@
+{ "lang": "en", "coreSkip": 5500, "groups": [
+  { "label": "wikiproject-agriculture", "talk": true, "depth": 0, "minViews": 4, "cap": 8000, "remainderCap": 12000,
+    "categories": ["Top-importance Agriculture articles", "High-importance Agriculture articles", "Top-importance Gardening articles", "High-importance Gardening articles", "Top-importance Horticulture and Gardening articles", "High-importance Horticulture and Gardening articles", "Top-importance Soil articles", "High-importance Soil articles", "Top-importance Livestock articles", "High-importance Livestock articles", "Top-importance Beekeeping articles", "Top-importance Forestry articles", "High-importance Forestry articles", "Top-importance Food and drink articles"] },
+  { "label": "wikipedia-farming", "depth": 1, "minViews": 6, "cap": 8000, "remainderCap": 12000, "max": 2500,
+    "categories": ["Agriculture", "Agronomy", "Crops", "Vegetables", "Fruits", "Herbs", "Gardening", "Horticulture", "Organic farming", "Permaculture", "Irrigation", "Soil science", "Fertilizers", "Livestock", "Poultry", "Animal husbandry", "Beekeeping", "Agricultural machinery", "Plant pathogens and diseases", "Pest control", "Composting", "Food preservation"] }
+]}

@@ -1,0 +1,70 @@
+{
+ "lang": "pt",
+ "coreSkip": 6000,
+ "groups": [
+  {
+   "label": "vital-remainder",
+   "enVital": [
+    "Wikipedia:Vital articles/Level/5/History",
+    "Wikipedia:Vital articles/Level/5/People/Politicians and leaders",
+    "Wikipedia:Vital articles/Level/5/People/Military personnel, revolutionaries, and activists",
+    "Wikipedia:Vital articles/Level/5/People/Explorers and businesspeople"
+   ],
+   "new": false,
+   "remainderCap": 14000
+  },
+  {
+   "label": "lusophone-history",
+   "categories": [
+    "História do Brasil | 1",
+    "História de Portugal | 1",
+    "História de Angola | 2",
+    "História de Moçambique | 2",
+    "História de Cabo Verde | 2",
+    "História da Guiné-Bissau | 2",
+    "História de São Tomé e Príncipe | 2",
+    "História de Timor-Leste | 2",
+    "História de Macau | 2",
+    "História da Guiné Equatorial | 2",
+    "Brasil Colônia | 1",
+    "Império do Brasil | 1",
+    "República Velha | 1",
+    "Era Vargas | 1",
+    "Ditadura militar no Brasil (1964–1985) | 1",
+    "Descobrimentos portugueses | 1",
+    "Império Português | 1",
+    "Guerra Colonial Portuguesa | 1",
+    "Revolução de 25 de Abril de 1974 | 1"
+   ],
+   "minViews": 6,
+   "cap": 12000,
+   "remainderCap": 16000,
+   "noLivingPoliticians": true,
+   "max": 5000
+  },
+  {
+   "label": "world-history",
+   "categories": [
+    "Antiguidade | 1",
+    "Idade Média | 1",
+    "Idade Moderna | 1",
+    "Primeira Guerra Mundial | 1",
+    "Segunda Guerra Mundial | 1",
+    "Guerra Fria | 1",
+    "Revolução Francesa | 1",
+    "Revolução Industrial | 1",
+    "Império Romano | 1",
+    "Grécia Antiga | 1",
+    "Egito Antigo | 1",
+    "Civilizações pré-colombianas | 1",
+    "Escravidão | 1",
+    "Colonialismo | 1"
+   ],
+   "minViews": 10,
+   "cap": 12000,
+   "remainderCap": 16000,
+   "noLivingPoliticians": true,
+   "max": 3000
+  }
+ ]
+}

@@ -21,6 +21,9 @@ object Packs {
         PackSource.ETHEREUMORG to "ethereum.org",
         PackSource.BIPS to "Bitcoin BIPs",
         PackSource.PTWIKI to "Wikipedia",
+        PackSource.WIKISOURCE to "Wikisource",
+        PackSource.LAWTEXT to "Official text",
+        PackSource.REFERENCE to "Reference",
     )
 
     /** Format of a pack from its meta table, or null when it isn't a pack for this app's embedding model. */
