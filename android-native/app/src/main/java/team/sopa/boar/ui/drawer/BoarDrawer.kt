@@ -92,21 +92,19 @@ fun BoarDrawer(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).clickable(onClickLabel = aboutLabel, onClick = onAbout)) {
                 Image(painterResource(team.sopa.boar.appearance.TruffleVault.avatar(team.sopa.boar.appearance.LocalTruffle.current, R.drawable.boar)), aboutLabel, Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)))
-                Column {
-                    Text("BOAR", style = Boar.type.title, color = c.textHeading)
-                    Text(t("drawer.subtitle"), style = Boar.type["mono.xs"].copy(fontSize = 9.sp), color = c.textAccentEmerald, modifier = Modifier.padding(top = 1.dp))
-                }
+                // BOAR alone, no tagline (adam, Dec 3).
+                Text("BOAR", style = Boar.type.title, color = c.textHeading)
             }
+            // "BOAR - Settings | New chat", icons only (adam, Dec 3): the "+ New chat" row above the list is gone.
             val settingsLabel = t("chatScreen.drawerItems.settings")
             Box(Modifier.size(48.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable(onClickLabel = settingsLabel, onClick = onSettings), contentAlignment = Alignment.Center) {
                 androidx.compose.material3.Icon(painterResource(team.sopa.boar.R.drawable.ic_style_custom), settingsLabel, Modifier.size(24.dp), tint = c.textHeading)
             }
+            val newChatLabel = t("drawer.newChat")
+            Box(Modifier.size(48.dp).clip(androidx.compose.foundation.shape.CircleShape).alpha(if (answering) 0.4f else 1f)
+                .clickable(enabled = !answering, onClickLabel = newChatLabel, onClick = onNewChat), contentAlignment = Alignment.Center) {
+                androidx.compose.material3.Icon(painterResource(team.sopa.boar.R.drawable.ic_add), newChatLabel, Modifier.size(24.dp), tint = c.textAccentEmerald)
             }
-            Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(10.dp)).background(c.emeraldBgSubtle).border(1.dp, c.emeraldBorder, RoundedCornerShape(10.dp))
-                .alpha(if (answering) 0.4f else 1f).clickable(enabled = !answering, onClick = onNewChat).padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                team.sopa.boar.ui.PackIcon(team.sopa.boar.R.drawable.ic_add, 18.dp, c.textAccentEmerald)
-                Text(t("drawer.newChat"), style = Boar.type.titleSm.copy(fontSize = 13.sp), color = c.textAccentEmerald)
             }
             Text(t("drawer.recentSessions"), style = Boar.type["mono.xs"], color = c.textDim, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp, bottom = 6.dp))
             if (answering) Text(t("native.drawer.answeringHint"), style = Boar.type.caption, color = c.textAccentAmber, modifier = Modifier.padding(bottom = 6.dp))
