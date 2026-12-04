@@ -126,9 +126,12 @@ private fun MicButton(text: String, onText: (String) -> Unit, enabled: Boolean, 
     fun join(said: String) = listOf(before.value, said).filter { it.isNotBlank() }.joinToString(" ")
     // The send waits [VoiceStop.SEND_HOLD_MS] after a pause; words in the meantime cancel it and join the question.
     val setText = androidx.compose.runtime.rememberUpdatedState(onText)
+    val textNow = androidx.compose.runtime.rememberUpdatedState(text)
     val sendLater = remember { Runnable {
         val all = before.value
         val send = sendNow.value
+        // The user sent it with the button, or edited it, while the send waited: their input wins, nothing goes twice.
+        if (textNow.value.trim() != all.trim()) { before.value = textNow.value.trimEnd(); return@Runnable }
         if (send != null && !disposed[0] && team.sopa.boar.engine.chat.VoiceStop.readyToSend(all)) { before.value = ""; setText.value(""); send(all) }
     } }
     fun session() {
@@ -148,6 +151,13 @@ private fun MicButton(text: String, onText: (String) -> Unit, enabled: Boolean, 
             val open = sendNow.value != null
             val idle = team.sopa.boar.engine.chat.VoiceStop.idleOff(lastHeard[0], System.currentTimeMillis())
             if (open && listening && !disposed[0] && !idle && team.sopa.boar.engine.chat.VoiceStop.keepListening(error)) {
+                // Silence after a partial with no final words: the partial goes, and a question waiting to be sent (whose
+                // send that partial cancelled) is scheduled again.
+                if (error != null) {
+                    onText(before.value)
+                    handler.removeCallbacks(sendLater)
+                    if (team.sopa.boar.engine.chat.VoiceStop.readyToSend(before.value)) handler.postDelayed(sendLater, team.sopa.boar.engine.chat.VoiceStop.SEND_HOLD_MS)
+                }
                 handler.postDelayed({ if (listening && !disposed[0]) session() }, team.sopa.boar.engine.chat.VoiceStop.RELISTEN_DELAY_MS)
                 return@start
             }

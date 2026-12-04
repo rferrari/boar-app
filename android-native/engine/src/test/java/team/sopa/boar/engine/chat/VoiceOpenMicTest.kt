@@ -29,6 +29,8 @@ class VoiceOpenMicTest {
         assertTrue(VoiceStop.command("stop the war") == null)
         assertTrue(VoiceStop.command("how to erase a disk") == null)
         assertTrue(VoiceStop.command("") == null)
+        // A number after it makes it text (CodeRabbit).
+        assertTrue(VoiceStop.command("erase 123") == null)
     }
 
     @Test fun `the mic obeys the commands before anything is sent`() {
@@ -44,6 +46,13 @@ class VoiceOpenMicTest {
         val mic = bar.substringAfter("private fun MicButton(").substringBefore("\n}\n")
         assertTrue(mic.contains("val idle = team.sopa.boar.engine.chat.VoiceStop.idleOff(lastHeard[0], System.currentTimeMillis())"))
         assertTrue(mic.contains("!idle && team.sopa.boar.engine.chat.VoiceStop.keepListening(error)"))
+    }
+
+    @Test fun `a question sent with the button isn't sent again, a cancelled send comes back after silence`() {
+        val mic = bar.substringAfter("private fun MicButton(").substringBefore("\n}\n")
+        assertTrue(mic.contains("if (textNow.value.trim() != all.trim()) { before.value = textNow.value.trimEnd(); return@Runnable }"))
+        val silence = mic.substringAfter("if (error != null) {").substringBefore("}")
+        assertTrue(silence.contains("onText(before.value)") && silence.contains("handler.postDelayed(sendLater, team.sopa.boar.engine.chat.VoiceStop.SEND_HOLD_MS)"))
     }
 
     @Test fun `the send waits a while after a pause`() {

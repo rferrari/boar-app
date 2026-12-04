@@ -75,7 +75,7 @@ object VoiceStop {
     )
 
     /** [said] is only a command word, English or Portuguese ("Erase.", "parar"); null for anything else. */
-    fun command(said: String): Command? = COMMANDS[said.trim().trim { !it.isLetter() }.lowercase()]
+    fun command(said: String): Command? = COMMANDS[said.trim().trim { !it.isLetterOrDigit() }.lowercase()]
 
     /** The open mic turns off after this long without a word (adam, Dec 3: "after 1 min no audio, turn off mic"). */
     const val IDLE_OFF_MS = 60_000L
