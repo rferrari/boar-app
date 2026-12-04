@@ -60,6 +60,9 @@ object VoiceStop {
      */
     const val SEND_HOLD_MS = 2500L
 
+    /** Typing while the open mic listens pauses it; it listens again this long after the last key. */
+    const val RESTART_AFTER_TYPING_MS = 1_000L
+
     /** Gap before listening again after a pause: the speech service is still closing the session before (X6: error 11). */
     const val RELISTEN_DELAY_MS = 300L
 

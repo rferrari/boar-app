@@ -66,9 +66,13 @@ class VoiceOpenMicTest {
         // waiting (if (pending[0]) schedule()).
         assertTrue(mic.split("schedule()").size - 1 == 3)
         assertTrue(mic.contains("if (send != null && team.sopa.boar.engine.chat.VoiceStop.readyToSend(all)) schedule()"))
-        // Partial, final and end callbacks first take in what the user typed.
-        assertTrue(mic.split("            sync()").size - 1 == 3)
-        assertTrue(mic.contains("fun sync() { if (textNow.value !in shown && textNow.value.trimEnd() != before.value)"))
+        // An empty final result is no result.
+        assertTrue(mic.contains("if (said.isBlank()) return@start"))
+        // Typing reaches the mic from the field: it replaces what waits, cancels its send, and recognition starts over.
+        assertTrue(bar.contains("BasicTextField(text, { onText(it); micEdit[0]?.invoke(it) }"))
+        val typed = mic.substringAfter("edits[0] = { typed ->").substringBefore("fun listen()")
+        assertTrue(typed.contains("pending[0] = false") && typed.contains("before.value = typed.trimEnd()") && typed.contains("voice.stop()"))
+        assertTrue(typed.contains("handler.postDelayed(restart, team.sopa.boar.engine.chat.VoiceStop.RESTART_AFTER_TYPING_MS)"))
     }
 
     @Test fun `the send waits a while after a pause`() {

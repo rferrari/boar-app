@@ -70,16 +70,18 @@ fun PromptBar(
         }
         // A pill on one line; a rounded box once the question wraps (a pill's ends cut into the text).
         var lines by remember { mutableStateOf(1) }
+        // Typing reaches the open mic directly, so it can tell the user's edits from its own words.
+        val micEdit = remember { arrayOfNulls<(String) -> Unit>(1) }
         val fieldShape = if (lines > 1) RoundedCornerShape(16.dp) else RoundedCornerShape(50)
         Row(Modifier.weight(1f).clip(fieldShape).background(c.bgInput).border(if (highlight) 1.5.dp else 1.dp, if (highlight) c.frontierBadgeBorder else c.borderDefault, fieldShape)
             .padding(start = 18.dp, end = if (voiceEnabled) 6.dp else 18.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f).padding(vertical = 10.dp)) {
                 val style = Boar.type.body.copy(fontSize = 14.sp, color = c.textPrimary)
                 if (text.isEmpty()) Text(placeholder, style = style, color = placeholderColor ?: c.textDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                BasicTextField(text, onText, textStyle = style, cursorBrush = SolidColor(c.emerald500), modifier = Modifier.fillMaxWidth(), maxLines = 5,
+                BasicTextField(text, { onText(it); micEdit[0]?.invoke(it) }, textStyle = style, cursorBrush = SolidColor(c.emerald500), modifier = Modifier.fillMaxWidth(), maxLines = 5,
                     enabled = enabled, onTextLayout = { lines = it.lineCount })
             }
-            if (voiceEnabled) MicButton(text, onText, enabled = (!answering || onVoiceSend != null) && enabled, size = 34.dp, onVoiceSend = onVoiceSend)
+            if (voiceEnabled) MicButton(text, onText, enabled = (!answering || onVoiceSend != null) && enabled, size = 34.dp, onVoiceSend = onVoiceSend, edits = micEdit)
         }
         val canSend = enabled && text.isNotBlank()
         // One round button that follows what the user does (adam, Nov 12): while BOAR answers it's Stop, and Send (to the
@@ -108,7 +110,8 @@ fun PromptBar(
  * and silence listens again instead of closing.
  */
 @Composable
-private fun MicButton(text: String, onText: (String) -> Unit, enabled: Boolean, size: androidx.compose.ui.unit.Dp = 48.dp, onVoiceSend: ((String) -> Unit)? = null) {
+private fun MicButton(text: String, onText: (String) -> Unit, enabled: Boolean, size: androidx.compose.ui.unit.Dp = 48.dp, onVoiceSend: ((String) -> Unit)? = null,
+    edits: Array<((String) -> Unit)?> = arrayOfNulls(1)) {
     val c = Boar.colors
     val ctx = androidx.compose.ui.platform.LocalContext.current
     if (!team.sopa.boar.voice.VoiceInput.available(ctx)) return
@@ -128,13 +131,9 @@ private fun MicButton(text: String, onText: (String) -> Unit, enabled: Boolean, 
     val pending = remember { booleanArrayOf(false) }
     // This session gave final words: their timer already runs, and the end of the session leaves it alone.
     val gotResult = remember { booleanArrayOf(false) }
-    // What the mic last put in the field. The field's text can lag a frame behind, so any of these isn't an edit.
-    val shown = remember { ArrayDeque<String>() }
     val setText = androidx.compose.runtime.rememberUpdatedState(onText)
     val textNow = androidx.compose.runtime.rememberUpdatedState(text)
-    fun show(s: String) { shown.addLast(s); while (shown.size > 8) shown.removeFirst(); setText.value(s) }
-    // The user typed in the field while the mic is on: their text is what the next words join.
-    fun sync() { if (textNow.value !in shown && textNow.value.trimEnd() != before.value) { before.value = textNow.value.trimEnd(); shown.clear(); shown.addLast(textNow.value) } }
+    fun show(s: String) = setText.value(s)
     fun join(said: String) = listOf(before.value, said).filter { it.isNotBlank() }.joinToString(" ")
     // The send waits [VoiceStop.SEND_HOLD_MS] after a pause; words in the meantime pause it and join the question.
     val sendLater = remember { Runnable {
@@ -149,11 +148,11 @@ private fun MicButton(text: String, onText: (String) -> Unit, enabled: Boolean, 
     fun session() {
         gotResult[0] = false
         voice.start(onPartial = { partial ->
-            sync()
             if (partial.isNotBlank()) { handler.removeCallbacks(sendLater); lastHeard[0] = System.currentTimeMillis() }
             show(join(partial))
         }, onResult = { said ->
-            sync()
+            // An empty final result is no result: the end of the session handles it (CodeRabbit, PR #155).
+            if (said.isBlank()) return@start
             gotResult[0] = true
             lastHeard[0] = System.currentTimeMillis()
             val send = sendNow.value
@@ -167,7 +166,6 @@ private fun MicButton(text: String, onText: (String) -> Unit, enabled: Boolean, 
             before.value = all; show(all)
             if (send != null && team.sopa.boar.engine.chat.VoiceStop.readyToSend(all)) schedule()
         }, onEnd = { error ->
-            sync()
             val open = sendNow.value != null
             val idle = team.sopa.boar.engine.chat.VoiceStop.idleOff(lastHeard[0], System.currentTimeMillis())
             if (open && listening && !disposed[0] && !idle && team.sopa.boar.engine.chat.VoiceStop.keepListening(error)) {
@@ -185,9 +183,20 @@ private fun MicButton(text: String, onText: (String) -> Unit, enabled: Boolean, 
             team.sopa.boar.engine.chat.VoiceStop.noteKey(error)?.let { key -> team.sopa.boar.ui.Toasts.show(team.sopa.boar.ui.I18n.t(ctx, key, "code" to (error ?: 0))) }
         })
     }
+    // The user typed while the mic listens (CodeRabbit, PR #155): their text replaces what waits, its send is off (they
+    // send it with the button), and recognition starts over once typing stops, so earlier words aren't repeated.
+    val restart = remember { Runnable { if (listening && !disposed[0]) session() } }
+    edits[0] = { typed ->
+        if (listening) {
+            handler.removeCallbacks(sendLater); handler.removeCallbacks(restart)
+            pending[0] = false
+            before.value = typed.trimEnd()
+            voice.stop()
+            handler.postDelayed(restart, team.sopa.boar.engine.chat.VoiceStop.RESTART_AFTER_TYPING_MS)
+        }
+    }
     fun listen() {
         before.value = text.trimEnd()
-        shown.clear(); shown.addLast(text)
         pending[0] = false
         lastHeard[0] = System.currentTimeMillis()
         listening = true
