@@ -53,7 +53,7 @@ class FinalGateTest {
     @Test fun `a send on an idle chat rests too (Q-6)`() {
         // The input bar is shared by the chat and Designer (PromptBar.kt, Nov 12).
         val screen = java.io.File("../app/src/main/java/team/sopa/boar/ui/chat/PromptBar.kt").readText()
-        assertTrue(screen.contains("onSend(); resting = true") && !screen.contains("if (answering) resting = true"))
+        assertTrue(screen.contains("onSend(); micEdit[0]?.invoke(\"\"); resting = true") && !screen.contains("if (answering) resting = true"))
     }
 
     @Test fun `plus N sources and the passages are saved with the answer (S-1)`() {

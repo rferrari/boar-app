@@ -223,7 +223,9 @@ fun ChatScreen(
             InputBar(input, { input = it }, state.answeringId != null, onSend = {
                 // The answer gets the whole screen: the keyboard closes on send.
                 send(input); input = ""; keyboard?.hide(); focus.clearFocus()
-            }, onStop, voiceEnabled, state.personalityId, state.toneIcon, state.stopping, deepResearch = state.deepResearch) { toneSheet = true }
+            }, onStop, voiceEnabled, state.personalityId, state.toneIcon, state.stopping, deepResearch = state.deepResearch,
+                // The open mic: each pause sends, to the queue while BOAR answers; the keyboard stays as it is.
+                onVoiceSend = { q -> send(q) }) { toneSheet = true }
         }
     }
 }
@@ -972,34 +974,44 @@ private fun Badge(text: String) {
  * style sheet), the chat's placeholder, and Send that queues while BOAR answers.
  */
 @Composable
-private fun InputBar(text: String, onText: (String) -> Unit, answering: Boolean, onSend: () -> Unit, onStop: () -> Unit, voiceEnabled: Boolean, toneId: String, toneIcon: String, stopping: Boolean, deepResearch: Boolean = false, onOpenStyles: () -> Unit) {
+private fun InputBar(text: String, onText: (String) -> Unit, answering: Boolean, onSend: () -> Unit, onStop: () -> Unit, voiceEnabled: Boolean, toneId: String, toneIcon: String, stopping: Boolean, deepResearch: Boolean = false, onVoiceSend: ((String) -> Unit)? = null, onOpenStyles: () -> Unit) {
     val c = Boar.colors
     // Deep Research on: the field's border in the mode's color and its own placeholder, right where you type.
     PromptBar(text, onText, answering, onSend, onStop, voiceEnabled,
         placeholder = t(if (deepResearch) "native.chat.deepResearchPlaceholder" else "chatScreen.inputPlaceholder"), onLeft = onOpenStyles,
         left = { team.sopa.boar.ui.StyleIcon(toneId, toneIcon, 22.dp, description = t("native.a11y.style")) },
-        stopping = stopping, highlight = deepResearch, placeholderColor = if (deepResearch) c.frontierText else null)
+        stopping = stopping, highlight = deepResearch, placeholderColor = if (deepResearch) c.frontierText else null, onVoiceSend = onVoiceSend)
 }
 
 /** The questions waiting their turn, above the input: "Waiting 1 · …" with ✕ each, and Clear queue. */
 @Composable
 private fun QueueStrip(queued: List<team.sopa.boar.chat.QueuedPrompt>, onRemove: (Long) -> Unit, onClear: () -> Unit, onMerge: () -> Unit) {
     val c = Boar.colors
-    Column(Modifier.fillMaxWidth().background(c.bgCardElevated).padding(horizontal = 12.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    // A card above the input (adam, Dec 3: "more beautiful, no emoji"): the count and the note, Merge and the bin, then
+    // each question with its place in a small round badge and an x to take it out.
+    val shape = RoundedCornerShape(14.dp)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).clip(shape).background(c.bgCard).border(1.dp, c.borderSubtle, shape)
+        .padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(t("native.chat.queueNote"), style = Boar.type.subtext, color = c.textMuted, modifier = Modifier.weight(1f))
-            // Icons (adam, Nov 12): merge the waiting questions into one (two or more), and clear the queue.
-            if (queued.size >= 2) Text("⇉", style = Boar.type.title, color = c.textAccentCyan,
-                modifier = Modifier.minimumInteractiveComponentSize().clip(CircleShape).clickable(onClickLabel = t("native.chat.mergeQueue"), onClick = onMerge).padding(6.dp))
-            team.sopa.boar.ui.PackIcon(team.sopa.boar.R.drawable.ic_delete, 20.dp, c.textMuted,
+            Column(Modifier.weight(1f)) {
+                Text(t("native.chat.queueTitle", "count" to queued.size), style = Boar.type["mono.xs"], color = c.textAccentEmerald, fontWeight = FontWeight.Bold)
+                Text(t("native.chat.queueNote"), style = Boar.type.caption, color = c.textMuted)
+            }
+            if (queued.size >= 2) Text(t("native.chat.mergeShort"), style = Boar.type.caption, color = c.textAccentCyan, fontWeight = FontWeight.Bold,
+                modifier = Modifier.minimumInteractiveComponentSize().clip(RoundedCornerShape(50)).clickable(onClickLabel = t("native.chat.mergeQueue"), onClick = onMerge)
+                    .border(1.dp, c.cyanBorder, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 4.dp))
+            team.sopa.boar.ui.PackIcon(team.sopa.boar.R.drawable.ic_delete, 18.dp, c.textMuted,
                 Modifier.minimumInteractiveComponentSize().clip(CircleShape).clickable(onClickLabel = t("native.chat.clearQueue"), onClick = onClear).padding(6.dp), t("native.chat.clearQueue"))
         }
         queued.forEachIndexed { i, q ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                // Just the hourglass and the place in line (adam, Nov 12): "⏳ 1", not "Waiting 1" on every row.
-                Text("⏳ ${i + 1}", style = Boar.type["mono.xs"], color = c.textAccentEmerald, fontWeight = FontWeight.Bold)
-                Text(q.text, style = Boar.type.caption, color = c.textSecondary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                Text("✕", style = Boar.type["mono.xs"], color = c.textDim, modifier = Modifier.minimumInteractiveComponentSize().clip(CircleShape).clickable { onRemove(q.id) }.padding(6.dp))
+            Box(Modifier.fillMaxWidth().padding(end = 8.dp).height(1.dp).background(c.borderSubtle))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.size(22.dp).clip(CircleShape).background(c.emeraldBgSubtle).border(1.dp, c.emeraldBorder, CircleShape), contentAlignment = Alignment.Center) {
+                    Text("${i + 1}", style = Boar.type["mono.xs"], color = c.textAccentEmerald, fontWeight = FontWeight.Bold)
+                }
+                Text(q.text, style = Boar.type.caption, color = c.textPrimary, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                team.sopa.boar.ui.PackIcon(team.sopa.boar.R.drawable.ic_close, 16.dp, c.textDim,
+                    Modifier.minimumInteractiveComponentSize().clip(CircleShape).clickable(onClickLabel = t("native.chat.removeQueued")) { onRemove(q.id) }.padding(6.dp), t("native.chat.removeQueued"))
             }
         }
     }

@@ -710,6 +710,9 @@
     <string name="native_chat_queueDroppedNote" formatted="false">{{count}} waiting questions were dropped: they need that model too.</string>
     <string name="native_chat_queueDroppedPrune" formatted="false">{{count}} waiting questions were dropped: the new chat was not started.</string>
     <string name="native_chat_queueDroppedSwitch" formatted="false">{{count}} waiting questions were dropped: they were asked in the chat you left.</string>
+    <string name="native_chat_queueTitle" formatted="false">Waiting: {{count}}</string>
+    <string name="native_chat_mergeShort" formatted="false">Merge</string>
+    <string name="native_chat_removeQueued" formatted="false">Remove from the queue</string>
     <string name="native_chat_mergeQueue" formatted="false">Merge into one question</string>
     <string name="native_nav_chat" formatted="false">Chat</string>
     <string name="native_drawer_searchChats" formatted="false">Search chats</string>

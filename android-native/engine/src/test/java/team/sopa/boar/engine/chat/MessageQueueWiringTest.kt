@@ -45,7 +45,7 @@ class MessageQueueWiringTest {
         assertTrue(bar.contains("val stops = answering && (!canSend || !queues)") && bar.contains("queues: Boolean = true"))
         assertTrue(!screen.contains("queues = false") && screen.contains("PromptBar(text, onText, answering, onSend, onStop, voiceEnabled,"))
         assertTrue(!bar.contains("if (answering && canSend) Box("))
-        assertTrue(bar.contains("clickable(enabled = (answering || canSend) && !resting) { if (stops) onStop() else { onSend(); resting = true } }"))
+        assertTrue(bar.contains("clickable(enabled = (answering || canSend) && !resting) { if (stops) onStop() else { onSend(); micEdit[0]?.invoke(\"\"); resting = true } }"))
         assertTrue(bar.contains("private const val SEND_REST_MS = 500L"))
         assertTrue(screen.contains("if (state.queued.isNotEmpty()) QueueStrip(state.queued, onRemoveQueued, onClearQueue, onMergeQueue)"))
     }
@@ -78,9 +78,12 @@ class MessageQueueWiringTest {
         assertTrue(vm.contains("if (loaded && held != null) send(held, null, fromQueue = true, serviceUp = false)"))
     }
 
-    @Test fun `each waiting row is the hourglass and its number, clear and merge are icons`() {
-        assertTrue(screen.contains("Text(\"⏳ \${i + 1}\""))
-        assertTrue(screen.contains("onClickLabel = t(\"native.chat.mergeQueue\"), onClick = onMerge") && screen.contains("if (queued.size >= 2) Text(\"⇉\""))
+    @Test fun `the queue is a card, each row a number badge and an x, Merge a word, clear the bin, no emoji`() {
+        val strip = screen.substringAfter("private fun QueueStrip(").substringBefore("\n}\n")
+        assertTrue(strip.contains("Text(\"\${i + 1}\""))
+        assertTrue(strip.contains("onClickLabel = t(\"native.chat.mergeQueue\"), onClick = onMerge") && strip.contains("if (queued.size >= 2) Text(t(\"native.chat.mergeShort\")"))
+        assertTrue(strip.contains("R.drawable.ic_close") && strip.contains("R.drawable.ic_delete"))
+        for (glyph in listOf("⏳", "⇉", "✕")) assertTrue(glyph, !strip.contains(glyph))
         assertTrue(vm.contains("fun mergeQueue() { if (queue.merge { team.sopa.boar.engine.routing.LabTools.coHazard(it) != null }) publishQueue() }"))
     }
 }

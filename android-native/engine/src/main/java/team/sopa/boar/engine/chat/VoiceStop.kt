@@ -48,6 +48,47 @@ object VoiceStop {
         fun isCurrent(id: Long) = id == current
     }
 
+    /**
+     * The chat's open mic (adam, Dec 3): the mic stays on, and each pause sends what was said, or queues it while BOAR
+     * answers. Fewer than [MIN_WORDS] words ("ok", "hum, so") don't go: they wait for the next pause and join it.
+     */
+    const val MIN_WORDS = 3
+
+    /**
+     * How long the open mic waits after the recognizer's own pause (about a second of silence) before it sends (adam,
+     * Dec 3, F3: "wait more"). Speaking again within it cancels the send, and the new words join the question.
+     */
+    const val SEND_HOLD_MS = 2500L
+
+    /** Typing while the open mic listens pauses it; it listens again this long after the last key. */
+    const val RESTART_AFTER_TYPING_MS = 1_000L
+
+    /** Gap before listening again after a pause: the speech service is still closing the session before (X6: error 11). */
+    const val RELISTEN_DELAY_MS = 300L
+
+    /** [said] is long enough to send at a pause. */
+    fun readyToSend(said: String): Boolean = said.trim().split(Regex("""\s+""")).count { w -> w.any { it.isLetterOrDigit() } } >= MIN_WORDS
+
+    /** A word said alone at a pause in the open mic (adam, Dec 3): not a question. */
+    enum class Command { ERASE, STOP }
+
+    private val COMMANDS = mapOf(
+        "erase" to Command.ERASE, "apagar" to Command.ERASE, "apaga" to Command.ERASE, "apague" to Command.ERASE,
+        "stop" to Command.STOP, "parar" to Command.STOP, "para" to Command.STOP, "pare" to Command.STOP,
+    )
+
+    /** [said] is only a command word, English or Portuguese ("Erase.", "parar"); null for anything else. */
+    fun command(said: String): Command? = COMMANDS[said.trim().trim { !it.isLetterOrDigit() }.lowercase()]
+
+    /** The open mic turns off after this long without a word (adam, Dec 3: "after 1 min no audio, turn off mic"). */
+    const val IDLE_OFF_MS = 60_000L
+
+    /** Nothing heard since [lastHeardMs]: time to close the open mic. */
+    fun idleOff(lastHeardMs: Long, nowMs: Long): Boolean = nowMs - lastHeardMs >= IDLE_OFF_MS
+
+    /** In the open mic, silence isn't an end: the mic listens again instead of closing. */
+    fun keepListening(error: Int?): Boolean = error == null || error == SPEECH_TIMEOUT || error == NO_MATCH
+
     /** The line to show, or null: a normal end, or [CLIENT] (what a tap on stop gives). */
     fun noteKey(error: Int?): String? = when (error) {
         null, CLIENT -> null

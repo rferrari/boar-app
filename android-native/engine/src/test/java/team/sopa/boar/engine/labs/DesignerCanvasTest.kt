@@ -101,12 +101,12 @@ class DesignerCanvasTest {
         assertTrue(!screen.contains("private fun PromptBar(") && !screen.contains("BasicTextField("))
         val bar = java.io.File("../app/src/main/java/team/sopa/boar/ui/chat/PromptBar.kt").readText()
         // Voice fills the prompt: the mic writes what was said into the same text (onText), as in the chat.
-        assertTrue(bar.contains("if (voiceEnabled) MicButton(text, onText, enabled = !answering && enabled, size = 34.dp)"))
+        assertTrue(bar.contains("if (voiceEnabled) MicButton(text, onText, enabled = (!answering || onVoiceSend != null) && enabled, size = 34.dp, onVoiceSend = onVoiceSend, edits = micEdit)"))
         // A stop on its own says why since Nov 28 (VoiceStopTest).
-        assertTrue(bar.contains("voice.start(onPartial = { onText(join(it)) }, onResult = { onText(join(it)) }, onEnd = { error ->"))
+        assertTrue(bar.contains("show(join(partial))") && bar.contains("before.value = all; show(all)") && bar.contains("VoiceStop.noteKey(error)"))
         // Without the queue (Designer), the button is Stop all the while it draws; Draw with the words otherwise.
         assertTrue(bar.contains("val stops = answering && (!canSend || !queues)"))
-        assertTrue(bar.contains("if (stops) onStop() else { onSend(); resting = true }") && bar.contains("private const val SEND_REST_MS = 500L"))
+        assertTrue(bar.contains("if (stops) onStop() else { onSend(); micEdit[0]?.invoke(\"\"); resting = true }") && bar.contains("private const val SEND_REST_MS = 500L"))
         // The chat calls the same bar, with its own placeholder and the answer style on the left.
         val chat = java.io.File("../app/src/main/java/team/sopa/boar/ui/chat/ChatScreen.kt").readText()
         assertTrue(chat.contains("PromptBar(text, onText, answering, onSend, onStop, voiceEnabled,") && !chat.contains("private fun MicButton("))
