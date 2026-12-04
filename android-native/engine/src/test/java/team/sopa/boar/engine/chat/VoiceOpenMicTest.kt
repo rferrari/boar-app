@@ -70,6 +70,8 @@ class VoiceOpenMicTest {
         assertTrue(mic.contains("if (said.isBlank()) return@start"))
         // Typing reaches the mic from the field: it replaces what waits, cancels its send, and recognition starts over.
         assertTrue(bar.contains("BasicTextField(text, { onText(it); micEdit[0]?.invoke(it) }"))
+        // Send with the button empties the field the same way, so a question already sent never joins the next words.
+        assertTrue(bar.contains("onSend(); micEdit[0]?.invoke(\"\"); resting = true"))
         val typed = mic.substringAfter("edits[0] = { typed ->").substringBefore("fun listen()")
         assertTrue(typed.contains("pending[0] = false") && typed.contains("before.value = typed.trimEnd()") && typed.contains("voice.stop()"))
         assertTrue(typed.contains("handler.postDelayed(restart, team.sopa.boar.engine.chat.VoiceStop.RESTART_AFTER_TYPING_MS)"))

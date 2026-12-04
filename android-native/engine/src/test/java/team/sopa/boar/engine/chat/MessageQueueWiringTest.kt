@@ -45,7 +45,7 @@ class MessageQueueWiringTest {
         assertTrue(bar.contains("val stops = answering && (!canSend || !queues)") && bar.contains("queues: Boolean = true"))
         assertTrue(!screen.contains("queues = false") && screen.contains("PromptBar(text, onText, answering, onSend, onStop, voiceEnabled,"))
         assertTrue(!bar.contains("if (answering && canSend) Box("))
-        assertTrue(bar.contains("clickable(enabled = (answering || canSend) && !resting) { if (stops) onStop() else { onSend(); resting = true } }"))
+        assertTrue(bar.contains("clickable(enabled = (answering || canSend) && !resting) { if (stops) onStop() else { onSend(); micEdit[0]?.invoke(\"\"); resting = true } }"))
         assertTrue(bar.contains("private const val SEND_REST_MS = 500L"))
         assertTrue(screen.contains("if (state.queued.isNotEmpty()) QueueStrip(state.queued, onRemoveQueued, onClearQueue, onMergeQueue)"))
     }
