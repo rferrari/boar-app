@@ -36,8 +36,8 @@ class VoiceOpenMicTest {
     @Test fun `the mic obeys the commands before anything is sent`() {
         val mic = bar.substringAfter("private fun MicButton(").substringBefore("\n}\n")
         assertTrue(mic.contains("VoiceStop.command(said)"))
-        assertTrue(mic.contains("VoiceStop.Command.ERASE -> { handler.removeCallbacks(sendLater); before.value = \"\"; onText(\"\")"))
-        assertTrue(mic.contains("VoiceStop.Command.STOP -> { handler.removeCallbacks(sendLater); onText(before.value); listening = false; voice.stop()"))
+        assertTrue(mic.contains("VoiceStop.Command.ERASE -> { handler.removeCallbacks(sendLater); pending[0] = false; before.value = \"\"; show(\"\")"))
+        assertTrue(mic.contains("VoiceStop.Command.STOP -> { handler.removeCallbacks(sendLater); pending[0] = false; show(before.value); listening = false; voice.stop()"))
     }
 
     @Test fun `a minute without a word closes the open mic`() {
@@ -51,8 +51,24 @@ class VoiceOpenMicTest {
     @Test fun `a question sent with the button isn't sent again, a cancelled send comes back after silence`() {
         val mic = bar.substringAfter("private fun MicButton(").substringBefore("\n}\n")
         assertTrue(mic.contains("if (textNow.value.trim() != all.trim()) { before.value = textNow.value.trimEnd(); return@Runnable }"))
-        val silence = mic.substringAfter("if (error != null) {").substringBefore("}")
-        assertTrue(silence.contains("onText(before.value)") && silence.contains("handler.postDelayed(sendLater, team.sopa.boar.engine.chat.VoiceStop.SEND_HOLD_MS)"))
+        // A session that ends with no final words (silence, or an empty result after a partial) restores the field and
+        // restarts only a recognized question's timer; a result's own timer is left alone (CodeRabbit, PR #155).
+        val end = mic.substringAfter("if (!gotResult[0]) {").substringBefore("}")
+        assertTrue(end.contains("show(before.value)") && end.contains("if (pending[0]) schedule()"))
+        assertTrue(mic.contains("fun schedule() { handler.removeCallbacks(sendLater); handler.postDelayed(sendLater, team.sopa.boar.engine.chat.VoiceStop.SEND_HOLD_MS); pending[0] = true }"))
+    }
+
+    @Test fun `a draft typed before the mic opened is never sent on its own, edits while listening are kept`() {
+        val mic = bar.substringAfter("private fun MicButton(").substringBefore("\n}\n")
+        val listen = mic.substringAfter("fun listen() {").substringBefore("session()")
+        assertTrue(listen.contains("pending[0] = false"))
+        // Only schedule() marks a question as waiting: its definition, a recognized result, and the restart of one already
+        // waiting (if (pending[0]) schedule()).
+        assertTrue(mic.split("schedule()").size - 1 == 3)
+        assertTrue(mic.contains("if (send != null && team.sopa.boar.engine.chat.VoiceStop.readyToSend(all)) schedule()"))
+        // Partial, final and end callbacks first take in what the user typed.
+        assertTrue(mic.split("            sync()").size - 1 == 3)
+        assertTrue(mic.contains("fun sync() { if (textNow.value !in shown && textNow.value.trimEnd() != before.value)"))
     }
 
     @Test fun `the send waits a while after a pause`() {
@@ -79,7 +95,7 @@ class VoiceOpenMicTest {
         assertTrue(mic.contains("val sendNow = androidx.compose.runtime.rememberUpdatedState(onVoiceSend)") && mic.contains("send(all)"))
         // The send waits after a pause, and speaking again cancels it (adam, Dec 3: "wait more").
         assertTrue(mic.contains("handler.postDelayed(sendLater, team.sopa.boar.engine.chat.VoiceStop.SEND_HOLD_MS)"))
-        assertTrue(mic.contains("if (it.isNotBlank()) { handler.removeCallbacks(sendLater); lastHeard[0] = System.currentTimeMillis() }"))
+        assertTrue(mic.contains("if (partial.isNotBlank()) { handler.removeCallbacks(sendLater); lastHeard[0] = System.currentTimeMillis() }"))
         assertTrue(mic.contains("VoiceStop.keepListening("))
         assertTrue(mic.contains("VoiceStop.RELISTEN_DELAY_MS"))
     }

@@ -123,40 +123,59 @@ private fun MicButton(text: String, onText: (String) -> Unit, enabled: Boolean, 
     DisposableEffect(Unit) { onDispose { disposed[0] = true; handler.removeCallbacksAndMessages(null); voice.stop() } }
     // When a word was last heard: a minute of silence closes the open mic.
     val lastHeard = remember { longArrayOf(0L) }
-    fun join(said: String) = listOf(before.value, said).filter { it.isNotBlank() }.joinToString(" ")
-    // The send waits [VoiceStop.SEND_HOLD_MS] after a pause; words in the meantime cancel it and join the question.
+    // A recognized question waits to be sent (its timer may be paused by a partial); only that is ever sent on its own,
+    // never a draft typed before the mic opened (CodeRabbit, PR #155).
+    val pending = remember { booleanArrayOf(false) }
+    // This session gave final words: their timer already runs, and the end of the session leaves it alone.
+    val gotResult = remember { booleanArrayOf(false) }
+    // What the mic last put in the field. The field's text can lag a frame behind, so any of these isn't an edit.
+    val shown = remember { ArrayDeque<String>() }
     val setText = androidx.compose.runtime.rememberUpdatedState(onText)
     val textNow = androidx.compose.runtime.rememberUpdatedState(text)
+    fun show(s: String) { shown.addLast(s); while (shown.size > 8) shown.removeFirst(); setText.value(s) }
+    // The user typed in the field while the mic is on: their text is what the next words join.
+    fun sync() { if (textNow.value !in shown && textNow.value.trimEnd() != before.value) { before.value = textNow.value.trimEnd(); shown.clear(); shown.addLast(textNow.value) } }
+    fun join(said: String) = listOf(before.value, said).filter { it.isNotBlank() }.joinToString(" ")
+    // The send waits [VoiceStop.SEND_HOLD_MS] after a pause; words in the meantime pause it and join the question.
     val sendLater = remember { Runnable {
         val all = before.value
         val send = sendNow.value
+        pending[0] = false
         // The user sent it with the button, or edited it, while the send waited: their input wins, nothing goes twice.
         if (textNow.value.trim() != all.trim()) { before.value = textNow.value.trimEnd(); return@Runnable }
-        if (send != null && !disposed[0] && team.sopa.boar.engine.chat.VoiceStop.readyToSend(all)) { before.value = ""; setText.value(""); send(all) }
+        if (send != null && !disposed[0] && team.sopa.boar.engine.chat.VoiceStop.readyToSend(all)) { before.value = ""; show(""); send(all) }
     } }
+    fun schedule() { handler.removeCallbacks(sendLater); handler.postDelayed(sendLater, team.sopa.boar.engine.chat.VoiceStop.SEND_HOLD_MS); pending[0] = true }
     fun session() {
-        voice.start(onPartial = { if (it.isNotBlank()) { handler.removeCallbacks(sendLater); lastHeard[0] = System.currentTimeMillis() }; onText(join(it)) }, onResult = { said ->
+        gotResult[0] = false
+        voice.start(onPartial = { partial ->
+            sync()
+            if (partial.isNotBlank()) { handler.removeCallbacks(sendLater); lastHeard[0] = System.currentTimeMillis() }
+            show(join(partial))
+        }, onResult = { said ->
+            sync()
+            gotResult[0] = true
             lastHeard[0] = System.currentTimeMillis()
             val send = sendNow.value
             // Said alone at a pause: "erase" clears what waits to be sent, "stop" closes the mic (what waits stays).
             when (if (send != null) team.sopa.boar.engine.chat.VoiceStop.command(said) else null) {
-                team.sopa.boar.engine.chat.VoiceStop.Command.ERASE -> { handler.removeCallbacks(sendLater); before.value = ""; onText(""); return@start }
-                team.sopa.boar.engine.chat.VoiceStop.Command.STOP -> { handler.removeCallbacks(sendLater); onText(before.value); listening = false; voice.stop(); return@start }
+                team.sopa.boar.engine.chat.VoiceStop.Command.ERASE -> { handler.removeCallbacks(sendLater); pending[0] = false; before.value = ""; show(""); return@start }
+                team.sopa.boar.engine.chat.VoiceStop.Command.STOP -> { handler.removeCallbacks(sendLater); pending[0] = false; show(before.value); listening = false; voice.stop(); return@start }
                 null -> {}
             }
             val all = join(said)
-            before.value = all; onText(all)
-            if (send != null && team.sopa.boar.engine.chat.VoiceStop.readyToSend(all)) handler.postDelayed(sendLater, team.sopa.boar.engine.chat.VoiceStop.SEND_HOLD_MS)
+            before.value = all; show(all)
+            if (send != null && team.sopa.boar.engine.chat.VoiceStop.readyToSend(all)) schedule()
         }, onEnd = { error ->
+            sync()
             val open = sendNow.value != null
             val idle = team.sopa.boar.engine.chat.VoiceStop.idleOff(lastHeard[0], System.currentTimeMillis())
             if (open && listening && !disposed[0] && !idle && team.sopa.boar.engine.chat.VoiceStop.keepListening(error)) {
-                // Silence after a partial with no final words: the partial goes, and a question waiting to be sent (whose
-                // send that partial cancelled) is scheduled again.
-                if (error != null) {
-                    onText(before.value)
-                    handler.removeCallbacks(sendLater)
-                    if (team.sopa.boar.engine.chat.VoiceStop.readyToSend(before.value)) handler.postDelayed(sendLater, team.sopa.boar.engine.chat.VoiceStop.SEND_HOLD_MS)
+                // No final words this time (silence, or an empty result after a partial): the partial goes, and a question
+                // that was waiting, whose timer that partial paused, waits again.
+                if (!gotResult[0]) {
+                    show(before.value)
+                    if (pending[0]) schedule()
                 }
                 handler.postDelayed({ if (listening && !disposed[0]) session() }, team.sopa.boar.engine.chat.VoiceStop.RELISTEN_DELAY_MS)
                 return@start
@@ -168,6 +187,8 @@ private fun MicButton(text: String, onText: (String) -> Unit, enabled: Boolean, 
     }
     fun listen() {
         before.value = text.trimEnd()
+        shown.clear(); shown.addLast(text)
+        pending[0] = false
         lastHeard[0] = System.currentTimeMillis()
         listening = true
         session()
@@ -177,7 +198,7 @@ private fun MicButton(text: String, onText: (String) -> Unit, enabled: Boolean, 
         .border(1.dp, if (listening) c.crimsonBorder else c.borderDefault, CircleShape)
         .clickable(enabled = enabled) {
             when {
-                listening -> { listening = false; handler.removeCallbacksAndMessages(null); voice.stop() }
+                listening -> { listening = false; pending[0] = false; handler.removeCallbacksAndMessages(null); voice.stop() }
                 androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED -> listen()
                 else -> permission.launch(android.Manifest.permission.RECORD_AUDIO)
             }
