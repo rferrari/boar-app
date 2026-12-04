@@ -75,6 +75,9 @@ class VoiceOpenMicTest {
         val typed = mic.substringAfter("edits[0] = { typed ->").substringBefore("fun listen()")
         assertTrue(typed.contains("pending[0] = false") && typed.contains("before.value = typed.trimEnd()") && typed.contains("voice.stop()"))
         assertTrue(typed.contains("handler.postDelayed(restart, team.sopa.boar.engine.chat.VoiceStop.RESTART_AFTER_TYPING_MS)"))
+        // The pause's restart is the same callback, so typing cancels it instead of racing it (CodeRabbit, PR #155).
+        assertTrue(mic.contains("restartRef[0]?.let { handler.removeCallbacks(it); handler.postDelayed(it, team.sopa.boar.engine.chat.VoiceStop.RELISTEN_DELAY_MS) }"))
+        assertTrue(!mic.contains("handler.postDelayed({ if (listening && !disposed[0]) session() }"))
     }
 
     @Test fun `the send waits a while after a pause`() {

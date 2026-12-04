@@ -131,6 +131,8 @@ private fun MicButton(text: String, onText: (String) -> Unit, enabled: Boolean, 
     val pending = remember { booleanArrayOf(false) }
     // This session gave final words: their timer already runs, and the end of the session leaves it alone.
     val gotResult = remember { booleanArrayOf(false) }
+    // One cancellable "listen again" for both the pause and typing, so typing can push back a pending restart.
+    val restartRef = remember { arrayOfNulls<Runnable>(1) }
     val setText = androidx.compose.runtime.rememberUpdatedState(onText)
     val textNow = androidx.compose.runtime.rememberUpdatedState(text)
     fun show(s: String) = setText.value(s)
@@ -175,7 +177,7 @@ private fun MicButton(text: String, onText: (String) -> Unit, enabled: Boolean, 
                     show(before.value)
                     if (pending[0]) schedule()
                 }
-                handler.postDelayed({ if (listening && !disposed[0]) session() }, team.sopa.boar.engine.chat.VoiceStop.RELISTEN_DELAY_MS)
+                restartRef[0]?.let { handler.removeCallbacks(it); handler.postDelayed(it, team.sopa.boar.engine.chat.VoiceStop.RELISTEN_DELAY_MS) }
                 return@start
             }
             listening = false
@@ -185,7 +187,7 @@ private fun MicButton(text: String, onText: (String) -> Unit, enabled: Boolean, 
     }
     // The user typed while the mic listens (CodeRabbit, PR #155): their text replaces what waits, its send is off (they
     // send it with the button), and recognition starts over once typing stops, so earlier words aren't repeated.
-    val restart = remember { Runnable { if (listening && !disposed[0]) session() } }
+    val restart = remember { Runnable { if (listening && !disposed[0]) session() } }.also { restartRef[0] = it }
     edits[0] = { typed ->
         if (listening) {
             handler.removeCallbacks(sendLater); handler.removeCallbacks(restart)
