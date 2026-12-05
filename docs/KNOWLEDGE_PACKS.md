@@ -108,3 +108,8 @@ article can't crowd out another topic. Comparing a question against every
 embedding in a 100k-chunk pack would take seconds on the phone, so candidates
 come from keywords first. A pack built with a different embedding model is
 skipped without a message, since its embeddings wouldn't match the app's.
+
+## Licences and notices
+
+Every pack carries its licence, sources and notice in its `meta` table, and the app shows them in About › Licence and
+sources. What a pack must carry, and which content is not offered (WikEM, ENEM): [LICENSES.md](LICENSES.md).
