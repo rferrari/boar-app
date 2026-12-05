@@ -38,11 +38,20 @@ PdfBox-Android — https://github.com/TomRoush/PdfBox-Android
 
 Models and data (downloaded by the user at setup or from the Model Catalog and Knowledge, never bundled in the APK;
 each keeps its own license, shown in the app's catalog and in About):
-  Qwen3-4B-Instruct-2507, Qwen2.5-1.5B / 7B-Instruct (Alibaba Qwen) — Apache License 2.0
+  Qwen3-4B-Instruct-2507, Qwen3-1.7B, Qwen2.5-1.5B / 7B-Instruct (Alibaba Qwen) — Apache License 2.0
   LFM2.5-8B-A1B (Liquid AI) — LFM Open License v1.0
   Gemma 4 E4B (Google) — as listed in the catalog
-  bge-small-en-v1.5 (BAAI) — MIT License
-  Wikipedia text in the knowledge base and packs — CC BY-SA 4.0
+  Llama-3.2-3B-Instruct (Meta) — Llama 3.2 Community License. Built with Llama.
+    "Llama 3.2 is licensed under the Llama 3.2 Community License, Copyright © Meta Platforms, Inc. All Rights
+    Reserved." (https://www.llama.com/llama3_2/license/) About shows "Built with Llama" while the catalog offers it.
+  Ling-3.0-tiny (inclusionAI) — MIT License
+  granite-embedding-97m-multilingual-r2 (IBM) — Apache License 2.0. The search (embedding) model: the app's own
+    library and every knowledge pack it loads are embedded with it. (BOAR 2.0 and 2.1 shipped bge-small-en-v1.5,
+    BAAI, MIT License; no build of this tree ships it.)
+  Wikipedia text in the knowledge base and packs — CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
+    English and Portuguese Wikipedia; authors: the contributors in each article's history. Changes: converted to
+    plain text and shortened; passages selected and compressed for answers. Each pack carries its own notice
+    (meta.notice) and per-document licences; the app shows them in About > Licence and sources.
 
 Boar Labs (built only with EXPERIMENTAL_FEATURES=true, installed as its own app):
   stable-diffusion.cpp — https://github.com/leejet/stable-diffusion.cpp
