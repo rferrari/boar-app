@@ -73,6 +73,69 @@ object NothingRelevant {
         return terms.map { t -> words.firstOrNull { fold(it).startsWith(t.take(maxOf(3, t.length - 1))) } ?: t }.distinct()
     }
 
+    /**
+     * Look-alikes (nr-lexicon, adam: "take the +6"): a passage word within the tolerance counts as the question word's
+     * spelling only when the edits between them are ones people make ([humanDistance]). Madagastar (t for c), Amazonária
+     * (an extra "ar"), Tordesilhanas (an extra "na") aren't typos of the real names. Held-out catches 31 to 37 of 51; the
+     * typo control 3 to 4 of 40 declined (Garrinxa on the full pack, whose sources had Garrincho), generated typos 28 to
+     * 30 of 138, none of the new ones with the gold article in its sources. Look-alikes that change only vowels
+     * (Kilimanjira, Lesothia) still pass. Off: any spelling within the tolerance is a typo, as first shipped.
+     */
+    @Volatile var lookAlikes: Boolean = true
+
+    private const val VOWELS = "aeiouy"
+    private val PHONETIC = listOf("ck", "cs", "sz", "gj", "vw", "iy", "mn", "cq", "kq", "cx").map { it[0] to it[1] }.flatMap { (a, b) -> listOf(a to b, b to a) }.toSet()
+    private val KEYS = listOf("qwertyuiop", "asdfghjkl", "zxcvbnm")
+    private val KEY_AT: Map<Char, Pair<Int, Int>> = KEYS.flatMapIndexed { r, row -> row.mapIndexed { c, ch -> ch to (r to c) } }.toMap()
+    private const val NO = 99
+
+    /** Keys next to each other on a QWERTY keyboard (rows taken as aligned). */
+    private fun neighbours(a: Char, b: Char): Boolean {
+        val (r1, c1) = KEY_AT[a] ?: return false
+        val (r2, c2) = KEY_AT[b] ?: return false
+        return a != b && kotlin.math.abs(r1 - r2) <= 1 && kotlin.math.abs(c1 - c2) <= 1
+    }
+
+    /** The question's [u] where the word has [p]: a vowel for a vowel, a phonetic pair, a neighbouring key. */
+    private fun swapCost(u: Char, p: Char): Int = when {
+        u == p -> 0
+        u in VOWELS && p in VOWELS -> 1
+        (u to p) in PHONETIC -> 1
+        neighbours(u, p) -> 1
+        else -> NO
+    }
+
+    /** [t] has a letter the word hasn't at [i]: a vowel or h, a doubled letter, or a key next to its neighbour. */
+    private fun extraCost(t: String, i: Int): Int {
+        val c = t[i]
+        if (c in VOWELS || c == 'h') return 1
+        if ((i > 0 && t[i - 1] == c) || (i + 1 < t.length && t[i + 1] == c)) return 1
+        if ((i > 0 && neighbours(c, t[i - 1])) || (i + 1 < t.length && neighbours(c, t[i + 1]))) return 1
+        return NO
+    }
+
+    /**
+     * Edits from the question's [t] to the word [p] counting only those people make: a letter left out, an extra
+     * letter ([extraCost]), a swapped letter ([swapCost]), two neighbours swapped; [cap] + 1 when it must exceed [cap].
+     */
+    fun humanDistance(t: String, p: String, cap: Int): Int {
+        if (kotlin.math.abs(t.length - p.length) > cap) return cap + 1
+        val d = Array(t.length + 1) { IntArray(p.length + 1) { NO } }
+        d[0][0] = 0
+        for (i in 0..t.length) {
+            for (j in 0..p.length) {
+                if (i == 0 && j == 0) continue
+                var best = NO
+                if (i > 0 && j > 0) best = minOf(best, d[i - 1][j - 1] + swapCost(t[i - 1], p[j - 1]))
+                if (i > 0) best = minOf(best, d[i - 1][j] + extraCost(t, i - 1))
+                if (j > 0) best = minOf(best, d[i][j - 1] + 1)
+                if (i > 1 && j > 1 && t[i - 1] == p[j - 2] && t[i - 2] == p[j - 1]) best = minOf(best, d[i - 2][j - 2] + 1)
+                d[i][j] = minOf(best, NO)
+            }
+        }
+        return minOf(d[t.length][p.length], cap + 1)
+    }
+
     /** Edits a typo may have: none under 4 letters, 1 for 4 to 5, 2 from 6. */
     fun tolerance(term: String): Int = when {
         term.length < 4 -> 0
@@ -86,9 +149,11 @@ object NothingRelevant {
         val k = tolerance(term)
         // A short word: only itself, or the start of a passage word (a stem against the whole word).
         if (k == 0) return words.any { it.length - term.length in 1..3 && it.startsWith(term) }
+        val human = lookAlikes
+        fun close(p: String) = editDistance(term, p, k) <= k && (!human || humanDistance(term, p, k) <= k)
         return words.any { w ->
             w.isNotEmpty() && w[0] == term[0] && kotlin.math.abs(w.length - term.length) <= k + 3 &&
-                (editDistance(term, w, k) <= k || (w.length > term.length && editDistance(term, w.substring(0, term.length), k) <= k))
+                (close(w) || (w.length > term.length && close(w.substring(0, term.length))))
         }
     }
 
