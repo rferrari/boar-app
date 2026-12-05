@@ -54,6 +54,15 @@ object Packs {
         return "https://$host/wiki/${JsUri.encodeURIComponent(title.replace(" ", "_"))}"
     }
 
+    /**
+     * Where a pack passage comes from, as the chat and the reader show it: "Label — URL (licence)", then " · " and the
+     * authors to credit when the pack records them (article_meta.attribution; licence audit, Dec 5).
+     */
+    fun sourceLine(title: String, source: PackSource, url: String?, license: String?, attribution: String?): String {
+        val label = SOURCE_LABEL[source] ?: "Source"
+        return "$label — ${articleUrl(title, source, url)}${if (!license.isNullOrEmpty()) " ($license)" else ""}${if (!attribution.isNullOrBlank()) " · ${attribution.trim()}" else ""}"
+    }
+
     /** A format-2 pack hit in the shape the chat's retrieval uses. */
     fun packHitToChunk(packId: String, h: PackHit): Chunk {
         val label = SOURCE_LABEL[h.source] ?: "Source"
@@ -62,7 +71,7 @@ object Packs {
             docId = "pack:$packId:a${h.articleId}",
             title = if (h.source == PackSource.ENWIKI || h.source == PackSource.PTWIKI) h.title else "$label: ${h.title}",
             body = if (h.section.isNotEmpty()) "${h.section}: ${h.text}" else h.text,
-            source = "$label — ${articleUrl(h.title, h.source, h.url)}${if (!h.license.isNullOrEmpty()) " (${h.license})" else ""}",
+            source = sourceLine(h.title, h.source, h.url, h.license, h.attribution),
             score = h.score,
             matchType = MatchType.LEXICAL,
             action = h.action,

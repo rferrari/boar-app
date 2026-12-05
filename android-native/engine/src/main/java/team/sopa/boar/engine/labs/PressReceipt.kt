@@ -222,7 +222,8 @@ object PressReceipt {
         is team.sopa.boar.engine.canvas.AnswerCard.Body.Compare -> b.copy(sides = b.sides.map { (n, ps) -> x(n) to ps.map(x) })
     }
 
-    private val PACK_STYLE = Regex("""[^—\n]{1,60} — https?://\S+(?: \([^)\n]{1,60}\))?""")
+    // A pack's line may end with the authors to credit (" · asked by …", Packs.sourceLine).
+    private val PACK_STYLE = Regex("""[^—\n]{1,60} — https?://\S+(?: \([^)\n]{1,60}\))?(?: · [^\n]{1,400})?""")
 
     /** "Sources [1] [3]" under an answer; null when it has none. */
     fun refsLine(numbers: List<Int>?, label: String): String? = numbers?.takeIf { it.isNotEmpty() }?.joinToString(" ", prefix = "$label ") { "[$it]" }

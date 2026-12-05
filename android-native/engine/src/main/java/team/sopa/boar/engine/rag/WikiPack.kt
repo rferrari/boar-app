@@ -27,7 +27,11 @@ data class Stem(val stem: String, val idf: Double)
 /** A ranked BM25 chunk before its text is read. */
 data class Candidate(val chunkId: Long, val articleId: Long, val start: Int, val end: Int, val score: Double)
 
-data class PackArticle(val id: Long, val title: String, val source: PackSource, val views: Long, val text: String, val url: String? = null, val license: String? = null)
+data class PackArticle(
+    val id: Long, val title: String, val source: PackSource, val views: Long, val text: String, val url: String? = null, val license: String? = null,
+    /** article_meta.attribution: the authors to credit (Stack Exchange-style packs), when the pack has that column. */
+    val attribution: String? = null,
+)
 
 data class PackHit(
     val articleId: Long,
@@ -48,6 +52,7 @@ data class PackHit(
     val action: Boolean,
     val url: String? = null,
     val license: String? = null,
+    val attribution: String? = null,
 )
 
 data class PackSearchOptions(
@@ -387,14 +392,22 @@ class WikiPack private constructor(
         zstd.decompress(z).also { blocks[id] = it }
     }
 
+    /** article_meta has an attribution column (authors to credit, e.g. Stack Exchange Q&A packs; licence audit, Dec 5). */
+    private val hasAttribution: Boolean by lazy {
+        hasMeta && runCatching { db.query("SELECT name FROM pragma_table_info('article_meta')") { it.string(0) }.contains("attribution") }.getOrDefault(false)
+    }
+
     fun article(id: Long): PackArticle = articles[id] ?: run {
         data class Row(val title: String, val source: Int, val views: Long, val blockId: Long, val off: Int, val len: Int)
         val a = db.query("SELECT title, source, views, block_id, off, len FROM articles WHERE id = ?", listOf(id)) {
             Row(it.string(0)!!, it.long(1).toInt(), it.long(2), it.long(3), it.long(4).toInt(), it.long(5).toInt())
         }.firstOrNull() ?: throw IllegalStateException("pack article $id missing")
         val text = String(block(a.blockId), a.off, a.len, Charsets.UTF_8)
-        val m = if (hasMeta) db.query("SELECT url, license FROM article_meta WHERE article_id = ?", listOf(id)) { Pair(it.string(0), it.string(1)) }.firstOrNull() else null
-        PackArticle(id, a.title, SOURCES.getOrElse(a.source) { PackSource.ENWIKI }, a.views, text, m?.first?.takeIf { it.isNotEmpty() }, m?.second?.takeIf { it.isNotEmpty() })
+        val m = if (hasMeta) db.query("SELECT url, license${if (hasAttribution) ", attribution" else ""} FROM article_meta WHERE article_id = ?", listOf(id)) {
+            Triple(it.string(0), it.string(1), if (hasAttribution) it.string(2) else null)
+        }.firstOrNull() else null
+        PackArticle(id, a.title, SOURCES.getOrElse(a.source) { PackSource.ENWIKI }, a.views, text, m?.first?.takeIf { it.isNotEmpty() }, m?.second?.takeIf { it.isNotEmpty() },
+            m?.third?.trim()?.takeIf { it.isNotEmpty() })
             .also { articles[id] = it }
     }
 
@@ -450,7 +463,7 @@ class WikiPack private constructor(
         val section = WikiPackText.sectionAt(a.text, start)
         return PackHit(
             articleId, chunkId, a.title, section, Js.trim(a.text.substring(start, end)), start, end, WikiPackText.jsRound2(score), via, a.source, a.views, lead,
-            !lead && WikiPackText.isActionPassage(section, a.text.substring(start, end)), a.url, a.license,
+            !lead && WikiPackText.isActionPassage(section, a.text.substring(start, end)), a.url, a.license, a.attribution,
         )
     }
 
