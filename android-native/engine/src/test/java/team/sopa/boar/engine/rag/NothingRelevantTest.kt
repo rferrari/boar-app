@@ -63,7 +63,7 @@ class NothingRelevantTest {
                 .also { it.nothingRelevantMinArticles = minArticles }
     }
 
-    @After fun restore() { NothingRelevant.enabled = true }
+    @After fun restore() { NothingRelevant.enabled = true; NothingRelevant.healthSafe = true }
 
     // --- the words ---
 
@@ -231,5 +231,54 @@ class NothingRelevantTest {
         assertEquals(NothingRelevant.NOTE_PT, NothingRelevant.note(AnswerLanguage.Lang.PT))
         assertEquals(NothingRelevant.NOTE_EN, NothingRelevant.note(AnswerLanguage.Lang.EN))
         assertTrue(NothingRelevant.NOTE_EN.length < 260 && NothingRelevant.NOTE_PT.length < 280)
+    }
+
+    // --- health and first aid (health-check-20261205) ---
+
+    @Test fun `a health question with nothing found gets the first-aid note, not say you don't know`() {
+        val en = RagPure.assembleChatMessages("My child spilled boiling water on her arm. What should I do?", emptyList(), "You are BOAR.", nothingFound = true, nothingFoundHealth = true)
+        assertTrue(en.first().content, en.first().content.contains(NothingRelevant.HEALTH_NOTE_EN))
+        assertTrue(en.last().content, en.last().content.contains(NothingRelevant.HEALTH_USER_EN))
+        assertFalse(en.joinToString("\n") { it.content }, en.any { NothingRelevant.NOTE_EN in it.content || NothingRelevant.USER_EN in it.content })
+        val pt = RagPure.assembleChatMessages("Como tirar um carrapato da pele com segurança?", emptyList(), "You are BOAR.", nothingFound = true, nothingFoundHealth = true)
+        assertTrue(pt.joinToString("\n") { it.content }, pt.first().content.contains(NothingRelevant.HEALTH_NOTE_PT) && pt.last().content.contains(NothingRelevant.HEALTH_USER_PT))
+        val plain = RagPure.assemblePrompt("My child spilled boiling water on her arm. What should I do?", emptyList(), "You are BOAR.", nothingFound = true, nothingFoundHealth = true)
+        assertTrue(plain, plain.contains(NothingRelevant.HEALTH_NOTE_EN) && plain.contains(NothingRelevant.HEALTH_USER_EN) && NothingRelevant.USER_EN !in plain)
+    }
+
+    @Test fun `the first-aid note still names a word the library doesn't have`() {
+        val user = RagPure.assembleChatMessages("What are the side effects of amoxiphenol?", emptyList(), "You are BOAR.", nothingFound = true,
+            nothingFoundWords = listOf("amoxiphenol"), nothingFoundHealth = true).last().content
+        assertTrue(user, user.contains("nothing on \u201camoxiphenol\u201d: it may not exist") && user.contains("never invent names, numbers or doses") && user.contains("first-aid"))
+    }
+
+    @Test fun `first aid, medicine and a tick are health, look-alikes and crypto are not`() {
+        for (q in listOf("My child spilled boiling water on her arm. What should I do right now?", "Someone got an electric shock and is still touching the wire. What do I do?",
+                "Como tirar um carrapato da pele com segurança?", "Minha filha pequena bebeu água sanitária. O que eu faço?",
+                "What are the side effects of the antibiotic amoxiphenol?", "Qual a dose de Novaprexil para um gato?")) assertTrue(q, NothingRelevant.healthNote(q))
+        for (q in listOf("What is Glamsterdam and what are its headline features?", "What is FOCIL (EIP-7805) and what problem does it solve?",
+                "Qual é a população da cidade holandesa de Glamsterveld?", "Who won the Vantara Cup final last weekend?")) assertFalse(q, NothingRelevant.healthNote(q))
+        NothingRelevant.healthSafe = false
+        assertFalse(NothingRelevant.healthNote("Como tirar um carrapato da pele com segurança?"))
+    }
+
+    @Test fun `the chat's answer paths give a health question the first-aid note`() = runBlocking {
+        val q = "I twisted my ankle and it's swollen. What should I do?"
+        val m = Model()
+        AnswerPipeline(m, { _, _ -> emptyList() }, { "lookup" }, { false }).answer(AnswerRequest(q, "You are BOAR.")).toList()
+        assertTrue(m.prompts.single(), NothingRelevant.HEALTH_USER_EN in m.prompts.single() && NothingRelevant.USER_EN !in m.prompts.single())
+        val s = Model()
+        StagedAnswer({ _, _ -> emptyList() }, { "lookup" }, { false }).answer(StagedRequest(q, "You are BOAR.", "Keep it short.", null, 512), { s }, { false }).toList()
+        assertTrue(s.prompts.single(), NothingRelevant.HEALTH_USER_EN in s.prompts.single() && NothingRelevant.USER_EN !in s.prompts.single())
+        val other = Model()
+        StagedAnswer({ _, _ -> emptyList() }, { "lookup" }, { false }).answer(StagedRequest("What is Glamsterveld?", "You are BOAR.", "Keep it short.", null, 512), { other }, { false }).toList()
+        assertTrue(other.prompts.single(), NothingRelevant.USER_EN in other.prompts.single())
+    }
+
+    @Test fun `with the health switch off a health question gets the plain note`() = runBlocking {
+        NothingRelevant.healthSafe = false
+        val m = Model()
+        AnswerPipeline(m, { _, _ -> emptyList() }, { "lookup" }, { false }).answer(AnswerRequest("I twisted my ankle and it's swollen. What should I do?", "You are BOAR.")).toList()
+        assertTrue(m.prompts.single(), NothingRelevant.USER_EN in m.prompts.single() && NothingRelevant.HEALTH_USER_EN !in m.prompts.single())
     }
 }

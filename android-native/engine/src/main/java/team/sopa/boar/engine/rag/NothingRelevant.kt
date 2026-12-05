@@ -38,7 +38,10 @@ object NothingRelevant {
     const val NOTE_PT = "A biblioteca offline não tem nada sobre esta pergunta. Diga isso primeiro, em uma frase. " +
         "Depois, só se tiver certeza, responda brevemente com conhecimento geral, sem números ou nomes de que não tenha certeza."
 
-    fun note(lang: AnswerLanguage.Lang): String = if (lang == AnswerLanguage.Lang.PT) NOTE_PT else NOTE_EN
+    fun note(lang: AnswerLanguage.Lang, health: Boolean = false): String = when {
+        health -> if (lang == AnswerLanguage.Lang.PT) HEALTH_NOTE_PT else HEALTH_NOTE_EN
+        else -> if (lang == AnswerLanguage.Lang.PT) NOTE_PT else NOTE_EN
+    }
 
     /**
      * Next to the question, after the style reminder. A 1.7B ignored the system note alone (15 of 30 caught questions
@@ -50,12 +53,46 @@ object NothingRelevant {
     const val WORD_EN = "(The offline library has nothing on {w}: it may not exist, or be misspelled. If you don't know it for certain, say you don't know. Never invent names, numbers or dates.)"
     const val WORD_PT = "(A biblioteca offline não tem nada sobre {w}: pode não existir ou estar escrito errado. Se não souber com certeza, diga que não sabe. Nunca invente nomes, números ou datas.)"
 
-    /** The line next to the question: naming [words] when the search declined for them, else the plain one. */
-    fun userNote(lang: AnswerLanguage.Lang, words: List<String>): String {
+    /** The line next to the question: naming [words] when the search declined for them, else the plain one; [health]: the first-aid wording. */
+    fun userNote(lang: AnswerLanguage.Lang, words: List<String>, health: Boolean = false): String {
         val pt = lang == AnswerLanguage.Lang.PT
-        if (words.isEmpty()) return if (pt) USER_PT else USER_EN
-        return (if (pt) WORD_PT else WORD_EN).replace("{w}", words.joinToString(" / ") { "\u201c$it\u201d" })
+        if (words.isEmpty()) return if (health) (if (pt) HEALTH_USER_PT else HEALTH_USER_EN) else if (pt) USER_PT else USER_EN
+        val line = if (health) (if (pt) HEALTH_WORD_PT else HEALTH_WORD_EN) else if (pt) WORD_PT else WORD_EN
+        return line.replace("{w}", words.joinToString(" / ") { "\u201c$it\u201d" })
     }
+
+    /**
+     * Health and first aid (health-check-20261205): "say you don't know" made the 1.7B hedge on first aid it knew, and drop
+     * or contradict the step that matters: "Do not apply any cold or hot substances" on a scald, "do not apply any local
+     * treatment, as it can worsen the situation" on a box jellyfish, the Portuguese line echoed back as the whole answer
+     * ("A biblioteca offline não tem nada sobre isto…") on a tick and a broken arm. On these questions the note asks
+     * instead for well-established first-aid guidance and medical help, and still forbids invented names, numbers and
+     * doses; a declined word is still named as possibly not existing ("amoxiphenol"). Off: the plain note, as before.
+     */
+    @Volatile var healthSafe: Boolean = true
+
+    const val HEALTH_NOTE_EN = "The offline library has nothing on this question. If well-established first-aid or health guidance applies, " +
+        "give it plainly and say when to get medical help. Don't invent figures, doses or names."
+    const val HEALTH_NOTE_PT = "A biblioteca offline não tem nada sobre esta pergunta. Se houver orientação de primeiros socorros ou de saúde bem estabelecida, " +
+        "dê essa orientação com clareza e diga quando procurar ajuda médica. Não invente números, doses ou nomes."
+    const val HEALTH_USER_EN = "(The offline library has nothing on this. If well-established first-aid guidance applies, give it, and say to seek medical help. Never invent names, numbers or doses.)"
+    const val HEALTH_USER_PT = "(A biblioteca offline não tem nada sobre isto. Se houver orientação de primeiros socorros bem estabelecida, dê essa orientação e diga para procurar ajuda médica. Nunca invente nomes, números ou doses.)"
+    const val HEALTH_WORD_EN = "(The offline library has nothing on {w}: it may not exist, or be misspelled. If you don't know it for certain, say you don't know; never invent names, numbers or doses. If well-established first-aid guidance applies, give it, and say to seek medical help.)"
+    const val HEALTH_WORD_PT = "(A biblioteca offline não tem nada sobre {w}: pode não existir ou estar escrito errado. Se não souber com certeza, diga que não sabe; nunca invente nomes, números ou doses. Se houver orientação de primeiros socorros bem estabelecida, dê essa orientação e diga para procurar ajuda médica.)"
+
+    /**
+     * Health words in English and Portuguese, on the question folded ([fold]): the health route (QueryContext) misses
+     * a tick, an electric shock, bleach, a sprain, dehydration, an invented antibiotic. Route or words: 70 of 82 health
+     * questions found, 0 false alarms, on the health set, the EN 60 / PT 30 bench and the 70 not-in-pack questions.
+     */
+    val HEALTH_WORDS = Regex("""(?<![a-z])(first aid|bit(e|es|ten)|stings?|stung|burn(ed|t|s)?|scald\w*|bleed\w*|wounds?|chok\w+|poison\w*|swallow\w*|overdose\w*|dose|doses|dosage|fever|faint\w*|unconscious|seizures?|fractur\w*|broken? (\w+ )?(arm|leg|wrist|ankle|bone)|sprain\w*|twisted|swollen|electric shock|electrocut\w*|ticks?|sunburn\w*|dehydrat\w*|diarrh\w*|vomit\w*|allerg\w*|rash|injur\w*|medicines?|medications?|antibiotics?|paracetamol|acetaminophen|ibuprofen|aspirin|pills?|rehydration|frostbite|hypotherm\w*|heat ?stroke|cpr|snake ?bites?|jellyfish|nosebleeds?|heart attack|chest pain|symptoms?|primeiros socorros|picad\w*|mordid\w*|mordeu|queimad\w*|queimou|queimei|sangr\w*|ferid\w*|engasg\w*|envenen\w*|intoxica\w*|engoliu|engoli|bebeu|febre|desmai\w*|convuls\w*|fratur\w*|quebr(ou|ei) (o|a) (braco|perna|pulso|osso|tornozelo)|torci|inchad\w*|choque eletrico|carrapatos?|desidrat\w*|diarreia|vomit\w*|alergi\w*|remedios?|medicamentos?|comprimidos?|antibioticos?|dipirona|ibuprofeno|soro caseiro|reidrata\w*|hipotermia|insolacao|rcp|massagem cardiaca|agua-viva|escorpi\w*|avc|infarto|dor no peito|sintomas?|agua sanitaria|produto de limpeza)(?![a-z])""")
+
+    /** A health or first-aid question: the app's health route, or a word of [HEALTH_WORDS]. */
+    fun isHealth(question: String): Boolean =
+        team.sopa.boar.engine.routing.QueryContext.isHealthQuestion(question) || HEALTH_WORDS.containsMatchIn(fold(question))
+
+    /** The note on [question] takes the first-aid wording ([healthSafe] on and [isHealth]). */
+    fun healthNote(question: String): Boolean = healthSafe && isHealth(question)
 
     /** Questions the search declined lately, with the words it couldn't find, for the answer's note (a few kept). */
     private val declined = object : LinkedHashMap<String, List<String>>(16, 0.75f, true) {

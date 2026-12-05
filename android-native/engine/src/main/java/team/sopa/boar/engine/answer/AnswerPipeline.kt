@@ -111,15 +111,17 @@ class AnswerPipeline(
         // The search ran and sent nothing: the note that the library has nothing on it (NothingRelevant).
         val nothingFound = retrieved && sources.isEmpty() && !req.filesOnly && team.sopa.boar.engine.rag.NothingRelevant.enabled
         val missing = if (nothingFound) team.sopa.boar.engine.rag.NothingRelevant.declinedWords(searchedFor ?: req.query) else emptyList()
+        // A health or first-aid question: the note asks for well-established guidance and medical help instead.
+        val healthNote = nothingFound && team.sopa.boar.engine.rag.NothingRelevant.healthNote(req.query)
         val useTemplate = session.hasChatTemplate
         val (prompt, stops) = if (useTemplate) {
-            val messages = RagPure.assembleChatMessages(req.query, sources, req.systemPrompt, req.history, req.styleReminder, req.filesOnly, req.filesNote, nothingFound = nothingFound, nothingFoundWords = missing).map { ChatMessage(it.role, it.content) }
+            val messages = RagPure.assembleChatMessages(req.query, sources, req.systemPrompt, req.history, req.styleReminder, req.filesOnly, req.filesNote, nothingFound = nothingFound, nothingFoundWords = missing, nothingFoundHealth = healthNote).map { ChatMessage(it.role, it.content) }
             // llama.rn left enable_thinking at the template's default (on); here it's the user's tweak, off by default,
             // so a thinking model doesn't spend the answer's token cap reasoning.
             val f = session.formatChat(messages, enableThinking = req.enableThinking)
             f.prompt to f.stops
         } else {
-            RagPure.assemblePrompt(req.query, sources, req.systemPrompt, req.history, req.styleReminder, req.filesOnly, req.filesNote, nothingFound = nothingFound, nothingFoundWords = missing) to DEFAULT_STOP_SEQUENCES
+            RagPure.assemblePrompt(req.query, sources, req.systemPrompt, req.history, req.styleReminder, req.filesOnly, req.filesNote, nothingFound = nothingFound, nothingFoundWords = missing, nothingFoundHealth = healthNote) to DEFAULT_STOP_SEQUENCES
         }
         val text = StringBuilder()
         var metrics: GenerationMetrics? = null
