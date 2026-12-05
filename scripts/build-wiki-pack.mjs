@@ -19,6 +19,8 @@
 //   redirects(title, article_id)           alternative titles → article
 //   df(term, doc)                          document counts of common index terms (query-time idf)
 //   lead_vecs(article_id, scale, vec)      int8 embedding of the article's lead chunk
+//   chunk_vecs(chunk_id, scale, vec)       optional, not written here (boar-pack-builder's --chunk-vecs): int8 embedding
+//                                          of every chunk; the app ranks the search's 24 passages by it (PassageRerank)
 //   article_meta(article_id, url, license) optional: per-article source URL and license (multi-source packs)
 //
 // The approach (tiering by pageviews, contentless index over compressed blocks,
