@@ -71,6 +71,13 @@ object Packs {
 
     data class Found(val lexical: List<Chunk>, val semantic: List<Chunk>)
 
+    /** A format-1 pack's stored int8 vectors of these passages (chunks.id), for those that have one. */
+    fun format1Vectors(db: SqlDatabase, ids: List<Long>): Map<Long, ByteArray> {
+        val distinct = ids.distinct()
+        if (distinct.isEmpty()) return emptyMap()
+        return db.query("SELECT id, vec FROM chunks WHERE id IN (${distinct.joinToString(",") { "?" }})", distinct) { it.long(0) to it.blob(1)!! }.toMap()
+    }
+
     /** Lexical and semantic candidates from one format-1 pack, scored like the built-in knowledge base's; [minSimilarity] floors the semantic ones. */
     fun searchFormat1(
         db: SqlDatabase, packId: String, query: String, queryVec: FloatArray, limit: Int, explain: Boolean? = null,

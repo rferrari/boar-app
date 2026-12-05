@@ -339,6 +339,8 @@ class WikiPack private constructor(
     /** Articles in the pack: the named-title gate scales with it. */
     val articleCount: Long = 0,
     private val hasLeadVecs: Boolean = false,
+    /** The pack stores a vector for every passage (chunk_vecs, the builder's --chunk-vecs). */
+    private val hasChunkVecs: Boolean = false,
 ) {
     var tuning = PackTuning()
     private val blocks = lru<Long, ByteArray>(16)
@@ -836,6 +838,22 @@ class WikiPack private constructor(
         }.getOrDefault(emptyMap())
     }
 
+    /**
+     * The pack stores a vector for each passage (chunk_vecs) made by the search model with this GGUF SHA-256 (its
+     * meta.embeddingModelSha256): then those vectors can be compared with a question that model embedded.
+     */
+    fun hasChunkVectorsFrom(searchModelSha256: String?): Boolean =
+        hasChunkVecs && !searchModelSha256.isNullOrEmpty() && meta["embeddingModelSha256"] == searchModelSha256
+
+    /** The stored int8 vectors of these passages (chunks.id), for those that have one. Primary-key reads: 24 cost about a millisecond. */
+    fun chunkVectors(ids: List<Long>): Map<Long, ByteArray> {
+        if (ids.isEmpty() || !hasChunkVecs) return emptyMap()
+        val distinct = ids.distinct()
+        return runCatching {
+            db.query("SELECT chunk_id, vec FROM chunk_vecs WHERE chunk_id IN (${distinct.joinToString(",") { "?" }})", distinct) { it.long(0) to it.blob(1)!! }.toMap()
+        }.getOrDefault(emptyMap())
+    }
+
     /** Closes the pack's database (after a pack is removed or replaced). */
     fun close() = db.close()
 
@@ -883,7 +901,7 @@ class WikiPack private constructor(
                 ?: db.query("SELECT COUNT(*) FROM articles") { it.long(0) }.firstOrNull() ?: 0L
             return WikiPack(
                 db, zstd, meta, indexed, "redirects" in tables, "df" in tables, "article_meta" in tables, topicSources, wikiSource,
-                articles, "lead_vecs" in tables,
+                articles, "lead_vecs" in tables, "chunk_vecs" in tables,
             )
         }
 

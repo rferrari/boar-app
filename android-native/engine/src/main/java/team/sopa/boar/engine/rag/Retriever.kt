@@ -28,6 +28,13 @@ class Retriever(
     private val floors: SearchModelFloors = SearchModelFloors.BGE_SMALL,
 ) {
     /**
+     * V24 (PassageRerank): when every installed format-2 pack stores its passages' vectors from this search model, the
+     * search takes PassageRerank.POOL passages and keeps the [retrieve] topK closest to the question by those vectors.
+     * On by default; false only to compare with the search before it (the desktop's RetrievalProbe).
+     */
+    @Volatile var passageRerank: Boolean = true
+
+    /**
      * Loads what the first search would otherwise load, so it can run when the app opens or a pack is installed: the
      * Portuguese-to-English names' index (F3: 3.6 s of the first Portuguese search), the knowledge base's embeddings and
      * each pack's lead vectors when the search model has a meaning floor (most of the first search's 2 s). Each is read once; a search that arrives meanwhile waits
@@ -67,7 +74,13 @@ class Retriever(
         val run = SearchRun().apply { given(query, queryVec) }
         if (!params.ownOnly) {
             // A question about BOAR itself: its own passages (guide and FAQ, BoarPack) first, then the search as before.
-            if (!BoarPack.aboutBoar(query)) return OwnFiles.dropCoveredCards(retrieveAll(run, query, topK, queryVec, includeWikiPacks, params))
+            if (!BoarPack.aboutBoar(query)) {
+                // V24: a wider search ranked by each passage's own vector, when the packs store them (else null: as before).
+                val rerank = (if (passageRerank && includeWikiPacks) PassageRerank.of(packs(), kb, floors.modelSha256) else null)
+                    ?: return OwnFiles.dropCoveredCards(retrieveAll(run, query, topK, queryVec, includeWikiPacks, params))
+                val pool = OwnFiles.dropCoveredCards(retrieveAll(run, query, maxOf(PassageRerank.POOL, topK), queryVec, includeWikiPacks, params))
+                return rerank.rerank(pool, run.vec(query), topK)
+            }
             val vec = run.vec(query)
             val lang = if (team.sopa.boar.engine.answer.AnswerLanguage.of(query) == team.sopa.boar.engine.answer.AnswerLanguage.Lang.PT) "pt" else "en"
             // A question to BOAR about itself reads "What BOAR is" and "Plugins" first (adam, 30 Nov): every BOAR passage is a candidate.

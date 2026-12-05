@@ -18,6 +18,11 @@ data class SearchModelFloors(
      * calibrated for pack leads).
      */
     val packMeaningFloor: Double?,
+    /**
+     * The model's GGUF SHA-256, as packs record it in meta.embeddingModelSha256: a pack's passage vectors (chunk_vecs) are
+     * compared with the question's only when they come from this model (Retriever, V24).
+     */
+    val modelSha256: String? = null,
 ) {
     companion object {
         /** bge-small-en-v1.5 Q8_0, the app's search model: today's floors, unchanged. */
@@ -30,6 +35,7 @@ data class SearchModelFloors(
             answerMinSimilarity = RagPure.ANSWER_MIN_SIMILARITY,
             packSemanticKeep = WikiPackText.SEMANTIC_KEEP,
             packMeaningFloor = null,
+            modelSha256 = BGE_SMALL_SHA256,
         )
 
         /**
@@ -46,11 +52,15 @@ data class SearchModelFloors(
             answerMinSimilarity = 0.84,
             packSemanticKeep = 0.88,
             packMeaningFloor = 0.84,
+            modelSha256 = GRANITE_R2_SHA256,
         )
 
         private val BY_SHA = mapOf(BGE_SMALL_SHA256 to BGE_SMALL, GRANITE_R2_SHA256 to GRANITE_R2)
 
-        /** The floors of the model with this GGUF SHA-256; an unknown model keeps bge-small's (today's behaviour). */
+        /**
+         * The floors of the model with this GGUF SHA-256; an unknown model keeps bge-small's (today's behaviour). Their
+         * modelSha256 is then bge-small's, which no pack of the unknown model records: its passage vectors are never used.
+         */
         fun forModel(sha256: String?): SearchModelFloors = BY_SHA[sha256] ?: BGE_SMALL
     }
 }
