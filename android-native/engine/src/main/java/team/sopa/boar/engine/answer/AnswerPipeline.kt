@@ -82,6 +82,7 @@ class AnswerPipeline(
         var retrievalMs: Double? = null
         var before: Int? = null
         var after: Int? = null
+        var searchedFor: String? = null
         // A question to BOAR about itself searches its guide even as a "conversation" (X6, 1 Dec).
         val retrieved = !retrievalIrrelevant(task) || team.sopa.boar.engine.rag.BoarPack.searchesAnyway(req.query)
         if (retrieved) {
@@ -89,6 +90,7 @@ class AnswerPipeline(
             val t0 = clock()
             // A follow-up ("What did he publish?") is searched with the previous question (FollowUp).
             val found = FollowUp.search(req.query, req.history, { c: Chunk -> "${c.title} ${c.body}" }) { retrieve(it, ANSWER_CONTEXT_CHUNKS) }
+            searchedFor = found.searchedFor
             // Only the sentences that answer: a shorter prompt brings the first word sooner. Personal Files sends the
             // user's parts whole while they fit (WholePassages).
             val c = if (req.filesOnly) WholePassages.fit(found.searchedFor, found.chunks, req.contextSize ?: FALLBACK_CONTEXT, promptTokens(req), req.maxTokens)
@@ -106,15 +108,18 @@ class AnswerPipeline(
             }
         }
         emit(AnswerEvent.Stage(AnswerStage.THINKING))
+        // The search ran and sent nothing: the note that the library has nothing on it (NothingRelevant).
+        val nothingFound = retrieved && sources.isEmpty() && !req.filesOnly && team.sopa.boar.engine.rag.NothingRelevant.enabled
+        val missing = if (nothingFound) team.sopa.boar.engine.rag.NothingRelevant.declinedWords(searchedFor ?: req.query) else emptyList()
         val useTemplate = session.hasChatTemplate
         val (prompt, stops) = if (useTemplate) {
-            val messages = RagPure.assembleChatMessages(req.query, sources, req.systemPrompt, req.history, req.styleReminder, req.filesOnly, req.filesNote).map { ChatMessage(it.role, it.content) }
+            val messages = RagPure.assembleChatMessages(req.query, sources, req.systemPrompt, req.history, req.styleReminder, req.filesOnly, req.filesNote, nothingFound = nothingFound, nothingFoundWords = missing).map { ChatMessage(it.role, it.content) }
             // llama.rn left enable_thinking at the template's default (on); here it's the user's tweak, off by default,
             // so a thinking model doesn't spend the answer's token cap reasoning.
             val f = session.formatChat(messages, enableThinking = req.enableThinking)
             f.prompt to f.stops
         } else {
-            RagPure.assemblePrompt(req.query, sources, req.systemPrompt, req.history, req.styleReminder, req.filesOnly, req.filesNote) to DEFAULT_STOP_SEQUENCES
+            RagPure.assemblePrompt(req.query, sources, req.systemPrompt, req.history, req.styleReminder, req.filesOnly, req.filesNote, nothingFound = nothingFound, nothingFoundWords = missing) to DEFAULT_STOP_SEQUENCES
         }
         val text = StringBuilder()
         var metrics: GenerationMetrics? = null

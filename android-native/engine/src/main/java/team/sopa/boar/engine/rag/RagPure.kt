@@ -199,6 +199,14 @@ object RagPure {
 
     private fun contextInstruction(filesOnly: Boolean) = if (filesOnly) FILES_ONLY_INSTRUCTION else CONTEXT_INSTRUCTION
 
+    /** A search ran and sent nothing (NothingRelevant): its note, in the answer's language, where the context instruction goes. */
+    private fun nothingFoundInstruction(nothingFound: Boolean, lang: team.sopa.boar.engine.answer.AnswerLanguage.Lang) =
+        if (nothingFound) " " + NothingRelevant.note(lang) else ""
+
+    /** Its line next to the question, naming the words the library doesn't have when there are any. */
+    private fun nothingFoundLine(nothingFound: Boolean, lang: team.sopa.boar.engine.answer.AnswerLanguage.Lang, words: List<String>) =
+        if (nothingFound) "\n\n" + NothingRelevant.userNote(lang, words) else ""
+
     /** Who BOAR is and what it can't do; every answer gets it, Deep Research's write-up included. */
     const val GROUNDING_INSTRUCTION =
         "You are BOAR, an offline AI research app running on this phone; \"Boar\" is the app's name, never the animal, so never describe yourself as one. " +
@@ -246,7 +254,8 @@ object RagPure {
      */
     fun assemblePrompt(
         userQuery: String, chunks: List<Chunk>, systemPrompt: String? = null, history: ConversationHistory? = null, styleReminder: String? = null,
-        filesOnly: Boolean = false, filesNote: String? = null, languageOf: String = userQuery,
+        filesOnly: Boolean = false, filesNote: String? = null, languageOf: String = userQuery, nothingFound: Boolean = false,
+        nothingFoundWords: List<String> = emptyList(),
     ): String {
         val lang = langOf(languageOf, history)
         val instruction = instructionOf(promptFor(systemPrompt, lang))
@@ -255,9 +264,9 @@ object RagPure {
             "Recent conversation:\n${t.joinToString("\n") { "${if (it.role == "user") "User" else "Assistant"}: ${it.text}" }}\n\n"
         } ?: ""
         val hasContext = chunks.isNotEmpty()
-        val ctxInstr = if (hasContext) contextInstruction(filesOnly) else ""
+        val ctxInstr = if (hasContext) contextInstruction(filesOnly) else nothingFoundInstruction(nothingFound, lang)
         val ctx = if (hasContext) "Context:\n${contextOf(chunks)}\n\n" else ""
-        return "$instruction$ctxInstr $GROUNDING_INSTRUCTION\n\n$summary$turns${filesSection(filesNote, "\n\n")}${ctx}Question: $userQuery${styleSection(reminderFor(styleReminder, lang))}${languageSection(languageOf, history, chunks.isNotEmpty(), filesOnly)}\n\nAnswer:"
+        return "$instruction$ctxInstr $GROUNDING_INSTRUCTION\n\n$summary$turns${filesSection(filesNote, "\n\n")}${ctx}Question: $userQuery${styleSection(reminderFor(styleReminder, lang))}${nothingFoundLine(nothingFound && !hasContext, lang, nothingFoundWords)}${languageSection(languageOf, history, chunks.isNotEmpty(), filesOnly)}\n\nAnswer:"
     }
 
     /** The fixed start of every sourced answer prompt for a tone, kept prefilled in the KV cache. */
@@ -270,18 +279,19 @@ object RagPure {
     /** The same content as role-separated messages, for the model's own chat template. */
     fun assembleChatMessages(
         userQuery: String, chunks: List<Chunk>, systemPrompt: String? = null, history: ConversationHistory? = null, styleReminder: String? = null,
-        filesOnly: Boolean = false, filesNote: String? = null, languageOf: String = userQuery,
+        filesOnly: Boolean = false, filesNote: String? = null, languageOf: String = userQuery, nothingFound: Boolean = false,
+        nothingFoundWords: List<String> = emptyList(),
     ): List<PromptMessage> {
         val lang = langOf(languageOf, history)
         val instruction = instructionOf(promptFor(systemPrompt, lang))
         val hasContext = chunks.isNotEmpty()
-        val ctxInstr = if (hasContext) contextInstruction(filesOnly) else ""
+        val ctxInstr = if (hasContext) contextInstruction(filesOnly) else nothingFoundInstruction(nothingFound, lang)
         val ctx = if (hasContext) "\n\nContext:\n${contextOf(chunks)}" else ""
         val summary = history?.summary?.trim()?.takeIf { it.isNotEmpty() }?.let { "\n\nSummary of earlier conversation:\n$it" } ?: ""
         // After the fixed start (kept prefilled), so the list costs only its own tokens.
         val files = filesSection(filesNote, "").let { if (it.isEmpty()) "" else "\n\n$it" }
         val system = PromptMessage("system", "$instruction$ctxInstr $GROUNDING_INSTRUCTION$summary$files$ctx")
         val past = history?.turns.orEmpty().map { PromptMessage(it.role, it.text) }
-        return listOf(system) + past + PromptMessage("user", userQuery + styleSection(reminderFor(styleReminder, lang)) + languageSection(languageOf, history, chunks.isNotEmpty(), filesOnly))
+        return listOf(system) + past + PromptMessage("user", userQuery + styleSection(reminderFor(styleReminder, lang)) + nothingFoundLine(nothingFound && !hasContext, lang, nothingFoundWords) + languageSection(languageOf, history, chunks.isNotEmpty(), filesOnly))
     }
 }

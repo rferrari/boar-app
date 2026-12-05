@@ -1,0 +1,151 @@
+package team.sopa.boar.engine.rag
+
+import team.sopa.boar.engine.answer.AnswerLanguage
+import java.text.Normalizer
+
+/**
+ * "Nothing relevant found" (measure/nothing-relevant, Dec 5 2026). When the library doesn't hold the answer the search
+ * still sends the closest look-alike: "Glamsterdam" got Amsterdam and The Hague, "Madagastar" Madura, a made-up
+ * antibiotic azithromycin, and a 1.7B then answered from them with confidence. Cosine floors can't stop these (an
+ * unrelated question's best passage sits at 0.79 to 0.88, a right article's at 0.82 to 0.95), but their words can:
+ * the question names something no passage of any installed pack has.
+ *
+ * The rule: a question word that no passage of any installed format-2 pack contains (FTS5's own term, so stemmed and
+ * without accents; a number alone doesn't count), and that nothing in the passages the search returns spells closely
+ * (same first letter, at most 1 edit for 4 to 5 letters, 2 from 6: "Newtonn", "Garrinxa", "Pesoa" are typos, not
+ * new names), means nothing relevant was found: the search returns no passages and the answer gets [note].
+ *
+ * Measured on the desktop (files/nothing-relevant-20261205), Encyclopedia cores EN/PT and the full Portuguese pack,
+ * V24 on: held-out, 31 of 51 not-in-pack questions caught (today's floors: 11), 0 of 120 answerable questions declined;
+ * tuning sets 56 of 74 and 0 of 83; 40 answerable questions with a typo in the key name: 3 declined, none of which had
+ * its facts in the prompt. It misses look-alikes one typo away from a real name (Corollix, Kilimanjira, Tordesilhanas)
+ * and personal questions in ordinary words ("What is my bank account balance?").
+ *
+ * Only where it was measured: a pack in the question's language (an English pack doesn't know Portuguese words), and
+ * at least [MIN_ARTICLES] articles in that language (a 1,000-article pack lacks ordinary words). Not in Personal Files,
+ * not for questions about BOAR (Retriever keeps those paths as they were).
+ */
+object NothingRelevant {
+    /** The switch, read by Retriever (the decline) and the answer paths (the note). Off: search and prompt as before. */
+    @Volatile var enabled: Boolean = true
+
+    /** The question's language's packs must hold this many articles (the Encyclopedia cores: about 49 K). */
+    const val MIN_ARTICLES = 10_000L
+
+    /** In the system message where the context instruction goes when there are no sources. */
+    const val NOTE_EN = "The offline library has nothing on this question. Say so first, in one sentence. " +
+        "Then answer briefly from general knowledge only if you are sure, without specific figures or names you're unsure of."
+    const val NOTE_PT = "A biblioteca offline não tem nada sobre esta pergunta. Diga isso primeiro, em uma frase. " +
+        "Depois, só se tiver certeza, responda brevemente com conhecimento geral, sem números ou nomes de que não tenha certeza."
+
+    fun note(lang: AnswerLanguage.Lang): String = if (lang == AnswerLanguage.Lang.PT) NOTE_PT else NOTE_EN
+
+    /**
+     * Next to the question, after the style reminder. A 1.7B ignored the system note alone (15 of 30 caught questions
+     * still asserted specifics, as with the look-alike sources); with the unknown word named here, 3 of 30.
+     */
+    const val USER_EN = "(The offline library has nothing on this. If you don't know it for certain, say you don't know. Never invent names, numbers or dates.)"
+    const val USER_PT = "(A biblioteca offline não tem nada sobre isto. Se não souber com certeza, diga que não sabe. Nunca invente nomes, números ou datas.)"
+    /** [USER_EN] naming the words the library doesn't have ({w}: “Glamsterveld”). */
+    const val WORD_EN = "(The offline library has nothing on {w}: it may not exist, or be misspelled. If you don't know it for certain, say you don't know. Never invent names, numbers or dates.)"
+    const val WORD_PT = "(A biblioteca offline não tem nada sobre {w}: pode não existir ou estar escrito errado. Se não souber com certeza, diga que não sabe. Nunca invente nomes, números ou datas.)"
+
+    /** The line next to the question: naming [words] when the search declined for them, else the plain one. */
+    fun userNote(lang: AnswerLanguage.Lang, words: List<String>): String {
+        val pt = lang == AnswerLanguage.Lang.PT
+        if (words.isEmpty()) return if (pt) USER_PT else USER_EN
+        return (if (pt) WORD_PT else WORD_EN).replace("{w}", words.joinToString(" / ") { "\u201c$it\u201d" })
+    }
+
+    /** Questions the search declined lately, with the words it couldn't find, for the answer's note (a few kept). */
+    private val declined = object : LinkedHashMap<String, List<String>>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<String>>?) = size > 8
+    }
+
+    fun remember(query: String, words: List<String>) { synchronized(declined) { declined[query] = words } }
+
+    /** The words the search couldn't find for [query] (as the question spells them), or none. */
+    fun declinedWords(query: String): List<String> = synchronized(declined) { declined[query] } ?: emptyList()
+
+    /** The question's own spelling of each unknown term (a stem without accents): the first word that starts like it. */
+    fun questionWords(query: String, terms: List<String>): List<String> {
+        val words = WORDS.findAll(query).map { it.value }.toList()
+        return terms.map { t -> words.firstOrNull { fold(it).startsWith(t.take(maxOf(3, t.length - 1))) } ?: t }.distinct()
+    }
+
+    /** Edits a typo may have: none under 4 letters, 1 for 4 to 5, 2 from 6. */
+    fun tolerance(term: String): Int = when {
+        term.length < 4 -> 0
+        term.length < 6 -> 1
+        else -> 2
+    }
+
+    /** [term] is a word of [words], or a typo of one: same first letter, within [tolerance] edits of the word or its start. */
+    fun nearSpelling(term: String, words: Set<String>): Boolean {
+        if (term in words) return true
+        val k = tolerance(term)
+        // A short word: only itself, or the start of a passage word (a stem against the whole word).
+        if (k == 0) return words.any { it.length - term.length in 1..3 && it.startsWith(term) }
+        return words.any { w ->
+            w.isNotEmpty() && w[0] == term[0] && kotlin.math.abs(w.length - term.length) <= k + 3 &&
+                (editDistance(term, w, k) <= k || (w.length > term.length && editDistance(term, w.substring(0, term.length), k) <= k))
+        }
+    }
+
+    /** Levenshtein distance, or [cap] + 1 as soon as it must exceed [cap]. */
+    fun editDistance(a: String, b: String, cap: Int): Int {
+        if (kotlin.math.abs(a.length - b.length) > cap) return cap + 1
+        var prev = IntArray(b.length + 1) { it }
+        var cur = IntArray(b.length + 1)
+        for (i in 1..a.length) {
+            cur[0] = i
+            var rowMin = cur[0]
+            for (j in 1..b.length) {
+                cur[j] = minOf(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + if (a[i - 1] == b[j - 1]) 0 else 1)
+                rowMin = minOf(rowMin, cur[j])
+            }
+            if (rowMin > cap) return cap + 1
+            val t = prev; prev = cur; cur = t
+        }
+        return prev[b.length]
+    }
+
+    /** Lower case without accents, as the packs' FTS5 index reads text (remove_diacritics). */
+    fun fold(text: String): String = Normalizer.normalize(text.lowercase(), Normalizer.Form.NFD).replace(MARKS, "")
+
+    private val MARKS = Regex("\\p{Mn}+")
+    private val WORDS = Regex("[\\p{L}\\p{N}]+")
+
+    /**
+     * The question's words no installed format-2 pack has, or none when the check doesn't apply: no pack in the
+     * question's language, or fewer than [minArticles] articles in it.
+     */
+    fun unknownWords(query: String, packs: List<OpenPack>, minArticles: Long = MIN_ARTICLES): List<String> {
+        val wiki = packs.filterIsInstance<OpenPack.Format2>()
+        if (wiki.isEmpty()) return emptyList()
+        val lang = PackLanguageOrder.questionLanguage(query) ?: return emptyList()
+        val own = wiki.filter { PackLanguageOrder.normalize(it.pack.meta["language"]) == lang }
+        if (own.isEmpty() || own.sumOf { it.pack.articleCount } < minArticles) return emptyList()
+        var unknown: Set<String>? = null
+        for (p in wiki) {
+            // A pack that can't tell (a failing read) makes no claim: nothing is unknown.
+            val u = runCatching { p.pack.unknownTerms(query) }.getOrNull() ?: return emptyList()
+            unknown = unknown?.intersect(u.toSet()) ?: u.toSet()
+            if (unknown.isEmpty()) return emptyList()
+        }
+        return unknown.orEmpty().toList()
+    }
+
+    /** Nothing relevant: [found] isn't empty, and a word of the question is unknown to the packs and not spelled in [found]. */
+    fun declines(query: String, packs: List<OpenPack>, found: List<Chunk>, minArticles: Long = MIN_ARTICLES): Boolean =
+        missingWords(query, packs, found, minArticles).isNotEmpty()
+
+    /** The question's terms unknown to the packs and not spelled in [found] (none when [found] is empty). */
+    fun missingWords(query: String, packs: List<OpenPack>, found: List<Chunk>, minArticles: Long = MIN_ARTICLES): List<String> {
+        if (found.isEmpty()) return emptyList()
+        val unknown = unknownWords(query, packs, minArticles)
+        if (unknown.isEmpty()) return emptyList()
+        val words = found.flatMap { c -> WORDS.findAll(fold("${c.title}\n${c.body}")).map { it.value }.toList() }.toHashSet()
+        return unknown.filter { !nearSpelling(it, words) }
+    }
+}

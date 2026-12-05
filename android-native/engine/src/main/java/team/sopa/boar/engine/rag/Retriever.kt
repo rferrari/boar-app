@@ -34,6 +34,9 @@ class Retriever(
      */
     @Volatile var passageRerank: Boolean = true
 
+    /** NothingRelevant applies once the question's language's packs hold this many articles (tests lower it). */
+    @Volatile var nothingRelevantMinArticles: Long = NothingRelevant.MIN_ARTICLES
+
     /**
      * Loads what the first search would otherwise load, so it can run when the app opens or a pack is installed: the
      * Portuguese-to-English names' index (F3: 3.6 s of the first Portuguese search), the knowledge base's embeddings and
@@ -77,9 +80,9 @@ class Retriever(
             if (!BoarPack.aboutBoar(query)) {
                 // V24: a wider search ranked by each passage's own vector, when the packs store them (else null: as before).
                 val rerank = (if (passageRerank && includeWikiPacks) PassageRerank.of(packs(), kb, floors.modelSha256) else null)
-                    ?: return OwnFiles.dropCoveredCards(retrieveAll(run, query, topK, queryVec, includeWikiPacks, params))
+                    ?: return nothingRelevant(query, OwnFiles.dropCoveredCards(retrieveAll(run, query, topK, queryVec, includeWikiPacks, params)), includeWikiPacks)
                 val pool = OwnFiles.dropCoveredCards(retrieveAll(run, query, maxOf(PassageRerank.POOL, topK), queryVec, includeWikiPacks, params))
-                return rerank.rerank(pool, run.vec(query), topK)
+                return nothingRelevant(query, rerank.rerank(pool, run.vec(query), topK), includeWikiPacks)
             }
             val vec = run.vec(query)
             val lang = if (team.sopa.boar.engine.answer.AnswerLanguage.of(query) == team.sopa.boar.engine.answer.AnswerLanguage.Lang.PT) "pt" else "en"
@@ -97,6 +100,19 @@ class Retriever(
         val found = OwnFiles.dropCoveredCards(retrieveAll(run, query, topK, vec, includeWikiPacks, params))
         if (!OwnFiles.aboutTheFiles(query)) return found
         return OwnFiles.withOpenings(found, kb.openingParts(files.map { it.docId }), topK, maxOf(topK, OwnFiles.OVERVIEW_MAX_FILES))
+    }
+
+    /**
+     * NothingRelevant: no passages when the question names a word no installed pack has and nothing found spells it
+     * (an invented name gets its closest look-alike otherwise). [found] as it is when the switch is off.
+     */
+    private fun nothingRelevant(query: String, found: List<Chunk>, includeWikiPacks: Boolean): List<Chunk> {
+        if (!NothingRelevant.enabled || !includeWikiPacks) return found
+        val missing = NothingRelevant.missingWords(query, runCatching { packs() }.getOrDefault(emptyList()), found, nothingRelevantMinArticles)
+        if (missing.isEmpty()) return found
+        // The answer's note names them (NothingRelevant.userNote).
+        NothingRelevant.remember(query, NothingRelevant.questionWords(query, missing))
+        return emptyList()
     }
 
     /** The user's switched-on files, for the prompt's list of them (OwnFiles.note). */

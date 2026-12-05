@@ -362,20 +362,33 @@ class WikiPack private constructor(
 
     private val stemsMemo = lru<String, List<Stem>>(256)
 
-    private fun stemsOf(text: String): List<Stem> {
+    private fun stemsOf(text: String): List<Stem> =
+        termDocs(text).mapNotNull { (term, doc) -> if (doc != null && doc > 0) Stem(term, ln(nIndexed / doc)) else null }
+
+    /** FTS5's terms for the content words of [text], each with its passage count (null: none). Remembered per text. */
+    private fun termDocs(text: String): List<Pair<String, Long?>> {
+        synchronized(termsMemo) { termsMemo[text] }?.let { return it }
         val words = Regex("[\\p{L}\\p{N}]+").findAll(text.lowercase()).map { it.value }.filter { it.length > 1 && it !in WikiPackText.STOPWORDS }.toList()
         if (words.isEmpty()) return emptyList()
         db.execute("DELETE FROM temp.qtok")
         db.execute("INSERT INTO temp.qtok (x) VALUES (?)", listOf(words.joinToString(" ")))
         val terms = db.query("SELECT term FROM temp.qtok_v") { it.string(0)!! }
-        val out = ArrayList<Stem>()
-        for (term in terms) {
-            val doc = (if (hasDf) db.query("SELECT doc FROM df WHERE term = ?", listOf(term)) { it.long(0) }.firstOrNull() else null)
-                ?: db.query("SELECT doc FROM temp.fts_v WHERE term = ?", listOf(term)) { it.long(0) }.firstOrNull()
-            if (doc != null && doc > 0) out += Stem(term, ln(nIndexed / doc))
+        val out = terms.map { term ->
+            term to ((if (hasDf) db.query("SELECT doc FROM df WHERE term = ?", listOf(term)) { it.long(0) }.firstOrNull() else null)
+                ?: db.query("SELECT doc FROM temp.fts_v WHERE term = ?", listOf(term)) { it.long(0) }.firstOrNull())
         }
+        synchronized(termsMemo) { termsMemo[text] = out }
         return out
     }
+
+    private val termsMemo = lru<String, List<Pair<String, Long?>>>(256)
+
+    /**
+     * The words of [text] no passage of this pack has (FTS5's own terms, so stemmed and without accents; numbers alone
+     * aside): "Glamsterveld", "pluronium". NothingRelevant's signal.
+     */
+    fun unknownTerms(text: String): List<String> =
+        termDocs(text).filter { (term, doc) -> (doc == null || doc <= 0) && !term.all { it.isDigit() } }.map { it.first }
 
     /** Rarest-first stems, dropping those in more than [maxDf] of chunks while [keepMin] rarer ones remain. */
     fun queryTerms(stems: List<Stem>, maxDf: Double = 0.02, keepMin: Int = 3): List<String> {
