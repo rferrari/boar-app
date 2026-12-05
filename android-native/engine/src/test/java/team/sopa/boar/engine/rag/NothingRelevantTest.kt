@@ -94,6 +94,10 @@ class NothingRelevantTest {
         // Glamsterdam is not a typo of Amsterdam: a first letter differs.
         assertFalse(NothingRelevant.nearSpelling("glamsterdam", setOf("amsterdam")))
         assertFalse(NothingRelevant.nearSpelling("gatsberg", setOf("gatsby")))
+        // Two neighbours swapped are one edit, not two: "Moutn" is Mount (nr-lexicon's generated typos).
+        assertTrue(NothingRelevant.nearSpelling("moutn", setOf("mount")))
+        assertTrue(NothingRelevant.nearSpelling("brsail", setOf("brasil")))
+        assertEquals(1, NothingRelevant.editDistance("moutn", "mount", 1))
         // Under 4 letters only the word itself.
         assertFalse(NothingRelevant.nearSpelling("eip", setOf("eia")))
         assertTrue(NothingRelevant.nearSpelling("eip", setOf("eip")))

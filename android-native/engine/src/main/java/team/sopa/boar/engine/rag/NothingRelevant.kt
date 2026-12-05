@@ -92,20 +92,27 @@ object NothingRelevant {
         }
     }
 
-    /** Levenshtein distance, or [cap] + 1 as soon as it must exceed [cap]. */
+    /**
+     * Edit distance with two neighbours swapped as one edit (optimal string alignment: "Moutn" is 1 from Mount, Levenshtein
+     * says 2; on 138 generated typos it kept 3 more questions' sources and lost no catch), or [cap] + 1 as soon as it
+     * must exceed [cap].
+     */
     fun editDistance(a: String, b: String, cap: Int): Int {
         if (kotlin.math.abs(a.length - b.length) > cap) return cap + 1
+        var prev2 = IntArray(b.length + 1)
         var prev = IntArray(b.length + 1) { it }
         var cur = IntArray(b.length + 1)
         for (i in 1..a.length) {
             cur[0] = i
             var rowMin = cur[0]
             for (j in 1..b.length) {
-                cur[j] = minOf(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + if (a[i - 1] == b[j - 1]) 0 else 1)
-                rowMin = minOf(rowMin, cur[j])
+                var d = minOf(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + if (a[i - 1] == b[j - 1]) 0 else 1)
+                if (i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1]) d = minOf(d, prev2[j - 2] + 1)
+                cur[j] = d
+                rowMin = minOf(rowMin, d)
             }
             if (rowMin > cap) return cap + 1
-            val t = prev; prev = cur; cur = t
+            val t = prev2; prev2 = prev; prev = cur; cur = t
         }
         return prev[b.length]
     }
@@ -143,8 +150,27 @@ object NothingRelevant {
             }
             if (!known && term != null) unknown += term
         }
-        return unknown.toList()
+        return withoutRealWords(query, unknown, lang, wiki)
     }
+
+    /**
+     * [terms] without those every question word of which is a real word, not a name ([RealWords]: "cozinhei", "hubby",
+     * "unclog"). Runs only when a question has an unknown term: a few lookups per question word and candidate form.
+     */
+    private fun withoutRealWords(query: String, terms: Set<String>, lang: String, wiki: List<OpenPack.Format2>): List<String> {
+        if (terms.isEmpty() || !realWords) return terms.toList()
+        val hasAny = { ws: Collection<String> -> wiki.any { p -> runCatching { p.pack.hasAnyWord(ws) }.getOrDefault(false) } }
+        val surfaces = HashMap<String, MutableSet<String>>()
+        for (w in WORDS.findAll(query).map { it.value.lowercase() }.distinct()) {
+            for (p in wiki) {
+                runCatching { p.pack.termsOf(w) }.getOrDefault(emptyList()).filter { it in terms }.forEach { surfaces.getOrPut(it) { HashSet() } += w }
+            }
+        }
+        return terms.filter { t -> surfaces[t]?.all { RealWords.known(it, query, lang, hasAny) } != true }
+    }
+
+    /** The real-words check (RealWords) inside the rule; off: the rule as first shipped (b669ceb6). */
+    @Volatile var realWords: Boolean = true
 
     /** Nothing relevant: [found] isn't empty, and a word of the question is unknown to the packs and not spelled in [found]. */
     fun declines(query: String, packs: List<OpenPack>, found: List<Chunk>, minArticles: Long = MIN_ARTICLES): Boolean =

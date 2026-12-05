@@ -373,13 +373,15 @@ class WikiPack private constructor(
         db.execute("DELETE FROM temp.qtok")
         db.execute("INSERT INTO temp.qtok (x) VALUES (?)", listOf(words.joinToString(" ")))
         val terms = db.query("SELECT term FROM temp.qtok_v") { it.string(0)!! }
-        val out = terms.map { term ->
-            term to ((if (hasDf) db.query("SELECT doc FROM df WHERE term = ?", listOf(term)) { it.long(0) }.firstOrNull() else null)
-                ?: db.query("SELECT doc FROM temp.fts_v WHERE term = ?", listOf(term)) { it.long(0) }.firstOrNull())
-        }
+        val out = terms.map { term -> term to docCount(term) }
         synchronized(termsMemo) { termsMemo[text] = out }
         return out
     }
+
+    /** Passages holding FTS5 [term] (the df table for frequent terms, else the index), or null: none. */
+    private fun docCount(term: String): Long? =
+        (if (hasDf) db.query("SELECT doc FROM df WHERE term = ?", listOf(term)) { it.long(0) }.firstOrNull() else null)
+            ?: db.query("SELECT doc FROM temp.fts_v WHERE term = ?", listOf(term)) { it.long(0) }.firstOrNull()
 
     private val termsMemo = lru<String, List<Pair<String, Long?>>>(256)
 
@@ -389,6 +391,30 @@ class WikiPack private constructor(
      */
     fun unknownTerms(text: String): List<String> =
         termDocs(text).filter { (term, doc) -> (doc == null || doc <= 0) && !term.all { it.isDigit() } }.map { it.first }
+
+    /**
+     * Some passage of this pack has one of [words] (FTS5's terms for them, so stemmed and without accents): RealWords'
+     * check that "cozinhei" is a form of "cozinhar". Not remembered, one tokenizing statement for all, stops at the first.
+     */
+    fun hasAnyWord(words: Collection<String>): Boolean {
+        val ws = words.map { it.lowercase() }.filter { it.isNotEmpty() && WORD_ONLY.matches(it) }
+        if (ws.isEmpty()) return false
+        db.execute("DELETE FROM temp.qtok")
+        db.execute("INSERT INTO temp.qtok (x) VALUES (?)", listOf(ws.joinToString(" ")))
+        val terms = db.query("SELECT term FROM temp.qtok_v") { it.string(0)!! }
+        return terms.any { (docCount(it) ?: 0) > 0 }
+    }
+
+    private val WORD_ONLY = Regex("[\\p{L}\\p{N}]+")
+
+    /** FTS5's terms for one [word] (none for an empty or non-word one), not remembered: NothingRelevant maps its unknown terms back to the question's words. */
+    fun termsOf(word: String): List<String> {
+        val w = word.lowercase()
+        if (w.isEmpty() || !WORD_ONLY.matches(w)) return emptyList()
+        db.execute("DELETE FROM temp.qtok")
+        db.execute("INSERT INTO temp.qtok (x) VALUES (?)", listOf(w))
+        return db.query("SELECT term FROM temp.qtok_v") { it.string(0)!! }
+    }
 
     /** Rarest-first stems, dropping those in more than [maxDf] of chunks while [keepMin] rarer ones remain. */
     fun queryTerms(stems: List<Stem>, maxDf: Double = 0.02, keepMin: Int = 3): List<String> {
