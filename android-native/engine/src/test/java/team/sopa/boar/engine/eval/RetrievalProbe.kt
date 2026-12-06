@@ -83,6 +83,12 @@ class RetrievalProbe {
         BoarEngine.init(env("BOAR_DESKTOP_LIB_DIR")!!, "best")
         val catalog = Json.parseToJsonElement(asset("catalog.json")).jsonObject["models"]!!.jsonArray.map { it.jsonObject }
         val embSha = catalog.first { it["kind"]!!.jsonPrimitive.content == "embedding" && it["required"]?.jsonPrimitive?.content == "true" }["sha256"]!!.jsonPrimitive.content
+        // As DesktopRunner: the search model must be the app's, or every row compares another model's vectors.
+        val embFileSha = java.security.MessageDigest.getInstance("SHA-256").let { md ->
+            embFile.inputStream().use { input -> val buf = ByteArray(1 shl 20); while (true) { val n = input.read(buf); if (n < 0) break; md.update(buf, 0, n) } }
+            md.digest().joinToString("") { "%02x".format(it) }
+        }
+        check(embFileSha == embSha) { "${embFile.path} isn't the app's search model (sha256 $embFileSha, catalog.json has $embSha)" }
         val threads = env("BOAR_PROBE_THREADS")?.toInt() ?: 4
         val embedder = LlamaSession.load(embFile.path, EngineParams(nCtx = 512, threads = threads, embeddings = true)) ?: error("can't load ${embFile.path}")
         val closeables = mutableListOf<AutoCloseable>()
