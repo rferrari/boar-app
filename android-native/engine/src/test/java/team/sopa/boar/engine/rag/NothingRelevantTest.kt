@@ -204,6 +204,17 @@ class NothingRelevantTest {
         assertFalse(NothingRelevant.NOTE_EN in off.prompts.single())
     }
 
+    @Test fun `a search that found a passage too long for the prompt gets no nothing-found note`() = runBlocking {
+        // One sentence of about 1,900 characters: over the lookup budget, so Compress sends none of it.
+        val long = listOf(Chunk("c", "d", "Amsterdam", "Amsterdam " + "is a city with canals and bridges and museums ".repeat(42) + "."))
+        val m = Model()
+        AnswerPipeline(m, { _, _ -> long }, { "lookup" }, { false }).answer(AnswerRequest("What is Amsterdam?", "You are BOAR.")).toList()
+        assertFalse(m.prompts.single(), NothingRelevant.NOTE_EN in m.prompts.single())
+        val s = Model()
+        StagedAnswer({ _, _ -> long }, { "lookup" }, { false }).answer(StagedRequest("What is Amsterdam?", "You are BOAR.", "Keep it short.", null, 512), { s }, { false }).toList()
+        assertFalse(s.prompts.single(), NothingRelevant.NOTE_EN in s.prompts.single())
+    }
+
     @Test fun `the declined word is remembered as the question spells it`() {
         assertEquals(emptyList<Chunk>(), retriever(pack()).retrieve(INVENTED, 4))
         assertEquals(listOf("Zorblatt"), NothingRelevant.declinedWords(INVENTED))

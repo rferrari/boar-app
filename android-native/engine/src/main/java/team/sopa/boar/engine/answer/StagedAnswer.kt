@@ -114,12 +114,15 @@ class StagedAnswer(
         var keyFacts: List<KeyFact> = emptyList()
         var retrievalMs: Double? = null
         var searchedFor: String? = null
+        // The search itself came back empty (not a passage Compress then left out for the prompt's budget).
+        var foundNone = false
         // A question to BOAR about itself searches its guide even as a "conversation" (X6, 1 Dec).
         val searched = !retrievalIrrelevant(task) || team.sopa.boar.engine.rag.BoarPack.searchesAnyway(req.query)
         if (searched) {
             emit(StagedEvent.Step(StagedStep.SOURCES))
             val found = FollowUp.search(req.query, req.history, { c: Chunk -> "${c.title} ${c.body}" }) { retrieve(it, AnswerPipeline.ANSWER_CONTEXT_CHUNKS) }
             searchedFor = found.searchedFor
+            foundNone = found.chunks.isEmpty()
             sources = (context?.invoke(found.searchedFor, found.chunks, task) ?: Compress.forAnswer(found.searchedFor, found.chunks, task)).chunks
             keyFacts = keyFacts(found.searchedFor, sources)
             retrievalMs = now()
@@ -137,8 +140,8 @@ class StagedAnswer(
         // The picked style's whole answer at its budget (the same prompt as AnswerPipeline's), or Succinct's short one.
         val whole = req.styleReminder != null
         val budget = if (whole) req.maxTokens else INTRO_TOKENS.coerceAtMost(req.maxTokens)
-        // The search ran and sent nothing: the note that the library has nothing on it (NothingRelevant).
-        val nothingFound = searched && sources.isEmpty() && team.sopa.boar.engine.rag.NothingRelevant.enabled
+        // The search ran and found nothing: the note that the library has nothing on it (NothingRelevant).
+        val nothingFound = searched && foundNone && sources.isEmpty() && team.sopa.boar.engine.rag.NothingRelevant.enabled
         val missing = if (nothingFound) team.sopa.boar.engine.rag.NothingRelevant.declinedWords(searchedFor ?: req.query) else emptyList()
         // A health or first-aid question: the note asks for well-established guidance and medical help instead.
         val healthNote = nothingFound && team.sopa.boar.engine.rag.NothingRelevant.healthNote(req.query, searchedFor ?: req.query)
