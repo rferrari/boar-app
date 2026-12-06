@@ -14,6 +14,7 @@
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
+import { curlOnce } from "./lib/download.mjs";
 import { categoryPages, get, prefixPages, wikiText, wikitexts } from "./lib/mediawiki.mjs";
 import { htmlToText } from "./lib/prep-lib.mjs";
 
@@ -124,21 +125,26 @@ async function pdf(job) {
   const dir = join(out, "pdf");
   mkdirSync(dir, { recursive: true });
   const file = join(dir, job.url.split("/").pop().replace(/[^\w.-]/g, "_"));
-  if (!existsSync(file)) execFileSync("curl", ["-fsSL", "--retry", "5", "-A", "Mozilla/5.0 (X11; Linux x86_64) pack-builder", "-o", file, job.url]);
+  curlOnce(job.url, file, ["-A", "Mozilla/5.0 (X11; Linux x86_64) pack-builder"]);
   const raw = execFileSync("pdftotext", ["-enc", "UTF-8", file, "-"], { maxBuffer: 1 << 30 }).toString("utf8");
   const text = raw.replace(/\f/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n");
-  let parts = text.split(new RegExp(job.split, "m")).map((t) => t.trim()).filter((t) => t.length > 1500 && !/\.{8,}/.test(t.slice(0, 400)));
+  // Table-of-contents pages (dot leaders) are dropped; the length floor is applied after the merge below, so a
+  // chapter's short pages (often its last) stay in it.
+  const pages = text.split(new RegExp(job.split, "m")).map((t) => t.trim()).filter((t) => t && !/\.{8,}/.test(t.slice(0, 400)));
   // Running page headers repeat the chapter line on every page: pages of one chapter are joined into one document,
   // titled from its first page, without the running headers, footers and bullet glyphs.
-  const chapters = [];
-  for (const t of parts) {
+  let chapters = [];
+  for (const t of pages) {
     const key = t.split("\n")[0].trim();
     const body = t.replace(/^Chapter \d+\s*\n/, "");
+    // A stray short page (a figure, a blank page) between two pages of one chapter doesn't split it.
+    if (chapters.length > 1 && chapters.at(-2).key === key && chapters.at(-1).body.length <= 1500) chapters.pop();
     if (chapters.length && chapters.at(-1).key === key) chapters.at(-1).body += `\n\n${body}`;
     else chapters.push({ key, body, head: `${key} ${body.split("\n").find((l) => l.trim())?.trim() ?? ""}` });
   }
+  chapters = chapters.filter((c) => c.body.length > 1500);
   const noise = new RegExp(job.noise ?? "^$", "gm");
-  parts = chapters.map((c) => ({ head: c.head, t: c.body.replace(noise, "").replace(/^\s*[z•]\s*$/gm, "").replace(/^[z•] (?=\S)/gm, "- ").replace(/\n{3,}/g, "\n\n").trim() }));
+  const parts = chapters.map((c) => ({ head: c.head, t: c.body.replace(noise, "").replace(/^\s*[z•]\s*$/gm, "").replace(/^[z•] (?=\S)/gm, "- ").replace(/\n{3,}/g, "\n\n").trim() }));
   parts.forEach(({ head: h, t }, i) => {
     const head = h.replace(/\s+/g, " ").slice(0, 90).trim();
     emit(job.shard, { page_id: (CODE[job.source] ?? 12) * 1e9 + (job.idOffset ?? 900000000) + i, title: `${job.title}: ${head}`,
@@ -155,7 +161,7 @@ async function openstax(job) {
   const dir = join(out, "raw", job.repo);
   mkdirSync(dir, { recursive: true });
   const tgz = join(out, "raw", `${job.repo}.tgz`);
-  if (!existsSync(tgz)) execFileSync("curl", ["-fsSL", "--retry", "5", "-o", tgz, `https://codeload.github.com/openstax/${job.repo}/tar.gz/refs/heads/main`]);
+  curlOnce(`https://codeload.github.com/openstax/${job.repo}/tar.gz/refs/heads/main`, tgz);
   execFileSync("tar", ["xzf", tgz, "-C", dir, "--strip-components=1", "--wildcards", "*.collection.xml", "*.cnxml"]);
   const cols = readdirSync(join(dir, "collections")).filter((f) => f.endsWith(".collection.xml"));
   const unxml = (x) => x.replace(/<[^>]+>/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/\s+/g, " ").trim();
