@@ -22,6 +22,13 @@ import { parseArgs } from "node:util";
 import { keepCategoryTitle } from "./lib/knowledge-pack-lib.mjs";
 import { get, livingPoliticians } from "./lib/mediawiki.mjs";
 
+/** [s] without tags; repeated until nothing changes, so a tag split by another ("<scr<b>ipt>") goes too. */
+function stripTags(s) {
+  let prev;
+  do { prev = s; s = s.replace(/<[^<>]*>/g, ""); } while (s !== prev);
+  return s.replace(/[<>]/g, "");
+}
+
 const log = (m) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const CATEGORY_NS = { pt: "Categoria", en: "Category" };
@@ -50,7 +57,7 @@ async function vitalTitles(page, api = API) {
     const [name, section] = page.split("#");
     const q = (extra) => new URLSearchParams({ action: "parse", format: "json", formatversion: "2", page: name, redirects: "1", ...extra });
     const secs = (await get(`${api}?${q({ prop: "sections" })}`)).parse?.sections ?? [];
-    const sec = secs.find((x) => x.line.replace(/<[^>]+>/g, "").trim() === section);
+    const sec = secs.find((x) => stripTags(x.line).trim() === section);
     if (!sec) throw new Error(`no section "${section}" in ${name}`);
     const links = (await get(`${api}?${q({ prop: "links", section: sec.index })}`)).parse?.links ?? [];
     for (const l of links) if (l.ns === 0 && l.exists) out.push(l.title);

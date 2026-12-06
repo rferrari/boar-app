@@ -10,7 +10,8 @@ const LOOSE_NOTE = /\(?\s*(?:Redação dada|Incluíd[oa]|Acrescid[oa]|Revogad[oa
 // The publisher's page header and link lines ("Presidência da República / Casa Civil / …", "Vigência", "Texto
 // compilado"): a line (or a <br> part of one) made only of these is dropped. The same words inside an article stay
 // ("Compete à Casa Civil …" is the statute).
-const BOILERPLATE_LINE = /^(?:\s*(?:Vigência|Produção de efeitos?|Mensagem de veto|Texto compilado|Regulamento|Presidência da República|Casa Civil|Secretaria-Geral|Subchefia para Assuntos Jurídicos)\s*)+$/;
+// One header word or more, separated by whitespace (a single way to match each space: no exponential backtracking).
+const BOILERPLATE_LINE = /^\s*(?:Vigência|Produção de efeitos?|Mensagem de veto|Texto compilado|Regulamento|Presidência da República|Casa Civil|Secretaria-Geral|Subchefia para Assuntos Jurídicos)(?:\s+(?:Vigência|Produção de efeitos?|Mensagem de veto|Texto compilado|Regulamento|Presidência da República|Casa Civil|Secretaria-Geral|Subchefia para Assuntos Jurídicos))*\s*$/;
 // Brazil writes SEÇÃO, Portugal SECÇÃO.
 const DIVISION = /^(PARTE|LIVRO|T[ÍI]TULO|CAP[ÍI]TULO|SEC?[ÇC][ÃA]O|Sec?[çc][ãa]o|SUBSEC?[ÇC][ÃA]O|Subsec?[çc][ãa]o)\b/;
 // An article line: "Art. 1º", "Art 2", "Artigo 1.º", "ARTIGO 3".
