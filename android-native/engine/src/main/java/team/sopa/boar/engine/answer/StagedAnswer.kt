@@ -141,7 +141,7 @@ class StagedAnswer(
         val nothingFound = searched && sources.isEmpty() && team.sopa.boar.engine.rag.NothingRelevant.enabled
         val missing = if (nothingFound) team.sopa.boar.engine.rag.NothingRelevant.declinedWords(searchedFor ?: req.query) else emptyList()
         // A health or first-aid question: the note asks for well-established guidance and medical help instead.
-        val healthNote = nothingFound && team.sopa.boar.engine.rag.NothingRelevant.healthNote(req.query)
+        val healthNote = nothingFound && team.sopa.boar.engine.rag.NothingRelevant.healthNote(req.query, searchedFor ?: req.query)
         val written = StringBuilder()
         var metrics = generate(session, prompt(session, req.query, sources, req.systemPrompt, req.history, req.styleReminder ?: req.shortReminder, req.enableThinking, note = req.note, nothingFound = nothingFound, missing = missing, health = healthNote), budget) { piece ->
             if (times.introFirstMs == null) times = times.copy(introFirstMs = now())

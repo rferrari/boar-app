@@ -91,8 +91,12 @@ object NothingRelevant {
     fun isHealth(question: String): Boolean =
         team.sopa.boar.engine.routing.QueryContext.isHealthQuestion(question) || HEALTH_WORDS.containsMatchIn(fold(question))
 
-    /** The note on [question] takes the first-aid wording ([healthSafe] on and [isHealth]). */
-    fun healthNote(question: String): Boolean = healthSafe && isHealth(question)
+    /**
+     * The note on [question] takes the first-aid wording: [healthSafe] on, and [isHealth] or the meaning of the text the
+     * search ran with ([searched]; HealthMeaning, from the vector the search already had).
+     */
+    fun healthNote(question: String, searched: String = question): Boolean =
+        healthSafe && (isHealth(question) || HealthMeaning.verdict(searched))
 
     /** Questions the search declined lately, with the words it couldn't find, for the answer's note (a few kept). */
     private val declined = object : LinkedHashMap<String, List<String>>(16, 0.75f, true) {
