@@ -126,14 +126,24 @@ object NothingRelevant {
         val lang = PackLanguageOrder.questionLanguage(query) ?: return emptyList()
         val own = wiki.filter { PackLanguageOrder.normalize(it.pack.meta["language"]) == lang }
         if (own.isEmpty() || own.sumOf { it.pack.articleCount } < minArticles) return emptyList()
-        var unknown: Set<String>? = null
-        for (p in wiki) {
-            // A pack that can't tell (a failing read) makes no claim: nothing is unknown.
-            val u = runCatching { p.pack.unknownTerms(query) }.getOrNull() ?: return emptyList()
-            unknown = unknown?.intersect(u.toSet()) ?: u.toSet()
-            if (unknown.isEmpty()) return emptyList()
+        // A pack that can't tell (a failing read) makes no claim: nothing is unknown. A pack with every word: the same.
+        for (p in wiki) if (runCatching { p.pack.unknownTerms(query) }.getOrNull()?.isEmpty() != false) return emptyList()
+        // Then per question word: unknown when no pack has it. Packs stem differently (an English pack's porter gives
+        // "glamsterland", a Portuguese pack's unicode61 "glamsterlands"), so their own terms can't be intersected. The
+        // word is named by the term of the first pack in the question's language.
+        val ordered = own + (wiki - own.toSet())
+        val unknown = LinkedHashSet<String>()
+        for (word in WORDS.findAll(query).map { it.value }.distinct()) {
+            var term: String? = null
+            var known = false
+            for (p in ordered) {
+                val u = runCatching { p.pack.unknownTerms(word) }.getOrNull() ?: return emptyList()
+                if (u.isEmpty()) { known = true; break }
+                if (term == null) term = u.first()
+            }
+            if (!known && term != null) unknown += term
         }
-        return unknown.orEmpty().toList()
+        return unknown.toList()
     }
 
     /** Nothing relevant: [found] isn't empty, and a word of the question is unknown to the packs and not spelled in [found]. */

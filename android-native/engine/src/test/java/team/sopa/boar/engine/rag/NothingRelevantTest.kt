@@ -52,6 +52,12 @@ class NothingRelevantTest {
             return OpenPack.Format2("local-mini${n}", WikiPack.open(db, jvmZstd))
         }
 
+        private fun ptPack(): OpenPack.Format2 {
+            val copy = File(tmp, "p${n++}.sqlite")
+            File("src/test/resources/golden/packs/pt-mini.sqlite").copyTo(copy, overwrite = true)
+            return OpenPack.Format2("local-pt-mini${n}", WikiPack.open(JdbcSqlite(copy.path), jvmZstd))
+        }
+
         private fun retriever(vararg packs: OpenPack, minArticles: Long = 0) =
             Retriever(KnowledgeBase(JdbcSqlite(File(tmp, "kb${n++}.sqlite").path)), { packs.toList() }, embed, { emptyMap() }, SearchModelFloors.GRANITE_R2)
                 .also { it.nothingRelevantMinArticles = minArticles }
@@ -66,6 +72,16 @@ class NothingRelevantTest {
         assertTrue(u.toString(), "zorblatt" in u)
         assertFalse(u.toString(), u.any { it.startsWith("signatur") || it.startsWith("scheme") })
         assertFalse(u.toString(), "7805" in u)
+    }
+
+    @Test fun `a word no English and no Portuguese pack has is unknown though their stemmers spell it differently`() {
+        // The English pack's porter stemmer gives "glamsterland", the Portuguese pack's unicode61 "glamsterlands": the
+        // packs are asked per question word, not for the intersection of their own terms.
+        val q = "What are post-quantum signature schemes based on Glamsterlands hash functions?"
+        assertEquals(listOf("glamsterland"), NothingRelevant.unknownWords(q, listOf(pack("en"), ptPack()), minArticles = 0))
+        assertEquals(listOf("glamsterland"), NothingRelevant.unknownWords(q, listOf(ptPack(), pack("en")), minArticles = 0))
+        // A word one pack has is known, whichever pack it is.
+        assertEquals(emptyList<String>(), NothingRelevant.unknownWords("What are post-quantum signature schemes based on hash functions?", listOf(pack("en"), ptPack()), minArticles = 0))
     }
 
     @Test fun `a near spelling keeps the first letter and allows one edit for 4 to 5 letters, two from 6`() {
