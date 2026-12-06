@@ -80,9 +80,10 @@ fun ModelsScreen(state: ModelsState, vm: ModelsViewModel, onBrowse: () -> Unit =
         val pinned = remember { mutableSetOf<String>() }.apply { addAll(facts.downloading) }
         val listed = ModelOrder.downloadsFirst(frozen, pinned) { it.id }
         // Too big for this phone (adam, Dec 3: "hide those models high memory so user even dont try"): folded at the end of
-        // the answer models, closed, so nobody tries one by accident. One already on the phone, active or downloading stays.
+        // the answer models, closed, so nobody tries one by accident. One already on the phone, active or downloading stays,
+        // and so does one pinned above: a download that fails keeps its error and Retry in view instead of folding away.
         fun folds(a: CatalogAsset) = team.sopa.boar.engine.models.SetupModel.tooBigForPhone(a, state.totalRamBytes) && a.id != state.activeLlm &&
-            state.rows[a.id]?.present != true && state.rows[a.id]?.downloading != true
+            state.rows[a.id]?.present != true && state.rows[a.id]?.downloading != true && a.id !in pinned
         val tooBig = listed.filter(::folds)
         val models = listed.filterNot(::folds)
         var showTooBig by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
