@@ -9,8 +9,10 @@
 //
 // Spec: [{ country, code, license, snapshot?, laws: [{ name, url, format: "html"|"pdf", encoding?, splitLevel? }] }]
 import { execFileSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { appendFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { curlOnce } from "./lib/download.mjs";
 import { lawDocuments, lawParagraphs, pdfLawLines } from "./lib/law-text.mjs";
 
 const [specPath, out, ...only] = process.argv.slice(2);
@@ -24,10 +26,12 @@ mkdirSync(join(out, "raw"), { recursive: true });
 const UA = "Mozilla/5.0 (X11; Linux x86_64) BOAR-pack-builder/0.1";
 const today = new Date().toISOString().slice(0, 10);
 
+// Cached per URL (not per position in the spec, so adding or reordering a law never reuses another law's file), and
+// written atomically, so a failed transfer is downloaded again on the next run.
 function download(url, file) {
-  if (!existsSync(file)) execFileSync("curl", ["-fsSL", "--retry", "5", "--retry-delay", "5", "-A", UA, "-o", file, url]);
-  return readFileSync(file);
+  return readFileSync(curlOnce(url, file, ["--retry-delay", "5", "-A", UA]));
 }
+const urlKey = (url) => createHash("sha256").update(url).digest("hex").slice(0, 16);
 
 let id = 0;
 for (const c of spec) {
@@ -35,8 +39,8 @@ for (const c of spec) {
   const shard = join(out, `law-${c.code}.jsonl`);
   rmSync(shard, { force: true });
   let n = 0;
-  for (const [k, law] of c.laws.entries()) {
-    const file = join(out, "raw", `${c.code}-${k}.${law.format === "pdf" ? "pdf" : "html"}`);
+  for (const law of c.laws) {
+    const file = join(out, "raw", `${c.code}-${urlKey(law.url)}.${law.format === "pdf" ? "pdf" : "html"}`);
     let lines;
     try {
       const raw = download(law.url, file);
