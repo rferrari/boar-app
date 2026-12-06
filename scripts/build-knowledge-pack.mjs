@@ -155,7 +155,10 @@ async function main() {
   log(`${chunks.length} chunks`);
 
   await ensureEmbeddingModel();
-  const vectors = await embedChunks(chunks, join(work, `embeddings-${chunks.length}.f32`), opts.threads);
+  // embedChunks reuses a cache file by its size alone, so the model's SHA is in the name: vectors from another model
+  // with the same dimensions (BGE Small and Granite are both 384) are never stamped with this model's SHA.
+  const cache = join(work, `embeddings-${EMBEDDING_MODEL.sha256.slice(0, 12)}-${chunks.length}.f32`);
+  const vectors = await embedChunks(chunks, cache, opts.threads);
 
   const outFile = resolve(opts.out, `${opts.id}.sqlite`);
   mkdirSync(dirname(outFile), { recursive: true });
