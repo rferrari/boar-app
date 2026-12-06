@@ -320,7 +320,9 @@ async function addWikipedia(w, opts, views, fullIds) {
     const pid = Number(r.page_id);
     const own = Boolean(r.source); // a JSONL document from another source: not subject to --select
     if (selected && !own && !selected.has(pid)) return;
-    const seenKey = own ? `${r.source}:${pid}` : pid;
+    // Keyed by the pack source's code, so a JSONL row naming the dump's own wiki ("enwiki") and the dump row for the
+    // same page are one document.
+    const seenKey = `${own ? SOURCE[r.source] ?? r.source : opts.wiki.source}:${pid}`;
     if (seen.has(seenKey) || !r.text || r.text.length < 200) return;
     if (opts.limit && w.stats.articles >= opts.limit) return;
     const sel = (!own && selected?.get(pid)) || { skip: 0, cap: null };
