@@ -220,6 +220,8 @@ class NothingRelevantTest {
         assertEquals(listOf("Glamstervelt"), NothingRelevant.questionWords("Compare Glamsterveld and Glamstervelt", listOf("glamstervelt")))
         // A stem still finds the word it came from.
         assertEquals(listOf("Glamsterlands"), NothingRelevant.questionWords("Where are the Glamsterlands?", listOf("glamsterland")))
+        // A shorter term listed first must not take the word another term spells exactly.
+        assertEquals(listOf("Zorblattax", "Zorblatt"), NothingRelevant.questionWords("Zorblatt or Zorblattax?", listOf("zorblat", "zorblatt")))
         assertEquals(listOf("Zorbly"), NothingRelevant.questionWords("Is Zorbly real?", listOf("zorbli")))
     }
 
