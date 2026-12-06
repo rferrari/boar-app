@@ -5,8 +5,8 @@ package team.sopa.boar.engine.rag
  * ([NothingRelevant.isHealth]) catch questions that name the thing; on fresh questions in everyday words they found 26%
  * and 33% of health questions (43% and 50% of first aid): "my 2 year old just drank some of the blue stuff under the
  * sink", "grandma hit her head and keeps asking the same thing". The search already embeds the question with the
- * search model; here that vector meets one learned direction ([WEIGHTS], a logistic regression on 672 labelled EN/PT
- * questions and 85 prototypes): one dot product, no extra embedding.
+ * search model; here that vector meets one learned direction ([WEIGHTS], a logistic regression on 933 labelled EN/PT
+ * questions and prototypes, v3 of health-tune-20261206): one dot product, no extra embedding.
  *
  * Measured on the desktop with granite r2, held-out (a set written apart from the training data, 80 health and 120
  * non-health questions): route, words or meaning found 78 of 80 health questions and all 40 first-aid ones; route or
@@ -14,6 +14,10 @@ package team.sopa.boar.engine.rag
  * meaning's own were pet care, "that beat is sick", a PC virus, an overheating laptop). A false alarm only swaps in
  * the first-aid wording of the "nothing relevant" note. It misses suicidal thoughts said without health words more
  * often than anything else; the route has no crisis words either.
+ *
+ * v3 (Dec 6) added pets, gadgets, slang and metaphors as negatives and the [GATE]. On a third fresh held-out set it
+ * found the same first aid as v2 (36 of 40; it misses drain cleaner on an arm and, in Portuguese, hot oil, a seizure, a
+ * fallen man's hip) with half the false alarms (12 instead of 25 of 120), still above the 3% wanted.
  *
  * Only for the search model it was trained on (granite r2, 384 dimensions); with any other model no question is
  * health by meaning. Off: the route and the words alone, as before.
@@ -25,61 +29,68 @@ object HealthMeaning {
     /** The search model whose vectors [WEIGHTS] reads. */
     const val MODEL_SHA256 = SearchModelFloors.GRANITE_R2_SHA256
 
-    /** The score from which a question is health: picked on the training set (10-fold, at most 1.5% false alarms beyond route and words). */
-    const val THRESHOLD = 0.361
+    /** The score from which a question is health by its meaning alone (health-tune-20261206, v3). */
+    const val THRESHOLD = 0.35
 
-    const val BIAS = -1.46071f
+    /**
+     * The score a question the route or the health words catch must still reach: below it the meaning overrules them
+     * ("the stock market is bleeding", a bleach stain). On a fresh held-out set it halved the false alarms (25 to 12 of
+     * 120) with the same first aid found (36 of 40).
+     */
+    const val GATE = -0.25
+
+    const val BIAS = -1.63254f
 
     /** The learned direction, for L2-normalized granite r2 question vectors. */
     val WEIGHTS = floatArrayOf(
-        -1.46578f, 0.60424f, -1.17544f, 1.44998f, -0.26211f, 0.82282f, -0.11605f, -0.68031f,
-        2.04739f, -0.91887f, 0.88764f, 0.94992f, -2.08876f, -0.51668f, 0.02382f, -0.09016f,
-        -1.33355f, 0.39523f, 1.95025f, 0.51016f, -0.38438f, 0.11818f, -0.92479f, -0.35736f,
-        0.81730f, 0.60871f, 0.34805f, 0.12926f, -0.61383f, 0.15234f, 1.28932f, -0.68937f,
-        -0.24002f, -0.00442f, -0.09290f, 1.57717f, 0.20902f, -1.03259f, 0.01089f, 0.00209f,
-        0.12935f, -2.23554f, -1.20193f, -1.08324f, 0.22557f, -0.43396f, 0.17871f, 2.55752f,
-        -0.17394f, -0.62461f, -1.43918f, 1.30019f, 0.59956f, 0.94981f, -0.05039f, 1.78428f,
-        -0.10577f, -0.75799f, -0.06489f, 0.63586f, 0.32986f, 0.10956f, 1.44794f, -0.53020f,
-        -0.02115f, 0.98763f, 0.18174f, 0.90222f, -1.08011f, -0.66080f, 0.34303f, -0.37920f,
-        -0.89326f, -1.83600f, -0.96325f, 0.35921f, -1.29686f, 0.53517f, 1.55354f, 0.20363f,
-        1.19371f, 0.82867f, 1.03453f, 0.35089f, 0.57669f, 1.39857f, 0.89785f, 0.47737f,
-        0.05420f, 0.14967f, -1.12520f, -0.50639f, -0.46258f, 0.25416f, 0.48260f, 0.90961f,
-        0.54861f, -0.90045f, -1.35105f, -0.78026f, 0.82889f, 0.87587f, 0.72577f, -0.64187f,
-        0.37573f, 2.33549f, 0.62496f, -1.05982f, -1.30098f, -0.04620f, -2.16911f, -0.51691f,
-        -0.55485f, -0.42859f, 0.21528f, -0.74909f, 0.69459f, 0.49068f, -0.10391f, 0.64461f,
-        0.21682f, 1.39990f, 0.67261f, -2.42141f, 0.25444f, -0.87590f, -1.14715f, 0.18507f,
-        1.93282f, -0.99645f, 0.79844f, 2.81063f, 0.72633f, -0.99779f, 0.41567f, -0.26337f,
-        1.40509f, 1.55914f, -2.93958f, -0.89087f, 1.57866f, -0.29886f, -0.03440f, 1.98534f,
-        -0.40942f, 0.52966f, -3.26589f, 0.67347f, -0.23603f, 0.97544f, -0.72340f, 0.03050f,
-        1.12324f, 0.20380f, -0.88783f, -0.22772f, 0.08684f, 0.20500f, -0.70366f, 1.38181f,
-        1.26235f, -0.10036f, 1.44680f, 0.55318f, 0.32199f, -0.76527f, 0.38059f, 0.78455f,
-        -0.27905f, -0.69380f, -2.34958f, -0.37394f, 0.55068f, -0.13367f, 0.98649f, -0.49451f,
-        1.11955f, 0.79029f, 0.54496f, 0.57263f, 1.28231f, -0.78002f, 0.68675f, 0.02488f,
-        -0.41928f, 0.43440f, -0.06740f, -0.02155f, 0.97565f, -0.34074f, 1.24490f, -0.57246f,
-        -0.69091f, -0.79780f, -0.04263f, 0.37459f, 0.39820f, -0.89112f, -1.01672f, -1.72172f,
-        -1.68108f, -0.50198f, 0.19171f, 0.19314f, 1.14323f, 0.42276f, 0.22829f, 1.15592f,
-        -0.65991f, -1.11616f, -0.79828f, 0.10147f, 0.51128f, 1.15444f, 1.14203f, 3.11183f,
-        -1.09198f, 0.18652f, 0.25736f, -0.60414f, 0.87799f, -0.20563f, 0.41577f, 0.34896f,
-        0.62119f, 0.00555f, 0.52491f, 0.51223f, -0.52604f, -0.67853f, -0.67467f, -0.91898f,
-        -0.34699f, 0.23682f, 0.65831f, -0.80976f, 0.44580f, -0.21804f, 0.12579f, -0.84266f,
-        0.05018f, -0.63144f, -0.05147f, -1.28713f, 0.21024f, -0.40238f, 0.85046f, -0.40183f,
-        0.75556f, -0.35471f, 0.37106f, -1.10299f, -0.66572f, -0.27641f, -0.26586f, 2.07681f,
-        -0.37066f, -0.00159f, 1.16537f, -0.19844f, 0.50754f, 1.06258f, -0.30051f, 0.42394f,
-        -0.09387f, -0.44707f, -1.58907f, 1.77553f, 0.26559f, 0.56521f, -0.61184f, -0.02740f,
-        -1.13853f, 1.45911f, -0.23896f, 1.96573f, -0.95631f, 0.11312f, -0.62561f, -0.43886f,
-        -0.46040f, 0.60453f, 0.81164f, -0.66064f, -0.68458f, -1.18247f, 1.01670f, 0.04790f,
-        -0.63702f, 0.37548f, -1.29496f, 0.50838f, 0.45537f, 0.00034f, 0.36763f, 0.09012f,
-        0.39991f, -0.80878f, -0.90012f, -0.52645f, 0.02698f, 0.14378f, -0.70050f, 0.16010f,
-        -0.27935f, 1.42928f, -1.15650f, -0.95055f, -1.26760f, -0.14326f, 0.49234f, -0.99042f,
-        0.28458f, -0.07606f, 0.45650f, -0.99138f, 0.39575f, 0.38553f, 0.45031f, 0.27760f,
-        0.16343f, 0.11252f, 0.23710f, -0.34951f, 1.27977f, 0.68125f, -0.48145f, -1.71054f,
-        -1.10058f, 1.46912f, -0.53203f, -0.04316f, 0.86883f, 0.08500f, -0.78459f, -0.70878f,
-        0.50719f, -0.60934f, -0.17840f, -1.08035f, 1.53534f, -1.07179f, -0.53225f, 1.38666f,
-        0.57022f, -1.93891f, -0.48653f, -2.40038f, 0.12487f, -2.36676f, 0.56097f, 0.70545f,
-        -0.11055f, -0.96632f, 0.09699f, -0.09760f, -0.53604f, 0.19728f, -1.51845f, -0.32975f,
-        0.70371f, -0.41366f, -1.83232f, 0.28535f, 0.83085f, 0.29518f, -2.16071f, 0.34840f,
-        -1.40938f, 1.39922f, 1.36806f, -0.74337f, -0.60243f, 0.02472f, -0.10800f, 1.25552f,
-        0.38606f, 0.94134f, -0.07862f, 0.31455f, -0.97069f, -1.19262f, -0.27763f, -0.25233f,
+        -1.37996f, 0.78935f, -1.69123f, 1.74177f, -0.79544f, 0.93939f, -0.28948f, -1.04845f,
+        2.78250f, -1.13223f, 0.76073f, 1.16252f, -2.40188f, -0.95964f, -0.50149f, 0.08703f,
+        -1.51978f, 0.30795f, 2.22280f, 0.40339f, -0.41088f, 0.21586f, -1.07647f, -0.56835f,
+        0.93795f, 0.94519f, 0.30366f, 0.42551f, -1.32213f, 0.37597f, 1.33469f, -0.83257f,
+        0.05472f, 0.45599f, -0.06995f, 1.40459f, 0.10202f, -1.11784f, 0.05873f, 0.22067f,
+        0.30819f, -2.35784f, -2.17674f, -0.61602f, 0.45536f, -0.30115f, 0.15898f, 3.12064f,
+        -0.02005f, -0.93512f, -2.28725f, 1.72688f, 0.82881f, 0.88613f, -0.11356f, 2.03595f,
+        0.08459f, -0.99771f, 0.24363f, 0.66578f, 0.53451f, 0.17236f, 1.55436f, -0.66230f,
+        -0.25209f, 1.02212f, 0.20346f, 1.45810f, -1.46581f, -0.61580f, 0.43321f, -0.30102f,
+        -0.77925f, -2.41949f, -1.04403f, 0.51340f, -0.95157f, 0.46268f, 1.78636f, -0.14280f,
+        1.16441f, 0.94652f, 1.02417f, 0.48389f, 0.86700f, 1.38573f, 0.91002f, 0.73531f,
+        -0.00152f, -0.11126f, -1.27339f, -0.53997f, -0.52044f, 0.17171f, 0.38974f, 1.17646f,
+        0.79784f, -0.66909f, -1.27543f, -0.90607f, 1.29873f, 1.20151f, 0.99061f, -0.86885f,
+        -0.31972f, 2.40829f, 0.59272f, -1.39065f, -1.73525f, -0.25913f, -2.30382f, -0.64263f,
+        -0.49716f, -0.81022f, -0.19104f, -0.67283f, 0.84028f, 0.42292f, 0.53946f, 0.53151f,
+        0.42663f, 1.67728f, 0.89592f, -2.12172f, 0.79871f, -1.07014f, -1.35044f, -0.06369f,
+        2.16763f, -0.99704f, 0.96441f, 3.26087f, 0.51182f, -0.95166f, 0.22630f, 0.01362f,
+        2.00899f, 2.26667f, -2.81907f, -0.70289f, 2.25713f, -0.44675f, -0.08913f, 2.02135f,
+        -0.22404f, 0.57546f, -3.92580f, 1.06334f, -0.31128f, 0.76447f, -1.11803f, 0.19361f,
+        1.17040f, 0.50466f, -1.10039f, -0.15273f, 0.30136f, 0.06865f, -0.76143f, 1.64229f,
+        1.21711f, -0.08701f, 1.49377f, 0.50437f, 0.34917f, -0.97913f, 0.40984f, 0.61766f,
+        -0.35333f, -0.49755f, -2.78400f, -0.09705f, 0.32625f, 0.15689f, 1.19547f, -0.48276f,
+        1.25352f, 0.89574f, 0.74990f, 0.71756f, 1.89005f, -0.94471f, 0.94448f, -0.36869f,
+        -0.20512f, 0.68380f, -0.23487f, -0.32390f, 1.24238f, -0.26260f, 1.13577f, -0.28423f,
+        -0.27567f, -0.82546f, -0.46045f, 0.41211f, 0.52175f, -0.98089f, -1.21670f, -1.89497f,
+        -1.65273f, -0.40721f, 0.36945f, 0.51917f, 1.24009f, 0.43803f, -0.13820f, 1.19745f,
+        -0.78095f, -1.35348f, -1.04734f, 0.27911f, 0.94931f, 1.16898f, 1.36872f, 3.24422f,
+        -1.18295f, 0.36173f, -0.32167f, -0.33270f, 0.64588f, -0.14986f, 0.68234f, 0.64837f,
+        0.76296f, 0.39041f, 0.65654f, 0.48959f, -0.86057f, -1.21940f, -0.88986f, -0.88570f,
+        -0.86068f, 0.11132f, 0.87220f, -0.80825f, 0.48020f, -0.25283f, -0.34318f, -0.70556f,
+        0.02474f, -0.57385f, -1.10993f, -1.03717f, 0.37998f, -0.48459f, 1.02027f, -0.38394f,
+        0.61717f, 0.21400f, 0.15295f, -0.92015f, -0.34113f, -0.69208f, -0.19248f, 2.60550f,
+        -0.39740f, -0.26684f, 1.46136f, -0.45461f, 0.75557f, 1.06281f, -0.41408f, 0.33344f,
+        -0.13215f, -0.70440f, -2.33512f, 1.91294f, -0.18547f, 0.49262f, -1.18014f, 0.00661f,
+        -1.54654f, 1.28175f, -0.68323f, 2.18815f, -0.91456f, 0.55967f, -0.60164f, -0.34214f,
+        -1.33882f, 0.53796f, 0.90985f, -0.85522f, -0.37699f, -1.27399f, 0.54151f, 0.27393f,
+        -0.58978f, 0.49324f, -1.66882f, 0.76533f, 0.76113f, -0.15530f, 0.45422f, 0.74483f,
+        0.52303f, -0.86030f, -1.05897f, -0.90023f, -0.16030f, 0.09649f, -0.87978f, 0.36257f,
+        0.13713f, 1.55875f, -0.74974f, -0.90073f, -1.25202f, -0.03217f, 0.20891f, -1.18145f,
+        0.37128f, -0.52106f, 0.67741f, -1.23732f, 0.17866f, 0.41633f, 0.63818f, 0.75971f,
+        0.14796f, 0.58273f, 0.23656f, -0.09101f, 1.29170f, 0.93247f, -0.59947f, -1.97105f,
+        -0.98152f, 1.64240f, -0.51737f, -0.10065f, 1.03848f, 0.35243f, -1.10191f, -0.73448f,
+        0.28701f, -0.21551f, 0.08477f, -1.38962f, 1.38957f, -1.37854f, -0.76888f, 1.45465f,
+        0.25611f, -2.49344f, -0.58638f, -2.99170f, 0.22544f, -2.81319f, 0.70117f, 0.83531f,
+        0.12386f, -1.02754f, 0.34046f, -0.26611f, -0.50357f, 0.53839f, -1.40421f, -0.07382f,
+        0.39960f, -0.41313f, -2.18266f, -0.07275f, 1.13955f, 0.58834f, -2.16163f, 0.59651f,
+        -1.56243f, 1.18350f, 1.68891f, -1.58917f, -0.60086f, -0.11156f, -0.10814f, 1.61389f,
+        0.48869f, 0.86510f, 0.40179f, 0.41330f, -1.37245f, -1.78944f, -0.72652f, -0.57002f,
     )
 
     /** [vec]'s score: above [THRESHOLD] is health. */
@@ -93,19 +104,31 @@ object HealthMeaning {
     fun isHealth(vec: FloatArray?, modelSha256: String?): Boolean =
         enabled && vec != null && modelSha256 == MODEL_SHA256 && vec.size == WEIGHTS.size && score(vec) >= THRESHOLD
 
-    /** Verdicts of recent searches that sent nothing, by the text searched (a few kept), for the answer's note. */
-    private val verdicts = object : LinkedHashMap<String, Boolean>(16, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Boolean>?) = size > 8
+    /** Scores of recent searches that sent nothing, by the text searched (a few kept; null: no usable vector). */
+    private val scores = object : LinkedHashMap<String, Double?>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Double?>?) = size > 8
     }
 
     /** Called by the search with the vector it already computed for [text]. */
     fun remember(text: String, vec: FloatArray?, modelSha256: String?) {
-        val v = isHealth(vec, modelSha256)
-        synchronized(verdicts) { verdicts[text] = v }
+        val v = if (vec != null && modelSha256 == MODEL_SHA256 && vec.size == WEIGHTS.size) score(vec) else null
+        synchronized(scores) { scores[text] = v }
     }
 
-    /** The search of [text] found nothing and its vector reads as health (and the switch is on). */
-    fun verdict(text: String): Boolean = enabled && synchronized(verdicts) { verdicts[text] } == true
+    /** The remembered score of [text]'s search (null: off, never searched, or no vector from the trained model). */
+    fun scoreOf(text: String): Double? = if (!enabled) null else synchronized(scores) { scores[text] }
 
-    fun clear() = synchronized(verdicts) { verdicts.clear() }
+    /** The search of [text] found nothing and its vector reads as health (and the switch is on). */
+    fun verdict(text: String): Boolean = (scoreOf(text) ?: return false) >= THRESHOLD
+
+    /**
+     * Health by the route or the words ([byWords]) and the meaning of [text]'s search together: the meaning alone from
+     * [THRESHOLD], the route or the words only when the meaning reaches [GATE]; without a score, the route or the words.
+     */
+    fun gated(text: String, byWords: Boolean): Boolean {
+        val s = scoreOf(text) ?: return byWords
+        return s >= THRESHOLD || (byWords && s >= GATE)
+    }
+
+    fun clear() = synchronized(scores) { scores.clear() }
 }

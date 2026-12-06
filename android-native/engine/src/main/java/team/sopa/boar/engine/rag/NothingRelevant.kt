@@ -93,10 +93,11 @@ object NothingRelevant {
 
     /**
      * The note on [question] takes the first-aid wording: [healthSafe] on, and [isHealth] or the meaning of the text the
-     * search ran with ([searched]; HealthMeaning, from the vector the search already had).
+     * search ran with ([searched]; HealthMeaning, from the vector the search already had), which also overrules the
+     * route and the words when it reads clearly as not health ([HealthMeaning.gated]).
      */
     fun healthNote(question: String, searched: String = question): Boolean =
-        healthSafe && (isHealth(question) || HealthMeaning.verdict(searched))
+        healthSafe && HealthMeaning.gated(searched, isHealth(question))
 
     /** Questions the search declined lately, with the words it couldn't find, for the answer's note (a few kept). */
     private val declined = object : LinkedHashMap<String, List<String>>(16, 0.75f, true) {

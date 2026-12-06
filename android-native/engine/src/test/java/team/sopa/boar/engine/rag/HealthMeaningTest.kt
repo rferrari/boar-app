@@ -42,6 +42,16 @@ class HealthMeaningTest {
             return FloatArray(w.size) { sign * w[it] / norm }
         }
 
+        /** A vector whose score is [target] exactly. */
+        private fun scored(target: Double): FloatArray {
+            val w = HealthMeaning.WEIGHTS
+            val sq = w.fold(0.0) { a, x -> a + x * x }
+            val c = ((target - HealthMeaning.BIAS) / sq).toFloat()
+            return FloatArray(w.size) { c * w[it] }
+        }
+
+        private const val WORDY = "the stock market is bleeding today, should i sell"
+
         // No health word and no health route: only the meaning can tell.
         private const val PLAIN = "my 2 year old just drank some of the blue stuff under the sink what do i do"
     }
@@ -85,6 +95,25 @@ class HealthMeaningTest {
         HealthMeaning.enabled = true
         NothingRelevant.healthSafe = false
         assertFalse(NothingRelevant.healthNote(PLAIN))
+    }
+
+    @Test fun `the meaning overrules the health words only when it reads clearly as not health`() {
+        assertTrue(NothingRelevant.isHealth(WORDY))
+        // No score (no search vector): the words alone.
+        assertTrue(NothingRelevant.healthNote(WORDY))
+        HealthMeaning.remember(WORDY, scored(-1.0), SearchModelFloors.GRANITE_R2_SHA256)
+        assertFalse(NothingRelevant.healthNote(WORDY))
+        HealthMeaning.remember(WORDY, scored(0.0), SearchModelFloors.GRANITE_R2_SHA256)
+        assertTrue(NothingRelevant.healthNote(WORDY))
+        // Between the gate and the threshold, a question without health words stays plain.
+        HealthMeaning.remember(PLAIN, scored(0.0), SearchModelFloors.GRANITE_R2_SHA256)
+        assertFalse(NothingRelevant.healthNote(PLAIN))
+        HealthMeaning.remember(PLAIN, scored(0.4), SearchModelFloors.GRANITE_R2_SHA256)
+        assertTrue(NothingRelevant.healthNote(PLAIN))
+        // Off: the words alone again.
+        HealthMeaning.remember(WORDY, scored(-1.0), SearchModelFloors.GRANITE_R2_SHA256)
+        HealthMeaning.enabled = false
+        assertTrue(NothingRelevant.healthNote(WORDY))
     }
 
     @Test fun `a search that finds nothing remembers the verdict from the vector it already had, embedding once`() {
