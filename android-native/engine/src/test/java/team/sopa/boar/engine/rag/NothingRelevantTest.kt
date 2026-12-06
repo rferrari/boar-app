@@ -215,6 +215,14 @@ class NothingRelevantTest {
         assertFalse(s.prompts.single(), NothingRelevant.NOTE_EN in s.prompts.single())
     }
 
+    @Test fun `two declined words that start alike keep their own spellings`() {
+        assertEquals(listOf("Zorblatta", "Zorblattb"), NothingRelevant.questionWords("What links Zorblatta and Zorblattb?", listOf("zorblatta", "zorblattb")))
+        assertEquals(listOf("Glamstervelt"), NothingRelevant.questionWords("Compare Glamsterveld and Glamstervelt", listOf("glamstervelt")))
+        // A stem still finds the word it came from.
+        assertEquals(listOf("Glamsterlands"), NothingRelevant.questionWords("Where are the Glamsterlands?", listOf("glamsterland")))
+        assertEquals(listOf("Zorbly"), NothingRelevant.questionWords("Is Zorbly real?", listOf("zorbli")))
+    }
+
     @Test fun `the declined word is remembered as the question spells it`() {
         assertEquals(emptyList<Chunk>(), retriever(pack()).retrieve(INVENTED, 4))
         assertEquals(listOf("Zorblatt"), NothingRelevant.declinedWords(INVENTED))

@@ -109,10 +109,20 @@ object NothingRelevant {
     /** The words the search couldn't find for [query] (as the question spells them), or none. */
     fun declinedWords(query: String): List<String> = synchronized(declined) { declined[query] } ?: emptyList()
 
-    /** The question's own spelling of each unknown term (a stem without accents): the first word that starts like it. */
+    /**
+     * The question's own spelling of each unknown term (a stem without accents): the word that is the term, else the
+     * first that starts with it, else the first that starts like it (a stem's last letter changed: "zorbli", Zorbly).
+     * A word already named for another term isn't taken again ("Zorblatta" and "Zorblattb" stay two words).
+     */
     fun questionWords(query: String, terms: List<String>): List<String> {
-        val words = WORDS.findAll(query).map { it.value }.toList()
-        return terms.map { t -> words.firstOrNull { fold(it).startsWith(t.take(maxOf(3, t.length - 1))) } ?: t }.distinct()
+        val words = WORDS.findAll(query).map { it.value }.distinct().toList()
+        val taken = HashSet<String>()
+        return terms.map { t ->
+            val free = words.filter { it !in taken }
+            val stem = t.take(maxOf(3, t.length - 1))
+            (free.firstOrNull { fold(it) == t } ?: free.firstOrNull { fold(it).startsWith(t) } ?: free.firstOrNull { fold(it).startsWith(stem) })
+                ?.also { taken += it } ?: t
+        }.distinct()
     }
 
     /**
