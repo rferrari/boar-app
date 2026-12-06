@@ -76,7 +76,10 @@ function llamaEmbedding(bin, model, texts, threads) {
   // The separator must not occur in a text, and a text must not be empty.
   writeFileSync(file, texts.map((t) => t.replaceAll(LLAMA_SEP, "\n").trim() || ".").join(LLAMA_SEP));
   const args = ["-m", model, "-f", file, "--embd-separator", LLAMA_SEP, "--embd-normalize", "2", "--embd-output-format", "json",
-    "-c", "512", "-b", "2048", "-ub", "2048", "-t", String(threads)];
+    "-c", "512", "-b", "2048", "-ub", "2048", "-t", String(threads),
+    // llama-embedding turns "\t" or "\n" written in a text into a tab or newline by default ("\theta" became a tab
+    // and "heta"); --no-escape embeds the text as written.
+    "--no-escape"];
   return new Promise((ok, fail) => execFile(bin, args, { maxBuffer: 1 << 30 }, (err, stdout, stderr) => {
     rmSync(file, { force: true });
     if (err) return fail(new Error(`llama-embedding failed (${err.code ?? err.signal}): ${stderr.split("\n").slice(-4).join(" | ")}`));

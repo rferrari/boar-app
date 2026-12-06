@@ -379,3 +379,8 @@ export function parsePageviewLine(line) {
   if (!Number.isInteger(pageId) || pageId <= 0 || !Number.isFinite(views)) return null;
   return { pageId, title: parts.slice(1, parts.length - 4).join(" ").replace(/_/g, " "), views };
 }
+
+/** The meta license of a pack's wiki part: Wikivoyage is named only when the pack has Wikivoyage guides. */
+export function wikiLicense(hasWikivoyage) {
+  return hasWikivoyage ? "CC BY-SA 4.0 (Wikipedia, Wikivoyage)" : "CC BY-SA 4.0 (Wikipedia)";
+}
