@@ -43,7 +43,17 @@ What the builder does:
    (`assets/models/embedding.gguf`, downloaded and checksum-verified if missing), through llama.cpp's
    `llama-embedding` built from the app's own llama.cpp submodule (`BOAR_LLAMA_EMBEDDING=/path/to/llama-embedding`;
    the builder stops without it). `node-llama-cpp`'s bundled llama.cpp doesn't reproduce this model (cosine 0.90),
-   the submodule's does (0.9999).
+   the submodule's does (0.9999). To build it once, from the repo root (needs the submodules, CMake and a C++
+   compiler for your computer, not the NDK):
+
+   ```bash
+   cmake -S android-native/engine/src/main/cpp/llama.cpp -B build/llama-host \
+     -DCMAKE_BUILD_TYPE=Release -DLLAMA_BUILD_SERVER=OFF -DLLAMA_BUILD_TESTS=OFF
+   cmake --build build/llama-host --target llama-embedding -j
+   export BOAR_LLAMA_EMBEDDING=$PWD/build/llama-host/bin/llama-embedding
+   ```
+
+   Build it again when the submodule's commit changes.
 5. Writes one SQLite file with the chunks, an FTS5 keyword index and the
    embeddings (8-bit), plus metadata.
 

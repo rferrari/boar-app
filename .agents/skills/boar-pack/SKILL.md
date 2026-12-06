@@ -32,6 +32,16 @@ sha256 `bf3cc111…`), through `llama-embedding` from the app's llama.cpp submod
 downloads the model if it's missing and checks it by SHA-256. **The app skips a pack built with any other model, silently:**
 no error, no log line. If the app ignores your pack, check this first.
 
+The builder stops when `BOAR_LLAMA_EMBEDDING` isn't set. Build `llama-embedding` for this computer (not the NDK) from the
+repo root, once and again whenever the submodule's commit changes:
+
+```bash
+cmake -S android-native/engine/src/main/cpp/llama.cpp -B build/llama-host \
+  -DCMAKE_BUILD_TYPE=Release -DLLAMA_BUILD_SERVER=OFF -DLLAMA_BUILD_TESTS=OFF
+cmake --build build/llama-host --target llama-embedding -j
+export BOAR_LLAMA_EMBEDDING=$PWD/build/llama-host/bin/llama-embedding
+```
+
 ## 3. Try it on a phone
 
 Over USB, on a debuggable build (USB debugging on; a debug build's id is `team.sopa.boar.debug`):
