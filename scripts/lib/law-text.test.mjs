@@ -37,3 +37,32 @@ describe("pdfLawLines", () => {
     expect(pdfLawLines(t)).toEqual(["Artigo 1.º Objeto A presente lei regula os direitos dos consumidores e a sua proteção.", "Artigo 2.º Texto."]);
   });
 });
+
+describe("law-text review fixes", () => {
+  it("drops the publisher's header lines but keeps the same words inside an article", () => {
+    const page = `<html><body><p>Presidência da República<br>Casa Civil<br>Subchefia para Assuntos Jurídicos</p>
+<p>Vigência</p>
+<p>Art. 5º Compete à Casa Civil da Presidência da República coordenar os atos.</p></body></html>`;
+    const lines = lawParagraphs(page);
+    expect(lines).toEqual(["Art. 5º Compete à Casa Civil da Presidência da República coordenar os atos."]);
+  });
+
+  it("never takes an \"Artigo 1.º\" line as an unnamed division's name", () => {
+    const lines = ["CAPÍTULO I", "Artigo 1.º A presente lei regula os direitos dos consumidores.", "CAPÍTULO II – Dos deveres", "Artigo 2.º Texto."];
+    const docs = lawDocuments(lines, { law: "Lei X", minChars: 10 });
+    expect(docs[0].title).toBe("Lei X – CAPÍTULO I");
+    expect(docs[0].text).toContain("Artigo 1.º A presente lei regula");
+  });
+
+  it("knows Portugal's SECÇÃO and SUBSECÇÃO as divisions", () => {
+    const lines = ["CAPÍTULO I – Geral", "SECÇÃO I – Âmbito", "Artigo 1.º Texto.", "SUBSECÇÃO I – Regras", "Artigo 2.º Texto."];
+    const text = lawDocuments(lines, { law: "Lei X", minChars: 10_000 })[0].text;
+    expect(text).toContain("###### SECÇÃO I – Âmbito");
+    expect(text).toContain("###### SUBSECÇÃO I – Regras");
+  });
+
+  it("starts a new PDF line at Brazil's SEÇÃO and Seção headings", () => {
+    expect(pdfLawLines("Texto sem ponto final\nSEÇÃO II\nArt. 2º Texto.")).toEqual(["Texto sem ponto final", "SEÇÃO II", "Art. 2º Texto."]);
+    expect(pdfLawLines("Texto sem ponto final\nSeção III\nArt. 3º Texto.")).toEqual(["Texto sem ponto final", "Seção III", "Art. 3º Texto."]);
+  });
+});
