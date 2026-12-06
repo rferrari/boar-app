@@ -5,17 +5,25 @@ import { cleanWikivoyage } from "./wiki-pack-lib.mjs";
 export const UA = "BOAR-pack-builder/0.1 (https://github.com/rferrari/boar-app)";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** GET with retries on rate limiting (429, 5xx, or an HTML error page where JSON was expected). */
-export async function get(url, { json = true, attempt = 0 } = {}) {
+/**
+ * GET with retries on rate limiting (429, 5xx, an HTML error page where JSON was expected, or MediaWiki's maxlag /
+ * ratelimited error). Any other MediaWiki error, which the API sends with HTTP 200 as {"error": …}, is thrown: a caller
+ * reading `query` and `continue` would otherwise take it as the last page and keep a partial list.
+ */
+export async function get(url, { json = true, attempt = 0, retryMs = 5000 } = {}) {
   const res = await fetch(url, { headers: { "User-Agent": UA } });
   const body = await res.text();
-  const limited = res.status === 429 || res.status >= 500 || (json && !body.trimStart().startsWith("{"));
+  const data = json && res.ok && body.trimStart().startsWith("{") ? JSON.parse(body) : undefined;
+  const apiError = data?.error;
+  const limited = res.status === 429 || res.status >= 500 || (json && !body.trimStart().startsWith("{"))
+    || ["maxlag", "ratelimited"].includes(apiError?.code);
   if (limited && attempt < 6) {
-    await sleep(5000 * 2 ** attempt);
-    return get(url, { json, attempt: attempt + 1 });
+    await sleep(retryMs * 2 ** attempt);
+    return get(url, { json, attempt: attempt + 1, retryMs });
   }
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
-  return json ? JSON.parse(body) : body;
+  if (apiError) throw new Error(`${url}: MediaWiki error ${apiError.code}: ${apiError.info ?? ""}`);
+  return json ? data : body;
 }
 
 // Headings in the pack are markdown ("## Treatment"); cleanWikivoyage already writes them.
