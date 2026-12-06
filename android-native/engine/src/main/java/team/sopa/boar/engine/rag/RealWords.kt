@@ -29,6 +29,13 @@ object RealWords {
     private val WORDS = Regex("[\\p{L}\\p{N}]+")
     private const val SENTENCE_START = ".?!:\"“("
 
+    /** [before] ends with an opening quote: ' or ‘ or « at the start or after a space or [SENTENCE_START] (not O'Neill's). */
+    private fun openingQuote(before: String): Boolean {
+        if (before.last() !in "'\u2018\u00ab") return false
+        val prev = before.dropLast(1).trimEnd()
+        return prev.isEmpty() || before[before.length - 2].isWhitespace() || prev.last() in SENTENCE_START
+    }
+
     /** [word] (lower case) appears in [query] written as a name: capitalised and not first in its sentence, or with a digit or an inner capital. */
     fun nameLike(query: String, word: String): Boolean {
         for (m in WORDS.findAll(query)) {
@@ -36,7 +43,7 @@ object RealWords {
             if (w.lowercase() != word) continue
             if (w.any { it.isDigit() } || w.drop(1).any { it.isUpperCase() }) return true
             val before = query.substring(0, m.range.first).trimEnd()
-            if (w[0].isUpperCase() && before.isNotEmpty() && before.last() !in SENTENCE_START) return true
+            if (w[0].isUpperCase() && before.isNotEmpty() && before.last() !in SENTENCE_START && !openingQuote(before)) return true
         }
         return false
     }

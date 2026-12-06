@@ -94,6 +94,14 @@ class RealWordsTest {
 
     // --- names stay names ---
 
+    @Test fun `a capital after an opening quote starts the quoted sentence`() {
+        assertFalse(RealWords.nameLike("'Hubby has gout' - what should he do?", "hubby"))
+        assertFalse(RealWords.nameLike("She wrote \u2018Hubby has gout\u2019", "hubby"))
+        assertFalse(RealWords.nameLike("Ele disse \u00abMarido tem gota\u00bb", "marido"))
+        assertTrue(RealWords.nameLike("'My Hubby has gout'", "hubby"))
+        assertTrue(RealWords.nameLike("Is O'Neill here?", "neill"))
+    }
+
     @Test fun `a word written as a name never counts as a real word`() {
         assertTrue(RealWords.nameLike("My Hubby has gout", "hubby"))
         assertFalse(RealWords.nameLike("Hubby has gout", "hubby"))
