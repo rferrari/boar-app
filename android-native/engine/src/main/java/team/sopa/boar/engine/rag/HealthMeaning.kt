@@ -119,7 +119,7 @@ object HealthMeaning {
     fun scoreOf(text: String): Double? = if (!enabled) null else synchronized(scores) { scores[text] }
 
     /** The search of [text] found nothing and its vector reads as health (and the switch is on). */
-    fun verdict(text: String): Boolean = (scoreOf(text) ?: return false) >= THRESHOLD
+    fun verdict(text: String): Boolean = scoreOf(text)?.let { it >= THRESHOLD } == true
 
     /**
      * Health by the route or the words ([byWords]) and the meaning of [text]'s search together: the meaning alone from
