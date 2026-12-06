@@ -41,9 +41,11 @@ import java.io.File
  * - app: the app's search as it ships (V24 when every pack stores chunk_vecs from this search model, else base);
  * - V24ref: measure/rag-search's V24 arm, outside the app: today's 24, ranked by the stored vector or, without one, a
  *   vector embedded now (on a pack without chunk_vecs this embeds 24 passages a question: the cost the app avoids).
+ *   A pack with chunk_vecs from this search model gives its stored vectors even when another pack has none.
  *
- * Env: BOAR_PROBE_SETS "label=file;label=file" (a bench topic or a device request), BOAR_DESKTOP_PACKS,
- * BOAR_DESKTOP_EMBEDDING, BOAR_DESKTOP_KB (+ BOAR_DESKTOP_NO_KB: the file must be empty), BOAR_DESKTOP_OUT,
+ * Env: BOAR_PROBE_SETS "label=file;label=file" (a bench topic, or a device request: its questions, queries or preset),
+ * BOAR_DESKTOP_PACKS, BOAR_DESKTOP_EMBEDDING and BOAR_DESKTOP_KB (DesktopRunner's defaults; + BOAR_DESKTOP_NO_KB: the
+ * file must be empty), BOAR_DESKTOP_OUT,
  * BOAR_DESKTOP_LIB_DIR, BOAR_PROBE_REPEAT (searches per question, the time is the median), BOAR_PROBE_THREADS (4).
  */
 class RetrievalProbe {
@@ -64,6 +66,14 @@ class RetrievalProbe {
         if (raw["requestId"] == null && raw["version"] != null) return BenchTopic.parse(text).queries(EvalSets.parse(asset("eval-set.json")))
         val request = DeviceEval.parseRequest(text)
         val builtIn = EvalSets.parse(asset("eval-set.json"))
+        // A preset ("fast-plugins"): its topics' questions, in order, each once (BenchPresets.plan); models and passes aren't used here.
+        request.preset?.let { preset ->
+            val names = File(assetsDir, "boar-data/topics").list().orEmpty().toList()
+            val topics = BenchTopic.newest(names).map { BenchTopic.parse(asset("topics/$it")) }.associateBy { it.id }
+            val seen = HashSet<String>()
+            return preset.topics.flatMap { id -> (topics[id] ?: error("unknown topic \"$id\" (${topics.keys.sorted().joinToString(", ")})")).queries(builtIn) }
+                .filter { seen.add(it.id) }
+        }
         return request.questions ?: request.queries?.takeIf { it.isNotEmpty() }?.let { ids ->
             val all = builtIn.evalSet + builtIn.extraSets
             ids.map { id -> all.firstOrNull { it.id == id } ?: error("question \"$id\" isn't in eval-set.json") }
@@ -72,8 +82,10 @@ class RetrievalProbe {
 
     private suspend fun run(setsSpec: String) {
         val out = File(env("BOAR_DESKTOP_OUT") ?: "build/retrieval-probe").apply { mkdirs() }
-        val embFile = File(env("BOAR_DESKTOP_EMBEDDING")!!)
-        val kbFile = File(env("BOAR_DESKTOP_KB")!!)
+        // DesktopRunner's defaults: the search model in ~/.local/share/boar-test-models, the knowledge base in the output folder.
+        val models = File(System.getProperty("user.home"), ".local/share/boar-test-models")
+        val embFile = File(env("BOAR_DESKTOP_EMBEDDING") ?: File(models, "embedding.gguf").path)
+        val kbFile = File(env("BOAR_DESKTOP_KB") ?: File(out, "aoair_knowledge.db").path)
         val packFiles = env("BOAR_DESKTOP_PACKS")?.split(':')?.filter { it.isNotBlank() }?.map(::File).orEmpty()
         val arms = (env("BOAR_PROBE_ARMS") ?: "base,app").split(',').map { it.trim() }.filter { it.isNotEmpty() }
         val repeat = env("BOAR_PROBE_REPEAT")?.toInt() ?: 1
@@ -126,6 +138,9 @@ class RetrievalProbe {
             retriever.warmUp()
             val rerank = PassageRerank.of(packs, kb, embSha)
             say("V24 in the app's search: ${if (rerank != null) "on" else "off (a pack without chunk_vecs from this search model)"}")
+            // V24ref's stored vectors: every pack whose chunk_vecs are this search model's, even when another pack has none
+            // (the app then turns V24 off); that pack's passages are embedded now.
+            val reference = PassageRerank(packs.filter { it !is OpenPack.Format2 || it.pack.hasChunkVectorsFrom(embSha) }, kb)
             val params = RetrievalMode.BALANCED.params()
 
             class Out(val sent: List<Chunk>, val retrieved: List<Chunk>, val note: Map<String, String>)
@@ -140,7 +155,7 @@ class RetrievalProbe {
                     retriever.passageRerank = false
                     val wide = try { retriever.retrieve(q, PassageRerank.POOL, params = params) } finally { retriever.passageRerank = true }
                     val qv = embed(q)
-                    val stored = rerank?.scores(wide, qv) ?: emptyMap()
+                    val stored = reference.scores(wide, qv)
                     val scores = wide.map { c -> stored[c.chunkId] ?: RagPure.cosine(qv, embed("${c.title}\n${c.body}".take(1200))) }
                     val top = wide.indices.sortedByDescending { scores[it] }.take(K).map { wide[it] }
                     Out(compress(q, top, task), top, mapOf("pool" to wide.size.toString(), "stored" to stored.size.toString()))
@@ -162,6 +177,8 @@ class RetrievalProbe {
                         val ms = ArrayList<Double>()
                         repeat(repeat) {
                             embedCache.clear() // the question's embedding counts in the search time, as on the phone
+                            // And the packs' scans and stems: each sample (and each arm) searches as a new question would.
+                            for (p in packs) if (p is OpenPack.Format2) p.pack.forgetQueries()
                             embedMs = 0.0
                             val t = System.nanoTime()
                             res = if (searches) search(arm, q.query, task) else Out(emptyList(), emptyList(), emptyMap())

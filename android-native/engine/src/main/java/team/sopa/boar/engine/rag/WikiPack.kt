@@ -809,6 +809,13 @@ class WikiPack private constructor(
     private class Scan(val vec: FloatArray, val floor: Double, val pool: Int, val result: List<Pair<Long, Double>>)
     private val scanMemo = ArrayDeque<Scan>()
 
+    /** Forgets the remembered scans and stems (RetrievalProbe: each timing sample searches as a new question would). */
+    internal fun forgetQueries() {
+        synchronized(scanMemo) { scanMemo.clear() }
+        synchronized(stemsMemo) { stemsMemo.clear() }
+        synchronized(termsMemo) { termsMemo.clear() }
+    }
+
     /** Meaning scans run (tests: a vector already scanned isn't scanned again). */
     @Volatile var meaningScans = 0
         private set

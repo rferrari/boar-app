@@ -11,8 +11,11 @@ package team.sopa.boar.engine.rag
  * embedded at question time (about 8 to 10 s on an 8 GB phone), so the search stays as it was ([of] gives null).
  * The other sources keep the vectors they already store: the knowledge base's float embeddings, a format-1 pack's int8.
  * A passage without one (none stored, or another size) goes after the scored ones, in the search's order.
+ *
+ * [PassageRerank] itself (internal) scores whatever packs it is given: RetrievalProbe's V24ref arm gives it only the
+ * packs whose vectors are the search model's, the rest are embedded there.
  */
-class PassageRerank private constructor(private val packs: List<OpenPack>, private val kb: KnowledgeBase) {
+class PassageRerank internal constructor(private val packs: List<OpenPack>, private val kb: KnowledgeBase) {
 
     /** The [topK] passages of [pool] closest to [queryVec] by their stored vectors. */
     fun rerank(pool: List<Chunk>, queryVec: FloatArray, topK: Int): List<Chunk> {

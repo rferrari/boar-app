@@ -197,6 +197,8 @@ server tokenized it to the same length.
 `Retriever.retrieve(question, 4)`, `Compress.forAnswer`) and writes one row per question with the sources sent, their
 tokens and the search time: no answer model. Arms (`BOAR_PROBE_ARMS`): `base` (the search before V24), `app` (the app's
 search as it ships) and `V24ref` (the Dec 4 measurement's V24, outside the app, embedding passages that have no stored
-vector). `BOAR_PROBE_SETS` is `label=file;label=file`; the other variables are the runner's (`BOAR_DESKTOP_PACKS`,
+vector; a pack with `chunk_vecs` from the search model gives its stored ones). `BOAR_PROBE_SETS` is `label=file;label=file`
+(a bench topic, or a device request: its questions, queries or preset); the other variables are the runner's, with its defaults (`BOAR_DESKTOP_PACKS`,
 `BOAR_DESKTOP_EMBEDDING`, `BOAR_DESKTOP_KB` with `BOAR_DESKTOP_NO_KB=1` for an empty one, `BOAR_DESKTOP_OUT`,
-`BOAR_DESKTOP_LIB_DIR`), plus `BOAR_PROBE_REPEAT` (searches per question, median time).
+`BOAR_DESKTOP_LIB_DIR`), plus `BOAR_PROBE_REPEAT` (searches per question, median time; each search forgets the
+packs' remembered scans and stems first, as a new question would find them).
