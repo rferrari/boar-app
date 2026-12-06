@@ -420,3 +420,8 @@ export function leadCacheFile(out, modelSha256, batch, leads) {
   for (const l of leads) h.update(`${l.articleId}\u0000${l.title}\u0000${l.body}\u0001`);
   return `${out}.leads-${modelSha256.slice(0, 12)}-${batch}-${leads.length}-${h.digest("hex").slice(0, 16)}.f32`;
 }
+
+/** The meta license of a pack's wiki part: Wikivoyage is named only when the pack has Wikivoyage guides. */
+export function wikiLicense(hasWikivoyage) {
+  return hasWikivoyage ? "CC BY-SA 4.0 (Wikipedia, Wikivoyage)" : "CC BY-SA 4.0 (Wikipedia)";
+}

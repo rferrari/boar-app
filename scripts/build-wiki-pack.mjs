@@ -33,7 +33,7 @@ import { constants as zc, zstdCompressSync, zstdDecompressSync } from "node:zlib
 import { parseArgs } from "node:util";
 import { asyncBufferFromFile, parquetMetadataAsync, parquetReadObjects } from "hyparquet";
 import { compressors } from "hyparquet-compressors";
-import { capText, chunkArticle, remainderText, cleanWikivoyage, infoboxText, isTable, leadCacheFile, leadChunkIndex, leadOf, parseDumpPage, parseIndexLine, parseRedirectRows, normalizeUrl, embedOnlyMeta } from "./lib/wiki-pack-lib.mjs";
+import { capText, wikiLicense, chunkArticle, remainderText, cleanWikivoyage, infoboxText, isTable, leadCacheFile, leadChunkIndex, leadOf, parseDumpPage, parseIndexLine, parseRedirectRows, normalizeUrl, embedOnlyMeta } from "./lib/wiki-pack-lib.mjs";
 import { quantizeInt8, wholeNumber } from "./lib/knowledge-pack-lib.mjs";
 import { commandLines, fileLines } from "./lib/lines.mjs";
 import { EMBEDDING_MODEL, embedChunks, ensureEmbeddingModel, sha256File, useEmbeddingModel } from "./lib/embedding.mjs";
@@ -746,7 +746,7 @@ async function main() {
             ...(opts.redirects ? { redirects: opts.redirects.split("/").pop() } : {}),
             ...(opts.pageviews ? { pageviews: opts.pageviews.split("/").pop(), days: opts.pageviewDays } : {}),
           }),
-          license: opts.manifest ? `CC BY-SA 4.0 (Wikipedia); ${manifestMeta(opts.manifest).license}` : "CC BY-SA 4.0 (Wikipedia, Wikivoyage)",
+          license: [wikiLicense(Boolean(opts.wikivoyage)), ...(opts.manifest ? [manifestMeta(opts.manifest).license] : [])].join("; "),
           ...(opts.manifest ? { manifestSha256: manifestMeta(opts.manifest).manifestSha256 } : {}),
         }),
     ...(opts.license ? { license: opts.license } : {}),
