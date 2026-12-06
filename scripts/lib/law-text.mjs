@@ -7,13 +7,19 @@ import { decodeEntities } from "./prep-lib.mjs";
 const NOTE = /\(\s*(Redação dada|Redacção dada|Incluíd[oa]|Acrescid[oa]|Revogad[oa]|Renumerad[oa]|Vide|Vigência|Regulamento|Regulamentação|Promulgação|Produção de efeito|Retificad[oa]|Revigorad[oa]|Suprimid[oa]|Transformad[oa]|Alterad[oa]|Declaração|Execução suspensa|Expressão)[^()]*(\([^()]*\)[^()]*)*\)/gi;
 // The same notes when their parentheses are split across tags or missing.
 const LOOSE_NOTE = /\(?\s*(?:Redação dada|Incluíd[oa]|Acrescid[oa]|Revogad[oa]|Renumerad[oa]|Vide|Regulamento)\s+(?:pel[oa]s?\s+|n[oa]s?\s+)?(?:Lei|Decreto|Decreto-[Ll]ei|Emenda|Medida|ADI|ADC|ADPF|Resolução|Lei Complementar|Constitucional)[^()\n]{0,120}?(?:\d{1,2}\.\d{1,2}\.\d{4}|de\s+\d{4}|\d{4})\s*\)?(?:\s*\(?\s*(?:Vigência|Produção de efeitos?)\s*\)?)*/g;
-const BOILERPLATE = /(?:^|\s)(?:Vigência|Produção de efeitos?|Mensagem de veto|Texto compilado|Regulamento|Presidência da República|Casa Civil|Secretaria-Geral|Subchefia para Assuntos Jurídicos)(?=\s|$)/g;
-const DIVISION = /^(PARTE|LIVRO|T[ÍI]TULO|CAP[ÍI]TULO|SE[ÇC][ÃA]O|Se[çc][ãa]o|SUBSE[ÇC][ÃA]O|Subse[çc][ãa]o)\b/;
+// The publisher's page header and link lines ("Presidência da República / Casa Civil / …", "Vigência", "Texto
+// compilado"): a line (or a <br> part of one) made only of these is dropped. The same words inside an article stay
+// ("Compete à Casa Civil …" is the statute).
+const BOILERPLATE_LINE = /^(?:\s*(?:Vigência|Produção de efeitos?|Mensagem de veto|Texto compilado|Regulamento|Presidência da República|Casa Civil|Secretaria-Geral|Subchefia para Assuntos Jurídicos)\s*)+$/;
+// Brazil writes SEÇÃO, Portugal SECÇÃO.
+const DIVISION = /^(PARTE|LIVRO|T[ÍI]TULO|CAP[ÍI]TULO|SEC?[ÇC][ÃA]O|Sec?[çc][ãa]o|SUBSEC?[ÇC][ÃA]O|Subsec?[çc][ãa]o)\b/;
+// An article line: "Art. 1º", "Art 2", "Artigo 1.º", "ARTIGO 3".
+const ARTICLE = /^(?:Art\.|Art\s|Artigo\s)/i;
 const LEVEL = { PARTE: 1, LIVRO: 2, TITULO: 3, CAPITULO: 4, SECAO: 5, SUBSECAO: 6 };
 const levelOf = (line) => {
   const w = line.match(DIVISION)?.[1];
   if (!w) return 0;
-  return LEVEL[w.normalize("NFD").replace(/\p{M}/gu, "").toUpperCase()] ?? 0;
+  return LEVEL[w.normalize("NFD").replace(/\p{M}/gu, "").toUpperCase().replace("SECC", "SEC")] ?? 0;
 };
 
 /** The paragraphs of a law page's HTML as plain lines, without struck-through text and change notes. */
@@ -31,14 +37,13 @@ export function lawParagraphs(html) {
     .replace(/ /g, " ")
     .replace(NOTE, " ")
     .replace(LOOSE_NOTE, " ")
-    .replace(BOILERPLATE, " ")
     .split("\n")
     .map((l) => l.replace(/[ \t\r]+/g, " ").trim())
     .filter((l) => l && !/^(\u0001\s*)+$/.test(l))
     .map((l) => {
       // A division heading keeps its name on the same line ("CAPÍTULO III – Dos Direitos Básicos"); elsewhere a
       // line break is a space.
-      const parts = l.split("\u0001").map((x) => x.trim()).filter(Boolean);
+      const parts = l.split("\u0001").map((x) => x.trim()).filter((x) => x && !BOILERPLATE_LINE.test(x));
       return DIVISION.test(parts[0] ?? "") ? parts.join(" – ") : parts.join(" ");
     })
     .filter(Boolean);
@@ -64,7 +69,7 @@ export function lawDocuments(lines, { law, splitLevel = 4, minChars = 400, maxCh
     if (level) {
       // "TÍTULO II" alone, then "DOS DIREITOS…" on the next line.
       const next = lines[i + 1];
-      if (!line.includes("–") && next && !levelOf(next) && !/^Art\.?\s/i.test(next) && next.length < 160) {
+      if (!line.includes("–") && next && !levelOf(next) && !ARTICLE.test(next) && next.length < 160) {
         line = `${line} – ${next}`;
         i++;
       }
@@ -101,7 +106,7 @@ export function lawDocuments(lines, { law, splitLevel = 4, minChars = 400, maxCh
 export function pdfLawLines(text) {
   const raw = text.replace(/\f/g, "\n").split("\n").map((l) => l.replace(/\s+/g, " ").trim());
   const header = /^(\d{1,4}|Página \d+.*|Jornal da Rep[úu]blica.*|S[ée]rie I.*|I S[ÉE]RIE.*|BOLETIM DA REP[ÚU]BLICA.*|\d+ DE [A-ZÇ]+ DE \d{4}.*|(Segunda|Terça|Quarta|Quinta|Sexta)-[Ff]eira,? \d+ de \S+ de \d{4}.*|S[áa]bado,? \d+ de .*|Domingo,? \d+ de .*|www\.dre\.pt|\d{6,})$/i;
-  const starts = /^(Art(\.|igo)\s*\d|ARTIGO|\d+\s*[.–-]\s|\d+\.º|[a-z]\)\s|[IVXL]+\s*[–-]\s|§|PARTE|LIVRO|T[ÍI]TULO|CAP[ÍI]TULO|SEC[ÇC][ÃA]O|SUBSEC[ÇC][ÃA]O|Sec[çc][ãa]o)/;
+  const starts = /^(Art(\.|igo)\s*\d|ARTIGO|\d+\s*[.–-]\s|\d+\.º|[a-z]\)\s|[IVXL]+\s*[–-]\s|§|PARTE|LIVRO|T[ÍI]TULO|CAP[ÍI]TULO|SEC?[ÇC][ÃA]O|SUBSEC?[ÇC][ÃA]O|Sec?[çc][ãa]o|Subsec?[çc][ãa]o)/;
   const out = [];
   for (const l of raw) {
     if (!l || header.test(l)) {
