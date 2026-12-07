@@ -1,0 +1,41 @@
+package team.sopa.boar.engine.models
+
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/** Setup's topic pills and Knowledge's topic filter are wired to [PackTopic] (adam, Dec 7). */
+class PackTopicWiringTest {
+    private val vm = File("../app/src/main/java/team/sopa/boar/setup/SetupViewModel.kt").readText()
+    private val setup = File("../app/src/main/java/team/sopa/boar/ui/setup/SetupScreen.kt").readText()
+    private val models = File("../app/src/main/java/team/sopa/boar/ui/models/ModelsScreen.kt").readText()
+
+    @Test fun `setup offers the topic packs of its language and downloads the picked ones`() {
+        assertTrue(vm.contains("PackTopic.offered(services.catalog, setupLanguage())"))
+        assertTrue(vm.contains("fun toggleTopic(id: String)"))
+        assertTrue(vm.contains("_state.value.topicIds.mapNotNull(catalog::byId)"))
+        // Kept across a restart, and the package step shows when there are topics to pick.
+        assertTrue(vm.contains(".put(\"topicIds\", org.json.JSONArray(s.topicIds.toList()))"))
+        assertTrue(vm.contains("skipChoice(encyclopedia?.shortfallBytes) && _state.value.topics.isEmpty()"))
+    }
+
+    @Test fun `the package step shows the pills, title only`() {
+        assertTrue(setup.contains("TopicPills(state, vm)"))
+        val marker = "private fun TopicPills("
+        assertTrue(setup.contains(marker))
+        val pills = setup.substringAfter(marker).substringBefore("\n}\n")
+        assertTrue(pills.contains("PackTopic.shortTitle(assetLabel(a))"))
+        assertTrue(pills.contains("vm.toggleTopic(a.id)"))
+        assertTrue(!pills.contains("assetDescription"))
+    }
+
+    @Test fun `Knowledge filters by topic after the language`() {
+        assertTrue(models.contains("ChipRow(t(\"native.packs.topic\")"))
+        assertTrue(models.contains("PackTopic.filter(byLanguage, shownTopic)"))
+        for (dir in listOf("values", "values-pt")) {
+            val s = File("../app/src/main/res/$dir/strings_native.xml").readText()
+            for (k in listOf("native_packs_topic\"", "native_packs_topicGeneral\"", "native_setup_topicsTitle\"", "native_setup_topicsSub\""))
+                assertTrue("$dir $k", s.contains(k))
+        }
+    }
+}

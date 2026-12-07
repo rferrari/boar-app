@@ -1,5 +1,6 @@
 package team.sopa.boar.setup
 
+import team.sopa.boar.engine.models.PackTopic
 import team.sopa.boar.app.safeScope
 
 import android.app.ActivityManager
@@ -65,6 +66,9 @@ data class SetupState(
     val plans: List<PackagePlan> = emptyList(),
     val recommendedPackage: SetupPackage? = null,
     val packageId: SetupPackage = SetupPackage.ESSENTIAL,
+    /** The topic packs offered as pills in the package step, in the setup language, and the ones picked (adam, Dec 7). */
+    val topics: List<CatalogAsset> = emptyList(),
+    val topicIds: Set<String> = emptySet(),
     val downloads: List<AssetProgress> = emptyList(),
     /** Measured download speed, once 5 s of bytes came in; null before. */
     val etaSeconds: Long? = null,
@@ -105,7 +109,7 @@ data class SetupState(
 /** What survives a killed process, so setup resumes where it was (src/models/settings.ts setupProgress). */
 private data class SavedProgress(val step: Int, val packageId: String, val chosenId: String?, val packageChosen: Boolean, val answerChosen: Boolean,
     /** The guide page by name, and whether the pages had the PIN page (SetupGuide.resume). */
-    val guidePage: String?, val pinPage: Boolean?)
+    val guidePage: String?, val pinPage: Boolean?, val topicIds: Set<String> = emptySet())
 
 /**
  * The first-run setup (port of src/ui/SetupWizardScreen.tsx): welcome with the phone's numbers and the language,
@@ -162,7 +166,8 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
         val saved = runCatching {
             val o = org.json.JSONObject(progressFile.readText())
             SavedProgress(o.getInt("step"), o.getString("packageId"), o.optString("chosenId").ifEmpty { null }, o.optBoolean("packageChosen"), o.optBoolean("answerChosen"),
-                o.opt("guidePage") as? String, if (o.has("pinPage")) o.getBoolean("pinPage") else null)
+                o.opt("guidePage") as? String, if (o.has("pinPage")) o.getBoolean("pinPage") else null,
+                o.optJSONArray("topicIds")?.let { a -> (0 until a.length()).map(a::getString).toSet() }.orEmpty())
         }.getOrNull() ?: return false
         packageChosen = saved.packageChosen
         answerChosen = saved.answerChosen
@@ -176,6 +181,7 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
             s.copy(
                 step = 1,
                 packageId = SetupPackage.entries.firstOrNull { it.id == saved.packageId } ?: s.packageId,
+                topicIds = saved.topicIds,
                 chosenId = saved.chosenId?.takeIf { id -> s.models.any { it.id == id } && saved.answerChosen } ?: s.chosenId,
                 pages = resumed.first,
                 guidePage = resumed.second,
@@ -189,7 +195,8 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
         runCatching {
             val tmp = File(progressFile.path + ".tmp")
             tmp.writeText(org.json.JSONObject().put("step", s.step).put("packageId", s.packageId.id).put("chosenId", s.chosenId ?: "")
-                .put("packageChosen", packageChosen).put("answerChosen", answerChosen).put("guidePage", s.page.name).put("pinPage", SetupGuide.Page.PIN in s.pages).toString())
+                .put("packageChosen", packageChosen).put("answerChosen", answerChosen).put("guidePage", s.page.name).put("pinPage", SetupGuide.Page.PIN in s.pages)
+                .put("topicIds", org.json.JSONArray(s.topicIds.toList())).toString())
             tmp.renameTo(progressFile)
         }
     }
@@ -374,7 +381,8 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
     fun continueFromModel() {
         refreshPlans()
         val encyclopedia = _state.value.plans.firstOrNull { it.pkg == SetupPackage.ENCYCLOPEDIA }
-        if (team.sopa.boar.engine.models.SetupKnowledge.skipChoice(encyclopedia?.shortfallBytes)) {
+        // Topic pills to pick: the package step shows even when the Encyclopedia fits.
+        if (team.sopa.boar.engine.models.SetupKnowledge.skipChoice(encyclopedia?.shortfallBytes) && _state.value.topics.isEmpty()) {
             _state.update { it.copy(packageId = SetupPackage.ENCYCLOPEDIA) }
             install()
         } else next()
@@ -394,6 +402,13 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
     fun choose(id: String) {
         answerChosen = true
         _state.update { it.copy(chosenId = id) }
+        refreshPlans()
+        save()
+    }
+
+    /** A topic pill: picked or not; the package sizes follow. */
+    fun toggleTopic(id: String) {
+        _state.update { s -> s.copy(topicIds = if (id in s.topicIds) s.topicIds - id else s.topicIds + id) }
         refreshPlans()
         save()
     }
@@ -418,11 +433,15 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
         val catalog = services.catalog
         val chosen = _state.value.chosenId?.let(catalog::byId)
         val packs = catalog.tier(p.tierId)?.packIdsFor(setupLanguage()).orEmpty().mapNotNull(catalog::byId)
-        return (catalog.models.filter { it.required && it.kind != AssetKind.LLM } + listOfNotNull(chosen) + packs).distinctBy { it.id }
+        val topics = _state.value.topicIds.mapNotNull(catalog::byId)
+        return (catalog.models.filter { it.required && it.kind != AssetKind.LLM } + listOfNotNull(chosen) + packs + topics).distinctBy { it.id }
     }
 
     /** Sizes, free space and the recommendation (the biggest package that fits), recomputed when the choice changes. */
     fun refreshPlans() {
+        // The pills follow the setup language: a pick from the other language is dropped.
+        val offered = PackTopic.offered(services.catalog, setupLanguage())
+        _state.update { s -> s.copy(topics = offered, topicIds = s.topicIds.filterTo(HashSet()) { id -> offered.any { it.id == id } }) }
         val free = freeBytes()
         val plans = SetupPackage.entries.map { p ->
             val assets = assetsOf(p)

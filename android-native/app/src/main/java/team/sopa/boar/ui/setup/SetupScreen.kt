@@ -1,5 +1,6 @@
 package team.sopa.boar.ui.setup
 
+import team.sopa.boar.engine.models.PackTopic
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 
@@ -354,6 +355,28 @@ private fun PackageStep(state: SetupState, vm: SetupViewModel) {
                 if (p.pkg == SetupPackage.ENCYCLOPEDIA) Meta(t("native.setup.encyclopediaExtra", "size" to Units.formatBytes(vm.encyclopediaExtraBytes())), c.textAccentEmerald)
                 if (p.shortfallBytes > 0) Meta(t("flows.onboarding.noSpace", "size" to Units.formatBytes(p.shortfallBytes)), c.crimson400)
             }
+        }
+        if (state.topics.isNotEmpty()) TopicPills(state, vm)
+    }
+}
+
+/**
+ * Topic packs as pills, title only, in the setup language (adam, Dec 7, from the portal's mockup-knowledge-packs): pick
+ * any; they download with the package, and the install button's size counts them.
+ */
+@Composable
+private fun TopicPills(state: SetupState, vm: SetupViewModel) {
+    val c = Boar.colors
+    Text(t("native.setup.topicsTitle").uppercase(), style = Boar.type.micro, color = c.textSecondary, fontWeight = FontWeight.Bold)
+    Meta(t("native.setup.topicsSub"))
+    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (a in state.topics) {
+            val on = a.id in state.topicIds
+            Text((if (on) "✓ " else "") + PackTopic.shortTitle(assetLabel(a)), style = Boar.type.body, color = if (on) c.textInverse else c.textPrimary,
+                modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(if (on) c.emerald600 else c.bgCard)
+                    .border(1.dp, if (on) c.emerald600 else c.borderDefault, RoundedCornerShape(20.dp))
+                    .clickable { vm.toggleTopic(a.id) }.padding(horizontal = 14.dp, vertical = 9.dp))
         }
     }
 }
