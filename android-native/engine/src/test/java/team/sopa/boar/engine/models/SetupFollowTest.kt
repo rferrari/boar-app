@@ -28,6 +28,16 @@ class SetupFollowTest {
         assertTrue(setup.substringAfter(marker).substringBefore("\n}\n").contains("native.setup.topicsAdded"))
     }
 
+    @Test fun `a failure is told once, in the hero, with Try again and the smaller package when space ran out`() {
+        val marker = "internal fun DownloadProgress("
+        assertTrue(setup.contains(marker))
+        val body = setup.substringAfter(marker).substringBefore("\n}\n")
+        // adam, Dec 7: the second "Download failed" card at the bottom is gone.
+        assertFalse(body.contains("flows.onboarding.downloadFailed"))
+        assertEquals(1, Regex("""vm\.retry\(\) }""").findAll(body.substringBefore("// One row per category")).count())
+        assertTrue(body.contains("if (state.failed.any { it.storage }) SecondaryButton(t(\"flows.onboarding.smallerPackage\")) { vm.back() }"))
+    }
+
     @Test fun `the last guide page shows the download progress itself`() {
         assertTrue(setup.contains("internal fun DownloadProgress(state: SetupState, vm: SetupViewModel)"))
         val marker = "private fun ReadyPage("

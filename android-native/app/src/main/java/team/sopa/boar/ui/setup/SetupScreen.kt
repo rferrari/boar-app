@@ -447,6 +447,8 @@ internal fun DownloadProgress(state: SetupState, vm: SetupViewModel) {
             if (!state.allPresent && state.failed.isNotEmpty()) {
                 state.failed.forEach { f -> Text("${assetLabel(f.asset)}: ${f.error}", style = Boar.type.body, color = c.crimson400, maxLines = 3) }
                 PrimaryButton(t("flows.row.retry")) { vm.retry() }
+                // The only place a failure is told (adam, Dec 7: the second card at the bottom went).
+                if (state.failed.any { it.storage }) SecondaryButton(t("flows.onboarding.smallerPackage")) { vm.back() }
             } else if (!state.allPresent) {
                 val i = state.downloads.indexOfFirst { it.moving }
                 if (i >= 0) Text(t("flows.onboarding.currentItem", "n" to i + 1, "total" to state.downloads.size, "name" to assetLabel(state.downloads[i].asset)),
@@ -528,15 +530,6 @@ internal fun DownloadProgress(state: SetupState, vm: SetupViewModel) {
             Text("ⓘ " + t(if (indexOnly) "flows.onboarding.canLeaveTitle" else "flows.onboarding.keepOpenTitle").uppercase(),
                 style = Boar.type.micro, color = c.textAccentAmber, fontWeight = FontWeight.Bold)
             Text(t(if (indexOnly) "flows.onboarding.keepOpenIndex" else "flows.onboarding.keepOpen"), style = Boar.type.body, color = c.textPrimary)
-        }
-    }
-
-    if (state.failed.isNotEmpty()) {
-        Card(background = c.crimsonBgSubtle, border = c.crimsonBorder) {
-            Text(t("flows.onboarding.downloadFailed"), style = Boar.type.title, color = c.crimson400)
-            state.failed.forEach { f -> Text("${assetLabel(f.asset)}: ${f.error}", style = Boar.type.body, color = c.textPrimary) }
-            PrimaryButton(t("flows.row.retry")) { vm.retry() }
-            if (state.failed.any { it.storage }) SecondaryButton(t("flows.onboarding.smallerPackage")) { vm.back() }
         }
     }
 
