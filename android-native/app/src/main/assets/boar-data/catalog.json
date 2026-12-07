@@ -581,13 +581,14 @@
     {
       "id": "encyclopedia",
       "label": "Encyclopedia",
-      "description": "Full, plus Wikipedia's ~50,000 Vital Articles (~405MB extra download; Portuguese users also get the Portuguese core, ~344MB).",
+      "description": "Full, plus Wikipedia's ~50,000 Vital Articles (~405MB extra download; Portuguese users get the Portuguese core instead, ~344MB).",
       "corpusPackIds": [
         "wiki-essential-en-5500c-r2",
         "wiki-vital5-en-5500c-r2"
       ],
       "corpusPackIdsByLanguage": {
         "pt": [
+          "wiki-essential-en-5500c-r2",
           "wiki-core-pt-6000c-r2"
         ]
       }

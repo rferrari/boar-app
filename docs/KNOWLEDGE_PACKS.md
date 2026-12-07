@@ -99,7 +99,8 @@ download it:
    and `fallbackUrl` all use the id + `.sqlite`. Its description in English and Portuguese goes in `strings.xml`
    (`packs_<id>_description`, `-` written `__`); the catalog `description` is the English fallback.
 3. To offer it in the setup wizard, add its id to a tier's `corpusPackIds` (`tiers` in the same file), or to
-   `corpusPackIdsByLanguage` for the users of one language (the Encyclopedia's `"pt"`: the Portuguese core).
+   `corpusPackIdsByLanguage`, the whole list for the users of one language, in place of `corpusPackIds` (the
+   Encyclopedia's `"pt"`: Essential and the Portuguese core, without the English core).
    A pack in a tier also records the search model it was embedded with, `"embeddingModelSha256"` (the pack's
    `meta.embeddingModelSha256`), and it must be the catalog's search model: the app skips a pack built with another
    one, so setup would download it for nothing (`EssentialPackTest` checks this).

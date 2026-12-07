@@ -92,7 +92,7 @@ class PackIdsTest {
         assertTrue(helper.contains("\"packs.\${asset.id}.description\""))
     }
 
-    @Test fun `the Portuguese core is in the catalog and the Encyclopedia offers it to Portuguese users`() {
+    @Test fun `the Portuguese core is in the catalog and replaces the English core in a Portuguese user's Encyclopedia`() {
         val core = catalog.byId("wiki-core-pt-6000c-r2")!!
         assertEquals(AssetKind.CORPUS, core.kind)
         assertEquals("2abe5d28941b0bc251c5a26826770faf4092e90ffed412128b0e76deae8fe28c", core.sha256)
@@ -100,7 +100,7 @@ class PackIdsTest {
         assertEquals("sqlite-pack", core.format)
         assertFalse(core.required)
         val encyclopedia = catalog.tier("encyclopedia")!!
-        assertEquals(listOf("wiki-essential-en-5500c-r2", "wiki-vital5-en-5500c-r2", "wiki-core-pt-6000c-r2"), encyclopedia.packIdsFor("pt"))
+        assertEquals(listOf("wiki-essential-en-5500c-r2", "wiki-core-pt-6000c-r2"), encyclopedia.packIdsFor("pt"))
         assertEquals(encyclopedia.packIdsFor("pt"), encyclopedia.packIdsFor("pt-BR"))
         assertEquals(listOf("wiki-essential-en-5500c-r2", "wiki-vital5-en-5500c-r2"), encyclopedia.packIdsFor("en"))
         assertEquals(encyclopedia.packIdsFor("en"), encyclopedia.packIdsFor(null))
