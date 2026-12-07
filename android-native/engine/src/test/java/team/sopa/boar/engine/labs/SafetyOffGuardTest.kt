@@ -20,7 +20,12 @@ class SafetyOffGuardTest {
     @Test fun `LabPrefs applies it before anything changes, and only the question confirms`() {
         val prefs = java.io.File("../app/src/labs/java/team/sopa/boar/labs/LabPlugin.kt").readText().substringAfter("fun setEnabled(").substringBefore("\n    }\n")
         assertTrue(prefs.startsWith("id: String, on: Boolean, fromPage: Boolean = false, confirmed: Boolean = false)"))
-        assertTrue(prefs.indexOf("if (!team.sopa.boar.engine.labs.PluginReach.allowsSet(id, on, confirmed)) return") < prefs.indexOf("switches[id] = on"))
+        // Both lines must be there (indexOf is -1 for a deleted line, which would pass an order check alone).
+        val guard = prefs.indexOf("if (!team.sopa.boar.engine.labs.PluginReach.allowsSet(id, on, confirmed)) return")
+        val change = prefs.indexOf("switches[id] = on")
+        assertTrue("the guard is missing from setEnabled", guard >= 0)
+        assertTrue("switches[id] = on is missing from setEnabled", change >= 0)
+        assertTrue(guard < change)
         // confirmed = true appears only inside the question's own action (rememberSafetyOff { … }).
         val labs = java.io.File("../app/src/labs").walk().filter { it.extension == "kt" }.map { it.readText() }.joinToString("\n")
         val confirmed = Regex("""setEnabled\([^)]*confirmed = true\)""").findAll(labs).toList()
