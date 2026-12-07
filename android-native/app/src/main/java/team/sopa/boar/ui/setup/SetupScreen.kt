@@ -61,10 +61,7 @@ import team.sopa.boar.ui.assetLabel
 import team.sopa.boar.ui.t
 import team.sopa.boar.ui.theme.Boar
 import kotlin.math.ceil
-import kotlin.math.roundToLong
 
-/** Download speed the package cards' time estimate assumes (packages.ts REFERENCE_BYTES_PER_SEC). */
-private const val REFERENCE_BYTES_PER_SEC = 5_000_000L
 private const val LOADING_LINES = 12
 
 /** The five stages the stepper names; the install step covers download and index. */
@@ -236,7 +233,6 @@ private fun formatRam(bytes: Long): String =
     if (bytes >= 999.5 * 1024 * 1024) String.format("%.1f GB", bytes / (1024.0 * 1024 * 1024)) else "${bytes / (1024 * 1024)} MB"
 
 internal fun minutesLeft(seconds: Long) = maxOf(1, ceil(seconds / 60.0).toInt())
-private fun minutesAbout(seconds: Long) = maxOf(1, (seconds / 60.0).roundToLong().toInt())
 
 // --- Step 1: welcome -----------------------------------------------------------------------------------------------
 
@@ -340,19 +336,11 @@ private fun PackageStep(state: SetupState, vm: SetupViewModel) {
     }) {
         StepHeader(2, t("flows.onboarding.knowledgeTitle"), t("flows.onboarding.step2Sub"))
         for (p in state.plans) {
-            OptionCard(t("flows.onboarding.package.${p.pkg.id}.name"), p.pkg == state.packageId,
-                p.downloadBytes.takeIf { it > 0 }?.let { Units.formatBytes(it) },
+            // One size per card, its packs alone; the install button is the one place with the total (adam, Dec 7).
+            OptionCard(t("flows.onboarding.package.${p.pkg.id}.name"), p.pkg == state.packageId, null,
                 if (p.pkg == state.recommendedPackage) t("flows.onboarding.recommended") else null, { vm.choosePackage(p.pkg) }) {
                 Text(t("flows.onboarding.package.${p.pkg.id}.body"), style = Boar.type.body, color = c.textSecondary)
-                val meta = listOfNotNull(
-                    if (p.downloadBytes == 0L) t("flows.onboarding.alreadyDownloaded") else null,
-                    if (Units.formatBytes(p.installedBytes) != Units.formatBytes(p.downloadBytes)) t("flows.onboarding.meta.onDisk", "size" to Units.formatBytes(p.installedBytes)) else null,
-                    if (p.downloadBytes > 0) t("flows.onboarding.meta.time", "minutes" to minutesAbout(p.downloadBytes / REFERENCE_BYTES_PER_SEC),
-                        "speed" to Units.formatBytes(REFERENCE_BYTES_PER_SEC)) else null,
-                )
-                if (meta.isNotEmpty()) Meta(meta.joinToString(" · "))
-                // The choice shows only when space is short: the Encyclopedia's knowledge in full (adam, Dec 7).
-                if (p.pkg == SetupPackage.ENCYCLOPEDIA) Meta(t("native.setup.encyclopediaExtra", "size" to Units.formatBytes(vm.encyclopediaKnowledgeBytes())), c.textAccentEmerald)
+                Meta(t("native.setup.packSize", "size" to Units.formatBytes(vm.packageBytes(p.pkg))))
                 if (p.shortfallBytes > 0) Meta(t("flows.onboarding.noSpace", "size" to Units.formatBytes(p.shortfallBytes)), c.crimson400)
             }
         }
@@ -369,9 +357,6 @@ private fun TopicPills(state: SetupState, vm: SetupViewModel) {
     val c = Boar.colors
     Text(t("native.setup.topicsTitle").uppercase(), style = Boar.type.micro, color = c.textSecondary, fontWeight = FontWeight.Bold)
     Meta(t("native.setup.topicsSub"))
-    // What the picked topics add, so the change shows even when the total rounds the same (adam, Dec 7).
-    val added = state.topics.filter { it.id in state.topicIds }
-    if (added.isNotEmpty()) Meta(t("native.setup.topicsAdded", "count" to added.size, "size" to Units.formatBytes(added.sumOf { it.sizeBytes })), c.textAccentEmerald)
     @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
     androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for (a in state.topics) {

@@ -21,11 +21,12 @@ class SetupFollowTest {
         assertEquals("1,63 GB", Units.formatBytesFine(1_630_000_000, java.util.Locale.forLanguageTag("pt")))
     }
 
-    @Test fun `the install button and the pills say the size the topics add`() {
+    @Test fun `the install button is the one place with the total of the picks, the pills carry no size`() {
         assertTrue(setup.contains("\"size\" to Units.formatBytesFine(chosen!!.downloadBytes)"))
         val marker = "private fun TopicPills("
         assertTrue(setup.contains(marker))
-        assertTrue(setup.substringAfter(marker).substringBefore("\n}\n").contains("native.setup.topicsAdded"))
+        val pills = setup.substringAfter(marker).substringBefore("\n}\n")
+        assertTrue(!pills.contains("topicsAdded") && !pills.contains("formatBytes"))
     }
 
     @Test fun `a failure is told once, in the hero, with Try again and the smaller package when space ran out`() {

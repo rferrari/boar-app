@@ -368,10 +368,9 @@
     <string name="native_packs_topic" formatted="false">Tema</string>
     <string name="native_packs_update" formatted="false">Atualização disponível · {{size}}</string>
     <string name="native_packs_topicGeneral" formatted="false">Enciclopédia</string>
+    <string name="native_setup_packSize" formatted="false">{{size}} em pacotes de conhecimento</string>
     <string name="native_setup_topicsTitle" formatted="false">Adicione temas</string>
     <string name="native_setup_topicsSub" formatted="false">Escolha o que te interessa. Cada tema baixa junto com o pacote, e dá para mudar depois em Conhecimento.</string>
-    <string name="native_setup_topicsAdded_one" formatted="false">+{{size}} com {{count}} tema</string>
-    <string name="native_setup_topicsAdded_other" formatted="false">+{{size}} com {{count}} temas</string>
     <string name="native_setup_pendingNoAnswer" formatted="false">O BOAR responde quando a configuração terminar.</string>
     <string name="native_setup_pendingFailed" formatted="false">Um download falhou. O BOAR responde quando a configuração terminar. Toque para ver.</string>
     <string name="native_setup_pendingRunning" formatted="false">Configurando: {{pct}}%. O BOAR responde quando terminar.</string>
@@ -688,7 +687,6 @@
     <string name="native_settings_languageVoice" formatted="false">Idioma e voz</string>
     <string name="native_voice_followsApp" formatted="false">A voz escuta no idioma do app. Um celular sem esse pacote de fala escuta no idioma dele.</string>
     <string name="native_voice_followsPhone" formatted="false">A voz escuta no idioma de fala do seu celular.</string>
-    <string name="native_setup_encyclopediaExtra" formatted="false">{{size}} de conhecimento, com 50.000 artigos da Wikipédia.</string>
     <string name="native_sources_title" formatted="false">Fontes ({{count}})</string>
     <string name="native_sources_passages" formatted="false">{{count}} trechos</string>
     <string name="native_tweaks_sourcesLayout" formatted="false">Posição das fontes</string>

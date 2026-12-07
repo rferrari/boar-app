@@ -14,6 +14,6 @@ object SetupKnowledge {
     fun extraBytes(essential: List<CatalogAsset>, encyclopedia: List<CatalogAsset>): Long =
         encyclopedia.filter { e -> essential.none { it.id == e.id } }.sumOf { it.sizeBytes }
 
-    /** The Encyclopedia's knowledge in full: its packs' catalog sizes, without the models (adam, Dec 7). */
-    fun knowledgeBytes(encyclopedia: List<CatalogAsset>): Long = encyclopedia.filter { it.kind == AssetKind.CORPUS }.sumOf { it.sizeBytes }
+    /** A package's own size on setup's card: its knowledge packs, without the models (adam, Dec 7). */
+    fun packsBytes(assets: List<CatalogAsset>): Long = assets.filter { it.kind == AssetKind.CORPUS }.sumOf { it.sizeBytes }
 }

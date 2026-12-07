@@ -407,8 +407,6 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
         } else next()
     }
 
-    /** The Encyclopedia's knowledge in full, its packs without the models (adam, Dec 7: the full size, not the difference). */
-    fun encyclopediaKnowledgeBytes(): Long = team.sopa.boar.engine.models.SetupKnowledge.knowledgeBytes(assetsOf(SetupPackage.ENCYCLOPEDIA))
     fun back() = setStep(maxOf(_state.value.step - 1, 1))
 
     /** A model added from Hugging Face in setup's Discover page: listed with the suggested ones and chosen. */
@@ -448,6 +446,10 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
      * The package's files: the required ones (search model), the chosen answer model and the tier's collections for the
      * user's language (the Encyclopedia adds the Portuguese core for a Portuguese user, adam Dec 7).
      */
+    /** A package's own size on its card: its packs in the setup language, without the models or the picked topics. */
+    fun packageBytes(p: SetupPackage): Long = team.sopa.boar.engine.models.SetupKnowledge.packsBytes(
+        services.catalog.tier(p.tierId)?.packIdsFor(setupLanguage()).orEmpty().mapNotNull(services.catalog::byId))
+
     private fun assetsOf(p: SetupPackage): List<CatalogAsset> {
         val catalog = services.catalog
         val chosen = _state.value.chosenId?.let(catalog::byId)
