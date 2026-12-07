@@ -79,14 +79,15 @@ fun SetupScreen(state: SetupState, vm: SetupViewModel, language: String, onLangu
     var backOpen by remember { mutableStateOf(false) }
     // Step 4: the guide's pages while it downloads (SetupGuide), with the download's details a tap away.
     val guide = state.step == 4 && !state.details
+    // Leaving the download (the guide's first Back, the phone's back): asks first while something is still missing.
+    val leave: () -> Unit = { if (state.allPresent) vm.back() else backOpen = true }
     BackHandler(state.step > 1 || onSkip != null) {
         when {
             state.step == 4 && state.details -> vm.showDetails(false)
             guide && state.guidePage > 0 -> vm.guideBack()
             state.step == 4 && state.indexPhase == IndexPhase.BUILDING -> Unit // the index keeps going: leaving would hide it
             state.step == 4 && state.finished -> Unit
-            state.step == 4 && !state.allPresent -> backOpen = true
-            state.step == 4 -> vm.back()
+            state.step == 4 -> leave()
             state.step > 1 -> vm.back()
             else -> onSkip?.invoke()
         }
@@ -96,7 +97,7 @@ fun SetupScreen(state: SetupState, vm: SetupViewModel, language: String, onLangu
         state.step == 2 -> ModelStep(state, vm, onBrowse)
         state.step == 3 -> PackageStep(state, vm)
         state.details -> InstallStep(state, vm, onGuide = { vm.showDetails(false) }, onDone = onDone) { backOpen = true }
-        else -> SetupGuidePage(state, vm, themeId, onTheme, onFontScale, onDone)
+        else -> SetupGuidePage(state, vm, themeId, onTheme, onFontScale, onDone, onBack = leave)
     }
     if (backOpen) {
         AlertDialog(

@@ -54,7 +54,8 @@ import team.sopa.boar.ui.theme.Boar
  * Every choice is saved as it's made, with the same writes as Settings; every page can be skipped.
  */
 @Composable
-internal fun SetupGuidePage(state: SetupState, vm: SetupViewModel, themeId: String?, onTheme: (String) -> Unit, onFontScale: (String) -> Unit, onDone: () -> Unit) {
+internal fun SetupGuidePage(state: SetupState, vm: SetupViewModel, themeId: String?, onTheme: (String) -> Unit, onFontScale: (String) -> Unit, onDone: () -> Unit,
+    onBack: () -> Unit = {}) {
     val services = BoarServices.get(LocalContext.current)
     val page = state.page
     // The PIN page's "Set a PIN": the app's own PIN screens, in place of the page; done goes on to the next one.
@@ -81,6 +82,8 @@ internal fun SetupGuidePage(state: SetupState, vm: SetupViewModel, themeId: Stri
         } else if (skippable) SecondaryButton(t("native.setupGuide.skip"), trailing = team.sopa.boar.R.drawable.ic_arrow_forward) { vm.guideNext() }
         else PrimaryButton(t("native.setupGuide.next"), trailing = team.sopa.boar.R.drawable.ic_arrow_forward) { vm.guideNext() }
         if (state.guidePage > 0) BackLink(t("flows.onboarding.back")) { vm.guideBack() }
+        // The first page: back to the package step, as the phone's back (adam, Dec 7: page 1 of 8 had no way back).
+        else if (state.indexPhase != IndexPhase.BUILDING && !state.finished) BackLink(t("flows.onboarding.back"), onBack)
     }) {
         ProgressStrip(state) { vm.showDetails(true) }
         // The download finished before the pages: BOAR can open now, or the user finishes them first.
