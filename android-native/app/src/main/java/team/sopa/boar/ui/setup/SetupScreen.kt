@@ -327,7 +327,8 @@ private fun PackageStep(state: SetupState, vm: SetupViewModel) {
     StepScreen(footer = {
         val short = chosen?.shortfallBytes ?: 0
         PrimaryButton(
-            if ((chosen?.downloadBytes ?: 0) > 0) t("flows.onboarding.install", "size" to Units.formatBytesFine(chosen!!.downloadBytes))
+            // The one total: the package and its topics, packs only (adam, Dec 7). Continue when all of it is on the phone.
+            if ((chosen?.downloadBytes ?: 0) > 0) t("flows.onboarding.install", "size" to Units.formatBytesFine(vm.chosenPacksBytes()))
             else t("flows.onboarding.continue"),
             enabled = chosen != null && short == 0L, trailing = team.sopa.boar.R.drawable.ic_arrow_forward,
         ) { vm.install() }

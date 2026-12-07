@@ -22,7 +22,8 @@ class SetupFollowTest {
     }
 
     @Test fun `the install button is the one place with the total of the picks, the pills carry no size`() {
-        assertTrue(setup.contains("\"size\" to Units.formatBytesFine(chosen!!.downloadBytes)"))
+        assertTrue(setup.contains("\"size\" to Units.formatBytesFine(vm.chosenPacksBytes())"))
+        assertTrue(!setup.contains("formatBytesFine(chosen!!.downloadBytes)"))
         val marker = "private fun TopicPills("
         assertTrue(setup.contains(marker))
         val pills = setup.substringAfter(marker).substringBefore("\n}\n")

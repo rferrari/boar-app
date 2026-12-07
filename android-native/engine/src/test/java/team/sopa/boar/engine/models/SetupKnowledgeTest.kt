@@ -57,4 +57,14 @@ class SetupKnowledgeTest {
         for (dir in listOf("values", "values-pt"))
             assertTrue(dir, File("../app/src/main/res/$dir/strings_native.xml").readText().contains("native_setup_packSize\" formatted=\"false\">{{size}}"))
     }
+
+    @Test fun `the button's total is the package's packs plus the picked topics, each counted once, no models`() {
+        val tier = catalog.tier("encyclopedia")!!.packIdsFor("pt").mapNotNull(catalog::byId)
+        val topic = catalog.byId("wiki-arts-pt-150kc-r2")!!
+        val models = catalog.models.filter { it.kind != AssetKind.CORPUS }.take(2)
+        assertEquals(SetupKnowledge.packsBytes(tier) + topic.sizeBytes, SetupKnowledge.packsBytes(tier, listOf(topic, tier[0])))
+        assertEquals(SetupKnowledge.packsBytes(tier), SetupKnowledge.packsBytes(tier + models, emptyList()))
+        val vm = File("../app/src/main/java/team/sopa/boar/setup/SetupViewModel.kt").readText()
+        assertTrue(vm.contains("fun chosenPacksBytes()"))
+    }
 }

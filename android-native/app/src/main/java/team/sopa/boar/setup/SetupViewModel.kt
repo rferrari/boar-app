@@ -447,8 +447,15 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
      * user's language (the Encyclopedia adds the Portuguese core for a Portuguese user, adam Dec 7).
      */
     /** A package's own size on its card: its packs in the setup language, without the models or the picked topics. */
-    fun packageBytes(p: SetupPackage): Long = team.sopa.boar.engine.models.SetupKnowledge.packsBytes(
-        services.catalog.tier(p.tierId)?.packIdsFor(setupLanguage()).orEmpty().mapNotNull(services.catalog::byId))
+    fun packageBytes(p: SetupPackage): Long = team.sopa.boar.engine.models.SetupKnowledge.packsBytes(packsOf(p))
+
+    /** The install button's total: the chosen package's packs and the picked topics, whether or not already on the phone. */
+    fun chosenPacksBytes(): Long = _state.value.packageId.let { p ->
+        team.sopa.boar.engine.models.SetupKnowledge.packsBytes(packsOf(p), _state.value.topicIds.mapNotNull(services.catalog::byId))
+    }
+
+    private fun packsOf(p: SetupPackage): List<CatalogAsset> =
+        services.catalog.tier(p.tierId)?.packIdsFor(setupLanguage()).orEmpty().mapNotNull(services.catalog::byId)
 
     private fun assetsOf(p: SetupPackage): List<CatalogAsset> {
         val catalog = services.catalog
