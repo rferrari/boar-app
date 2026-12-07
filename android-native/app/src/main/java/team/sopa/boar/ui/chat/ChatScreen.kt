@@ -677,6 +677,8 @@ private fun Bubble(m: UiMessage, state: ChatState, onRate: (String, String) -> U
                 // near response text then a footer notice"). BOAR answered in another style than the one picked (a health
                 // question under Detailed); "Every number … is in its sources", when there are sources to check against.
                 m.receipt?.styleNote?.let { Text(t("native.chat.styleNote.$it"), style = Boar.type.subtext, color = c.textDim, modifier = Modifier.padding(top = 6.dp)) }
+                // A source from the law pack: once, under the answer, that it isn't legal advice (licence audit, Dec 5).
+                if (team.sopa.boar.engine.rag.PackLicences.citesLawText(m.sources.map { it.source })) Text(t("native.chat.legalNote"), style = Boar.type.subtext, color = c.textAccentAmber, modifier = Modifier.padding(top = 6.dp))
                 if (m.sources.isNotEmpty()) m.staged?.let { StagedCheck(it) }
                 // Nothing in the library backs it: said, not left to guess (t9 0226 point 4).
                 if (team.sopa.boar.engine.answer.NoSource.shows(m.receipt?.retrievalMs != null, m.sources.size, m.receipt?.tool != null, ref.question, m.text, m.receipt?.style))

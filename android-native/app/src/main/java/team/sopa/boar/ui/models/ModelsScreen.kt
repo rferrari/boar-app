@@ -150,7 +150,7 @@ fun ModelsScreen(state: ModelsState, vm: ModelsViewModel, onBrowse: () -> Unit =
 
 /** The knowledge packs, "BOAR Knowledge" (KnowledgeScreen.tsx "Topic packs"): download, verify and remove, on the Knowledge screen. */
 @Composable
-fun KnowledgePacks(state: ModelsState, vm: ModelsViewModel, startOpen: Boolean = false) {
+fun KnowledgePacks(state: ModelsState, vm: ModelsViewModel, startOpen: Boolean = false, onLicence: ((String) -> Unit)? = null) {
     val c = Boar.colors
     val packs = state.items.filter { it.kind == AssetKind.CORPUS }
     // Folded unless Settings' "Open BOAR Knowledge" brought the user here ([startOpen], Oct 24): the packs rarely change.
@@ -158,7 +158,8 @@ fun KnowledgePacks(state: ModelsState, vm: ModelsViewModel, startOpen: Boolean =
     if (packs.isEmpty()) return
     team.sopa.boar.ui.BoarSection(t("flows.knowledge.topicPacksTitle"), open, { open = !open }, icon = team.sopa.boar.R.drawable.ic_settings_knowledge) {
         Text(t("flows.knowledge.topicPacksFooter"), style = Boar.type.subtext, color = c.textMuted)
-        for (a in packs) CatalogCard(a, state.rows[a.id], state.rows[a.id]?.present == true, state.totalRamBytes, state.activating == a.id, state.activating != null, vm)
+        for (a in packs) CatalogCard(a, state.rows[a.id], state.rows[a.id]?.present == true, state.totalRamBytes, state.activating == a.id, state.activating != null, vm,
+            onLicence = onLicence)
     }
 }
 
@@ -182,7 +183,9 @@ private fun formatEta(s: Double?, calculating: String) = when {
 
 @Composable
 private fun CatalogCard(item: CatalogAsset, row: AssetRow?, active: Boolean, ramBytes: Long, activating: Boolean, busy: Boolean, vm: ModelsViewModel,
-                        plugin: team.sopa.boar.plugins.PluginModels.Declared? = null, spaceKey: Any? = null) {
+                        plugin: team.sopa.boar.plugins.PluginModels.Declared? = null, spaceKey: Any? = null,
+                        /** An installed pack's "Licence and sources" (licence audit, Dec 5): its notice, sources and licence links. */
+                        onLicence: ((String) -> Unit)? = null) {
     val c = Boar.colors
     val mono = Boar.type["mono.xs"]
     val present = row?.present == true
@@ -232,6 +235,13 @@ private fun CatalogCard(item: CatalogAsset, row: AssetRow?, active: Boolean, ram
         // Line height follows the text size (a fixed 18 sp packed the lines at Large).
         // Models added before the rename keep the old name in their saved description.
         Text(plugin?.model?.noteKey?.let { t(it) } ?: item.description.replace("not vetted by aoair", "not vetted by BOAR"), style = Boar.type.caption.let { it.copy(lineHeight = it.fontSize * 1.4f) }, color = c.textSecondary)
+        if (corpus && present && onLicence != null) Row(
+            Modifier.clip(RoundedCornerShape(6.dp)).clickable(onClickLabel = t("native.licences.title")) { onLicence(item.id) }.padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(t("native.licences.title"), style = mono, color = c.textAccentCyan, fontWeight = FontWeight.Bold)
+            team.sopa.boar.ui.PackIcon(team.sopa.boar.R.drawable.ic_chevron_right, 14.dp, c.textAccentCyan)
+        }
         row?.error?.let { e ->
             Row(Modifier.fillMaxWidth().background(c.crimsonBgSubtle, RoundedCornerShape(6.dp)).border(1.dp, c.crimsonBorder, RoundedCornerShape(6.dp)).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(team.sopa.boar.R.drawable.ic_settings_recovery), null,

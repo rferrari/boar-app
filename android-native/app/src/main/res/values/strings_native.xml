@@ -106,7 +106,7 @@
     <string name="native_about_bio" formatted="false">Offline AI research on your phone. Answers with sources, no signal needed.</string>
     <string name="native_about_post_verify" formatted="false">News comes only from these addresses. Check the address before you download anything that says it is BOAR.</string>
     <string name="native_about_post_credits" formatted="false">Standing on open work, each under its own license.</string>
-    <string name="native_about_creditWikipedia" formatted="false">Wikipedia (the built-in library and the Vital Articles pack)</string>
+    <string name="native_about_creditWikipedia" formatted="false">Wikipedia in English and Portuguese (the built-in library and the knowledge packs)</string>
     <string name="native_about_creditHuggingFace" formatted="false">Hugging Face (where BOAR\'s models download from)</string>
     <string name="native_about_creditFaq" formatted="false">The BOAR FAQ, written by Amandita (@AAmandita_) from her Zebra Talks interview</string>
     <string name="native_about_packsTitle" formatted="false">Knowledge packs</string>
@@ -921,4 +921,23 @@
     <string name="native_eval_vitals_light" formatted="false">light throttling</string>
     <string name="native_eval_vitals_moderate" formatted="false">moderate throttling</string>
     <string name="native_eval_vitals_severe" formatted="false">severe throttling</string>
+    <string name="native_licences_title" formatted="false">Licence and sources</string>
+    <string name="native_licences_intro" formatted="false">Each knowledge pack on this phone, with its licence, its sources and the notice it carries. Tap an address to copy it; nothing opens from this page.</string>
+    <string name="native_licences_none" formatted="false">No knowledge pack is installed.</string>
+    <string name="native_licences_licence" formatted="false">Licence</string>
+    <string name="native_licences_sources" formatted="false">Sources</string>
+    <string name="native_licences_built" formatted="false">Built</string>
+    <string name="native_licences_notice" formatted="false">The pack\'s notice</string>
+    <string name="native_licences_noNotice" formatted="false">This pack carries no notice of its own. Its texts keep the licence above. Authors: the contributors in each article\'s history, at the address under every source. Changes: converted to plain text and shortened; passages selected and compressed for answers.</string>
+    <string name="native_licences_legal" formatted="false">Not legal advice. These texts may be out of date: always check the official source.</string>
+    <string name="native_licences_documents" formatted="false">{{n}} documents</string>
+    <string name="native_licences_credits" formatted="false">Credit</string>
+    <string name="native_about_licencesNote" formatted="false">Each installed pack: its licence, sources and notice.</string>
+    <string name="native_about_changes" formatted="false">Texts from Wikipedia and the other sources in the packs: converted to plain text and shortened; passages selected and compressed for answers. Authors: each article\'s history page, at the address under every source.</string>
+    <string name="native_about_licenceText" formatted="false">Licence text, CC BY-SA 4.0</string>
+    <string name="native_about_creditCdc" formatted="false">Source: CDC. BOAR\'s use of this material does not imply endorsement by CDC, HHS or the U.S. Government. It is available free of charge at cdc.gov.</string>
+    <string name="native_about_creditNlm" formatted="false">Courtesy of MedlinePlus from the National Library of Medicine.</string>
+    <string name="native_about_builtWithLlama" formatted="false">Built with Llama</string>
+    <string name="native_about_builtWithLlamaNote" formatted="false">Llama 3.2 is licensed under the Llama 3.2 Community License, Copyright © Meta Platforms, Inc. All Rights Reserved.</string>
+    <string name="native_chat_legalNote" formatted="false">Cites a law text: not legal advice, and it may be out of date. Check the official source.</string>
 </resources>

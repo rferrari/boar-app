@@ -106,7 +106,7 @@
     <string name="native_about_bio" formatted="false">Pesquisa com IA offline no seu celular. Respostas com fontes, sem precisar de sinal.</string>
     <string name="native_about_post_verify" formatted="false">As novidades saem só destes endereços. Confira o endereço antes de baixar qualquer coisa que diga ser o BOAR.</string>
     <string name="native_about_post_credits" formatted="false">Feito sobre trabalho aberto, cada um com sua licença.</string>
-    <string name="native_about_creditWikipedia" formatted="false">Wikipédia (a biblioteca embutida e o pacote Vital Articles)</string>
+    <string name="native_about_creditWikipedia" formatted="false">Wikipédia em inglês e em português (a biblioteca embutida e os pacotes de conhecimento)</string>
     <string name="native_about_creditHuggingFace" formatted="false">Hugging Face (de onde os modelos do BOAR são baixados)</string>
     <string name="native_about_creditFaq" formatted="false">O FAQ do BOAR, escrito pela Amandita (@AAmandita_) a partir da entrevista dela no Zebra Talks</string>
     <string name="native_about_packsTitle" formatted="false">Pacotes de conhecimento</string>
@@ -921,4 +921,23 @@
     <string name="native_eval_vitals_light" formatted="false">redução leve</string>
     <string name="native_eval_vitals_moderate" formatted="false">redução moderada</string>
     <string name="native_eval_vitals_severe" formatted="false">redução forte</string>
+    <string name="native_licences_title" formatted="false">Licença e fontes</string>
+    <string name="native_licences_intro" formatted="false">Cada pacote de conhecimento deste celular, com a licença, as fontes e o aviso que ele traz. Toque num endereço para copiá-lo; nada abre a partir desta página.</string>
+    <string name="native_licences_none" formatted="false">Nenhum pacote de conhecimento instalado.</string>
+    <string name="native_licences_licence" formatted="false">Licença</string>
+    <string name="native_licences_sources" formatted="false">Fontes</string>
+    <string name="native_licences_built" formatted="false">Feito em</string>
+    <string name="native_licences_notice" formatted="false">O aviso do pacote</string>
+    <string name="native_licences_noNotice" formatted="false">Este pacote não traz aviso próprio. Os textos mantêm a licença acima. Autores: os colaboradores no histórico de cada artigo, no endereço sob cada fonte. Alterações: convertidos em texto simples e encurtados; trechos selecionados e comprimidos para as respostas.</string>
+    <string name="native_licences_legal" formatted="false">Não é aconselhamento jurídico. Os textos podem estar desatualizados: confirme sempre na fonte oficial.</string>
+    <string name="native_licences_documents" formatted="false">{{n}} documentos</string>
+    <string name="native_licences_credits" formatted="false">Crédito</string>
+    <string name="native_about_licencesNote" formatted="false">Cada pacote instalado: licença, fontes e aviso.</string>
+    <string name="native_about_changes" formatted="false">Textos da Wikipédia e das outras fontes dos pacotes: convertidos em texto simples e encurtados; trechos selecionados e comprimidos para as respostas. Autores: a página de histórico de cada artigo, no endereço sob cada fonte.</string>
+    <string name="native_about_licenceText" formatted="false">Texto da licença, CC BY-SA 4.0</string>
+    <string name="native_about_creditCdc" formatted="false">Fonte: CDC. O uso deste material pelo BOAR não implica endosso do CDC, do HHS ou do governo dos EUA. Ele está disponível gratuitamente em cdc.gov.</string>
+    <string name="native_about_creditNlm" formatted="false">Courtesy of MedlinePlus from the National Library of Medicine.</string>
+    <string name="native_about_builtWithLlama" formatted="false">Built with Llama</string>
+    <string name="native_about_builtWithLlamaNote" formatted="false">Llama 3.2 is licensed under the Llama 3.2 Community License, Copyright © Meta Platforms, Inc. All Rights Reserved.</string>
+    <string name="native_chat_legalNote" formatted="false">Cita um texto de lei: não é aconselhamento jurídico, e pode estar desatualizado. Confirme na fonte oficial.</string>
 </resources>

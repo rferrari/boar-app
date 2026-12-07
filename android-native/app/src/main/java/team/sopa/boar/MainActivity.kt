@@ -192,6 +192,8 @@ private fun App(services: BoarServices, prefs: DisplayPrefs, vm: ChatViewModel =
     var evalFrom by rememberSaveable { mutableStateOf("chat") }
     // Discover GGUF models comes back to where it was opened from: Models, or the Evaluation wizard's first step.
     var browseFrom by rememberSaveable { mutableStateOf("models") }
+    // Where "Licence and sources" goes back to: About, or a pack's card on Knowledge.
+    var licencesFrom by rememberSaveable { mutableStateOf("about") }
     var readTitle by rememberSaveable { mutableStateOf("") }
     var readBody by rememberSaveable { mutableStateOf("") }
     // A plugin page's Try row: a new chat that asks it, or the question in the input box to edit (adam, Nov 12). Set before
@@ -273,6 +275,13 @@ private fun App(services: BoarServices, prefs: DisplayPrefs, vm: ChatViewModel =
         return
     }
     // "documents" from the menu (both sections folded); "documents:packs" or "documents:personal" from Settings opens that one.
+    // "Licence and sources" (licence audit, Dec 5): every installed pack from About, one pack from its card on Knowledge.
+    if (screen.startsWith("licences")) {
+        val focus = screen.substringAfter(':', "").ifEmpty { null }
+        BackHandler { screen = licencesFrom }
+        team.sopa.boar.ui.about.LicencesScreen(services, focus) { screen = licencesFrom }
+        return
+    }
     if (screen.startsWith("documents")) {
         val focus = screen.substringAfter(':', "")
         val docs: DocumentsViewModel = viewModel()
@@ -280,7 +289,7 @@ private fun App(services: BoarServices, prefs: DisplayPrefs, vm: ChatViewModel =
         val models: ModelsViewModel = viewModel()
         val modelsState by models.state.collectAsState()
         BackHandler { screen = "chat" }
-        DocumentsScreen(docsState, docs, focus = focus, packs = { KnowledgePacks(modelsState, models, startOpen = focus == "packs") },
+        DocumentsScreen(docsState, docs, focus = focus, packs = { KnowledgePacks(modelsState, models, startOpen = focus == "packs", onLicence = { id -> licencesFrom = "documents:packs"; screen = "licences:$id" }) },
             // "Ask about them": a new chat in Personal Files, the style that answers from the user's files.
             onAskFiles = { vm.setTone("personal"); vm.newChat(); screen = "chat" }) { screen = "chat" }
         return
@@ -312,7 +321,7 @@ private fun App(services: BoarServices, prefs: DisplayPrefs, vm: ChatViewModel =
         // From Settings' About row, Done goes back to Settings; from the menu, to the chat.
         val back = if (screen == "about:settings") "settings" else "chat"
         BackHandler { screen = back }
-        AboutScreen { screen = back }
+        AboutScreen(onLicences = { licencesFrom = screen; screen = "licences" }) { screen = back }
         return
     }
     if (screen == "settings") {
