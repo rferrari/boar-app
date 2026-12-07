@@ -48,6 +48,8 @@
     <string name="catalogItemCard_kind_llm" formatted="false">LLM</string>
     <string name="catalogItemCard_kind_embedding" formatted="false">EMBEDDING</string>
     <string name="catalogItemCard_kind_corpus" formatted="false">CORPUS</string>
+    <string name="catalogItemCard_language_en" formatted="false">EN</string>
+    <string name="catalogItemCard_language_pt" formatted="false">PT</string>
     <string name="catalogItemCard_default" formatted="false">PADRÃO</string>
     <string name="catalogItemCard_compat_green" formatted="false">Funciona muito bem neste aparelho</string>
     <string name="catalogItemCard_compat_yellow" formatted="false">RAM alta / 12GB necessários</string>

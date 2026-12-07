@@ -110,6 +110,11 @@ data class CatalogAsset(
      * case rate limit on hg"): tried when [sourceUrl] refuses or can't be reached. The sha256 check covers both.
      */
     val fallbackUrl: String? = null,
+    /**
+     * A knowledge pack's language, "en" or "pt" (adam, Dec 7: the pack list's All / PT / EN filter and the card's language tag).
+     * Set in catalog.json for every corpus entry, never read from the id; null for models.
+     */
+    val language: String? = null,
 ) {
     /**
      * Short UI name ("Qwen3 4B"), falling back to the technical label (manifest.ts displayNameOf); a model added from
@@ -143,14 +148,12 @@ data class SetupTier(
     val description: String,
     val corpusPackIds: List<String>,
     /**
-     * Packs added for users of a language ("pt": the Portuguese core, adam Dec 7), after [corpusPackIds]. Keyed by the
-     * language's primary subtag.
+     * The tier's whole pack list for users of a language, in place of [corpusPackIds] ("pt": Essential and the
+     * Portuguese core, without the English core; adam Dec 7). Keyed by the language's primary subtag.
      */
     val corpusPackIdsByLanguage: Map<String, List<String>> = emptyMap(),
 ) {
-    /** The tier's packs for a user of [language] ("pt", "pt-BR", "en"; null = unknown: the common packs only). */
-    fun packIdsFor(language: String?): List<String> {
-        val extra = language?.substringBefore('-')?.substringBefore('_')?.lowercase()?.let { corpusPackIdsByLanguage[it] }.orEmpty()
-        return (corpusPackIds + extra).distinct()
-    }
+    /** The tier's packs for a user of [language] ("pt", "pt-BR", "en"; null = unknown: [corpusPackIds]). */
+    fun packIdsFor(language: String?): List<String> =
+        language?.substringBefore('-')?.substringBefore('_')?.lowercase()?.let { corpusPackIdsByLanguage[it] } ?: corpusPackIds
 }

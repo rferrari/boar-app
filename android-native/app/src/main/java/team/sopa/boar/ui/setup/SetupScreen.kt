@@ -1,5 +1,6 @@
 package team.sopa.boar.ui.setup
 
+import team.sopa.boar.engine.models.PackTopic
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 
@@ -79,14 +80,15 @@ fun SetupScreen(state: SetupState, vm: SetupViewModel, language: String, onLangu
     var backOpen by remember { mutableStateOf(false) }
     // Step 4: the guide's pages while it downloads (SetupGuide), with the download's details a tap away.
     val guide = state.step == 4 && !state.details
+    // Leaving the download (the guide's first Back, the phone's back): asks first while something is still missing.
+    val leave: () -> Unit = { if (state.allPresent) vm.back() else backOpen = true }
     BackHandler(state.step > 1 || onSkip != null) {
         when {
             state.step == 4 && state.details -> vm.showDetails(false)
             guide && state.guidePage > 0 -> vm.guideBack()
             state.step == 4 && state.indexPhase == IndexPhase.BUILDING -> Unit // the index keeps going: leaving would hide it
             state.step == 4 && state.finished -> Unit
-            state.step == 4 && !state.allPresent -> backOpen = true
-            state.step == 4 -> vm.back()
+            state.step == 4 -> leave()
             state.step > 1 -> vm.back()
             else -> onSkip?.invoke()
         }
@@ -96,7 +98,7 @@ fun SetupScreen(state: SetupState, vm: SetupViewModel, language: String, onLangu
         state.step == 2 -> ModelStep(state, vm, onBrowse)
         state.step == 3 -> PackageStep(state, vm)
         state.details -> InstallStep(state, vm, onGuide = { vm.showDetails(false) }, onDone = onDone) { backOpen = true }
-        else -> SetupGuidePage(state, vm, themeId, onTheme, onFontScale, onDone)
+        else -> SetupGuidePage(state, vm, themeId, onTheme, onFontScale, onDone, onBack = leave)
     }
     if (backOpen) {
         AlertDialog(
@@ -329,7 +331,7 @@ private fun PackageStep(state: SetupState, vm: SetupViewModel) {
     StepScreen(footer = {
         val short = chosen?.shortfallBytes ?: 0
         PrimaryButton(
-            if ((chosen?.downloadBytes ?: 0) > 0) t("flows.onboarding.install", "size" to Units.formatBytes(chosen!!.downloadBytes))
+            if ((chosen?.downloadBytes ?: 0) > 0) t("flows.onboarding.install", "size" to Units.formatBytesFine(chosen!!.downloadBytes))
             else t("flows.onboarding.continue"),
             enabled = chosen != null && short == 0L, trailing = team.sopa.boar.R.drawable.ic_arrow_forward,
         ) { vm.install() }
@@ -354,6 +356,31 @@ private fun PackageStep(state: SetupState, vm: SetupViewModel) {
                 if (p.shortfallBytes > 0) Meta(t("flows.onboarding.noSpace", "size" to Units.formatBytes(p.shortfallBytes)), c.crimson400)
             }
         }
+        if (state.topics.isNotEmpty()) TopicPills(state, vm)
+    }
+}
+
+/**
+ * Topic packs as pills, title only, in the setup language (adam, Dec 7, from the portal's mockup-knowledge-packs): pick
+ * any; they download with the package, and the install button's size counts them.
+ */
+@Composable
+private fun TopicPills(state: SetupState, vm: SetupViewModel) {
+    val c = Boar.colors
+    Text(t("native.setup.topicsTitle").uppercase(), style = Boar.type.micro, color = c.textSecondary, fontWeight = FontWeight.Bold)
+    Meta(t("native.setup.topicsSub"))
+    // What the picked topics add, so the change shows even when the total rounds the same (adam, Dec 7).
+    val added = state.topics.filter { it.id in state.topicIds }
+    if (added.isNotEmpty()) Meta(t("native.setup.topicsAdded", "count" to added.size, "size" to Units.formatBytes(added.sumOf { it.sizeBytes })), c.textAccentEmerald)
+    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (a in state.topics) {
+            val on = a.id in state.topicIds
+            Text((if (on) "✓ " else "") + PackTopic.shortTitle(assetLabel(a)), style = Boar.type.body, color = if (on) c.textInverse else c.textPrimary,
+                modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(if (on) c.emerald600 else c.bgCard)
+                    .border(1.dp, if (on) c.emerald600 else c.borderDefault, RoundedCornerShape(20.dp))
+                    .clickable { vm.toggleTopic(a.id) }.padding(horizontal = 14.dp, vertical = 9.dp))
+        }
     }
 }
 
@@ -375,138 +402,150 @@ internal fun InstallStep(state: SetupState, vm: SetupViewModel, onGuide: () -> U
         // Everything on the phone and the packs organized: Open BOAR from here too, as the guide's last page offers
         // (adam on the F3, t9 0120: the downloads view was a dead end). It follows the state, so a download that finished
         // in the background shows it on return.
-        if (state.finished) {
+        if (state.canOpen) {
             PrimaryButton(t("flows.onboarding.open"), trailing = team.sopa.boar.R.drawable.ic_arrow_forward, onClick = onDone)
             SecondaryButton(t("native.setupGuide.backToGuide"), onClick = onGuide)
         // Back to the page the user was on; the download keeps going under it.
         } else PrimaryButton(t("native.setupGuide.backToGuide"), trailing = team.sopa.boar.R.drawable.ic_arrow_forward, onClick = onGuide)
-        if (!state.transferring && state.indexPhase != IndexPhase.BUILDING && !state.finished) BackLink(t("flows.onboarding.back"), onBack)
+        // Back to the packages only once the download stopped: failed, or stalled (adam, Dec 7).
+        if ((!state.transferring || state.stalled) && state.indexPhase != IndexPhase.BUILDING && !state.finished) BackLink(t("flows.onboarding.back"), onBack)
     }) {
         StepHeader(if (state.indexPhase == IndexPhase.WAITING) 3 else 4,
             t(if (indexing) "flows.onboarding.indexTitle" else "flows.onboarding.step3Title"),
             t(if (indexing) "flows.onboarding.indexSub" else "flows.onboarding.step3Sub"))
 
-        // One hero: the download while files arrive, then the search index.
-        val showIndexHero = indexing && state.indexTotal > 0
-        if (!state.allPresent || showIndexHero) {
-            val fraction = if (!state.allPresent) (if (state.totalBytes > 0) state.doneBytes.toFloat() / state.totalBytes else 0f)
-                else state.indexDone.toFloat() / state.indexTotal
-            Card(background = c.bgCardElevated) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(t(if (!state.allPresent) "flows.onboarding.totalLabel" else "flows.onboarding.indexRow").uppercase(),
-                            style = Boar.type.micro, color = c.textSecondary, fontWeight = FontWeight.Bold)
-                        Text("${(fraction * 100).toInt()}%", style = Boar.type["mono.lg"], color = c.textHeading)
-                    }
-                    BrandDisc(52)
-                }
-                LinearProgressIndicator(progress = { fraction.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
-                    color = c.emerald500, trackColor = c.bgSubtle)
-                if (!state.allPresent) {
-                    val i = state.downloads.indexOfFirst { it.moving }
-                    if (i >= 0) Text(t("flows.onboarding.currentItem", "n" to i + 1, "total" to state.downloads.size, "name" to assetLabel(state.downloads[i].asset)),
-                        style = Boar.type.body, color = c.textPrimary, maxLines = 2)
-                } else if (state.indexPhase == IndexPhase.BUILDING && state.indexTitle.isNotEmpty()) {
-                    Text(t("flows.onboarding.indexReading", "title" to state.indexTitle), style = Boar.type.body, color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                if (state.transferring || state.indexPhase == IndexPhase.BUILDING)
-                    Meta(t("flows.onboarding.loadingLines.l${(state.tick / 18) % LOADING_LINES + 1}"), c.textDim)
-                Row(Modifier.fillMaxWidth()) {
-                    Meta(if (!state.allPresent) t("flows.onboarding.totalValue", "done" to Units.formatBytes(state.doneBytes), "total" to Units.formatBytes(state.totalBytes))
-                        else t("flows.onboarding.indexCounter", "done" to state.indexDone, "total" to state.indexTotal), c.textSecondary)
-                    Spacer(Modifier.weight(1f))
-                    val eta = if (!state.allPresent) state.etaSeconds else state.indexEtaSeconds
-                    eta?.let { Meta(t("flows.onboarding.minutesLeft", "count" to minutesLeft(it)), c.textSecondary) }
-                }
-            }
-        }
+        DownloadProgress(state, vm)
+    }
+}
 
-        // One row per category; a tap shows its files and, for a failed one, Try again.
-        val expanded = remember { mutableStateMapOf<Category, Boolean>() }
-        Card(Modifier, c.bgCard) {
-            Category.entries.forEach { cat ->
-                val items = state.downloads.filter { categoryOf(it) == cat }
-                if (items.isEmpty()) return@forEach
-                val status = when {
-                    items.any { it.error != null } -> "failed"
-                    items.all { it.done } -> "ready"
-                    items.any { it.moving } -> "moving"
-                    else -> "queued"
-                }
-                val tone = when (status) { "failed" -> c.crimson400; "moving" -> c.textAccentEmerald; "ready" -> c.textAccentEmerald; else -> c.textSecondary }
-                val open = expanded[cat] == true
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { expanded[cat] = !open }.padding(vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    team.sopa.boar.ui.PackIcon(when (status) { "ready" -> team.sopa.boar.R.drawable.ic_check; "failed" -> team.sopa.boar.R.drawable.ic_settings_recovery; else -> cat.icon }, 22.dp, tone)
-                    Text(t("flows.onboarding.category.${cat.key}"), style = Boar.type.title, color = c.textPrimary, modifier = Modifier.weight(1f))
-                    Text(t("flows.onboarding.categoryStatus.$status").uppercase(), style = Boar.type.micro, color = tone, fontWeight = FontWeight.Bold)
-                    team.sopa.boar.ui.PackIcon(if (open) team.sopa.boar.R.drawable.ic_chevron_up else team.sopa.boar.R.drawable.ic_chevron_down, 18.dp, c.textMuted)
-                }
-                items.firstOrNull { it.error != null }?.error?.let { Meta(it, c.crimson400) }
-                if (open) items.forEach { d ->
-                    Row(Modifier.fillMaxWidth().padding(start = 28.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(assetLabel(d.asset), style = Boar.type.subtext, color = c.textSecondary, modifier = Modifier.weight(1f), maxLines = 2)
-                        if (d.error != null) Text(t("flows.row.retry"), style = Boar.type.caption, color = c.textAccentEmerald, fontWeight = FontWeight.Bold,
-                            modifier = Modifier.minimumInteractiveComponentSize().clip(RoundedCornerShape(6.dp)).clickable { vm.retry() }.padding(6.dp))
-                        else Text(when {
-                            d.done -> t("flows.onboarding.ready")
-                            d.verifying -> t("flows.onboarding.checking")
-                            d.bytesDone > 0 -> "${(d.fraction * 100).toInt()}%"
-                            else -> t("flows.onboarding.queued")
-                        }, style = Boar.type["mono.xs"], color = if (d.moving) c.textAccentEmerald else c.textMuted)
-                    }
-                    // A pack's description under its name, cut at 120 characters with "… more" (adam, Dec 7).
-                    if (d.asset.kind == AssetKind.CORPUS)
-                        PackDescriptionText(d.asset, Boar.type.caption, c.textMuted, Modifier.padding(start = 28.dp, bottom = 8.dp))
-                }
-            }
-            // The index row; while the hero shows the index it would repeat it.
-            if (!showIndexHero) {
-                Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    team.sopa.boar.ui.PackIcon(if (state.indexPhase == IndexPhase.ERROR) team.sopa.boar.R.drawable.ic_settings_recovery else team.sopa.boar.R.drawable.ic_pending, 22.dp,
-                        if (state.indexPhase == IndexPhase.ERROR) c.crimson400 else c.textSecondary)
-                    Column(Modifier.weight(1f)) {
-                        Text(t("flows.onboarding.indexRow"), style = Boar.type.title, color = c.textPrimary)
-                        Meta(t(when (state.indexPhase) {
-                            IndexPhase.WAITING -> "flows.onboarding.waitingDownloads"
-                            IndexPhase.BUILDING -> "flows.onboarding.indexStarting"
-                            else -> "flows.onboarding.indexFailed"
-                        }), if (state.indexPhase == IndexPhase.ERROR) c.crimson400 else c.textSecondary)
-                    }
-                }
-            }
-        }
+/**
+ * Where the download is: the hero, the categories with their files, and the problems to fix. The install step's page,
+ * and the guide's last page while setup isn't finished (adam, Dec 7: follow it there, without a button to it).
+ */
+@Composable
+internal fun DownloadProgress(state: SetupState, vm: SetupViewModel) {
+    val c = Boar.colors
+    val indexing = state.indexPhase == IndexPhase.BUILDING || state.indexPhase == IndexPhase.ERROR
 
-        if (state.transferring || state.indexPhase == IndexPhase.BUILDING) {
-            val indexOnly = state.indexPhase == IndexPhase.BUILDING && !state.transferring
-            Card(background = c.amberBgSubtle, border = c.amberBorder) {
-                Text("ⓘ " + t(if (indexOnly) "flows.onboarding.canLeaveTitle" else "flows.onboarding.keepOpenTitle").uppercase(),
-                    style = Boar.type.micro, color = c.textAccentAmber, fontWeight = FontWeight.Bold)
-                Text(t(if (indexOnly) "flows.onboarding.keepOpenIndex" else "flows.onboarding.keepOpen"), style = Boar.type.body, color = c.textPrimary)
+    // One hero: the download while files arrive, then the search index.
+    val showIndexHero = indexing && state.indexTotal > 0
+    if (!state.allPresent || showIndexHero) {
+        val fraction = if (!state.allPresent) (if (state.totalBytes > 0) state.doneBytes.toFloat() / state.totalBytes else 0f)
+            else state.indexDone.toFloat() / state.indexTotal
+        Card(background = c.bgCardElevated) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    // A failure says so here, at the top (adam, Dec 7: it sat at 99% and the reason was a scroll away).
+                    val failedNow = !state.allPresent && state.failed.isNotEmpty()
+                    Text(t(if (failedNow) "native.setup.totalFailed" else if (!state.allPresent) "flows.onboarding.totalLabel" else "flows.onboarding.indexRow").uppercase(),
+                        style = Boar.type.micro, color = if (failedNow) c.crimson400 else c.textSecondary, fontWeight = FontWeight.Bold)
+                    Text("${(fraction * 100).toInt()}%", style = Boar.type["mono.lg"], color = if (failedNow) c.crimson400 else c.textHeading)
+                }
+                BrandDisc(52)
             }
-        }
-
-        if (state.failed.isNotEmpty()) {
-            Card(background = c.crimsonBgSubtle, border = c.crimsonBorder) {
-                Text(t("flows.onboarding.downloadFailed"), style = Boar.type.title, color = c.crimson400)
-                state.failed.forEach { f -> Text("${assetLabel(f.asset)}: ${f.error}", style = Boar.type.body, color = c.textPrimary) }
+            LinearProgressIndicator(progress = { fraction.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
+                color = c.emerald500, trackColor = c.bgSubtle)
+            if (!state.allPresent && state.failed.isNotEmpty()) {
+                state.failed.forEach { f -> Text("${assetLabel(f.asset)}: ${f.error}", style = Boar.type.body, color = c.crimson400, maxLines = 3) }
                 PrimaryButton(t("flows.row.retry")) { vm.retry() }
+                // The only place a failure is told (adam, Dec 7: the second card at the bottom went).
                 if (state.failed.any { it.storage }) SecondaryButton(t("flows.onboarding.smallerPackage")) { vm.back() }
+            } else if (!state.allPresent) {
+                val i = state.downloads.indexOfFirst { it.moving }
+                if (i >= 0) Text(t("flows.onboarding.currentItem", "n" to i + 1, "total" to state.downloads.size, "name" to assetLabel(state.downloads[i].asset)),
+                    style = Boar.type.body, color = c.textPrimary, maxLines = 2)
+            } else if (state.indexPhase == IndexPhase.BUILDING && state.indexTitle.isNotEmpty()) {
+                Text(t("flows.onboarding.indexReading", "title" to state.indexTitle), style = Boar.type.body, color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (state.transferring || state.indexPhase == IndexPhase.BUILDING)
+                Meta(t("flows.onboarding.loadingLines.l${(state.tick / 18) % LOADING_LINES + 1}"), c.textDim)
+            Row(Modifier.fillMaxWidth()) {
+                Meta(if (!state.allPresent) t("flows.onboarding.totalValue", "done" to Units.formatBytes(state.doneBytes), "total" to Units.formatBytes(state.totalBytes))
+                    else t("flows.onboarding.indexCounter", "done" to state.indexDone, "total" to state.indexTotal), c.textSecondary)
+                Spacer(Modifier.weight(1f))
+                val eta = if (!state.allPresent) state.etaSeconds else state.indexEtaSeconds
+                eta?.let { Meta(t("flows.onboarding.minutesLeft", "count" to minutesLeft(it)), c.textSecondary) }
             }
         }
+    }
 
-        if (state.indexPhase == IndexPhase.ERROR) {
-            Card(background = c.crimsonBgSubtle, border = c.crimsonBorder) {
-                Text(t("flows.onboarding.indexFailed"), style = Boar.type.title, color = c.crimson400)
-                state.indexError?.let { Text(it, style = Boar.type.subtext, color = c.textSecondary) }
-                PrimaryButton(t("flows.row.retry")) { vm.retryIndex() }
+    // One row per category; a tap shows its files and, for a failed one, Try again.
+    val expanded = remember { mutableStateMapOf<Category, Boolean>() }
+    Card(Modifier, c.bgCard) {
+        Category.entries.forEach { cat ->
+            val items = state.downloads.filter { categoryOf(it) == cat }
+            if (items.isEmpty()) return@forEach
+            val status = when {
+                items.any { it.error != null } -> "failed"
+                items.all { it.done } -> "ready"
+                items.any { it.moving } -> "moving"
+                else -> "queued"
+            }
+            val tone = when (status) { "failed" -> c.crimson400; "moving" -> c.textAccentEmerald; "ready" -> c.textAccentEmerald; else -> c.textSecondary }
+            val open = expanded[cat] == true
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { expanded[cat] = !open }.padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                team.sopa.boar.ui.PackIcon(when (status) { "ready" -> team.sopa.boar.R.drawable.ic_check; "failed" -> team.sopa.boar.R.drawable.ic_settings_recovery; else -> cat.icon }, 22.dp, tone)
+                Text(t("flows.onboarding.category.${cat.key}"), style = Boar.type.title, color = c.textPrimary, modifier = Modifier.weight(1f))
+                Text(t("flows.onboarding.categoryStatus.$status").uppercase(), style = Boar.type.micro, color = tone, fontWeight = FontWeight.Bold)
+                team.sopa.boar.ui.PackIcon(if (open) team.sopa.boar.R.drawable.ic_chevron_up else team.sopa.boar.R.drawable.ic_chevron_down, 18.dp, c.textMuted)
+            }
+            items.firstOrNull { it.error != null }?.error?.let { Meta(it, c.crimson400) }
+            if (open) items.forEach { d ->
+                Row(Modifier.fillMaxWidth().padding(start = 28.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(assetLabel(d.asset), style = Boar.type.subtext, color = c.textSecondary, modifier = Modifier.weight(1f), maxLines = 2)
+                    if (d.error != null) Text(t("flows.row.retry"), style = Boar.type.caption, color = c.textAccentEmerald, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.minimumInteractiveComponentSize().clip(RoundedCornerShape(6.dp)).clickable { vm.retry() }.padding(6.dp))
+                    else Text(when {
+                        d.done -> t("flows.onboarding.ready")
+                        d.verifying -> t("flows.onboarding.checking")
+                        d.bytesDone > 0 -> "${(d.fraction * 100).toInt()}%"
+                        else -> t("flows.onboarding.queued")
+                    }, style = Boar.type["mono.xs"], color = if (d.moving) c.textAccentEmerald else c.textMuted)
+                }
+                // A pack's description under its name, cut at 120 characters with "… more" (adam, Dec 7).
+                if (d.asset.kind == AssetKind.CORPUS)
+                    PackDescriptionText(d.asset, Boar.type.caption, c.textMuted, Modifier.padding(start = 28.dp, bottom = 8.dp))
             }
         }
-
-        if (state.stalled) {
-            Meta(t("flows.onboarding.restartHint"), c.textSecondary)
-            SecondaryButton(t("flows.onboarding.restart"), leading = team.sopa.boar.R.drawable.ic_refresh) { vm.restartDownloads() }
+        // The index row; while the hero shows the index it would repeat it.
+        if (!showIndexHero) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                team.sopa.boar.ui.PackIcon(if (state.indexPhase == IndexPhase.ERROR) team.sopa.boar.R.drawable.ic_settings_recovery else team.sopa.boar.R.drawable.ic_pending, 22.dp,
+                    if (state.indexPhase == IndexPhase.ERROR) c.crimson400 else c.textSecondary)
+                Column(Modifier.weight(1f)) {
+                    Text(t("flows.onboarding.indexRow"), style = Boar.type.title, color = c.textPrimary)
+                    Meta(t(when (state.indexPhase) {
+                        IndexPhase.WAITING -> "flows.onboarding.waitingDownloads"
+                        IndexPhase.BUILDING -> "flows.onboarding.indexStarting"
+                        IndexPhase.READY -> "flows.onboarding.ready"
+                        else -> "flows.onboarding.indexFailed"
+                    }), if (state.indexPhase == IndexPhase.ERROR) c.crimson400 else c.textSecondary)
+                }
+            }
         }
+    }
+
+    if (state.transferring || state.indexPhase == IndexPhase.BUILDING) {
+        val indexOnly = state.indexPhase == IndexPhase.BUILDING && !state.transferring
+        Card(background = c.amberBgSubtle, border = c.amberBorder) {
+            Text("ⓘ " + t(if (indexOnly) "flows.onboarding.canLeaveTitle" else "flows.onboarding.keepOpenTitle").uppercase(),
+                style = Boar.type.micro, color = c.textAccentAmber, fontWeight = FontWeight.Bold)
+            Text(t(if (indexOnly) "flows.onboarding.keepOpenIndex" else "flows.onboarding.keepOpen"), style = Boar.type.body, color = c.textPrimary)
+        }
+    }
+
+    if (state.indexPhase == IndexPhase.ERROR) {
+        Card(background = c.crimsonBgSubtle, border = c.crimsonBorder) {
+            Text(t("flows.onboarding.indexFailed"), style = Boar.type.title, color = c.crimson400)
+            state.indexError?.let { Text(it, style = Boar.type.subtext, color = c.textSecondary) }
+            PrimaryButton(t("flows.row.retry")) { vm.retryIndex() }
+        }
+    }
+
+    if (state.stalled) {
+        Meta(t("flows.onboarding.restartHint"), c.textSecondary)
+        SecondaryButton(t("flows.onboarding.restart"), leading = team.sopa.boar.R.drawable.ic_refresh) { vm.restartDownloads() }
     }
 }
 

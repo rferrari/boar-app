@@ -364,6 +364,18 @@
     <string name="native_models_filterAll" formatted="false">All</string>
     <string name="native_models_filterOnPhone" formatted="false">On this phone</string>
     <string name="native_models_filterMine" formatted="false">Added by you</string>
+    <string name="native_packs_language" formatted="false">Language</string>
+    <string name="native_packs_topic" formatted="false">Topic</string>
+    <string name="native_packs_update" formatted="false">Update available · {{size}}</string>
+    <string name="native_packs_topicGeneral" formatted="false">Encyclopedia</string>
+    <string name="native_setup_topicsTitle" formatted="false">Add topics</string>
+    <string name="native_setup_topicsSub" formatted="false">Pick what interests you. Each one downloads with the package, and you can change them later in Knowledge.</string>
+    <string name="native_setup_topicsAdded_one" formatted="false">+{{size}} for {{count}} topic</string>
+    <string name="native_setup_topicsAdded_other" formatted="false">+{{size}} for {{count}} topics</string>
+    <string name="native_setup_pendingNoAnswer" formatted="false">BOAR answers once setup finishes.</string>
+    <string name="native_setup_pendingFailed" formatted="false">A download failed. BOAR answers once setup finishes. Tap to see.</string>
+    <string name="native_setup_pendingRunning" formatted="false">Setting up: {{pct}}%. BOAR answers once it\'s done.</string>
+    <string name="native_setup_totalFailed" formatted="false">Download failed</string>
     <string name="native_models_emptyFilter" formatted="false">No models here. Pick All to see every model.</string>
     <string name="native_models_nowUsing" formatted="false">Now answering with {{model}}</string>
     <string name="native_models_switchBusy" formatted="false">BOAR is still answering. Stop the answer, then pick {{model}} again.</string>

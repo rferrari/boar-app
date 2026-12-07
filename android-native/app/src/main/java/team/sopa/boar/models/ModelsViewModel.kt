@@ -33,6 +33,8 @@ data class Row(
     val etaSeconds: Double? = null,
     val error: String? = null,
     val indexing: Boolean = false,
+    /** On the phone but not the catalog's edition or hash: Knowledge offers Update (adam, Dec 7). */
+    val outdated: Boolean = false,
 )
 
 data class ModelsState(
@@ -178,7 +180,8 @@ class ModelsViewModel(app: Application) : AndroidViewModel(app) {
             s.copy(items = items, pluginModels = plugins, activeLlm = services.activeModel()?.id, lastUsed = lastUsed, added = added, mine = mine, rows = items.associate { a ->
                 val prev = s.rows[a.id] ?: Row()
                 // A Labs engine model placed over USB: present when its file or folder is there; the store never touches it.
-                a.id to prev.copy(present = if (a.externalPath != null) services.isInstalled(a) else store.status(a).present)
+                val st = if (a.externalPath != null) null else store.status(a)
+                a.id to prev.copy(present = st?.present ?: services.isInstalled(a), outdated = st?.outdated == true)
             })
         }
     }
@@ -188,6 +191,7 @@ class ModelsViewModel(app: Application) : AndroidViewModel(app) {
     private val downloads = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.Job>()
 
     fun download(a: CatalogAsset) {
+        val wasOutdated = store.status(a).outdated
         if (pluginModel(a)) { team.sopa.boar.plugins.PluginModels.download(getApplication(), a); return }
         if (a.externalPath != null) return // copied over USB, never downloaded
         if (_state.value.rows[a.id]?.downloading == true) return
@@ -214,9 +218,11 @@ class ModelsViewModel(app: Application) : AndroidViewModel(app) {
                 if (a.kind == AssetKind.CORPUS && a.format != "sqlite-pack") index(a)
                 if (a.kind == AssetKind.CORPUS) services.reloadPacks()
             } catch (e: kotlinx.coroutines.CancellationException) {
-                // Cancelled by the user: the partial file goes too, so nothing is left half-downloaded.
-                store.delete(a)
-                row(a.id) { Row() }
+                // Cancelled by the user: the partial file goes too, so nothing is left half-downloaded; an update's partial
+                // bytes only, the pack in use stays (CodeRabbit).
+                if (wasOutdated) store.discardPartial(a) else store.delete(a)
+                // The row as the disk now is: an update cancelled leaves the pack installed (CodeRabbit).
+                store.status(a).let { st -> row(a.id) { Row(present = st.present, outdated = st.outdated) } }
                 throw e
             } catch (e: Exception) {
                 row(a.id) { Row(error = team.sopa.boar.ui.I18n.t(getApplication(), team.sopa.boar.engine.UserErrors.downloadKey(e), *team.sopa.boar.engine.UserErrors.downloadArgs(e))) }

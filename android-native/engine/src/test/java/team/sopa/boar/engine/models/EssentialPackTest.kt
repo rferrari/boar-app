@@ -29,7 +29,7 @@ class EssentialPackTest {
         val essential = packs("full")
         assertEquals(listOf("wiki-essential-en-5500c-r2"), essential.map { it.id })
         assertEquals("sqlite-pack", essential.single().format)
-        assertEquals("corpus/wiki-essential-en-5500c-r2.sqlite", essential.single().filename)
+        assertEquals("corpus/wiki-essential-en-5500c-r2-2026.12.sqlite", essential.single().filename)
         // BOAR's Hugging Face first, its GitHub release as the backup (adam, Dec 3).
         assertTrue(essential.single().sourceUrl.startsWith("https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/"))
         assertTrue(essential.single().fallbackUrl!!.startsWith("https://github.com/rferrari/boar-app/releases/download/knowledge-packs/"))
@@ -37,9 +37,9 @@ class EssentialPackTest {
         assertTrue(essential.single().sizeBytes in 1_000_000L..60_000_000L)
     }
 
-    @Test fun `the Encyclopedia is Essential plus the Vital Articles pack, and the Portuguese core for Portuguese users`() {
+    @Test fun `the Encyclopedia is Essential plus the Vital Articles pack, or plus the Portuguese core for Portuguese users`() {
         assertEquals(listOf("wiki-essential-en-5500c-r2", "wiki-vital5-en-5500c-r2"), packs("encyclopedia").map { it.id })
-        assertEquals(listOf("wiki-core-pt-6000c-r2"), catalog.tier("encyclopedia")!!.corpusPackIdsByLanguage["pt"])
+        assertEquals(listOf("wiki-essential-en-5500c-r2", "wiki-core-pt-6000c-r2"), catalog.tier("encyclopedia")!!.corpusPackIdsByLanguage["pt"])
     }
 
     @Test fun `corpus-full and corpus-standard are no longer offered or downloaded`() {

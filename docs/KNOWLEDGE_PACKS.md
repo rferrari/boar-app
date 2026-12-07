@@ -92,17 +92,73 @@ download it:
 1. Upload the `.sqlite` file somewhere public, for example as a GitHub Release
    asset (files over 100 MB can't go in the git repository itself).
 2. Add an entry to `models` in `android-native/app/src/main/assets/boar-data/catalog.json` with
-   `"kind": "corpus"`, `"format": "sqlite-pack"`, `"filename": "corpus/<id>.sqlite"`,
+   `"kind": "corpus"`, `"format": "sqlite-pack"`, `"filename": "corpus/<id>-<edition>.sqlite"`, its `"language"`,
    the `sourceUrl`, and the size and SHA-256 from the `.json` summary (the
    `wiki-vital5-en-5500c-r2` entry is an example). The id is the pack's name in the naming scheme
    (`<corpus>-<scope>-<lang>-<depth>-<embed>`, boar-pack-builder `docs/NAMING.md`), and the file, `filename`, `sourceUrl`
-   and `fallbackUrl` all use the id + `.sqlite`. Its description in English and Portuguese goes in `strings.xml`
-   (`packs_<id>_description`, `-` written `__`); the catalog `description` is the English fallback.
+   and `fallbackUrl` all use the id + its edition + `.sqlite` (`<id>-2026.12.sqlite`; see
+   [Editions and updates](#editions-and-updates)). Its title and description in English and Portuguese goes in `strings.xml`
+   (`packs_<id>_label` and `packs_<id>_description`, `-` written `__`); the catalog `label` and `description` are the
+   English fallback.
 3. To offer it in the setup wizard, add its id to a tier's `corpusPackIds` (`tiers` in the same file), or to
-   `corpusPackIdsByLanguage` for the users of one language (the Encyclopedia's `"pt"`: the Portuguese core).
+   `corpusPackIdsByLanguage`, the whole list for the users of one language, in place of `corpusPackIds` (the
+   Encyclopedia's `"pt"`: Essential and the Portuguese core, without the English core).
    A pack in a tier also records the search model it was embedded with, `"embeddingModelSha256"` (the pack's
    `meta.embeddingModelSha256`), and it must be the catalog's search model: the app skips a pack built with another
    one, so setup would download it for nothing (`EssentialPackTest` checks this).
+
+## How the app manages packs
+
+- **Setup** downloads the packs of the tier picked (`tiers` in the catalog), for the setup language:
+  `corpusPackIdsByLanguage` replaces a tier's list for one language (a Portuguese user's Encyclopedia is Essential and
+  the Portuguese core). Below the packages, **Add topics** lists the topic packs of that language as pills, title only;
+  the picked ones download with the package and count in the install size (`PackTopic.offered`).
+- **A failed download** doesn't stop the others; all failures show at the top of the download, with Try again. Once
+  something failed, Open BOAR turns on: setup keeps going under the chat, a banner says where it is, and BOAR doesn't
+  answer until setup finishes. Out of space, setup stops and offers a smaller package.
+- **Knowledge** (Settings › Knowledge) lists every catalog pack with its language chip, size and licence, filtered by
+  Language (All, PT, EN) and by one or more Topics. A pack downloads, updates or is removed from its card.
+- **Topics** come from the id (`<scope>-<topic>-<lang>-<depth>-<embed>`): `wiki-arts-en-150kc-r2` is `arts`; Essential,
+  the Vital Articles and the Portuguese core are one topic, Encyclopedia (`PackTopic`).
+- **Imported packs** (any other `.sqlite` in `corpus/`) are searched too, as `local-<name>`; an edition of a catalog
+  pack is never read as one.
+
+## Editions and updates
+
+A pack's file name carries its edition: `<id>-<YYYY.MM>.sqlite`, for example `wiki-arts-en-150kc-r2-2026.12.sqlite`.
+The id stays the same across editions (it names the pack in tiers, titles and descriptions); the edition names one
+build of it. **A published edition never changes**: a rebuild is always a new edition, a new file.
+
+### Publishing a new edition
+
+1. Rebuild the pack (same id, same search model), then name the file `<id>-<YYYY.MM>.sqlite` with the month of the
+   build. One edition per pack per month: a second rebuild in the same month waits for the next month's name, since a
+   published name is never reused.
+2. Upload it under that name to both places: the Hugging Face dataset `BOAR-App/boar-knowledge-packs` and the GitHub
+   release `knowledge-packs`. Leave the older edition's files where they are: phones on an older app still download it.
+3. In `catalog.json`, change the pack's `filename`, `sourceUrl` and `fallbackUrl` to the new name, and its `sizeBytes`
+   and `sha256` to the new file's (from its `.json` summary). Don't change the id.
+4. Run the engine tests: `PackUpdateTest` checks every pack carries an edition in its file and upload names, and
+   `PackIdsTest` that the names follow the id.
+5. Release the app. The new edition reaches phones with the new app version: the catalog is inside the APK, there's no
+   catalog download.
+
+### What the phone does
+
+| On the phone | What BOAR shows and does |
+|---|---|
+| The catalog's edition, verified | Installed. |
+| An older edition of the pack (`<id>.sqlite` or `<id>-<older>.sqlite`) | Searched as before. Knowledge: "Update available · <size>". |
+| The catalog's file name, but verified with another hash | The same: searched, "Update available". |
+| Nothing | Download. |
+
+- Nothing updates by itself: the user taps Update (Wi-Fi and storage as for any download).
+- An update downloads beside the old file (a new edition's own name, or `<file>.update` for a changed hash) and is
+  verified by its SHA-256 first. Only then does it take the old one's place and the older edition is deleted, with its
+  record in `integrity.json`. A failed or stopped update leaves the old pack working.
+- An update is never resumed into the old file: a partial file is only ever the same edition's.
+- Code: `PackEdition` (names), `AssetStore.status` (outdated), `AssetStore.download` (beside, verify, replace),
+  `BoarServices.scanPacks` (searches the older edition until then).
 
 ## How the app searches a pack
 

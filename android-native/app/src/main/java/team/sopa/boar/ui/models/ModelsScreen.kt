@@ -44,6 +44,8 @@ import team.sopa.boar.engine.models.AssetKind
 import team.sopa.boar.engine.models.CatalogAsset
 import team.sopa.boar.engine.models.Compatibility
 import team.sopa.boar.engine.models.ModelOrder
+import team.sopa.boar.engine.models.PackLanguage
+import team.sopa.boar.engine.models.PackTopic
 import team.sopa.boar.models.ModelsState
 import team.sopa.boar.models.ModelsViewModel
 import team.sopa.boar.models.Row as AssetRow
@@ -157,10 +159,27 @@ fun KnowledgePacks(state: ModelsState, vm: ModelsViewModel, startOpen: Boolean =
     val packs = state.items.filter { it.kind == AssetKind.CORPUS }
     // Folded unless Settings' "Open BOAR Knowledge" brought the user here ([startOpen], Oct 24): the packs rarely change.
     var open by androidx.compose.runtime.saveable.rememberSaveable(startOpen) { mutableStateOf(startOpen) }
+    // All / PT / EN (adam, Dec 7: "we def need a filter there. all, pt, en"), All by default; by each pack's catalog language.
+    var language by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(PackLanguage.Filter.ALL) }
+    // Topics after the language (adam, Dec 7, the mockup's interests), several at once: Encyclopedia, Arts…; none = All.
+    var topic by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(listOf<String>()) }
     if (packs.isEmpty()) return
     team.sopa.boar.ui.BoarSection(t("flows.knowledge.topicPacksTitle"), open, { open = !open }, icon = team.sopa.boar.R.drawable.ic_settings_knowledge) {
         Text(t("flows.knowledge.topicPacksFooter"), style = Boar.type.subtext, color = c.textMuted)
-        for (a in packs) CatalogCard(a, state.rows[a.id], state.rows[a.id]?.present == true, state.totalRamBytes, state.activating == a.id, state.activating != null, vm,
+        ChipRow(t("native.packs.language"), listOf(
+            PackLanguage.Filter.ALL to t("native.models.filterAll"), PackLanguage.Filter.PT to t("catalogItemCard.language.pt"),
+            PackLanguage.Filter.EN to t("catalogItemCard.language.en"),
+        ), language) { language = it }
+        val byLanguage = PackLanguage.apply(packs, language)
+        val topics = PackTopic.keys(byLanguage)
+        // Topics the language filter left empty drop out; none left shows everything.
+        val shownTopics = topic.filterTo(HashSet()) { it in topics }
+        val appLanguage = PackTopic.packLanguage(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]?.language)
+        MultiChipRow(t("native.packs.topic"), t("native.models.filterAll"), topics.map { k ->
+            k to (if (k == PackTopic.GENERAL) t("native.packs.topicGeneral")
+                else PackTopic.shortTitle(assetLabel(byLanguage.filter { PackTopic.key(it.id) == k }.let { g -> g.firstOrNull { it.language == appLanguage } ?: g.first() })))
+        }, shownTopics) { k -> topic = if (k == null) emptyList() else if (k in shownTopics) shownTopics.toList() - k else shownTopics.toList() + k }
+        for (a in PackTopic.filter(byLanguage, shownTopics)) CatalogCard(a, state.rows[a.id], state.rows[a.id]?.present == true, state.totalRamBytes, state.activating == a.id, state.activating != null, vm,
             onLicence = onLicence)
     }
 }
@@ -208,6 +227,11 @@ private fun CatalogCard(item: CatalogAsset, row: AssetRow?, active: Boolean, ram
                     // A plugin model is tagged with its plugin's name ("Designer"), not a kind.
                     Text(plugin?.let { t(it.titleKey).uppercase() } ?: t("catalogItemCard.kind.${item.kind.name.lowercase()}"), style = mono.copy(fontSize = 9.sp), fontWeight = FontWeight.Bold, color = c.textSecondary,
                         modifier = Modifier.background(Boar.colors.wash(0.08f), RoundedCornerShape(4.dp)).padding(horizontal = 5.dp, vertical = 1.dp))
+                    // A pack's language, as a chip like the kind's (adam, Dec 7): "CORPUS  EN · 405 MB • licence".
+                    if (corpus && plugin == null) item.language?.let { lang ->
+                        Text(t("catalogItemCard.language.$lang"), style = mono.copy(fontSize = 9.sp), fontWeight = FontWeight.Bold, color = c.textSecondary,
+                            modifier = Modifier.background(Boar.colors.wash(0.08f), RoundedCornerShape(4.dp)).padding(horizontal = 5.dp, vertical = 1.dp))
+                    }
                     Text(formatMB(item.sizeBytes), style = mono, color = c.textDim)
                     Text("•", style = mono, color = c.textDim)
                     Text(item.license, style = mono, color = c.textDim, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
@@ -294,6 +318,8 @@ private fun CatalogCard(item: CatalogAsset, row: AssetRow?, active: Boolean, ram
                 !present && item.externalPath != null -> Text(t("native.models.placeOverUsb", "engine" to (engine?.engineLabel ?: "")), style = mono, color = c.textMuted)
                 !present -> SmallButton(if (row?.error != null) t("catalogItemCard.retryDownload") else t("catalogItemCard.downloadAsset")) { vm.download(item) }
                 row?.indexing == true -> Busy(t("setupWizard.step3.buildingIndex"))
+                // A newer edition or hash in the catalog: the old one works until the update is in (adam, Dec 7).
+                row?.outdated == true -> SmallButton(t("native.packs.update", "size" to formatMB(item.sizeBytes))) { vm.download(item) }
                 // On the phone: the plugin uses it by itself, there is nothing to select.
                 plugin != null -> Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Check(t("native.models.pluginModelUsedBy", "plugin" to t(plugin.titleKey)))
