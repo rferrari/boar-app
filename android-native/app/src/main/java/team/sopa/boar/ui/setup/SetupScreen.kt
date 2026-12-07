@@ -351,8 +351,8 @@ private fun PackageStep(state: SetupState, vm: SetupViewModel) {
                         "speed" to Units.formatBytes(REFERENCE_BYTES_PER_SEC)) else null,
                 )
                 if (meta.isNotEmpty()) Meta(meta.joinToString(" · "))
-                // The choice shows only when space is short: say what the bigger one really adds (the models are the same).
-                if (p.pkg == SetupPackage.ENCYCLOPEDIA) Meta(t("native.setup.encyclopediaExtra", "size" to Units.formatBytes(vm.encyclopediaExtraBytes())), c.textAccentEmerald)
+                // The choice shows only when space is short: the Encyclopedia's knowledge in full (adam, Dec 7).
+                if (p.pkg == SetupPackage.ENCYCLOPEDIA) Meta(t("native.setup.encyclopediaExtra", "size" to Units.formatBytes(vm.encyclopediaKnowledgeBytes())), c.textAccentEmerald)
                 if (p.shortfallBytes > 0) Meta(t("flows.onboarding.noSpace", "size" to Units.formatBytes(p.shortfallBytes)), c.crimson400)
             }
         }

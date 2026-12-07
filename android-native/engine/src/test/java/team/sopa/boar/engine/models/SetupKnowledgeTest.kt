@@ -38,6 +38,21 @@ class SetupKnowledgeTest {
         assertTrue(screen.contains("vm.continueFromModel()"))
         assertTrue(screen.contains("native.setup.encyclopediaExtra"))
         for (dir in listOf("values", "values-pt"))
-            assertTrue(File("../app/src/main/res/$dir/strings_native.xml").readText().contains("native_setup_encyclopediaExtra\" formatted=\"false\">+{{size}}"))
+            assertTrue(File("../app/src/main/res/$dir/strings_native.xml").readText().contains("native_setup_encyclopediaExtra\" formatted=\"false\">{{size}}"))
+    }
+
+    @Test fun `the Encyclopedia card says the full size of its knowledge, not the difference, and not the models`() {
+        val tier = catalog.tier("encyclopedia")!!
+        val pt = tier.packIdsFor("pt").mapNotNull(catalog::byId)
+        assertEquals(pt.filter { it.kind == AssetKind.CORPUS }.sumOf { it.sizeBytes }, SetupKnowledge.knowledgeBytes(pt))
+        assertTrue(SetupKnowledge.knowledgeBytes(pt) > SetupKnowledge.extraBytes(packs("full"), pt))
+        val screen = File("../app/src/main/java/team/sopa/boar/ui/setup/SetupScreen.kt").readText()
+        assertTrue(screen.contains("vm.encyclopediaKnowledgeBytes()"))
+        assertFalse(screen.contains("vm.encyclopediaExtraBytes()"))
+        for (dir in listOf("values", "values-pt")) {
+            val line = File("../app/src/main/res/$dir/strings_native.xml").readLines().single { "native_setup_encyclopediaExtra\"" in it }
+            assertFalse(dir, line.contains("+{{size}}"))
+            assertFalse(dir, line.contains("mesmos") || line.contains("the same"))
+        }
     }
 }

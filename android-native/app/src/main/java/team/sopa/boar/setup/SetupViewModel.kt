@@ -407,8 +407,8 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
         } else next()
     }
 
-    /** What the Encyclopedia adds over Essential (the Wikipedia pack): the low-space choice's only real difference. */
-    fun encyclopediaExtraBytes(): Long = team.sopa.boar.engine.models.SetupKnowledge.extraBytes(assetsOf(SetupPackage.ESSENTIAL), assetsOf(SetupPackage.ENCYCLOPEDIA))
+    /** The Encyclopedia's knowledge in full, its packs without the models (adam, Dec 7: the full size, not the difference). */
+    fun encyclopediaKnowledgeBytes(): Long = team.sopa.boar.engine.models.SetupKnowledge.knowledgeBytes(assetsOf(SetupPackage.ENCYCLOPEDIA))
     fun back() = setStep(maxOf(_state.value.step - 1, 1))
 
     /** A model added from Hugging Face in setup's Discover page: listed with the suggested ones and chosen. */
