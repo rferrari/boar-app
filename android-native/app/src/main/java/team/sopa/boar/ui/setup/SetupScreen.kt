@@ -402,7 +402,7 @@ internal fun InstallStep(state: SetupState, vm: SetupViewModel, onGuide: () -> U
         // Everything on the phone and the packs organized: Open BOAR from here too, as the guide's last page offers
         // (adam on the F3, t9 0120: the downloads view was a dead end). It follows the state, so a download that finished
         // in the background shows it on return.
-        if (state.finished) {
+        if (state.canOpen) {
             PrimaryButton(t("flows.onboarding.open"), trailing = team.sopa.boar.R.drawable.ic_arrow_forward, onClick = onDone)
             SecondaryButton(t("native.setupGuide.backToGuide"), onClick = onGuide)
         // Back to the page the user was on; the download keeps going under it.
@@ -434,15 +434,20 @@ internal fun DownloadProgress(state: SetupState, vm: SetupViewModel) {
         Card(background = c.bgCardElevated) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(t(if (!state.allPresent) "flows.onboarding.totalLabel" else "flows.onboarding.indexRow").uppercase(),
-                        style = Boar.type.micro, color = c.textSecondary, fontWeight = FontWeight.Bold)
-                    Text("${(fraction * 100).toInt()}%", style = Boar.type["mono.lg"], color = c.textHeading)
+                    // A failure says so here, at the top (adam, Dec 7: it sat at 99% and the reason was a scroll away).
+                    val failedNow = !state.allPresent && state.failed.isNotEmpty()
+                    Text(t(if (failedNow) "native.setup.totalFailed" else if (!state.allPresent) "flows.onboarding.totalLabel" else "flows.onboarding.indexRow").uppercase(),
+                        style = Boar.type.micro, color = if (failedNow) c.crimson400 else c.textSecondary, fontWeight = FontWeight.Bold)
+                    Text("${(fraction * 100).toInt()}%", style = Boar.type["mono.lg"], color = if (failedNow) c.crimson400 else c.textHeading)
                 }
                 BrandDisc(52)
             }
             LinearProgressIndicator(progress = { fraction.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
                 color = c.emerald500, trackColor = c.bgSubtle)
-            if (!state.allPresent) {
+            if (!state.allPresent && state.failed.isNotEmpty()) {
+                state.failed.forEach { f -> Text("${assetLabel(f.asset)}: ${f.error}", style = Boar.type.body, color = c.crimson400, maxLines = 3) }
+                PrimaryButton(t("flows.row.retry")) { vm.retry() }
+            } else if (!state.allPresent) {
                 val i = state.downloads.indexOfFirst { it.moving }
                 if (i >= 0) Text(t("flows.onboarding.currentItem", "n" to i + 1, "total" to state.downloads.size, "name" to assetLabel(state.downloads[i].asset)),
                     style = Boar.type.body, color = c.textPrimary, maxLines = 2)

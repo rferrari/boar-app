@@ -69,6 +69,8 @@ data class SetupState(
     /** The topic packs offered as pills in the package step, in the setup language, and the ones picked (adam, Dec 7). */
     val topics: List<CatalogAsset> = emptyList(),
     val topicIds: Set<String> = emptySet(),
+    /** BOAR was opened after a download failed (adam, Dec 7): setup keeps going under the chat, which doesn't answer yet. */
+    val openedEarly: Boolean = false,
     val downloads: List<AssetProgress> = emptyList(),
     /** Measured download speed, once 5 s of bytes came in; null before. */
     val etaSeconds: Long? = null,
@@ -104,12 +106,15 @@ data class SetupState(
     val totalBytes get() = downloads.sumOf { it.asset.sizeBytes }
     val doneBytes get() = downloads.sumOf { if (it.done) it.asset.sizeBytes else it.bytesDone }
     val finished get() = indexPhase == IndexPhase.READY
+    /** Open BOAR: once finished, or once something failed (adam, Dec 7: "until no failure, leave it blocked"). */
+    val canOpen get() = finished || failed.isNotEmpty() || indexPhase == IndexPhase.ERROR
 }
 
 /** What survives a killed process, so setup resumes where it was (src/models/settings.ts setupProgress). */
 private data class SavedProgress(val step: Int, val packageId: String, val chosenId: String?, val packageChosen: Boolean, val answerChosen: Boolean,
     /** The guide page by name, and whether the pages had the PIN page (SetupGuide.resume). */
-    val guidePage: String?, val pinPage: Boolean?, val topicIds: Set<String> = emptySet())
+    val guidePage: String?, val pinPage: Boolean?, val topicIds: Set<String> = emptySet(),
+    val openedEarly: Boolean = false)
 
 /**
  * The first-run setup (port of src/ui/SetupWizardScreen.tsx): welcome with the phone's numbers and the language,
@@ -138,6 +143,10 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
     var unfinished = false
         private set
 
+    /** Setup was opened early when this process started: the app opens on the chat with its banner, not on setup. */
+    var openedEarlyAtStart = false
+        private set
+
     init {
         val ram = runCatching { ActivityManager.MemoryInfo().also { app.getSystemService(ActivityManager::class.java).getMemoryInfo(it) }.totalMem }.getOrDefault(0L)
         // Only the built-in suggested models: models added from Hugging Face come in through "Discover GGUF models"
@@ -150,12 +159,21 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
         val rec = SetupModel.recommended(services.catalog.answerModels, ram)
         _state.update { it.copy(totalRamBytes = ram, models = answer, recommendedId = rec?.id, chosenId = rec?.id, pages = guidePages()) }
         unfinished = restore()
+        openedEarlyAtStart = _state.value.openedEarly
         refreshPlans()
         // Setup left unfinished (owner, Oct 24: the app closed mid-download sat on a stuck step 4): it starts over from
         // its first page, choices kept. Install picks the download up again: files already in are skipped and the
         // index skips the articles it has, so a finished download goes straight on to the summary.
         _state.update { it.copy(files = pickedNames(), filesImported = imported().second) }
         watchStall()
+        // Opened early before the process ended: the download picks up again under the chat.
+        if (_state.value.openedEarly) install()
+    }
+
+    /** Open BOAR after a failure: setup stays (its progress, the retry), the chat shows it in a banner. */
+    fun openEarly() {
+        _state.update { it.copy(openedEarly = true, details = false) }
+        save()
     }
 
     /** Free space on the phone; -1 when Android doesn't say (a real 0 means the disk is full). */
@@ -167,7 +185,7 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
             val o = org.json.JSONObject(progressFile.readText())
             SavedProgress(o.getInt("step"), o.getString("packageId"), o.optString("chosenId").ifEmpty { null }, o.optBoolean("packageChosen"), o.optBoolean("answerChosen"),
                 o.opt("guidePage") as? String, if (o.has("pinPage")) o.getBoolean("pinPage") else null,
-                o.optJSONArray("topicIds")?.let { a -> (0 until a.length()).map(a::getString).toSet() }.orEmpty())
+                o.optJSONArray("topicIds")?.let { a -> (0 until a.length()).map(a::getString).toSet() }.orEmpty(), o.optBoolean("openedEarly"))
         }.getOrNull() ?: return false
         packageChosen = saved.packageChosen
         answerChosen = saved.answerChosen
@@ -182,6 +200,7 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
                 step = 1,
                 packageId = SetupPackage.entries.firstOrNull { it.id == saved.packageId } ?: s.packageId,
                 topicIds = saved.topicIds,
+                openedEarly = saved.openedEarly,
                 chosenId = saved.chosenId?.takeIf { id -> s.models.any { it.id == id } && saved.answerChosen } ?: s.chosenId,
                 pages = resumed.first,
                 guidePage = resumed.second,
@@ -196,7 +215,7 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
             val tmp = File(progressFile.path + ".tmp")
             tmp.writeText(org.json.JSONObject().put("step", s.step).put("packageId", s.packageId.id).put("chosenId", s.chosenId ?: "")
                 .put("packageChosen", packageChosen).put("answerChosen", answerChosen).put("guidePage", s.page.name).put("pinPage", SetupGuide.Page.PIN in s.pages)
-                .put("topicIds", org.json.JSONArray(s.topicIds.toList())).toString())
+                .put("topicIds", org.json.JSONArray(s.topicIds.toList())).put("openedEarly", s.openedEarly).toString())
             tmp.renameTo(progressFile)
         }
     }

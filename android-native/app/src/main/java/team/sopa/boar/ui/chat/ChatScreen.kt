@@ -143,6 +143,8 @@ fun ChatScreen(
     onClearQueue: () -> Unit = {},
     onMergeQueue: () -> Unit = {},
     onSkipTyping: () -> Unit = {},
+    /** Setup still running under the chat after a failed download (adam, Dec 7): its banner, under the header. */
+    setupBanner: (@Composable () -> Unit)? = null,
 ) {
     val c = Boar.colors
     // Back from the article reader (or any page), the chat is where it was (adam, Nov 12): the same answer in view.
@@ -190,6 +192,7 @@ fun ChatScreen(
         Ambient()
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
             team.sopa.boar.ui.theme.FixedSizeChrome { Header(state, onMenu, onNewChat, onOpenRoute, onSetDeepResearch) }
+            setupBanner?.invoke()
             if (state.deepResearch && !state.researchBannerHidden) DeepResearchBanner(onHideResearchBanner)
             state.loadingKey?.let { key -> LoadingBanner(state.loadingModel, state.loadingEngine, state.loadingSince, t(key)) }
             state.loadNote?.let { LoadNoteBanner(it, onDismissLoadNote, onRetryLessMemory, onLoadAnyway, onOpenModels) }

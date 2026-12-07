@@ -370,6 +370,10 @@
     <string name="native_setup_topicsTitle" formatted="false">Adicione temas</string>
     <string name="native_setup_topicsSub" formatted="false">Escolha o que te interessa. Cada tema baixa junto com o pacote, e dá para mudar depois em Conhecimento.</string>
     <string name="native_setup_topicsAdded" formatted="false">+{{size}} com {{count}} temas</string>
+    <string name="native_setup_pendingNoAnswer" formatted="false">O BOAR responde quando a configuração terminar.</string>
+    <string name="native_setup_pendingFailed" formatted="false">Um download falhou. O BOAR responde quando a configuração terminar. Toque para ver.</string>
+    <string name="native_setup_pendingRunning" formatted="false">Configurando: {{pct}}%. O BOAR responde quando terminar.</string>
+    <string name="native_setup_totalFailed" formatted="false">Download falhou</string>
     <string name="native_models_emptyFilter" formatted="false">Nenhum modelo aqui. Escolha Todos para ver todos.</string>
     <string name="native_models_nowUsing" formatted="false">Agora respondendo com {{model}}</string>
     <string name="native_models_switchBusy" formatted="false">O BOAR ainda está respondendo. Pare a resposta e escolha {{model}} de novo.</string>

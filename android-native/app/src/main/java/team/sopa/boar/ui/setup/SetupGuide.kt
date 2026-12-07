@@ -76,7 +76,7 @@ internal fun SetupGuidePage(state: SetupState, vm: SetupViewModel, themeId: Stri
     androidx.compose.runtime.key(page) { StepScreen(footer = {
         if (page == Page.READY) {
             // The page's subtitle already says when it opens: no note here, so large text keeps room for the page.
-            PrimaryButton(t("flows.onboarding.open"), enabled = state.finished, onClick = onDone)
+            PrimaryButton(t("flows.onboarding.open"), enabled = state.canOpen, onClick = onDone)
         // A page with its own action (Add files, Set a PIN, Allow notifications) keeps that one as the strong button;
         // skipping is quieter.
         } else if (skippable) SecondaryButton(t("native.setupGuide.skip"), trailing = team.sopa.boar.R.drawable.ic_arrow_forward) { vm.guideNext() }
