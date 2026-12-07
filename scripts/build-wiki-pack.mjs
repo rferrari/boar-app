@@ -19,6 +19,9 @@
 //   redirects(title, article_id)           alternative titles → article
 //   df(term, doc)                          document counts of common index terms (query-time idf)
 //   lead_vecs(article_id, scale, vec)      int8 embedding of the article's lead chunk
+//   chunk_vecs(chunk_id, scale, vec)       optional, not written here (boar-pack-builder's --chunk-vecs): int8 embedding
+//                                          of every chunk; the app ranks the search's 24 passages by it (PassageRerank).
+//                                          --embed-only with another model drops it
 //   article_meta(article_id, url, license) optional: per-article source URL and license (multi-source packs)
 //
 // The approach (tiering by pageviews, contentless index over compressed blocks,
@@ -33,7 +36,7 @@ import { constants as zc, zstdCompressSync, zstdDecompressSync } from "node:zlib
 import { parseArgs } from "node:util";
 import { asyncBufferFromFile, parquetMetadataAsync, parquetReadObjects } from "hyparquet";
 import { compressors } from "hyparquet-compressors";
-import { capText, wikiLicense, chunkArticle, remainderText, cleanWikivoyage, infoboxText, isTable, leadCacheFile, leadChunkIndex, leadOf, parseDumpPage, parseIndexLine, parseRedirectRows, normalizeUrl, embedOnlyMeta } from "./lib/wiki-pack-lib.mjs";
+import { capText, wikiLicense, chunkArticle, remainderText, cleanWikivoyage, infoboxText, isTable, leadCacheFile, leadChunkIndex, leadOf, parseDumpPage, parseIndexLine, parseRedirectRows, normalizeUrl, embedOnlyMeta, chunkVecsStay } from "./lib/wiki-pack-lib.mjs";
 import { quantizeInt8, wholeNumber } from "./lib/knowledge-pack-lib.mjs";
 import { commandLines, fileLines } from "./lib/lines.mjs";
 import { EMBEDDING_MODEL, embedChunks, ensureEmbeddingModel, sha256File, useEmbeddingModel } from "./lib/embedding.mjs";
@@ -724,6 +727,12 @@ async function main() {
                INSERT INTO df SELECT term, doc FROM temp.fts_v WHERE doc >= ${DF_MIN};`);
   }
   const embedCaches = opts.embed ? await addLeadEmbeddings(w.db, opts) : [];
+  // --embed-only with another model: the passage vectors (chunk_vecs) are the old model's, so they go (chunkVecsStay).
+  if (stored && opts.embed && !chunkVecsStay(stored.embeddingModelSha256, EMBEDDING_MODEL.sha256)
+      && w.db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'chunk_vecs'").get()) {
+    w.db.exec("DROP TABLE chunk_vecs");
+    log(`chunk_vecs dropped: made by ${stored.embeddingModelSha256?.slice(0, 12) || "no model"}, the leads now by ${EMBEDDING_MODEL.sha256.slice(0, 12)}`);
+  }
 
   const meta = {
     format: "boar-knowledge-pack",

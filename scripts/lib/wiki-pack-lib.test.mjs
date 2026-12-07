@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   capText,
+  chunkVecsStay,
   embedOnlyMeta,
   leadCacheFile,
   remainderText,
@@ -254,5 +255,14 @@ describe("remainderText", () => {
     const rest = remainderText(art, cut, art.indexOf("### A1") + 3);
     expect(rest).toBe("## A\n\nAlpha para two.");
     expect(remainderText(art, 10000)).toBe("");
+  });
+});
+
+describe("chunkVecsStay", () => {
+  it("keeps a pack's chunk_vecs only when the leads are embedded again with the model that made them", () => {
+    expect(chunkVecsStay("aa", "aa")).toBe(true);
+    expect(chunkVecsStay("aa", "bb")).toBe(false);
+    expect(chunkVecsStay("", "")).toBe(false);
+    expect(chunkVecsStay(undefined, "bb")).toBe(false);
   });
 });

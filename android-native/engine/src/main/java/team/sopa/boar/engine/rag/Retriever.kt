@@ -28,6 +28,16 @@ class Retriever(
     private val floors: SearchModelFloors = SearchModelFloors.BGE_SMALL,
 ) {
     /**
+     * V24 (PassageRerank): when every installed format-2 pack stores its passages' vectors from this search model, the
+     * search takes PassageRerank.POOL passages and keeps the [retrieve] topK closest to the question by those vectors.
+     * On by default; false only to compare with the search before it (the desktop's RetrievalProbe).
+     */
+    @Volatile var passageRerank: Boolean = true
+
+    /** NothingRelevant applies once the question's language's packs hold this many articles (tests lower it). */
+    @Volatile var nothingRelevantMinArticles: Long = NothingRelevant.MIN_ARTICLES
+
+    /**
      * Loads what the first search would otherwise load, so it can run when the app opens or a pack is installed: the
      * Portuguese-to-English names' index (F3: 3.6 s of the first Portuguese search), the knowledge base's embeddings and
      * each pack's lead vectors when the search model has a meaning floor (most of the first search's 2 s). Each is read once; a search that arrives meanwhile waits
@@ -52,6 +62,8 @@ class Retriever(
 
         fun given(text: String, vec: FloatArray?) { if (vec != null) vectors[text] = vec }
         fun vec(text: String): FloatArray = vectors.getOrPut(text) { embed(text) }
+        /** [text]'s vector if this search already has it; never embeds. */
+        fun cached(text: String): FloatArray? = vectors[text]
         fun lexical(text: String, vec: FloatArray, limit: Int, ownOnly: Boolean) =
             kbLexical.getOrPut(Triple(text, limit, ownOnly)) { kb.lexicalSearch(text, vec, limit, ownOnly) }
         fun semantic(text: String, vec: FloatArray, limit: Int, floor: Double, ownOnly: Boolean) =
@@ -67,7 +79,13 @@ class Retriever(
         val run = SearchRun().apply { given(query, queryVec) }
         if (!params.ownOnly) {
             // A question about BOAR itself: its own passages (guide and FAQ, BoarPack) first, then the search as before.
-            if (!BoarPack.aboutBoar(query)) return OwnFiles.dropCoveredCards(retrieveAll(run, query, topK, queryVec, includeWikiPacks, params))
+            if (!BoarPack.aboutBoar(query)) {
+                // V24: a wider search ranked by each passage's own vector, when the packs store them (else null: as before).
+                val rerank = (if (passageRerank && includeWikiPacks) PassageRerank.of(packs(), kb, floors.modelSha256) else null)
+                    ?: return nothingRelevant(query, OwnFiles.dropCoveredCards(retrieveAll(run, query, topK, queryVec, includeWikiPacks, params)), includeWikiPacks, run)
+                val pool = OwnFiles.dropCoveredCards(retrieveAll(run, query, maxOf(PassageRerank.POOL, topK), queryVec, includeWikiPacks, params))
+                return nothingRelevant(query, rerank.rerank(pool, run.vec(query), topK), includeWikiPacks, run)
+            }
             val vec = run.vec(query)
             val lang = if (team.sopa.boar.engine.answer.AnswerLanguage.of(query) == team.sopa.boar.engine.answer.AnswerLanguage.Lang.PT) "pt" else "en"
             // A question to BOAR about itself reads "What BOAR is" and "Plugins" first (adam, 30 Nov): every BOAR passage is a candidate.
@@ -84,6 +102,26 @@ class Retriever(
         val found = OwnFiles.dropCoveredCards(retrieveAll(run, query, topK, vec, includeWikiPacks, params))
         if (!OwnFiles.aboutTheFiles(query)) return found
         return OwnFiles.withOpenings(found, kb.openingParts(files.map { it.docId }), topK, maxOf(topK, OwnFiles.OVERVIEW_MAX_FILES))
+    }
+
+    /**
+     * NothingRelevant: no passages when the question names a word no installed pack has and nothing found spells it
+     * (an invented name gets its closest look-alike otherwise). [found] as it is when the switch is off.
+     */
+    private fun nothingRelevant(query: String, found: List<Chunk>, includeWikiPacks: Boolean, run: SearchRun): List<Chunk> =
+        declineOrKeep(query, found, includeWikiPacks).also { sent ->
+            // Nothing sent: the answer's note may read the question as health by its meaning (HealthMeaning), from the
+            // vector this search already computed (none is embedded for it).
+            if (sent.isEmpty()) HealthMeaning.remember(query, run.cached(query), floors.modelSha256)
+        }
+
+    private fun declineOrKeep(query: String, found: List<Chunk>, includeWikiPacks: Boolean): List<Chunk> {
+        if (!NothingRelevant.enabled || !includeWikiPacks) return found
+        val missing = NothingRelevant.missingWords(query, runCatching { packs() }.getOrDefault(emptyList()), found, nothingRelevantMinArticles)
+        if (missing.isEmpty()) return found
+        // The answer's note names them (NothingRelevant.userNote).
+        NothingRelevant.remember(query, NothingRelevant.questionWords(query, missing))
+        return emptyList()
     }
 
     /** The user's switched-on files, for the prompt's list of them (OwnFiles.note). */

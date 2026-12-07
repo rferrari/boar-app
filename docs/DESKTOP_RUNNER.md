@@ -117,6 +117,7 @@ kill "$(cat "${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/boar-serve-18080.pid")"
 | `BOAR_DESKTOP_PROMPT_LOG` | none | A file that gets every prompt sent to the model, one JSON string per line |
 | `BOAR_DESKTOP_COMMIT` | `git rev-parse --short=8 HEAD` | The commit in the rows' `appVersion` (`<versionName>-desktop-<commit>`) |
 | `BOAR_DESKTOP_VERBOSE` | unset | Set: the engine's debug log lines on stderr |
+| `BOAR_DESKTOP_PASSAGE_RERANK` | on | `off`: the search before V24 (the rerank by stored passage vectors, `PassageRerank`), to compare a run with the app's. V24 is on only when every pack stores `chunk_vecs` from the search model; the log says which |
 | `LLAMA_SERVER`, `LLAMA_CUDART` | | `serve.sh`: the llama-server binary, and its CUDA runtime folder |
 
 ## Arms
@@ -189,3 +190,15 @@ server tokenized it to the same length.
 - No Boar Labs: no plugin tools or checks, and no plugins note in the prompt of a question about BOAR itself (a build
   without experimental features). No time limits on a stage, as the phone's bench runner.
 - Memory (`peakRssBytes`) is the JVM's, not an app's.
+
+## The search alone: RetrievalProbe
+
+`RetrievalProbe` (engine tests, skipped unless `BOAR_PROBE_SETS` is set) runs only the chat's source step (classify,
+`Retriever.retrieve(question, 4)`, `Compress.forAnswer`) and writes one row per question with the sources sent, their
+tokens and the search time: no answer model. Arms (`BOAR_PROBE_ARMS`): `base` (the search before V24), `app` (the app's
+search as it ships) and `V24ref` (the Dec 4 measurement's V24, outside the app, embedding passages that have no stored
+vector; a pack with `chunk_vecs` from the search model gives its stored ones). `BOAR_PROBE_SETS` is `label=file;label=file`
+(a bench topic, or a device request: its questions, queries or preset); the other variables are the runner's, with its defaults (`BOAR_DESKTOP_PACKS`,
+`BOAR_DESKTOP_EMBEDDING`, `BOAR_DESKTOP_KB` with `BOAR_DESKTOP_NO_KB=1` for an empty one, `BOAR_DESKTOP_OUT`,
+`BOAR_DESKTOP_LIB_DIR`), plus `BOAR_PROBE_REPEAT` (searches per question, median time; each search forgets the
+packs' remembered scans and stems first, as a new question would find them).

@@ -113,10 +113,16 @@ class StagedAnswer(
         var sources: List<Chunk> = emptyList()
         var keyFacts: List<KeyFact> = emptyList()
         var retrievalMs: Double? = null
+        var searchedFor: String? = null
+        // The search itself came back empty (not a passage Compress then left out for the prompt's budget).
+        var foundNone = false
         // A question to BOAR about itself searches its guide even as a "conversation" (X6, 1 Dec).
-        if (!retrievalIrrelevant(task) || team.sopa.boar.engine.rag.BoarPack.searchesAnyway(req.query)) {
+        val searched = !retrievalIrrelevant(task) || team.sopa.boar.engine.rag.BoarPack.searchesAnyway(req.query)
+        if (searched) {
             emit(StagedEvent.Step(StagedStep.SOURCES))
             val found = FollowUp.search(req.query, req.history, { c: Chunk -> "${c.title} ${c.body}" }) { retrieve(it, AnswerPipeline.ANSWER_CONTEXT_CHUNKS) }
+            searchedFor = found.searchedFor
+            foundNone = found.chunks.isEmpty()
             sources = (context?.invoke(found.searchedFor, found.chunks, task) ?: Compress.forAnswer(found.searchedFor, found.chunks, task)).chunks
             keyFacts = keyFacts(found.searchedFor, sources)
             retrievalMs = now()
@@ -134,8 +140,13 @@ class StagedAnswer(
         // The picked style's whole answer at its budget (the same prompt as AnswerPipeline's), or Succinct's short one.
         val whole = req.styleReminder != null
         val budget = if (whole) req.maxTokens else INTRO_TOKENS.coerceAtMost(req.maxTokens)
+        // The search ran and found nothing: the note that the library has nothing on it (NothingRelevant).
+        val nothingFound = searched && foundNone && sources.isEmpty() && team.sopa.boar.engine.rag.NothingRelevant.enabled
+        val missing = if (nothingFound) team.sopa.boar.engine.rag.NothingRelevant.declinedWords(searchedFor ?: req.query) else emptyList()
+        // A health or first-aid question: the note asks for well-established guidance and medical help instead.
+        val healthNote = nothingFound && team.sopa.boar.engine.rag.NothingRelevant.healthNote(req.query, searchedFor ?: req.query)
         val written = StringBuilder()
-        var metrics = generate(session, prompt(session, req.query, sources, req.systemPrompt, req.history, req.styleReminder ?: req.shortReminder, req.enableThinking, note = req.note), budget) { piece ->
+        var metrics = generate(session, prompt(session, req.query, sources, req.systemPrompt, req.history, req.styleReminder ?: req.shortReminder, req.enableThinking, note = req.note, nothingFound = nothingFound, missing = missing, health = healthNote), budget) { piece ->
             if (times.introFirstMs == null) times = times.copy(introFirstMs = now())
             written.append(piece)
             emit(StagedEvent.Piece(StagedStep.ANSWER, piece))
@@ -146,7 +157,7 @@ class StagedAnswer(
         if (text.isEmpty() && written.isNotBlank() && budget < req.maxTokens && !shouldStop()) {
             emit(StagedEvent.Restart)
             written.setLength(0)
-            metrics = generate(session, prompt(session, req.query, sources, req.systemPrompt, req.history, req.shortReminder, req.enableThinking, note = req.note), req.maxTokens) { piece ->
+            metrics = generate(session, prompt(session, req.query, sources, req.systemPrompt, req.history, req.shortReminder, req.enableThinking, note = req.note, nothingFound = nothingFound, missing = missing, health = healthNote), req.maxTokens) { piece ->
                 written.append(piece)
                 emit(StagedEvent.Piece(StagedStep.ANSWER, piece))
             }
@@ -176,11 +187,11 @@ class StagedAnswer(
     }
 
     private suspend fun prompt(session: TextModel, query: String, sources: List<Chunk>, systemPrompt: String?, history: ConversationHistory?, reminder: String?, thinking: Boolean,
-                               note: String? = null): Pair<String, List<String>> =
+                               note: String? = null, nothingFound: Boolean = false, missing: List<String> = emptyList(), health: Boolean = false): Pair<String, List<String>> =
         if (session.hasChatTemplate) {
-            val f = session.formatChat(RagPure.assembleChatMessages(query, sources, systemPrompt, history, reminder, filesNote = note).map { ChatMessage(it.role, it.content) }, enableThinking = thinking)
+            val f = session.formatChat(RagPure.assembleChatMessages(query, sources, systemPrompt, history, reminder, filesNote = note, nothingFound = nothingFound, nothingFoundWords = missing, nothingFoundHealth = health).map { ChatMessage(it.role, it.content) }, enableThinking = thinking)
             f.prompt to f.stops
-        } else RagPure.assemblePrompt(query, sources, systemPrompt, history, reminder, filesNote = note) to AnswerPipeline.DEFAULT_STOP_SEQUENCES
+        } else RagPure.assemblePrompt(query, sources, systemPrompt, history, reminder, filesNote = note, nothingFound = nothingFound, nothingFoundWords = missing, nothingFoundHealth = health) to AnswerPipeline.DEFAULT_STOP_SEQUENCES
 
     companion object {
         /** A short answer's cap: Succinct's two or three sentences with room to finish one. */

@@ -387,6 +387,15 @@ export function parsePageviewLine(line) {
  * params and name stay unless this run gives new ones; only embedTop is this run's. Throws when the pack's language
  * isn't this run's: its keyword index was built with that language's tokenizer.
  */
+/**
+ * --embed-only: a pack's chunk_vecs (boar-pack-builder's --chunk-vecs) stay only when the leads are embedded again with
+ * the model that made them (meta.embeddingModelSha256 before and after). Another model would leave them looking
+ * current, and the app ranks passages by them (PassageRerank) against a question that other model embedded.
+ */
+export function chunkVecsStay(storedSha, runSha) {
+  return !!storedSha && storedSha === runSha;
+}
+
 export function embedOnlyMeta(stored, run) {
   // A pack built before --lang has no meta.language: it is English (its keyword index has the Porter stemmer).
   const language = stored.language || "en";

@@ -344,6 +344,8 @@ class WikiPack private constructor(
     /** Articles in the pack: the named-title gate scales with it. */
     val articleCount: Long = 0,
     private val hasLeadVecs: Boolean = false,
+    /** The pack stores a vector for every passage (chunk_vecs, the builder's --chunk-vecs). */
+    private val hasChunkVecs: Boolean = false,
 ) {
     var tuning = PackTuning()
     private val blocks = lru<Long, ByteArray>(16)
@@ -365,19 +367,58 @@ class WikiPack private constructor(
 
     private val stemsMemo = lru<String, List<Stem>>(256)
 
-    private fun stemsOf(text: String): List<Stem> {
+    private fun stemsOf(text: String): List<Stem> =
+        termDocs(text).mapNotNull { (term, doc) -> if (doc != null && doc > 0) Stem(term, ln(nIndexed / doc)) else null }
+
+    /** FTS5's terms for the content words of [text], each with its passage count (null: none). Remembered per text. */
+    private fun termDocs(text: String): List<Pair<String, Long?>> {
+        synchronized(termsMemo) { termsMemo[text] }?.let { return it }
         val words = Regex("[\\p{L}\\p{N}]+").findAll(text.lowercase()).map { it.value }.filter { it.length > 1 && it !in WikiPackText.STOPWORDS }.toList()
         if (words.isEmpty()) return emptyList()
         db.execute("DELETE FROM temp.qtok")
         db.execute("INSERT INTO temp.qtok (x) VALUES (?)", listOf(words.joinToString(" ")))
         val terms = db.query("SELECT term FROM temp.qtok_v") { it.string(0)!! }
-        val out = ArrayList<Stem>()
-        for (term in terms) {
-            val doc = (if (hasDf) db.query("SELECT doc FROM df WHERE term = ?", listOf(term)) { it.long(0) }.firstOrNull() else null)
-                ?: db.query("SELECT doc FROM temp.fts_v WHERE term = ?", listOf(term)) { it.long(0) }.firstOrNull()
-            if (doc != null && doc > 0) out += Stem(term, ln(nIndexed / doc))
-        }
+        val out = terms.map { term -> term to docCount(term) }
+        synchronized(termsMemo) { termsMemo[text] = out }
         return out
+    }
+
+    /** Passages holding FTS5 [term] (the df table for frequent terms, else the index), or null: none. */
+    private fun docCount(term: String): Long? =
+        (if (hasDf) db.query("SELECT doc FROM df WHERE term = ?", listOf(term)) { it.long(0) }.firstOrNull() else null)
+            ?: db.query("SELECT doc FROM temp.fts_v WHERE term = ?", listOf(term)) { it.long(0) }.firstOrNull()
+
+    private val termsMemo = lru<String, List<Pair<String, Long?>>>(256)
+
+    /**
+     * The words of [text] no passage of this pack has (FTS5's own terms, so stemmed and without accents; numbers alone
+     * aside): "Glamsterveld", "pluronium". NothingRelevant's signal.
+     */
+    fun unknownTerms(text: String): List<String> =
+        termDocs(text).filter { (term, doc) -> (doc == null || doc <= 0) && !term.all { it.isDigit() } }.map { it.first }
+
+    /**
+     * Some passage of this pack has one of [words] (FTS5's terms for them, so stemmed and without accents): RealWords'
+     * check that "cozinhei" is a form of "cozinhar". Not remembered, one tokenizing statement for all, stops at the first.
+     */
+    fun hasAnyWord(words: Collection<String>): Boolean {
+        val ws = words.map { it.lowercase() }.filter { it.isNotEmpty() && WORD_ONLY.matches(it) }
+        if (ws.isEmpty()) return false
+        db.execute("DELETE FROM temp.qtok")
+        db.execute("INSERT INTO temp.qtok (x) VALUES (?)", listOf(ws.joinToString(" ")))
+        val terms = db.query("SELECT term FROM temp.qtok_v") { it.string(0)!! }
+        return terms.any { (docCount(it) ?: 0) > 0 }
+    }
+
+    private val WORD_ONLY = Regex("[\\p{L}\\p{N}]+")
+
+    /** FTS5's terms for one [word] (none for an empty or non-word one), not remembered: NothingRelevant maps its unknown terms back to the question's words. */
+    fun termsOf(word: String): List<String> {
+        val w = word.lowercase()
+        if (w.isEmpty() || !WORD_ONLY.matches(w)) return emptyList()
+        db.execute("DELETE FROM temp.qtok")
+        db.execute("INSERT INTO temp.qtok (x) VALUES (?)", listOf(w))
+        return db.query("SELECT term FROM temp.qtok_v") { it.string(0)!! }
     }
 
     /** Rarest-first stems, dropping those in more than [maxDf] of chunks while [keepMin] rarer ones remain. */
@@ -781,6 +822,13 @@ class WikiPack private constructor(
     private class Scan(val vec: FloatArray, val floor: Double, val pool: Int, val result: List<Pair<Long, Double>>)
     private val scanMemo = ArrayDeque<Scan>()
 
+    /** Forgets the remembered scans and stems (RetrievalProbe: each timing sample searches as a new question would). */
+    internal fun forgetQueries() {
+        synchronized(scanMemo) { scanMemo.clear() }
+        synchronized(stemsMemo) { stemsMemo.clear() }
+        synchronized(termsMemo) { termsMemo.clear() }
+    }
+
     /** Meaning scans run (tests: a vector already scanned isn't scanned again). */
     @Volatile var meaningScans = 0
         private set
@@ -849,6 +897,22 @@ class WikiPack private constructor(
         }.getOrDefault(emptyMap())
     }
 
+    /**
+     * The pack stores a vector for each passage (chunk_vecs) made by the search model with this GGUF SHA-256 (its
+     * meta.embeddingModelSha256): then those vectors can be compared with a question that model embedded.
+     */
+    fun hasChunkVectorsFrom(searchModelSha256: String?): Boolean =
+        hasChunkVecs && !searchModelSha256.isNullOrEmpty() && meta["embeddingModelSha256"] == searchModelSha256
+
+    /** The stored int8 vectors of these passages (chunks.id), for those that have one. Primary-key reads: 24 cost about a millisecond. */
+    fun chunkVectors(ids: List<Long>): Map<Long, ByteArray> {
+        if (ids.isEmpty() || !hasChunkVecs) return emptyMap()
+        val distinct = ids.distinct()
+        return runCatching {
+            db.query("SELECT chunk_id, vec FROM chunk_vecs WHERE chunk_id IN (${distinct.joinToString(",") { "?" }})", distinct) { it.long(0) to it.blob(1)!! }.toMap()
+        }.getOrDefault(emptyMap())
+    }
+
     /** Closes the pack's database (after a pack is removed or replaced). */
     fun close() = db.close()
 
@@ -896,7 +960,7 @@ class WikiPack private constructor(
                 ?: db.query("SELECT COUNT(*) FROM articles") { it.long(0) }.firstOrNull() ?: 0L
             return WikiPack(
                 db, zstd, meta, indexed, "redirects" in tables, "df" in tables, "article_meta" in tables, topicSources, wikiSource,
-                articles, "lead_vecs" in tables,
+                articles, "lead_vecs" in tables, "chunk_vecs" in tables,
             )
         }
 
