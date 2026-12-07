@@ -489,11 +489,14 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
         job = safeScope.launch(Dispatchers.IO) {
             for (a in assets) {
                 if (store.status(a).present) update(a) { it.copy(done = true, bytesDone = a.sizeBytes) }
-                else if (!fetch(a)) return@launch
+                // A failed file doesn't stop the others (adam, Dec 7: a rate limit on one shouldn't hold the rest); out of
+                // space, the rest wouldn't fit either.
+                else if (!fetch(a) && _state.value.failed.any { it.storage }) return@launch
                 // The search model may have just arrived: files picked meanwhile can go in.
                 importQueued()
             }
-            index()
+            // The index waits until every file is in: Try again downloads the failed ones, then it runs.
+            if (_state.value.failed.isEmpty()) index()
         }
     }
 

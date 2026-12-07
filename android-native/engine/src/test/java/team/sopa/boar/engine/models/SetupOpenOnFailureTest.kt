@@ -43,4 +43,11 @@ class SetupOpenOnFailureTest {
                 assertTrue("$dir $k", s.contains(k))
         }
     }
+
+    @Test fun `a failed file doesn't stop the others, unless the phone is out of space`() {
+        // adam, Dec 7: "instead stoping on failed downloads, move to the next. maybe its rate limit".
+        assertTrue(vm.contains("else if (!fetch(a) && _state.value.failed.any { it.storage }) return@launch"))
+        // The index waits until nothing failed.
+        assertTrue(vm.contains("if (_state.value.failed.isEmpty()) index()"))
+    }
 }
