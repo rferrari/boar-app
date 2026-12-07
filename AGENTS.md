@@ -215,7 +215,7 @@ First launch shows a one-time setup that downloads:
   phones), Qwen3 1.7B (about 1.1 GB) below that (`SetupModel.recommended` in the engine). The
   user can pick another one. On 12 GB phones LFM2.5 8B is also badged, as the fast pick.
 - Granite Embedding R2 (granite-embedding-97m-multilingual-r2, 115 MB), the search (embedding) model.
-- a knowledge package: Encyclopedia (with the Wikipedia Vital Articles pack, about 284 MB,
+- a knowledge package: Encyclopedia (with the Wikipedia Vital Articles pack, about 405 MB, and for a Portuguese user the Portuguese core, about 344 MB,
   from the GitHub release `knowledge-packs`) when it fits in the free space, else Essential.
 
 While it downloads, setup walks through its own pages (look, answer styles, your files, the

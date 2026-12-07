@@ -47,6 +47,7 @@ import team.sopa.boar.engine.models.ModelOrder
 import team.sopa.boar.models.ModelsState
 import team.sopa.boar.models.ModelsViewModel
 import team.sopa.boar.models.Row as AssetRow
+import team.sopa.boar.ui.assetDescription
 import team.sopa.boar.ui.t
 import team.sopa.boar.ui.theme.Boar
 import team.sopa.boar.ui.theme.BrandType
@@ -233,8 +234,11 @@ private fun CatalogCard(item: CatalogAsset, row: AssetRow?, active: Boolean, ram
             team.sopa.boar.labs.LabHooks.CatalogCardHint(item)
         }
         // Line height follows the text size (a fixed 18 sp packed the lines at Large).
-        // Models added before the rename keep the old name in their saved description.
-        Text(plugin?.model?.noteKey?.let { t(it) } ?: item.description.replace("not vetted by aoair", "not vetted by BOAR"), style = Boar.type.caption.let { it.copy(lineHeight = it.fontSize * 1.4f) }, color = c.textSecondary)
+        // Models added before the rename keep the old name in their saved description (assetDescription); a pack's is in the
+        // user's language, cut at 120 characters with "… more" (adam, Dec 7).
+        val captionStyle = Boar.type.caption.let { it.copy(lineHeight = it.fontSize * 1.4f) }
+        if (corpus && plugin == null) team.sopa.boar.ui.PackDescriptionText(item, captionStyle, c.textSecondary)
+        else Text(plugin?.model?.noteKey?.let { t(it) } ?: assetDescription(item), style = captionStyle, color = c.textSecondary)
         if (corpus && present && onLicence != null) Row(
             Modifier.clip(RoundedCornerShape(6.dp)).clickable(onClickLabel = t("native.licences.title")) { onLicence(item.id) }.padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),

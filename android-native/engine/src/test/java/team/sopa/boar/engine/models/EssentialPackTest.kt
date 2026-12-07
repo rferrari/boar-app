@@ -14,7 +14,7 @@ import java.io.File
 
 /**
  * Backlog 11: the JSON article sets leave the catalog and the APK. corpus-full (4,000 random articles) is dropped;
- * corpus-standard (1,000) becomes the Essential knowledge pack (wiki-essential), the whole library of a phone with no
+ * corpus-standard (1,000) becomes the Essential knowledge pack (wiki-essential-en-5500c-r2), the whole library of a phone with no
  * room for the Encyclopedia; the 300 built-in articles stay in the APK.
  */
 class EssentialPackTest {
@@ -27,9 +27,9 @@ class EssentialPackTest {
         val vm = File("../app/src/main/java/team/sopa/boar/setup/SetupViewModel.kt").readText()
         assertTrue(vm.contains("ESSENTIAL(\"essential\", \"full\")"))
         val essential = packs("full")
-        assertEquals(listOf("wiki-essential"), essential.map { it.id })
+        assertEquals(listOf("wiki-essential-en-5500c-r2"), essential.map { it.id })
         assertEquals("sqlite-pack", essential.single().format)
-        assertEquals("corpus/wiki-essential.sqlite", essential.single().filename)
+        assertEquals("corpus/wiki-essential-en-5500c-r2.sqlite", essential.single().filename)
         // BOAR's Hugging Face first, its GitHub release as the backup (adam, Dec 3).
         assertTrue(essential.single().sourceUrl.startsWith("https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/"))
         assertTrue(essential.single().fallbackUrl!!.startsWith("https://github.com/rferrari/boar-app/releases/download/knowledge-packs/"))
@@ -37,8 +37,9 @@ class EssentialPackTest {
         assertTrue(essential.single().sizeBytes in 1_000_000L..60_000_000L)
     }
 
-    @Test fun `the Encyclopedia is Essential plus the Vital Articles pack`() {
-        assertEquals(listOf("wiki-essential", "wiki-vital5"), packs("encyclopedia").map { it.id })
+    @Test fun `the Encyclopedia is Essential plus the Vital Articles pack, and the Portuguese core for Portuguese users`() {
+        assertEquals(listOf("wiki-essential-en-5500c-r2", "wiki-vital5-en-5500c-r2"), packs("encyclopedia").map { it.id })
+        assertEquals(listOf("wiki-vital5-pt-6000c-r2"), catalog.tier("encyclopedia")!!.corpusPackIdsByLanguage["pt"])
     }
 
     @Test fun `corpus-full and corpus-standard are no longer offered or downloaded`() {
@@ -54,7 +55,7 @@ class EssentialPackTest {
         // with another model would download and then be ignored, leaving a small phone with the built-in articles only.
         val search = catalog.models.single { it.kind == AssetKind.EMBEDDING && it.required }
         val raw = Json.parseToJsonElement(catalogText).jsonObject["models"]!!.jsonArray.map { it.jsonObject }
-        val packIds = catalog.tiers.flatMap { it.corpusPackIds }.toSet()
+        val packIds = catalog.tiers.flatMap { it.corpusPackIds + it.corpusPackIdsByLanguage.values.flatten() }.toSet()
         assertTrue(packIds.isNotEmpty())
         for (id in packIds) {
             val entry: JsonObject = raw.single { it["id"]!!.jsonPrimitive.content == id }
@@ -72,7 +73,7 @@ class EssentialPackTest {
         assertEquals("models/embedding.gguf", search.filename)
         assertTrue(catalog.models.none { it.sha256 == SearchModelFloors.BGE_SMALL_SHA256 })
         // The Encyclopedia's Vital Articles pack is the r2 build, not the bge-small one on knowledge-pack-v1.
-        val vital = catalog.byId("wiki-vital5")!!
+        val vital = catalog.byId("wiki-vital5-en-5500c-r2")!!
         assertFalse(vital.sourceUrl.contains("/knowledge-pack-v1/"))
     }
 

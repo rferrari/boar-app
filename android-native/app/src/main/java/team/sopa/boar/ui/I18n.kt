@@ -48,6 +48,17 @@ object I18n {
     }
 }
 
+/**
+ * A catalog asset's description in the user's language: a knowledge pack's packs.<id>.description (adam, Dec 7), else
+ * the catalog's English. Models added before the rename keep the old name in their saved description.
+ */
+@Composable
+fun assetDescription(asset: team.sopa.boar.engine.models.CatalogAsset): String {
+    val key = "packs.${asset.id}.description"
+    val text = t(key)
+    return if (text != key) text else asset.description.replace("not vetted by aoair", "not vetted by BOAR")
+}
+
 /** t("chatScreen.roleYou") in a composable. */
 @Composable
 fun t(key: String, vararg args: Pair<String, Any?>): String = I18n.t(LocalContext.current, key, *args)

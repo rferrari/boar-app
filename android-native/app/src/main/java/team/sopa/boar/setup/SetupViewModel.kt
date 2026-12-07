@@ -407,11 +407,17 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
     fun isHeavy(m: CatalogAsset) = SetupModel.heavyForPhone(m, _state.value.totalRamBytes)
     fun isPicked(m: CatalogAsset) = SetupModel.picked(m, _state.value.totalRamBytes)
 
-    /** The package's files: the required ones (search model), the chosen answer model and the tier's collections. */
+    /** The language setup offers packs for: the one picked on its welcome page, else the phone's ("pt" gets the Portuguese core). */
+    private fun setupLanguage(): String = services.settings.languageId ?: java.util.Locale.getDefault().language
+
+    /**
+     * The package's files: the required ones (search model), the chosen answer model and the tier's collections for the
+     * user's language (the Encyclopedia adds the Portuguese core for a Portuguese user, adam Dec 7).
+     */
     private fun assetsOf(p: SetupPackage): List<CatalogAsset> {
         val catalog = services.catalog
         val chosen = _state.value.chosenId?.let(catalog::byId)
-        val packs = catalog.tier(p.tierId)?.corpusPackIds.orEmpty().mapNotNull(catalog::byId)
+        val packs = catalog.tier(p.tierId)?.packIdsFor(setupLanguage()).orEmpty().mapNotNull(catalog::byId)
         return (catalog.models.filter { it.required && it.kind != AssetKind.LLM } + listOfNotNull(chosen) + packs).distinctBy { it.id }
     }
 

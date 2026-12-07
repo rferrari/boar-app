@@ -22,7 +22,7 @@ class PackLicencesTest {
     )
 
     @Test fun `a topic pack's name, licence, notice, sources and built day come from its meta`() {
-        val l = PackLicences.of("topic-arts-pt", topicMeta)
+        val l = PackLicences.of("wiki-arts-pt-150kc-r2", topicMeta)
         assertEquals("Artes, literatura e música (português)", l.name)
         assertEquals("CC BY-SA 4.0 (Wikipedia); Domínio público (Wikisource)", l.license)
         assertTrue(l.notice!!.startsWith("Artes. A BOAR topic pack"))
@@ -39,7 +39,7 @@ class PackLicencesTest {
     }
 
     @Test fun `a core pack without a notice still shows its licence, and no notice`() {
-        val l = PackLicences.of("wiki-core-en.v2", mapOf("name" to "Encyclopedia core (English)", "license" to "CC BY-SA 4.0 (Wikipedia)",
+        val l = PackLicences.of("wiki-vital5-en-5500c-r2", mapOf("name" to "Encyclopedia core (English)", "license" to "CC BY-SA 4.0 (Wikipedia)",
             "sources" to """{"enwiki":{"dataset":"HuggingFaceFW/finewiki (enwiki)","articles":49156}}"""))
         assertNull(l.notice)
         assertEquals(setOf(PackCredit.WIKIPEDIA_EN), l.credits)
@@ -49,7 +49,7 @@ class PackLicencesTest {
     }
 
     @Test fun `the law pack is legal, by its law-text source or by a disclaimer key`() {
-        assertTrue(PackLicences.of("topic-law-pt", mapOf("sources" to lawSources)).legal)
+        assertTrue(PackLicences.of("law-lusophone-pt-150kc-r2", mapOf("sources" to lawSources)).legal)
         val future = PackLicences.of("p", mapOf("disclaimer" to "Not legal advice."))
         assertTrue(future.legal)
         assertEquals("Not legal advice.", future.disclaimer)

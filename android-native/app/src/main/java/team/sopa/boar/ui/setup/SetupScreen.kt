@@ -54,6 +54,8 @@ import team.sopa.boar.setup.IndexPhase
 import team.sopa.boar.setup.SetupPackage
 import team.sopa.boar.setup.SetupState
 import team.sopa.boar.setup.SetupViewModel
+import team.sopa.boar.ui.PackDescriptionText
+import team.sopa.boar.ui.assetDescription
 import team.sopa.boar.ui.t
 import team.sopa.boar.ui.theme.Boar
 import kotlin.math.ceil
@@ -306,7 +308,7 @@ private fun ModelStep(state: SetupState, vm: SetupViewModel, onBrowse: () -> Uni
                 if (m.answerTier != null) {
                     val tier = vm.tierOf(m)
                     Meta(t("flows.onboarding.tierLine.$tier"), c.textSecondary)
-                } else Meta(m.description, c.textSecondary)
+                } else Meta(assetDescription(m), c.textSecondary)
                 if (vm.isHeavy(m)) Meta(t("flows.row.fit.thrashing"), c.textAccentAmber)
             }
         }
@@ -452,6 +454,9 @@ internal fun InstallStep(state: SetupState, vm: SetupViewModel, onGuide: () -> U
                             else -> t("flows.onboarding.queued")
                         }, style = Boar.type["mono.xs"], color = if (d.moving) c.textAccentEmerald else c.textMuted)
                     }
+                    // A pack's description under its name, cut at 120 characters with "… more" (adam, Dec 7).
+                    if (d.asset.kind == AssetKind.CORPUS)
+                        PackDescriptionText(d.asset, Boar.type.caption, c.textMuted, Modifier.padding(start = 28.dp, bottom = 8.dp))
                 }
             }
             // The index row; while the hero shows the index it would repeat it.

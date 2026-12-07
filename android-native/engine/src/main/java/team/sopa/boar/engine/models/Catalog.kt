@@ -142,4 +142,15 @@ data class SetupTier(
     val label: String,
     val description: String,
     val corpusPackIds: List<String>,
-)
+    /**
+     * Packs added for users of a language ("pt": the Portuguese core, adam Dec 7), after [corpusPackIds]. Keyed by the
+     * language's primary subtag.
+     */
+    val corpusPackIdsByLanguage: Map<String, List<String>> = emptyMap(),
+) {
+    /** The tier's packs for a user of [language] ("pt", "pt-BR", "en"; null = unknown: the common packs only). */
+    fun packIdsFor(language: String?): List<String> {
+        val extra = language?.substringBefore('-')?.substringBefore('_')?.lowercase()?.let { corpusPackIdsByLanguage[it] }.orEmpty()
+        return (corpusPackIds + extra).distinct()
+    }
+}

@@ -63,7 +63,7 @@ class SourceArticleTest {
     @Test fun `a source that is no longer on the phone reads as null`() {
         val kb = KnowledgeBase(JdbcSqlite())
         assertNull(SourceArticle.read("custom-gone-doc0-x", "x", kb, emptyList()))
-        assertNull(SourceArticle.read("pack:wiki-vital5:a12", "Nosebleed", kb, emptyList())) // the pack was removed
+        assertNull(SourceArticle.read("pack:wiki-vital5-en-5500c-r2:a12", "Nosebleed", kb, emptyList())) // the pack was removed
         assertNull(SourceArticle.read("pack:old:Nosebleed", "Nosebleed", kb, emptyList()))
     }
 

@@ -24,7 +24,7 @@ phone. It doesn't replace the phone: speed, memory and heat are only measured th
   (`sourceUrl`, `sha256`). By default the runner looks in `~/.local/share/boar-test-models/`
   (`qwen3-1.7b-q4km.gguf`, `embedding.gguf`).
 - Optional: knowledge packs (`.sqlite`), for example the Wikipedia Vital Articles pack from the GitHub release
-  `knowledge-packs` (`wiki-vital5-en-r2.sqlite`), or one you build (`docs/KNOWLEDGE_PACKS.md`). A pack embedded with
+  `knowledge-packs` (`wiki-vital5-en-5500c-r2.sqlite`), or one you build (`docs/KNOWLEDGE_PACKS.md`). A pack embedded with
   another search model is skipped, as on the phone. Packs, models and results are never committed.
 - For the GPU path: a llama-server binary built with CUDA, and an NVIDIA GPU (`nvidia-smi`).
 
