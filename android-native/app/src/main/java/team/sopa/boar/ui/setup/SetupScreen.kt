@@ -376,7 +376,7 @@ private fun TopicPills(state: SetupState, vm: SetupViewModel) {
     androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for (a in state.topics) {
             val on = a.id in state.topicIds
-            Text((if (on) "✓ " else "") + PackTopic.shortTitle(assetLabel(a)), style = Boar.type.body, color = if (on) c.textInverse else c.textPrimary,
+            Text(PackTopic.shortTitle(assetLabel(a)), style = Boar.type.body, color = if (on) c.textInverse else c.textPrimary,
                 modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(if (on) c.emerald600 else c.bgCard)
                     .border(1.dp, if (on) c.emerald600 else c.borderDefault, RoundedCornerShape(20.dp))
                     .clickable { vm.toggleTopic(a.id) }.padding(horizontal = 14.dp, vertical = 9.dp))

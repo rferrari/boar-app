@@ -27,6 +27,7 @@ class PackTopicWiringTest {
         assertTrue(pills.contains("PackTopic.shortTitle(assetLabel(a))"))
         assertTrue(pills.contains("vm.toggleTopic(a.id)"))
         assertTrue(!pills.contains("assetDescription"))
+        assertTrue("a picked pill shows by its fill, no check mark (adam, Dec 7)", !pills.contains("✓") && pills.contains("c.emerald600"))
     }
 
     @Test fun `Knowledge filters by one or more topics after the language`() {
