@@ -17,7 +17,13 @@ class SetupGuideFirstBackTest {
         val marker = "if (state.guidePage > 0) BackLink(t(\"flows.onboarding.back\")) { vm.guideBack() }"
         assertTrue(guide.contains(marker))
         val footer = guide.substringAfter(marker).substringBefore("}) {")
-        assertTrue(footer, footer.contains("else if (state.indexPhase != IndexPhase.BUILDING && !state.finished) BackLink(t(\"flows.onboarding.back\"), onBack)"))
+        assertTrue(footer, footer.contains("else if ((!state.transferring || state.stalled) && state.indexPhase != IndexPhase.BUILDING && !state.finished) BackLink(t(\"flows.onboarding.back\"), onBack)"))
+    }
+
+    @Test fun `the download view's Back to the packages shows only when the download is paused or failed`() {
+        // adam, Dec 7: back to the packages only when the download stopped (failed, or stalled), not while it runs.
+        val install = screen.substringAfter("internal fun InstallStep(")
+        assertTrue(install.contains("if ((!state.transferring || state.stalled) && state.indexPhase != IndexPhase.BUILDING && !state.finished) BackLink(t(\"flows.onboarding.back\"), onBack)"))
     }
 
     @Test fun `setup gives the guide the same leave as the phone's back`() {

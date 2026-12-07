@@ -82,8 +82,9 @@ internal fun SetupGuidePage(state: SetupState, vm: SetupViewModel, themeId: Stri
         } else if (skippable) SecondaryButton(t("native.setupGuide.skip"), trailing = team.sopa.boar.R.drawable.ic_arrow_forward) { vm.guideNext() }
         else PrimaryButton(t("native.setupGuide.next"), trailing = team.sopa.boar.R.drawable.ic_arrow_forward) { vm.guideNext() }
         if (state.guidePage > 0) BackLink(t("flows.onboarding.back")) { vm.guideBack() }
-        // The first page: back to the package step, as the phone's back (adam, Dec 7: page 1 of 8 had no way back).
-        else if (state.indexPhase != IndexPhase.BUILDING && !state.finished) BackLink(t("flows.onboarding.back"), onBack)
+        // The first page: back to the package step (adam, Dec 7: page 1 of 8 had no way back), only once the download
+        // stopped, failed or stalled; not while it runs.
+        else if ((!state.transferring || state.stalled) && state.indexPhase != IndexPhase.BUILDING && !state.finished) BackLink(t("flows.onboarding.back"), onBack)
     }) {
         ProgressStrip(state) { vm.showDetails(true) }
         // The download finished before the pages: BOAR can open now, or the user finishes them first.

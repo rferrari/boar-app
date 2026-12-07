@@ -407,7 +407,8 @@ internal fun InstallStep(state: SetupState, vm: SetupViewModel, onGuide: () -> U
             SecondaryButton(t("native.setupGuide.backToGuide"), onClick = onGuide)
         // Back to the page the user was on; the download keeps going under it.
         } else PrimaryButton(t("native.setupGuide.backToGuide"), trailing = team.sopa.boar.R.drawable.ic_arrow_forward, onClick = onGuide)
-        if (!state.transferring && state.indexPhase != IndexPhase.BUILDING && !state.finished) BackLink(t("flows.onboarding.back"), onBack)
+        // Back to the packages only once the download stopped: failed, or stalled (adam, Dec 7).
+        if ((!state.transferring || state.stalled) && state.indexPhase != IndexPhase.BUILDING && !state.finished) BackLink(t("flows.onboarding.back"), onBack)
     }) {
         StepHeader(if (state.indexPhase == IndexPhase.WAITING) 3 else 4,
             t(if (indexing) "flows.onboarding.indexTitle" else "flows.onboarding.step3Title"),
