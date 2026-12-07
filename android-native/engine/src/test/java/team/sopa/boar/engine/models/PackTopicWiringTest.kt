@@ -39,4 +39,12 @@ class PackTopicWiringTest {
                 assertTrue("$dir $k", s.contains(k))
         }
     }
+
+    @Test fun `Knowledge's topic chips show a picked one by colour, with no check mark`() {
+        val browse = File("../app/src/main/java/team/sopa/boar/ui/models/BrowseScreen.kt").readText()
+        assertTrue(browse.contains("fun <T : Any> MultiChipRow("))
+        val chips = browse.substringAfter("fun <T : Any> MultiChipRow(").substringBefore("\n}\n")
+        assertTrue(chips.contains("c.emerald600"))
+        assertTrue(!chips.contains("✓"))
+    }
 }
