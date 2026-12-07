@@ -419,7 +419,8 @@ private fun App(services: BoarServices, prefs: DisplayPrefs, vm: ChatViewModel =
     ) {
         ChatScreen(
             state,
-            onSend = { q -> if (pending) team.sopa.boar.ui.Toasts.show(team.sopa.boar.ui.I18n.t(ctx, "native.setup.pendingNoAnswer")) else vm.send(q) },
+            // Not answered yet: the question goes back in the box (CodeRabbit).
+            onSend = { q -> if (pending) { vm.prefillWith(q); team.sopa.boar.ui.Toasts.show(team.sopa.boar.ui.I18n.t(ctx, "native.setup.pendingNoAnswer")) } else vm.send(q) },
             setupBanner = if (pending) ({ SetupPendingBanner(setupState, onRetry = setup::retry) { setup.showDetails(true); screen = "setup" } }) else null,
             onStop = vm::stop,
             onRemoveQueued = vm::removeQueued,

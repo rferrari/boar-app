@@ -370,7 +370,8 @@
     <string name="native_packs_topicGeneral" formatted="false">Encyclopedia</string>
     <string name="native_setup_topicsTitle" formatted="false">Add topics</string>
     <string name="native_setup_topicsSub" formatted="false">Pick what interests you. Each one downloads with the package, and you can change them later in Knowledge.</string>
-    <string name="native_setup_topicsAdded" formatted="false">+{{size}} for {{count}} topics</string>
+    <string name="native_setup_topicsAdded_one" formatted="false">+{{size}} for {{count}} topic</string>
+    <string name="native_setup_topicsAdded_other" formatted="false">+{{size}} for {{count}} topics</string>
     <string name="native_setup_pendingNoAnswer" formatted="false">BOAR answers once setup finishes.</string>
     <string name="native_setup_pendingFailed" formatted="false">A download failed. BOAR answers once setup finishes. Tap to see.</string>
     <string name="native_setup_pendingRunning" formatted="false">Setting up: {{pct}}%. BOAR answers once it\'s done.</string>

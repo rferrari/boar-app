@@ -103,6 +103,52 @@ class PackUpdateTest {
         assertFalse(File(dir, "integrity.json").readText().contains("\"corpus/wiki-arts-en-150kc-r2.sqlite\""))
     }
 
+    @Test fun `a new edition stopped half way leaves the older one in use, and cancelling keeps it`() = runBlocking {
+        val v1 = pack("corpus/wiki-arts-en-150kc-r2.sqlite", old)
+        store(v1).download(v1)
+        val v2 = pack("corpus/wiki-arts-en-150kc-r2-2026.12.sqlite", new)
+        val s = store(v2)
+        File(dir, "corpus/wiki-arts-en-150kc-r2-2026.12.sqlite").writeBytes(new.copyOf(1000))
+        assertEquals(File(dir, "corpus/wiki-arts-en-150kc-r2.sqlite"), s.usableFile(v2))
+        val st = s.status(v2)
+        assertTrue(st.present && st.outdated)
+        assertEquals(1000L, st.partialBytes)
+        s.discardPartial(v2)
+        assertFalse(File(dir, "corpus/wiki-arts-en-150kc-r2-2026.12.sqlite").exists())
+        assertArrayEquals(old, File(dir, "corpus/wiki-arts-en-150kc-r2.sqlite").readBytes())
+    }
+
+    @Test fun `cancelling a same-name update keeps the old file`() = runBlocking {
+        val v1 = pack("corpus/wiki-arts-en-150kc-r2.sqlite", old)
+        store(v1).download(v1)
+        val v2 = pack("corpus/wiki-arts-en-150kc-r2.sqlite", new)
+        val s = store(v2)
+        File(dir, "corpus/wiki-arts-en-150kc-r2.sqlite.update").writeBytes(new.copyOf(1000))
+        s.discardPartial(v2)
+        assertFalse(File(dir, "corpus/wiki-arts-en-150kc-r2.sqlite.update").exists())
+        assertArrayEquals(old, s.fileOf(v2).readBytes())
+        assertTrue(s.status(v2).outdated)
+    }
+
+    @Test fun `a file changed since it was verified isn't trusted as an older edition`() = runBlocking {
+        val v1 = pack("corpus/wiki-arts-en-150kc-r2.sqlite", old)
+        store(v1).download(v1)
+        val f = File(dir, "corpus/wiki-arts-en-150kc-r2.sqlite")
+        f.setLastModified(f.lastModified() - 60_000)
+        val v2 = pack("corpus/wiki-arts-en-150kc-r2-2026.12.sqlite", new)
+        assertFalse(store(v2).status(v2).present)
+        val same = pack("corpus/wiki-arts-en-150kc-r2.sqlite", new)
+        assertFalse(store(same).status(same).outdated)
+    }
+
+    @Test fun `the newest edition comes first, a name without one is the oldest`() {
+        val d = File(dir, "corpus").apply { mkdirs() }
+        for (n in listOf("wiki-arts-en-150kc-r2.sqlite", "wiki-arts-en-150kc-r2-2026.11.sqlite", "wiki-arts-en-150kc-r2-2027.01.sqlite")) File(d, n).writeText("x")
+        val a = pack("corpus/wiki-arts-en-150kc-r2-2027.02.sqlite", new)
+        assertEquals(listOf("wiki-arts-en-150kc-r2-2027.01.sqlite", "wiki-arts-en-150kc-r2-2026.11.sqlite", "wiki-arts-en-150kc-r2.sqlite"),
+            PackEdition.others(a, File(dir, a.filename)).map { it.name })
+    }
+
     @Test fun `an edition belongs to its own pack only`() {
         assertTrue(PackEdition.sameEdition("wiki-arts-en-150kc-r2", "wiki-arts-en-150kc-r2.sqlite"))
         assertTrue(PackEdition.sameEdition("wiki-arts-en-150kc-r2", "wiki-arts-en-150kc-r2-2026.12.sqlite"))

@@ -71,13 +71,14 @@ class AssetStore(
     fun fileOf(asset: CatalogAsset) = File(filesDir, asset.filename)
 
     /** The file to open for [asset]: its own, else an older edition of the same pack still on the phone. */
-    fun usableFile(asset: CatalogAsset): File? = fileOf(asset).takeIf { it.isFile } ?: olderEdition(asset)
+    fun usableFile(asset: CatalogAsset): File? = fileOf(asset).takeIf { it.isFile && it.length() == asset.sizeBytes } ?: olderEdition(asset)
 
     /** An older edition of a pack, downloaded and verified before (it has a record), newest first. */
     private fun olderEdition(asset: CatalogAsset): File? {
         if (asset.kind != AssetKind.CORPUS) return null
         val records = loadVerified()
-        return PackEdition.others(asset, fileOf(asset)).firstOrNull { f -> records.containsKey(relative(f)) }
+        // Verified and unchanged since (its record's size and time, CodeRabbit).
+        return PackEdition.others(asset, fileOf(asset)).firstOrNull { f -> records[relative(f)]?.let { it.size == f.length() && sameMtime(it.mtime, f) } == true }
     }
 
     private fun relative(f: File) = f.relativeTo(filesDir).path
@@ -86,7 +87,17 @@ class AssetStore(
     private fun stale(asset: CatalogAsset): Boolean {
         val f = fileOf(asset)
         val rec = loadVerified()[asset.filename] ?: return false
-        return f.isFile && rec.size == f.length() && !rec.sha256.equals(asset.sha256, ignoreCase = true)
+        return f.isFile && rec.size == f.length() && sameMtime(rec.mtime, f) && !rec.sha256.equals(asset.sha256, ignoreCase = true)
+    }
+
+    /**
+     * A cancelled update: its partial bytes go (the new edition's file, or `<file>.update`); the pack in use stays
+     * (CodeRabbit: cancelling an update deleted the installed pack).
+     */
+    fun discardPartial(asset: CatalogAsset) {
+        File(fileOf(asset).path + ".update").delete()
+        val f = fileOf(asset)
+        if (f.isFile && f.length() < asset.sizeBytes) f.delete()
     }
 
     /** After a pack's edition is in, the older ones go, with their records. */
@@ -103,6 +114,8 @@ class AssetStore(
         val f = fileOf(asset)
         if (stale(asset)) return Status(asset, true, f.length(), true, outdated = true)
         if (!f.exists()) return olderEdition(asset)?.let { Status(asset, true, it.length(), true, outdated = true) } ?: Status(asset, false, 0, null)
+        // A new edition stopped half way: the older one stays in use, the partial bytes are the resume point (CodeRabbit).
+        if (f.length() < asset.sizeBytes) olderEdition(asset)?.let { return Status(asset, true, it.length(), true, partialBytes = f.length(), outdated = true) }
         val size = f.length()
         if (size != asset.sizeBytes) {
             // Smaller = an interrupted download, kept as the resume point. Larger can't be a prefix: delete it.

@@ -50,4 +50,23 @@ class SetupOpenOnFailureTest {
         // The index waits until nothing failed.
         assertTrue(vm.contains("if (_state.value.failed.isEmpty()) index()"))
     }
+
+    @Test fun `a question sent while setup is pending stays in the box, and a new setup isn't opened early`() {
+        assertTrue(main.contains("vm.prefillWith(q)"))
+        val marker = "fun restart() {"
+        assertTrue(vm.contains(marker))
+        assertTrue(vm.substringAfter(marker).substringBefore("\n    }\n").contains("openedEarly = false"))
+    }
+
+    @Test fun `cancelling an update keeps the pack in use`() {
+        val models = File("../app/src/main/java/team/sopa/boar/models/ModelsViewModel.kt").readText()
+        assertTrue(models.contains("if (wasOutdated) store.discardPartial(a) else store.delete(a)"))
+    }
+
+    @Test fun `the topics line says one topic or several`() {
+        for (dir in listOf("values", "values-pt")) {
+            val s = File("../app/src/main/res/$dir/strings_native.xml").readText()
+            assertTrue(dir, s.contains("native_setup_topicsAdded_one\"") && s.contains("native_setup_topicsAdded_other\""))
+        }
+    }
 }

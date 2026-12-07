@@ -132,7 +132,8 @@ build of it. **A published edition never changes**: a rebuild is always a new ed
 ### Publishing a new edition
 
 1. Rebuild the pack (same id, same search model), then name the file `<id>-<YYYY.MM>.sqlite` with the month of the
-   build.
+   build. One edition per pack per month: a second rebuild in the same month waits for the next month's name, since a
+   published name is never reused.
 2. Upload it under that name to both places: the Hugging Face dataset `BOAR-App/boar-knowledge-packs` and the GitHub
    release `knowledge-packs`. Leave the older edition's files where they are: phones on an older app still download it.
 3. In `catalog.json`, change the pack's `filename`, `sourceUrl` and `fallbackUrl` to the new name, and its `sizeBytes`

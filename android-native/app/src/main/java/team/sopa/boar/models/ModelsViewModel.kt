@@ -191,6 +191,7 @@ class ModelsViewModel(app: Application) : AndroidViewModel(app) {
     private val downloads = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.Job>()
 
     fun download(a: CatalogAsset) {
+        val wasOutdated = store.status(a).outdated
         if (pluginModel(a)) { team.sopa.boar.plugins.PluginModels.download(getApplication(), a); return }
         if (a.externalPath != null) return // copied over USB, never downloaded
         if (_state.value.rows[a.id]?.downloading == true) return
@@ -217,8 +218,9 @@ class ModelsViewModel(app: Application) : AndroidViewModel(app) {
                 if (a.kind == AssetKind.CORPUS && a.format != "sqlite-pack") index(a)
                 if (a.kind == AssetKind.CORPUS) services.reloadPacks()
             } catch (e: kotlinx.coroutines.CancellationException) {
-                // Cancelled by the user: the partial file goes too, so nothing is left half-downloaded.
-                store.delete(a)
+                // Cancelled by the user: the partial file goes too, so nothing is left half-downloaded; an update's partial
+                // bytes only, the pack in use stays (CodeRabbit).
+                if (wasOutdated) store.discardPartial(a) else store.delete(a)
                 row(a.id) { Row() }
                 throw e
             } catch (e: Exception) {

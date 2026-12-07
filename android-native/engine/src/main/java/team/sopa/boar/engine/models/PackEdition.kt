@@ -18,5 +18,7 @@ object PackEdition {
 
     /** Other editions of [asset]'s pack beside its file, newest first. */
     fun others(asset: CatalogAsset, file: File): List<File> =
-        file.parentFile?.listFiles { f -> f.isFile && f.name != file.name && sameEdition(asset.id, f.name) }.orEmpty().sortedByDescending { it.name }
+        file.parentFile?.listFiles { f -> f.isFile && f.name != file.name && sameEdition(asset.id, f.name) }.orEmpty()
+            // By edition: a name without one is the first, the oldest (CodeRabbit).
+            .sortedByDescending { editionOf(it.name) ?: "" }
 }

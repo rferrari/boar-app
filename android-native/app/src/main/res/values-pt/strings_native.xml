@@ -370,7 +370,8 @@
     <string name="native_packs_topicGeneral" formatted="false">Enciclopédia</string>
     <string name="native_setup_topicsTitle" formatted="false">Adicione temas</string>
     <string name="native_setup_topicsSub" formatted="false">Escolha o que te interessa. Cada tema baixa junto com o pacote, e dá para mudar depois em Conhecimento.</string>
-    <string name="native_setup_topicsAdded" formatted="false">+{{size}} com {{count}} temas</string>
+    <string name="native_setup_topicsAdded_one" formatted="false">+{{size}} com {{count}} tema</string>
+    <string name="native_setup_topicsAdded_other" formatted="false">+{{size}} com {{count}} temas</string>
     <string name="native_setup_pendingNoAnswer" formatted="false">O BOAR responde quando a configuração terminar.</string>
     <string name="native_setup_pendingFailed" formatted="false">Um download falhou. O BOAR responde quando a configuração terminar. Toque para ver.</string>
     <string name="native_setup_pendingRunning" formatted="false">Configurando: {{pct}}%. O BOAR responde quando terminar.</string>

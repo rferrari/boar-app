@@ -386,7 +386,7 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
         job?.cancel()
         job = null
         _state.update { it.copy(step = 1, downloads = emptyList(), indexPhase = IndexPhase.WAITING, indexError = null, stalled = false,
-            pages = guidePages(), guidePage = 0, details = false) }
+            pages = guidePages(), guidePage = 0, details = false, openedEarly = false) }
         refreshPlans()
         save()
     }
