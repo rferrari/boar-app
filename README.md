@@ -50,9 +50,9 @@ exact passage behind every answer.
    once.
 3. That's it. From then on BOAR works with no connection at all.
 
-**Coming from BOAR 2.1 or older?** 2.2 is a new app (`team.sopa.boar`) and doesn't install over
-the old one. Uninstall the old BOAR first, which deletes its models and chats, then install and
-run setup again.
+**Coming from BOAR 2.1 or older?** 2.2 is a new app (`team.sopa.boar`). It installs beside the
+old BOAR and starts fresh: it doesn't take over the old one's models or chats, so run setup
+again. Uninstall the old BOAR when you no longer need it, which deletes its models and chats.
 
 What setup downloads, the offline APK and building your own: [docs/USING.md](docs/USING.md).
 
