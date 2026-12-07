@@ -28,6 +28,7 @@ class PackTopicWiringTest {
         assertTrue(pills.contains("vm.toggleTopic(a.id)"))
         assertTrue(!pills.contains("assetDescription"))
         assertTrue("a picked pill shows by its fill, no check mark (adam, Dec 7)", !pills.contains("✓") && pills.contains("c.emerald600"))
+        assertTrue("a screen reader hears whether a pill is picked", pills.contains("toggleable(on, role = androidx.compose.ui.semantics.Role.Checkbox)"))
     }
 
     @Test fun `Knowledge filters by one or more topics after the language`() {
@@ -47,5 +48,6 @@ class PackTopicWiringTest {
         val chips = browse.substringAfter("fun <T : Any> MultiChipRow(").substringBefore("\n}\n")
         assertTrue(chips.contains("c.emerald600"))
         assertTrue(!chips.contains("✓"))
+        assertTrue("a screen reader hears which chips are on", chips.contains("selectable(on, role = androidx.compose.ui.semantics.Role.Checkbox)"))
     }
 }

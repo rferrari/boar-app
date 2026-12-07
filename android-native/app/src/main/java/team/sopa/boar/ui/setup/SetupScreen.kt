@@ -365,7 +365,7 @@ private fun TopicPills(state: SetupState, vm: SetupViewModel) {
             Text(PackTopic.shortTitle(assetLabel(a)), style = Boar.type.body, color = if (on) c.textInverse else c.textPrimary,
                 modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(if (on) c.emerald600 else c.bgCard)
                     .border(1.dp, if (on) c.emerald600 else c.borderDefault, RoundedCornerShape(20.dp))
-                    .clickable { vm.toggleTopic(a.id) }.padding(horizontal = 14.dp, vertical = 9.dp))
+                    .toggleable(on, role = androidx.compose.ui.semantics.Role.Checkbox) { vm.toggleTopic(a.id) }.padding(horizontal = 14.dp, vertical = 9.dp))
         }
     }
 }

@@ -1,5 +1,6 @@
 package team.sopa.boar.ui.models
 
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clip
@@ -142,7 +143,7 @@ internal fun <T : Any> MultiChipRow(label: String, all: String, options: List<Pa
             Text(text, style = Boar.type.caption, color = if (on) c.textInverse else c.textPrimary,
                 modifier = Modifier.background(if (on) c.emerald600 else c.bgCard, RoundedCornerShape(16.dp))
                     .border(1.dp, if (on) c.emerald600 else c.borderDefault, RoundedCornerShape(16.dp))
-                    .clickable { onToggle(value) }.padding(horizontal = 12.dp, vertical = 7.dp))
+                    .selectable(on, role = androidx.compose.ui.semantics.Role.Checkbox) { onToggle(value) }.padding(horizontal = 12.dp, vertical = 7.dp))
         }
     }
 }
