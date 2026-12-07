@@ -189,6 +189,7 @@
     {
       "id": "wiki-essential-en-5500c-r2",
       "kind": "corpus",
+      "language": "en",
       "format": "sqlite-pack",
       "label": "Essential Wikipedia articles (+1,000 articles)",
       "filename": "corpus/wiki-essential-en-5500c-r2.sqlite",
@@ -204,6 +205,7 @@
     {
       "id": "wiki-vital5-en-5500c-r2",
       "kind": "corpus",
+      "language": "en",
       "format": "sqlite-pack",
       "label": "Wikipedia Vital Articles (+49,000 articles)",
       "filename": "corpus/wiki-vital5-en-5500c-r2.sqlite",
@@ -219,6 +221,7 @@
     {
       "id": "wiki-core-pt-6000c-r2",
       "kind": "corpus",
+      "language": "pt",
       "format": "sqlite-pack",
       "label": "Wikipédia em português (+50.000 artigos)",
       "filename": "corpus/wiki-core-pt-6000c-r2.sqlite",
@@ -234,6 +237,7 @@
     {
       "id": "wiki-arts-en-150kc-r2",
       "kind": "corpus",
+      "language": "en",
       "format": "sqlite-pack",
       "label": "Arts, literature & music (English)",
       "filename": "corpus/wiki-arts-en-150kc-r2.sqlite",
@@ -249,6 +253,7 @@
     {
       "id": "wiki-arts-pt-150kc-r2",
       "kind": "corpus",
+      "language": "pt",
       "format": "sqlite-pack",
       "label": "Artes, literatura e música (português)",
       "filename": "corpus/wiki-arts-pt-150kc-r2.sqlite",
@@ -264,6 +269,7 @@
     {
       "id": "wiki-business-en-150kc-r2",
       "kind": "corpus",
+      "language": "en",
       "format": "sqlite-pack",
       "label": "Business & money (English)",
       "filename": "corpus/wiki-business-en-150kc-r2.sqlite",
@@ -279,6 +285,7 @@
     {
       "id": "wiki-business-pt-150kc-r2",
       "kind": "corpus",
+      "language": "pt",
       "format": "sqlite-pack",
       "label": "Negócios e dinheiro (português)",
       "filename": "corpus/wiki-business-pt-150kc-r2.sqlite",
@@ -294,6 +301,7 @@
     {
       "id": "mixed-farming-en-150kc-r2",
       "kind": "corpus",
+      "language": "en",
       "format": "sqlite-pack",
       "label": "Farming & gardening (English)",
       "filename": "corpus/mixed-farming-en-150kc-r2.sqlite",
@@ -309,6 +317,7 @@
     {
       "id": "mixed-food-pt-150kc-r2",
       "kind": "corpus",
+      "language": "pt",
       "format": "sqlite-pack",
       "label": "Comida e culinária (português)",
       "filename": "corpus/mixed-food-pt-150kc-r2.sqlite",
@@ -324,6 +333,7 @@
     {
       "id": "wiki-geography-en-150kc-r2",
       "kind": "corpus",
+      "language": "en",
       "format": "sqlite-pack",
       "label": "Geography & countries (English)",
       "filename": "corpus/wiki-geography-en-150kc-r2.sqlite",
@@ -339,6 +349,7 @@
     {
       "id": "wiki-geography-pt-150kc-r2",
       "kind": "corpus",
+      "language": "pt",
       "format": "sqlite-pack",
       "label": "Geografia e países (português)",
       "filename": "corpus/wiki-geography-pt-150kc-r2.sqlite",
@@ -354,6 +365,7 @@
     {
       "id": "wiki-history-en-150kc-r2",
       "kind": "corpus",
+      "language": "en",
       "format": "sqlite-pack",
       "label": "History (English)",
       "filename": "corpus/wiki-history-en-150kc-r2.sqlite",
@@ -369,6 +381,7 @@
     {
       "id": "wiki-history-pt-150kc-r2",
       "kind": "corpus",
+      "language": "pt",
       "format": "sqlite-pack",
       "label": "História (português)",
       "filename": "corpus/wiki-history-pt-150kc-r2.sqlite",
@@ -384,6 +397,7 @@
     {
       "id": "mixed-home-diy-en-150kc-r2",
       "kind": "corpus",
+      "language": "en",
       "format": "sqlite-pack",
       "label": "Home & DIY (English)",
       "filename": "corpus/mixed-home-diy-en-150kc-r2.sqlite",
@@ -399,6 +413,7 @@
     {
       "id": "law-lusophone-pt-150kc-r2",
       "kind": "corpus",
+      "language": "pt",
       "format": "sqlite-pack",
       "label": "Direito e cidadania (português)",
       "filename": "corpus/law-lusophone-pt-150kc-r2.sqlite",
@@ -414,6 +429,7 @@
     {
       "id": "wiki-nature-en-150kc-r2",
       "kind": "corpus",
+      "language": "en",
       "format": "sqlite-pack",
       "label": "Nature: animals & plants (English)",
       "filename": "corpus/wiki-nature-en-150kc-r2.sqlite",
@@ -429,6 +445,7 @@
     {
       "id": "wiki-nature-pt-150kc-r2",
       "kind": "corpus",
+      "language": "pt",
       "format": "sqlite-pack",
       "label": "Natureza: animais e plantas (português)",
       "filename": "corpus/wiki-nature-pt-150kc-r2.sqlite",
@@ -444,6 +461,7 @@
     {
       "id": "mixed-school-en-150kc-r2",
       "kind": "corpus",
+      "language": "en",
       "format": "sqlite-pack",
       "label": "School subjects (English)",
       "filename": "corpus/mixed-school-en-150kc-r2.sqlite",
@@ -459,6 +477,7 @@
     {
       "id": "mixed-school-pt-150kc-r2",
       "kind": "corpus",
+      "language": "pt",
       "format": "sqlite-pack",
       "label": "Matérias escolares (português)",
       "filename": "corpus/mixed-school-pt-150kc-r2.sqlite",
@@ -474,6 +493,7 @@
     {
       "id": "wiki-sports-en-150kc-r2",
       "kind": "corpus",
+      "language": "en",
       "format": "sqlite-pack",
       "label": "Sports (English)",
       "filename": "corpus/wiki-sports-en-150kc-r2.sqlite",
@@ -489,6 +509,7 @@
     {
       "id": "wiki-sports-pt-150kc-r2",
       "kind": "corpus",
+      "language": "pt",
       "format": "sqlite-pack",
       "label": "Esportes (português)",
       "filename": "corpus/wiki-sports-pt-150kc-r2.sqlite",
@@ -504,6 +525,7 @@
     {
       "id": "mixed-survival-en-150kc-r2",
       "kind": "corpus",
+      "language": "en",
       "format": "sqlite-pack",
       "label": "Survival & preparedness (English)",
       "filename": "corpus/mixed-survival-en-150kc-r2.sqlite",
@@ -519,6 +541,7 @@
     {
       "id": "wiki-vida-pratica-pt-150kc-r2",
       "kind": "corpus",
+      "language": "pt",
       "format": "sqlite-pack",
       "label": "Vida prática (português)",
       "filename": "corpus/wiki-vida-pratica-pt-150kc-r2.sqlite",

@@ -364,6 +364,7 @@
     <string name="native_models_filterAll" formatted="false">Todos</string>
     <string name="native_models_filterOnPhone" formatted="false">Neste celular</string>
     <string name="native_models_filterMine" formatted="false">Adicionados por você</string>
+    <string name="native_packs_language" formatted="false">Idioma</string>
     <string name="native_models_emptyFilter" formatted="false">Nenhum modelo aqui. Escolha Todos para ver todos.</string>
     <string name="native_models_nowUsing" formatted="false">Agora respondendo com {{model}}</string>
     <string name="native_models_switchBusy" formatted="false">O BOAR ainda está respondendo. Pare a resposta e escolha {{model}} de novo.</string>

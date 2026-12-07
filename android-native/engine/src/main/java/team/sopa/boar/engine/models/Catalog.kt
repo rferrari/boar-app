@@ -110,6 +110,11 @@ data class CatalogAsset(
      * case rate limit on hg"): tried when [sourceUrl] refuses or can't be reached. The sha256 check covers both.
      */
     val fallbackUrl: String? = null,
+    /**
+     * A knowledge pack's language, "en" or "pt" (adam, Dec 7: the pack list's All / PT / EN filter and the card's language tag).
+     * Set in catalog.json for every corpus entry, never read from the id; null for models.
+     */
+    val language: String? = null,
 ) {
     /**
      * Short UI name ("Qwen3 4B"), falling back to the technical label (manifest.ts displayNameOf); a model added from
