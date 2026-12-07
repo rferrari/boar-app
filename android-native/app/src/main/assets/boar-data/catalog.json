@@ -542,7 +542,7 @@
     {
       "id": "standard",
       "label": "Standard",
-      "description": "+ 1,000 Wikipedia articles in a knowledge pack (~4.4MB extra download).",
+      "description": "+ Wikipedia's 1,000 core articles (Vital Articles level 3) in a knowledge pack (~8.5MB extra download).",
       "corpusPackIds": [
         "wiki-essential-en-5500c-r2"
       ]
@@ -550,7 +550,7 @@
     {
       "id": "full",
       "label": "Full",
-      "description": "+ 1,000 Wikipedia articles in a knowledge pack (~4.4MB extra download).",
+      "description": "+ Wikipedia's 1,000 core articles (Vital Articles level 3) in a knowledge pack (~8.5MB extra download).",
       "corpusPackIds": [
         "wiki-essential-en-5500c-r2"
       ]
