@@ -92,12 +92,27 @@ read BOAR's log, run a benchmark and run the checks. `make help` lists the same 
 
 ## Boar Plugins
 
-Plugins give BOAR new skills. Some answer before the model (a calculator, distances, quick
-facts), some check its answer after, and some are tools of their own: Designer draws images on
-the phone, Cohazard is a carbon monoxide safety card. Each one is a switch in the Plugins menu.
+Plugins are tools that give BOAR new skills. Each one is a switch in the Plugins menu.
 
-Every plugin is one folder, so writing your own is a small pull request:
-[docs/PLUGINS.md](docs/PLUGINS.md).
+On from the start:
+
+- **Calculator.** Exact sums and unit conversions, with the formula. No model needed.
+- **Distance.** How far it is to walk, cycle or drive between two places.
+- **Facts.** Driving side, calling codes, mains power and emergency numbers for 195 countries.
+- **Cohazard.** A carbon monoxide safety card when you plan to run a generator, grill or stove
+  indoors.
+- **Cards.** Turns an answer into a card with a checklist you can tick.
+- **Designer.** Draws a picture from an answer, on the phone.
+- **Press.** Turns an answer into a PDF to share or print.
+- **Vitals.** What your phone feels while BOAR works: temperature, memory, each core's speed.
+
+Off until you turn them on:
+
+- **Nomad.** A compass from the phone's own sensors.
+- **Lunar.** Today's moon phase and the month ahead, from the date alone.
+- **Guard.** Checks a finished answer against its own numbers and fixes a contradiction.
+
+Want to write one? [docs/PLUGINS.md](docs/PLUGINS.md).
 
 ## Docs
 
