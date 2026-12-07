@@ -217,17 +217,17 @@
       "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
     },
     {
-      "id": "wiki-vital5-pt-6000c-r2",
+      "id": "wiki-core-pt-6000c-r2",
       "kind": "corpus",
       "format": "sqlite-pack",
       "label": "Wikipédia em português (+50.000 artigos)",
-      "filename": "corpus/wiki-vital5-pt-6000c-r2.sqlite",
+      "filename": "corpus/wiki-core-pt-6000c-r2.sqlite",
       "sizeBytes": 343728128,
       "sha256": "2abe5d28941b0bc251c5a26826770faf4092e90ffed412128b0e76deae8fe28c",
-      "sourceUrl": "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/wiki-vital5-pt-6000c-r2.sqlite",
-      "fallbackUrl": "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/wiki-vital5-pt-6000c-r2.sqlite",
+      "sourceUrl": "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/wiki-core-pt-6000c-r2.sqlite",
+      "fallbackUrl": "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/wiki-core-pt-6000c-r2.sqlite",
       "license": "CC BY-SA 4.0 (Wikipedia)",
-      "description": "The general encyclopedia in Portuguese: about 51,000 Portuguese Wikipedia articles covering every major subject. Each article up to 6,000 characters.",
+      "description": "The general encyclopedia in Portuguese: about 51,000 Portuguese Wikipedia articles covering every major subject, with extra depth on Brazil, Portugal and the Portuguese-speaking world.",
       "required": false,
       "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
     },
@@ -565,7 +565,7 @@
       ],
       "corpusPackIdsByLanguage": {
         "pt": [
-          "wiki-vital5-pt-6000c-r2"
+          "wiki-core-pt-6000c-r2"
         ]
       }
     }

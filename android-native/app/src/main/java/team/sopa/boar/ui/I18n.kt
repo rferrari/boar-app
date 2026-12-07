@@ -59,6 +59,17 @@ fun assetDescription(asset: team.sopa.boar.engine.models.CatalogAsset): String {
     return if (text != key) text else asset.description.replace("not vetted by aoair", "not vetted by BOAR")
 }
 
+/**
+ * A catalog asset's title in the app's language: a knowledge pack's packs.<id>.label (adam, Dec 7: "Arts, literature &
+ * music (Portuguese)" in English, "Artes, literatura e música (inglês)" in Portuguese), else its catalog short name.
+ */
+@Composable
+fun assetLabel(asset: team.sopa.boar.engine.models.CatalogAsset): String {
+    val key = "packs.${asset.id}.label"
+    val text = t(key)
+    return if (text != key) text else asset.shortName
+}
+
 /** t("chatScreen.roleYou") in a composable. */
 @Composable
 fun t(key: String, vararg args: Pair<String, Any?>): String = I18n.t(LocalContext.current, key, *args)

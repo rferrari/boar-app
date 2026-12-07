@@ -687,7 +687,7 @@
     <!-- Knowledge packs: packs.<catalog id>.description (adam, Dec 7). The catalog keeps the English as the fallback. -->
     <string name="packs_wiki__essential__en__5500c__r2_description" formatted="false">O essencial: os 1.000 Artigos Vitais da Wikipédia (nível 3), os temas centrais que os editores consideram mais importantes, de história e geografia mundial a ciência, saúde e artes. Para celulares sem espaço para a enciclopédia completa.</string>
     <string name="packs_wiki__vital5__en__5500c__r2_description" formatted="false">A enciclopédia geral: os ~50.000 Artigos Vitais da Wikipédia em inglês, a lista que os editores escolheram para cobrir todos os grandes assuntos (história, ciência, pessoas, lugares, artes). Cada artigo com até 5.500 caracteres.</string>
-    <string name="packs_wiki__vital5__pt__6000c__r2_description" formatted="false">A enciclopédia geral em português: cerca de 51.000 artigos da Wikipédia em português, sobre todos os grandes assuntos. Cada artigo com até 6.000 caracteres.</string>
+    <string name="packs_wiki__core__pt__6000c__r2_description" formatted="false">A enciclopédia geral em português: cerca de 51.000 artigos da Wikipédia em português sobre todos os grandes assuntos, com mais detalhe sobre o Brasil, Portugal e o mundo lusófono.</string>
     <string name="packs_wiki__arts__en__150kc__r2_description" formatted="false">Cinema, música, literatura, pintura e arquitetura, da Wikipédia em inglês: artistas, bandas, atores, livros, filmes e construções famosas.</string>
     <string name="packs_wiki__arts__pt__150kc__r2_description" formatted="false">Artes do Brasil e do mundo, da Wikipédia em português (músicos, escritores, pintores, telenovelas), mais textos completos de clássicos como Machado de Assis e José de Alencar, do Wikisource.</string>
     <string name="packs_wiki__business__en__150kc__r2_description" formatted="false">Economia, dinheiro e empresas, da Wikipédia em inglês: como funcionam mercados, inflação, bancos e comércio, mais grandes empresas e empresários.</string>
@@ -708,4 +708,28 @@
     <string name="packs_wiki__sports__pt__150kc__r2_description" formatted="false">Esportes, da Wikipédia em português: futebol brasileiro e mundial (clubes, jogadores, campeonatos), Fórmula 1 e outros esportes.</string>
     <string name="packs_mixed__survival__en__150kc__r2_description" formatted="false">Emergências e preparação: desastres naturais, primeiros socorros, habilidades ao ar livre, purificação de água e abrigo, da Wikipédia, Ready.gov, Appropedia, Wikibooks e Wikivoyage. Em uma emergência, ligue primeiro para o número de emergência local.</string>
     <string name="packs_wiki__vida__pratica__pt__150kc__r2_description" formatted="false">Vida prática, da Wikipédia em português: desastres naturais e defesa civil, agricultura e jardinagem, apicultura, solo e a casa.</string>
+    <!-- Knowledge pack titles in the app's language: packs.<catalog id>.label (adam, Dec 7). The catalog label is the fallback. -->
+    <string name="packs_wiki__essential__en__5500c__r2_label" formatted="false">Artigos essenciais da Wikipédia (+1.000 artigos)</string>
+    <string name="packs_wiki__vital5__en__5500c__r2_label" formatted="false">Artigos Vitais da Wikipédia (+49.000 artigos)</string>
+    <string name="packs_wiki__core__pt__6000c__r2_label" formatted="false">Wikipédia em português (+50.000 artigos)</string>
+    <string name="packs_wiki__arts__en__150kc__r2_label" formatted="false">Artes, literatura e música (inglês)</string>
+    <string name="packs_wiki__arts__pt__150kc__r2_label" formatted="false">Artes, literatura e música (português)</string>
+    <string name="packs_wiki__business__en__150kc__r2_label" formatted="false">Negócios e dinheiro (inglês)</string>
+    <string name="packs_wiki__business__pt__150kc__r2_label" formatted="false">Negócios e dinheiro (português)</string>
+    <string name="packs_mixed__farming__en__150kc__r2_label" formatted="false">Agricultura e jardinagem (inglês)</string>
+    <string name="packs_mixed__food__pt__150kc__r2_label" formatted="false">Comida e culinária (português)</string>
+    <string name="packs_wiki__geography__en__150kc__r2_label" formatted="false">Geografia e países (inglês)</string>
+    <string name="packs_wiki__geography__pt__150kc__r2_label" formatted="false">Geografia e países (português)</string>
+    <string name="packs_wiki__history__en__150kc__r2_label" formatted="false">História (inglês)</string>
+    <string name="packs_wiki__history__pt__150kc__r2_label" formatted="false">História (português)</string>
+    <string name="packs_mixed__home__diy__en__150kc__r2_label" formatted="false">Casa e faça-você-mesmo (inglês)</string>
+    <string name="packs_law__lusophone__pt__150kc__r2_label" formatted="false">Direito e cidadania (português)</string>
+    <string name="packs_wiki__nature__en__150kc__r2_label" formatted="false">Natureza: animais e plantas (inglês)</string>
+    <string name="packs_wiki__nature__pt__150kc__r2_label" formatted="false">Natureza: animais e plantas (português)</string>
+    <string name="packs_mixed__school__en__150kc__r2_label" formatted="false">Matérias escolares (inglês)</string>
+    <string name="packs_mixed__school__pt__150kc__r2_label" formatted="false">Matérias escolares (português)</string>
+    <string name="packs_wiki__sports__en__150kc__r2_label" formatted="false">Esportes (inglês)</string>
+    <string name="packs_wiki__sports__pt__150kc__r2_label" formatted="false">Esportes (português)</string>
+    <string name="packs_mixed__survival__en__150kc__r2_label" formatted="false">Sobrevivência e preparação (inglês)</string>
+    <string name="packs_wiki__vida__pratica__pt__150kc__r2_label" formatted="false">Vida prática (português)</string>
 </resources>

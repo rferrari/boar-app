@@ -26,7 +26,7 @@ class PackIdsTest {
         val scheme = Regex("(wiki|factbook|wikisource|law|mixed)-[a-z0-9]+(-[a-z0-9]+)*-(en|pt|multi)-([0-9]+c|[0-9]+kc|full)-(r2|bge)")
         assertEquals(
             setOf(
-                "wiki-essential-en-5500c-r2", "wiki-vital5-en-5500c-r2", "wiki-vital5-pt-6000c-r2",
+                "wiki-essential-en-5500c-r2", "wiki-vital5-en-5500c-r2", "wiki-core-pt-6000c-r2",
                 "wiki-arts-en-150kc-r2", "wiki-arts-pt-150kc-r2", "wiki-business-en-150kc-r2", "wiki-business-pt-150kc-r2",
                 "mixed-farming-en-150kc-r2", "mixed-food-pt-150kc-r2", "wiki-geography-en-150kc-r2", "wiki-geography-pt-150kc-r2",
                 "wiki-history-en-150kc-r2", "wiki-history-pt-150kc-r2", "mixed-home-diy-en-150kc-r2", "law-lusophone-pt-150kc-r2",
@@ -59,6 +59,28 @@ class PackIdsTest {
         }
     }
 
+    @Test fun `every pack has a title in English and Portuguese, the catalog label as the fallback, and the UI reads it`() {
+        // Titles follow the app's language (adam, Dec 7): an English app says "Arts, literature & music (Portuguese)".
+        val en = strings("values")
+        val pt = strings("values-pt")
+        for (p in packs) {
+            val name = resName("packs.${p.id}.label")
+            assertTrue("$name in values", !en[name].isNullOrBlank())
+            assertTrue("$name in values-pt", !pt[name].isNullOrBlank())
+        }
+        assertEquals("Arts, literature & music (Portuguese)", en[resName("packs.wiki-arts-pt-150kc-r2.label")])
+        assertEquals("Artes, literatura e música (inglês)", pt[resName("packs.wiki-arts-en-150kc-r2.label")])
+        val helper = File("../app/src/main/java/team/sopa/boar/ui/I18n.kt").readText()
+        assertTrue(helper.contains("\"packs.\${asset.id}.label\""))
+        val setup = File("../app/src/main/java/team/sopa/boar/ui/setup/SetupScreen.kt").readText()
+        val models = File("../app/src/main/java/team/sopa/boar/ui/models/ModelsScreen.kt").readText()
+        assertTrue(setup.contains("assetLabel(d.asset)"))
+        assertFalse(setup.contains("d.asset.label"))
+        assertFalse(setup.contains("asset.shortName"))
+        assertTrue(models.contains("Text(assetLabel(item)"))
+        assertFalse(models.contains("Text(item.shortName"))
+    }
+
     @Test fun `setup and the pack views show the pack's translated description`() {
         val setup = File("../app/src/main/java/team/sopa/boar/ui/setup/SetupScreen.kt").readText()
         val models = File("../app/src/main/java/team/sopa/boar/ui/models/ModelsScreen.kt").readText()
@@ -71,14 +93,14 @@ class PackIdsTest {
     }
 
     @Test fun `the Portuguese core is in the catalog and the Encyclopedia offers it to Portuguese users`() {
-        val core = catalog.byId("wiki-vital5-pt-6000c-r2")!!
+        val core = catalog.byId("wiki-core-pt-6000c-r2")!!
         assertEquals(AssetKind.CORPUS, core.kind)
         assertEquals("2abe5d28941b0bc251c5a26826770faf4092e90ffed412128b0e76deae8fe28c", core.sha256)
         assertEquals(343_728_128L, core.sizeBytes)
         assertEquals("sqlite-pack", core.format)
         assertFalse(core.required)
         val encyclopedia = catalog.tier("encyclopedia")!!
-        assertEquals(listOf("wiki-essential-en-5500c-r2", "wiki-vital5-en-5500c-r2", "wiki-vital5-pt-6000c-r2"), encyclopedia.packIdsFor("pt"))
+        assertEquals(listOf("wiki-essential-en-5500c-r2", "wiki-vital5-en-5500c-r2", "wiki-core-pt-6000c-r2"), encyclopedia.packIdsFor("pt"))
         assertEquals(encyclopedia.packIdsFor("pt"), encyclopedia.packIdsFor("pt-BR"))
         assertEquals(listOf("wiki-essential-en-5500c-r2", "wiki-vital5-en-5500c-r2"), encyclopedia.packIdsFor("en"))
         assertEquals(encyclopedia.packIdsFor("en"), encyclopedia.packIdsFor(null))

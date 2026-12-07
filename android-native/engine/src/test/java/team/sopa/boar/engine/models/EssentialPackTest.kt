@@ -39,7 +39,7 @@ class EssentialPackTest {
 
     @Test fun `the Encyclopedia is Essential plus the Vital Articles pack, and the Portuguese core for Portuguese users`() {
         assertEquals(listOf("wiki-essential-en-5500c-r2", "wiki-vital5-en-5500c-r2"), packs("encyclopedia").map { it.id })
-        assertEquals(listOf("wiki-vital5-pt-6000c-r2"), catalog.tier("encyclopedia")!!.corpusPackIdsByLanguage["pt"])
+        assertEquals(listOf("wiki-core-pt-6000c-r2"), catalog.tier("encyclopedia")!!.corpusPackIdsByLanguage["pt"])
     }
 
     @Test fun `corpus-full and corpus-standard are no longer offered or downloaded`() {

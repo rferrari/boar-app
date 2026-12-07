@@ -28,7 +28,7 @@ class SetupKnowledgeTest {
         val tier = catalog.tier("encyclopedia")!!
         val pt = tier.packIdsFor("pt").mapNotNull(catalog::byId)
         val extra = SetupKnowledge.extraBytes(packs("full"), pt)
-        assertEquals(catalog.byId("wiki-vital5-en-5500c-r2")!!.sizeBytes + catalog.byId("wiki-vital5-pt-6000c-r2")!!.sizeBytes, extra)
+        assertEquals(catalog.byId("wiki-vital5-en-5500c-r2")!!.sizeBytes + catalog.byId("wiki-core-pt-6000c-r2")!!.sizeBytes, extra)
     }
 
     @Test fun `setup's Continue goes through the rule, and the low-space card says the difference`() {

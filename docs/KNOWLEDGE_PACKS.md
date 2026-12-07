@@ -10,7 +10,7 @@ embeddings, all built on a computer so the phone doesn't have to index anything.
 
 Setup downloads the Wikipedia Vital Articles pack (`wiki-vital5-en-5500c-r2`, about 405 MB, from
 the GitHub release `knowledge-packs`) as part of the Encyclopedia package, plus the Portuguese core
-(`wiki-vital5-pt-6000c-r2`, about 344 MB) for a Portuguese user. Setup
+(`wiki-core-pt-6000c-r2`, about 344 MB) for a Portuguese user. Setup
 recommends the Encyclopedia when the phone has room. With the smaller Essential package, get it later in
 Settings → Offline Knowledge Base (RAG). You don't need anything below unless you want a
 bigger or custom pack.
