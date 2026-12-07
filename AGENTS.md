@@ -215,8 +215,10 @@ First launch shows a one-time setup that downloads:
   phones), Qwen3 1.7B (about 1.1 GB) below that (`SetupModel.recommended` in the engine). The
   user can pick another one. On 12 GB phones LFM2.5 8B is also badged, as the fast pick.
 - Granite Embedding R2 (granite-embedding-97m-multilingual-r2, 115 MB), the search (embedding) model.
-- a knowledge package: Encyclopedia (with the Wikipedia Vital Articles pack, about 405 MB, and for a Portuguese user the Portuguese core, about 344 MB,
-  from the GitHub release `knowledge-packs`) when it fits in the free space, else Essential.
+- a knowledge package: Encyclopedia when it fits in the free space (Essential plus the Wikipedia Vital Articles pack,
+  about 414 MB; for a Portuguese setup Essential plus the Portuguese core instead, about 352 MB), else Essential
+  (8.5 MB). Plus any topic packs picked on the same page. Packs come from the Hugging Face dataset
+  `BOAR-App/boar-knowledge-packs`, with the GitHub release `knowledge-packs` as a fallback.
 
 While it downloads, setup walks through its own pages (look, answer styles, your files, the
 PIN, notifications, privacy, plugins). The app is gated behind this download. After it, BOAR

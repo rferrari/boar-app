@@ -63,10 +63,10 @@ class SetupOpenOnFailureTest {
         assertTrue(models.contains("if (wasOutdated) store.discardPartial(a) else store.delete(a)"))
     }
 
-    @Test fun `the topics line says one topic or several`() {
+    @Test fun `the topics line is gone, the install button says the total`() {
         for (dir in listOf("values", "values-pt")) {
             val s = File("../app/src/main/res/$dir/strings_native.xml").readText()
-            assertTrue(dir, s.contains("native_setup_topicsAdded_one\"") && s.contains("native_setup_topicsAdded_other\""))
+            assertTrue(dir, !s.contains("native_setup_topicsAdded"))
         }
     }
 

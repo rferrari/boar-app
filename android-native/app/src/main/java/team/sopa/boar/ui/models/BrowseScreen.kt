@@ -1,5 +1,6 @@
 package team.sopa.boar.ui.models
 
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clip
@@ -128,7 +129,8 @@ internal fun <T> ChipRow(label: String, options: List<Pair<T, String>>, selected
 
 /**
  * [ChipRow] with several chips on at once (Knowledge's topics, adam Dec 7): a tap turns one on or off ([onToggle] with
- * its value); the leading [all] chip is on when none is, and a tap on it ([onToggle] null) clears them.
+ * its value); the leading [all] chip is on when none is, and a tap on it ([onToggle] null) clears them. The fill marks
+ * a picked chip, with no check mark (adam, Dec 7).
  */
 @Composable
 internal fun <T : Any> MultiChipRow(label: String, all: String, options: List<Pair<T, String>>, selected: Set<T>, onToggle: (T?) -> Unit) {
@@ -138,10 +140,10 @@ internal fun <T : Any> MultiChipRow(label: String, all: String, options: List<Pa
         Text(label, style = Boar.type.caption, color = c.textSecondary, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.CenterVertically))
         for ((value, text) in listOf<Pair<T?, String>>(null to all) + options) {
             val on = if (value == null) selected.isEmpty() else value in selected
-            Text((if (on && value != null) "✓ " else "") + text, style = Boar.type.caption, color = if (on) c.textInverse else c.textPrimary,
+            Text(text, style = Boar.type.caption, color = if (on) c.textInverse else c.textPrimary,
                 modifier = Modifier.background(if (on) c.emerald600 else c.bgCard, RoundedCornerShape(16.dp))
                     .border(1.dp, if (on) c.emerald600 else c.borderDefault, RoundedCornerShape(16.dp))
-                    .clickable { onToggle(value) }.padding(horizontal = 12.dp, vertical = 7.dp))
+                    .selectable(on, role = androidx.compose.ui.semantics.Role.Checkbox) { onToggle(value) }.padding(horizontal = 12.dp, vertical = 7.dp))
         }
     }
 }
