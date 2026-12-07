@@ -27,7 +27,7 @@ Pick a style with the style button next to where you type:
 Under every answer from the library, BOAR lists the articles it used. Tap one to read
 the passage. The receipt shows the model, the speed and the time.
 
-**Read more sources** (Settings → Answers, only on a phone with 12 GB of memory, which Android
+**Read more sources** (Settings → Chats, only on a phone with 12 GB of memory, which Android
 reports as 10 GiB or more, with a model context of at least 4,096 tokens, the default there; off by default): after the passages BOAR sends today, it adds whole
 passages of the top 3 articles, the opening first, until the sources reach about 1,000 tokens.
 The answer can hold more detail; the first word takes longer. Off, or on a smaller phone, the

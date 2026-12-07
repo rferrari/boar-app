@@ -50,7 +50,7 @@ node scripts/eval-summary.mjs --answers eval-results/eval-out/<runId>.jsonl   # 
 - Answer, staged and Deep Research rows have `searchArm`, the sources they read: `D` (today's) or `S1-1000` (Read more
   sources: more of the top 3 articles up to about 1,000 tokens). A run follows the app, `S1-1000`
   only on a 12 GB phone (10 GiB as Android reports it), in the chat's answers when Settings →
-  Answers → Read more sources is on, and in Deep Research rows always. `"searchArm": "D"` or
+  Chats → Read more sources is on, and in Deep Research rows always. `"searchArm": "D"` or
   `"S1-1000"` in the request overrides that for those rows, on any phone, to compare the two.
   Personal Files rows (the parts go whole) and instant tool answers (no search) have no `searchArm`,
   override or not. S1 also needs a context of at least 4,096 tokens; under it the row reads D.

@@ -857,10 +857,8 @@
     <string name="native_labs_safetyOff_confirm" formatted="false">Turn off</string>
     <string name="native_settings_liveSpeed" formatted="false">Show speed while answering</string>
     <string name="native_settings_liveSpeedNote" formatted="false">Tokens per second, at the top of the chat while BOAR writes.</string>
-    <string name="native_settings_answers" formatted="false">Answers</string>
     <string name="native_settings_readMoreSources" formatted="false">Read more sources</string>
     <string name="native_settings_readMoreSourcesNote" formatted="false">Reads more of the top articles, so the first word takes longer.</string>
-    <string name="native_settings_summary_readMore" formatted="false">Read more sources {{state}}</string>
     <string name="native_labs_switchRow" formatted="false">{{name}} on</string>
     <string name="native_labs_switchRowNote" formatted="false">Off, it stays here to switch on again.</string>
     <string name="native_vault_allTile" formatted="false">All ›</string>
