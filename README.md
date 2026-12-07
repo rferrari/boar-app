@@ -27,54 +27,40 @@
 
 ## What it is
 
-BOAR downloads a small language model and the knowledge you pick once, then answers
-your questions in airplane mode. There is no account, and the app needs no server and no
-Google Play Services. Answers cite local sources: built-in Wikipedia articles, knowledge packs and
-your own documents. Tap a citation to read the exact passage.
+Ask anything, anywhere: on a plane, deep in the backcountry, in a blackout. BOAR puts a
+language model and a whole library on your phone, answers in airplane mode, and shows you the
+exact passage behind every answer.
 
-It is a native Android app written in Kotlin with Jetpack Compose. Inference is
-[llama.cpp](https://github.com/ggml-org/llama.cpp), called through JNI. What we
-believe: [MANIFESTO.md](MANIFESTO.md).
+- **Private by design.** No account, no server, no Google Play Services. Your questions never
+  leave the phone.
+- **Answers you can check.** Every answer cites its sources, from Wikipedia and knowledge packs
+  to your own documents. Tap a citation to read the passage.
+- **Your library, your pick.** A whole encyclopedia in English or Portuguese, plus topic packs
+  from history and law to cooking and survival.
+- **Your own files, too.** Add your PDFs, notes and documents, and ask about them. BOAR reads
+  them on the phone and uploads nothing.
+- **Open source.** Native Kotlin on [llama.cpp](https://github.com/ggml-org/llama.cpp), MIT
+  licensed. What we believe: [MANIFESTO.md](MANIFESTO.md).
 
-## Install
+## Get BOAR
 
 1. Download the APK from the [releases page](https://github.com/rferrari/boar-app/releases)
-   (any 64-bit ARM phone, Android 8 or newer). The current release is 2.1.0.
-2. Check it against `SHA256SUMS`, next to it on the release (`sha256sum -c SHA256SUMS`), then
-   open it on the phone or run `adb install boar-2.1.0.apk`.
-3. On first launch, setup downloads the answer model, the search model (Granite Embedding R2,
-   115 MB) and a knowledge package, from [Hugging Face](https://huggingface.co/BOAR-App), with
-   the GitHub release `knowledge-packs` as a fallback. The answer model is Qwen3 4B (about
-   2.5 GB) on 12 GB phones (Android reports 10 GB or more) and Qwen3 1.7B (about 1.1 GB) below
-   that. The knowledge package is the Encyclopedia when it fits: Wikipedia's Vital Articles in
-   English (about 414 MB), or the Portuguese core for a setup in Portuguese (about 352 MB). If
-   the phone is short on space, setup offers Essential (8.5 MB) instead. Topic packs (history,
-   food, law and more) can be added on the same page, or later in Knowledge. While it
-   downloads, setup walks you through BOAR's main choices.
+   (any 64-bit ARM phone, Android 8 or newer) and check it against `SHA256SUMS`.
+2. Open BOAR. Setup picks the right model for your phone and downloads it with your library,
+   once.
+3. That's it. From then on BOAR works with no connection at all.
 
-No internet at all, not even once? 2.1.0 has no offline APK. The last ones are 2.0.0-rc2's, on
-[Hugging Face](https://huggingface.co/BOAR-App/boar-offline): an **offline APK** with the
-model, the search model, the Vital Articles pack and Designer's drawing model inside, which
-unpacks them on first launch and never needs the network (Qwen3 1.7B, about 2 GB, or Qwen3 4B,
-about 3.4 GB, for 12 GB phones). You can also build your own from the current code, with
-another model if you like ([USING.md](docs/USING.md#build-your-own)).
+**Coming from BOAR 2.1 or older?** 2.2 is a new app (`team.sopa.boar`) and doesn't install over
+the old one. Uninstall the old BOAR first, which deletes its models and chats, then install and
+run setup again.
 
-After setup, chat, search and sources work without a connection. The network permission
-stays for things you start yourself: more models, packs, or searching Hugging Face for
-other GGUF models.
-
-Since 2.2 the app's id is `team.sopa.boar`. It doesn't install over BOAR 2.1 or older (id
-`team.sopa.aoair`, including the 1.x Expo app): uninstall the old BOAR first, which deletes its
-models and chats, then install the new one and run setup again.
-
-The APK has no Google Play Services dependencies. 2.0.0-rc1 was tested on a Pixel 8a with
-GrapheneOS.
+What setup downloads, the offline APK and building your own: [docs/USING.md](docs/USING.md).
 
 ## Which branch?
 
 | You want to… | Branch | What's there |
 |---|---|---|
-| Build or change the Android app | **`main`** | The native app (Kotlin, llama.cpp). 2.1.0 is built from it. |
+| Build or change the Android app | **`main`** | The native app (Kotlin, llama.cpp). Releases are built from it. |
 | Send a pull request | a branch off `main` | `feat/…`, `fix/…`, `docs/…`, then a pull request into `main` |
 | Write a Boar Lab or plugin | a branch off `main` | One plugin folder, then a pull request into `main`: [docs/PLUGINS.md](docs/PLUGINS.md) |
 | Use BOAR on iPhone or Mac | [sopa-agency/boar-ios-app](https://github.com/sopa-agency/boar-ios-app) | Its own repository: SwiftUI and llama.cpp, kept in step with the Android work |
@@ -94,7 +80,7 @@ NDK 27.1.12297006 and CMake 3.22.1, and JDK 17.
 git clone --recursive https://github.com/rferrari/boar-app.git
 cd boar-app/android-native
 ./gradlew assembleRelease -Pboar.experimentalFeatures=true
-# -> app/build/outputs/apk/release/boar-2.1.0.apk
+# -> app/build/outputs/apk/release/boar-<version>.apk
 ```
 
 Without the release key the APK is debug-signed. That is fine for your own phone.
@@ -106,8 +92,8 @@ read BOAR's log, run a benchmark and run the checks. `make help` lists the same 
 
 ## Boar Labs
 
-Boar Labs, the plugins, exists only in builds made with `EXPERIMENTAL_FEATURES=true`, as 2.1.0
-is. Each plugin is one folder under `android-native/app/src/labs/plugins/`; a release build
+Boar Labs, the plugins, exists only in builds made with `EXPERIMENTAL_FEATURES=true`, as releases
+are. Each plugin is one folder under `android-native/app/src/labs/plugins/`; a release build
 carries the ones listed in `android-native/app/src/labs/released.txt`, each with its tests.
 
 - Start on: Vitals, Designer, Press, Calculator, Distance, Facts, Cohazard and Cards.

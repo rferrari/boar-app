@@ -1,15 +1,29 @@
 # Using BOAR
 
-How to use BOAR 2.0 (the native Android app): setup, answer styles, Deep Research,
+How to use BOAR 2 (the native Android app): setup, answer styles, Deep Research,
 sources, Plugins, the PIN, your own documents, more models, and recovering from a
 bad model load.
 
 ## Setup
 
-Setup downloads the answer model, the search model and, when there is room, the
-Wikipedia Vital Articles pack. While it downloads, it walks you through BOAR's main
-choices, one page each: the look, answer styles, your own files, the PIN, notifications,
-privacy and plugins.
+Setup downloads three things once, from [Hugging Face](https://huggingface.co/BOAR-App), with
+the GitHub release `knowledge-packs` as a fallback:
+
+- **The answer model.** Qwen3 4B (about 2.5 GB) on 12 GB phones (Android reports 10 GB or
+  more), Qwen3 1.7B (about 1.1 GB) below that. You can pick another one.
+- **The search model.** Granite Embedding R2 (115 MB), which reads English and Portuguese.
+- **A knowledge package.** The Encyclopedia when it fits: Wikipedia's Vital Articles in English
+  (about 414 MB), or the Portuguese core for a setup in Portuguese (about 352 MB). If the phone
+  is short on space, setup offers Essential (8.5 MB) instead. Topic packs (history, food, law
+  and more) can be added on the same page, or later in Knowledge.
+
+While it downloads, setup walks you through BOAR's main choices, one page each: the look,
+answer styles, your own files, the PIN, notifications, privacy and plugins. If a download
+fails, you can open BOAR anyway: setup keeps going under the chat, and BOAR answers once it
+finishes.
+
+The APK has no Google Play Services dependencies; 2.0.0-rc1 was tested on a Pixel 8a with
+GrapheneOS.
 
 ## How BOAR answers
 
@@ -160,7 +174,8 @@ Settings → Start over has:
 
 ## The offline APK
 
-For a phone that never goes online, not even once, there are offline APKs. They carry the
+For a phone that never goes online, not even once, there are offline APKs. The latest are
+2.0.0-rc2's; 2.1 and 2.2 have none yet. They carry the
 answer model, the search model, the Wikipedia Vital Articles pack and Designer's drawing
 model inside. First launch unpacks and checks them (it needs a few GB of free space for that),
 with no download:
