@@ -65,7 +65,7 @@ object PluginAnswers {
             // Spoken Portuguese too: "pra", "qual lado", "de que lado" (BOAR-84, the iPhone test of 26 Nov).
             "\\b(onde fica|onde [eé]|(?:para|pra) onde fica|(?:(?:para|pra|de) )?(?:que|qual) lado fica|qual dire[cç][aã]o [eé]) o (norte|sul|leste|oeste)$HEADING_END|" +
             "\\bqual [eé] o lado do (norte|sul|leste|oeste)$HEADING_END|" +
-            "\\b(?:para|pra) (onde|que lado|qual lado|que dire[cç][aã]o|qual dire[cç][aã]o) estou (virado|apontando|olhando)\\b",
+            "\\b(?:para|pra) (onde|que lado|qual lado|que dire[cç][aã]o|qual dire[cç][aã]o) estou (virad[oa]|apontando|olhando)\\b",
         RegexOption.IGNORE_CASE,
     )
 
@@ -102,8 +102,12 @@ object PluginAnswers {
 
     private val ASKED = Regex("\\b(north|south|east|west|norte|sul|leste|oeste)\\b", RegexOption.IGNORE_CASE)
 
-    /** The cardinal the question asks for: "n", "e", "s" or "w"; north when it names none ("which way am I facing"). */
-    private fun askedCardinal(q: String): String = when (ASKED.find(q)?.value?.lowercase()) {
+    /**
+     * The cardinal the question asks for: "n", "e", "s" or "w"; north when it names none ("which way am I facing").
+     * Read from the part that matched as a heading question, so "Estou indo para o norte, pra qual lado fica o sul?"
+     * asks for south.
+     */
+    private fun askedCardinal(q: String): String = when (ASKED.find(DIRECTION.find(norm(q))?.value ?: q)?.value?.lowercase()) {
         "south", "sul" -> "s"; "east", "leste" -> "e"; "west", "oeste" -> "w"; else -> "n"
     }
 
