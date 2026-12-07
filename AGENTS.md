@@ -74,8 +74,8 @@ branch and the tag `expo-final`.
   (`feat/…`, `fix/…`, `docs/…`) and open your pull request against it. A release is a tag on
   `main`, after the checks in [docs/RELEASING.md](docs/RELEASING.md).
 - `feat/offline-bundle` is the offline APK's packaging, still at 2.0.0-rc2; rebase it on `main`
-  before building an offline APK. `expo` and `ios` hold BOAR 1.x, parked (tag `expo-final`);
-  `fullnative` is retired (tag `archive/fullnative`).
+  before building an offline APK. `expo` holds BOAR 1.x, parked (tag `expo-final`). Retired, kept
+  as tags: `fullnative` (`archive/fullnative`) and `ios`, the 1.x Expo app's iPhone UI (`archive/ios`).
 - The iPhone and Mac app is its own repository:
   [sopa-agency/boar-ios-app](https://github.com/sopa-agency/boar-ios-app).
 

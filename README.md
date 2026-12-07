@@ -65,7 +65,7 @@ What setup downloads, the offline APK and building your own: [docs/USING.md](doc
 | Write a Boar Plugin | a branch off `main` | One plugin folder, then a pull request into `main`: [docs/PLUGINS.md](docs/PLUGINS.md) |
 | Use BOAR on iPhone or Mac | [sopa-agency/boar-ios-app](https://github.com/sopa-agency/boar-ios-app) | Its own repository: SwiftUI and llama.cpp, kept in step with the Android work |
 | Ship a phone that never goes online | `feat/offline-bundle` | The offline APK's packaging (`scripts/build-offline-apk.sh`), at 2.0.0-rc2, not updated since |
-| Find BOAR 1.x | `expo`, `ios` | The Expo / React Native app (tag `expo-final`), including the routing and facts work of PR #85. Parked. |
+| Find BOAR 1.x | `expo` | The Expo / React Native app (tag `expo-final`), including the routing and facts work of PR #85. Parked. Its iPhone UI is the tag `archive/ios`. |
 | Try other inference engines | `experimental-engines`, `experimental-laya` | Parked experiments, with their measurements |
 
 `main` holds the current code and the releases. Branch from `main`, and open your pull request
