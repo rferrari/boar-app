@@ -33,6 +33,8 @@ data class Row(
     val etaSeconds: Double? = null,
     val error: String? = null,
     val indexing: Boolean = false,
+    /** On the phone but not the catalog's edition or hash: Knowledge offers Update (adam, Dec 7). */
+    val outdated: Boolean = false,
 )
 
 data class ModelsState(
@@ -178,7 +180,8 @@ class ModelsViewModel(app: Application) : AndroidViewModel(app) {
             s.copy(items = items, pluginModels = plugins, activeLlm = services.activeModel()?.id, lastUsed = lastUsed, added = added, mine = mine, rows = items.associate { a ->
                 val prev = s.rows[a.id] ?: Row()
                 // A Labs engine model placed over USB: present when its file or folder is there; the store never touches it.
-                a.id to prev.copy(present = if (a.externalPath != null) services.isInstalled(a) else store.status(a).present)
+                val st = if (a.externalPath != null) null else store.status(a)
+                a.id to prev.copy(present = st?.present ?: services.isInstalled(a), outdated = st?.outdated == true)
             })
         }
     }

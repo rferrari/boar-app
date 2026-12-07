@@ -366,6 +366,7 @@
     <string name="native_models_filterMine" formatted="false">Added by you</string>
     <string name="native_packs_language" formatted="false">Language</string>
     <string name="native_packs_topic" formatted="false">Topic</string>
+    <string name="native_packs_update" formatted="false">Update available · {{size}}</string>
     <string name="native_packs_topicGeneral" formatted="false">Encyclopedia</string>
     <string name="native_setup_topicsTitle" formatted="false">Add topics</string>
     <string name="native_setup_topicsSub" formatted="false">Pick what interests you. Each one downloads with the package, and you can change them later in Knowledge.</string>

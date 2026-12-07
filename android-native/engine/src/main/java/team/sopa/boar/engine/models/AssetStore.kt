@@ -39,6 +39,11 @@ class AssetStore(
         val checksumOk: Boolean?,
         /** Bytes of an interrupted download, the resume point. */
         val partialBytes: Long = 0,
+        /**
+         * On the phone and usable, but not what the catalog lists (adam, Dec 7): a pack verified with another hash under
+         * the same name, or an older edition of it. Knowledge offers Update; the old file stays until the new one is in.
+         */
+        val outdated: Boolean = false,
     )
 
     data class Progress(val bytesDone: Long, val bytesTotal: Long, val phase: Phase) {
@@ -65,9 +70,39 @@ class AssetStore(
 
     fun fileOf(asset: CatalogAsset) = File(filesDir, asset.filename)
 
+    /** The file to open for [asset]: its own, else an older edition of the same pack still on the phone. */
+    fun usableFile(asset: CatalogAsset): File? = fileOf(asset).takeIf { it.isFile } ?: olderEdition(asset)
+
+    /** An older edition of a pack, downloaded and verified before (it has a record), newest first. */
+    private fun olderEdition(asset: CatalogAsset): File? {
+        if (asset.kind != AssetKind.CORPUS) return null
+        val records = loadVerified()
+        return PackEdition.others(asset, fileOf(asset)).firstOrNull { f -> records.containsKey(relative(f)) }
+    }
+
+    private fun relative(f: File) = f.relativeTo(filesDir).path
+
+    /** The file was verified with another hash than the catalog's: an update, not a resume point. */
+    private fun stale(asset: CatalogAsset): Boolean {
+        val f = fileOf(asset)
+        val rec = loadVerified()[asset.filename] ?: return false
+        return f.isFile && rec.size == f.length() && !rec.sha256.equals(asset.sha256, ignoreCase = true)
+    }
+
+    /** After a pack's edition is in, the older ones go, with their records. */
+    private fun removeOlderEditions(asset: CatalogAsset) {
+        if (asset.kind != AssetKind.CORPUS) return
+        val others = PackEdition.others(asset, fileOf(asset))
+        if (others.isEmpty()) return
+        val records = loadVerified()
+        for (f in others) { log("${asset.id}: removing the older edition ${f.name}"); f.delete(); records.remove(relative(f)) }
+        saveVerified(records)
+    }
+
     fun status(asset: CatalogAsset): Status {
         val f = fileOf(asset)
-        if (!f.exists()) return Status(asset, false, 0, null)
+        if (stale(asset)) return Status(asset, true, f.length(), true, outdated = true)
+        if (!f.exists()) return olderEdition(asset)?.let { Status(asset, true, it.length(), true, outdated = true) } ?: Status(asset, false, 0, null)
         val size = f.length()
         if (size != asset.sizeBytes) {
             // Smaller = an interrupted download, kept as the resume point. Larger can't be a prefix: delete it.
@@ -107,8 +142,11 @@ class AssetStore(
     suspend fun download(asset: CatalogAsset, onProgress: (Progress) -> Unit = {}) = withContext(Dispatchers.IO) {
         if (asset.sourceUrl.isEmpty()) throw DownloadException.NoSource(asset)
         if (!networkAllowed) throw DownloadException.OfflineBuild()
-        val dest = fileOf(asset)
+        // An update of a file under the same name downloads beside it and replaces it once verified (adam, Dec 7).
+        val updating = stale(asset)
+        val dest = if (updating) File(fileOf(asset).path + ".update") else fileOf(asset)
         dest.parentFile?.mkdirs()
+        if (updating && dest.exists() && dest.length() >= asset.sizeBytes) dest.delete()
 
         val others = synchronized(activeDownloads) { activeDownloads.values.filter { it.id != asset.id } }
         val partialBytes = if (dest.exists()) dest.length() else 0L
@@ -127,6 +165,7 @@ class AssetStore(
         if (partialBytes == asset.sizeBytes) {
             log("${asset.id}: complete file already on disk, verifying instead of downloading")
             if (!verify(asset, onProgress)) { dest.delete(); throw DownloadException.Checksum(asset) }
+            removeOlderEditions(asset)
             return@withContext
         }
         if (partialBytes > asset.sizeBytes) dest.delete()
@@ -206,10 +245,13 @@ class AssetStore(
                 val ok = md.digest().hex().equals(asset.sha256, ignoreCase = true) || asset.sha256.isEmpty()
                 if (!ok) {
                     dest.delete()
-                    forgetVerified(asset)
+                    // An update's failure leaves the old file and its record as they were.
+                    if (dest == fileOf(asset)) forgetVerified(asset)
                     throw DownloadException.Checksum(asset)
                 }
+                if (dest != fileOf(asset) && !dest.renameTo(fileOf(asset))) throw IOException("Couldn't replace ${asset.filename} with its update")
                 recordVerified(asset)
+                removeOlderEditions(asset)
                 log("${asset.id}: downloaded and verified ($done bytes)")
                 return
             } finally {

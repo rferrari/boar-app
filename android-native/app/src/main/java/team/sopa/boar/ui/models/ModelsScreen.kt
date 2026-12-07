@@ -318,6 +318,8 @@ private fun CatalogCard(item: CatalogAsset, row: AssetRow?, active: Boolean, ram
                 !present && item.externalPath != null -> Text(t("native.models.placeOverUsb", "engine" to (engine?.engineLabel ?: "")), style = mono, color = c.textMuted)
                 !present -> SmallButton(if (row?.error != null) t("catalogItemCard.retryDownload") else t("catalogItemCard.downloadAsset")) { vm.download(item) }
                 row?.indexing == true -> Busy(t("setupWizard.step3.buildingIndex"))
+                // A newer edition or hash in the catalog: the old one works until the update is in (adam, Dec 7).
+                row?.outdated == true -> SmallButton(t("native.packs.update", "size" to formatMB(item.sizeBytes))) { vm.download(item) }
                 // On the phone: the plugin uses it by itself, there is nothing to select.
                 plugin != null -> Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Check(t("native.models.pluginModelUsedBy", "plugin" to t(plugin.titleKey)))

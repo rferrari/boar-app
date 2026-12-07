@@ -91,9 +91,9 @@ class CatalogTest {
             .associate { (it["id"] as kotlinx.serialization.json.JsonPrimitive).content to (it["embeddingModelSha256"] as? kotlinx.serialization.json.JsonPrimitive)?.content }
         topics.forEach {
             assertEquals(it.id, "sqlite-pack", it.format)
-            assertEquals(it.id, "corpus/${it.id}.sqlite", it.filename)
-            assertEquals(it.id, "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/${it.id}.sqlite", it.sourceUrl)
-            assertEquals(it.id, "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/${it.id}.sqlite", it.fallbackUrl)
+            assertEquals(it.id, "corpus/${it.id}-2026.12.sqlite", it.filename)
+            assertEquals(it.id, "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/${it.id}-2026.12.sqlite", it.sourceUrl)
+            assertEquals(it.id, "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/${it.id}-2026.12.sqlite", it.fallbackUrl)
             assertEquals(it.id, search.sha256, packModel[it.id])
             assertFalse(it.id, it.required)
             assertFalse(it.id, it.id in inTiers)

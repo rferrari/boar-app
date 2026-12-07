@@ -96,7 +96,11 @@ download it:
    the `sourceUrl`, and the size and SHA-256 from the `.json` summary (the
    `wiki-vital5-en-5500c-r2` entry is an example). The id is the pack's name in the naming scheme
    (`<corpus>-<scope>-<lang>-<depth>-<embed>`, boar-pack-builder `docs/NAMING.md`), and the file, `filename`, `sourceUrl`
-   and `fallbackUrl` all use the id + `.sqlite`. Its description in English and Portuguese goes in `strings.xml`
+   and `fallbackUrl` all use the id + its edition + `.sqlite` (`<id>-2026.12.sqlite`). A rebuilt pack is a new edition, a
+   new file name: a published edition never changes. On the phone the older edition keeps working, Knowledge offers
+   "Update available", and the old file goes once the new one is verified (`PackEdition`, `AssetStore`). A file whose
+   hash changed under the same name is treated the same way: it downloads beside the old one and replaces it once
+   verified, never resumed into it. Its description in English and Portuguese goes in `strings.xml`
    (`packs_<id>_description`, `-` written `__`); the catalog `description` is the English fallback.
 3. To offer it in the setup wizard, add its id to a tier's `corpusPackIds` (`tiers` in the same file), or to
    `corpusPackIdsByLanguage`, the whole list for the users of one language, in place of `corpusPackIds` (the

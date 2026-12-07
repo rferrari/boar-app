@@ -1,5 +1,7 @@
 package team.sopa.boar.app
 
+import team.sopa.boar.engine.models.PackEdition
+import team.sopa.boar.engine.models.AssetStore
 import android.content.Context
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -131,7 +133,7 @@ class BoarServices private constructor(private val context: Context) {
     /** The vault's facts that come from the phone and the app's files: on start and after leaving a screen that changes them. */
     fun checkVault() = runCatching {
         val packs = catalog.corpusCatalog.count { it.format == "sqlite-pack" && File(files, it.filename).isFile } +
-            File(files, "corpus").listFiles { f -> f.name.endsWith(".sqlite") }.orEmpty().count { f -> catalog.corpusCatalog.none { File(files, it.filename) == f } }
+            File(files, "corpus").listFiles { f -> f.name.endsWith(".sqlite") }.orEmpty().count { f -> catalog.corpusCatalog.none { PackEdition.sameEdition(it.id, f.name) } }
         vault.onOpen(pinOn = pinLock.isSet, packs = packs, hfModels = discovered().size)
     }
 
@@ -246,9 +248,13 @@ class BoarServices private constructor(private val context: Context) {
 
     private fun scanPacks(): List<OpenPack> {
         val dir = File(files, "corpus")
-        val catalogFiles = catalog.corpusCatalog.filter { it.format == "sqlite-pack" }.map { it.id to File(files, it.filename) }
+        // A pack's own file, else its older edition until the new one is in (adam, Dec 7); an edition of a catalog pack is
+        // never read as an imported pack besides.
+        val store = AssetStore(files, catalog)
+        val packs = catalog.corpusCatalog.filter { it.format == "sqlite-pack" }
+        val catalogFiles = packs.mapNotNull { p -> store.usableFile(p)?.let { p.id to it } }
         val local = dir.listFiles { f -> f.name.endsWith(".sqlite") }.orEmpty().sortedBy { it.name }
-            .filter { f -> catalogFiles.none { it.second == f } }.map { "local-${it.name.removeSuffix(".sqlite")}" to it }
+            .filter { f -> packs.none { PackEdition.sameEdition(it.id, f.name) } }.map { "local-${it.name.removeSuffix(".sqlite")}" to it }
         return (catalogFiles + local).filter { it.second.isFile }.mapNotNull { (id, f) ->
             runCatching {
                 val db = NativeSqlite.open(f.path, readOnly = true)
