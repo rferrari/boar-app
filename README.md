@@ -62,7 +62,7 @@ What setup downloads, the offline APK and building your own: [docs/USING.md](doc
 |---|---|---|
 | Build or change the Android app | **`main`** | The native app (Kotlin, llama.cpp). Releases are built from it. |
 | Send a pull request | a branch off `main` | `feat/…`, `fix/…`, `docs/…`, then a pull request into `main` |
-| Write a Boar Lab or plugin | a branch off `main` | One plugin folder, then a pull request into `main`: [docs/PLUGINS.md](docs/PLUGINS.md) |
+| Write a Boar Plugin | a branch off `main` | One plugin folder, then a pull request into `main`: [docs/PLUGINS.md](docs/PLUGINS.md) |
 | Use BOAR on iPhone or Mac | [sopa-agency/boar-ios-app](https://github.com/sopa-agency/boar-ios-app) | Its own repository: SwiftUI and llama.cpp, kept in step with the Android work |
 | Ship a phone that never goes online | `feat/offline-bundle` | The offline APK's packaging (`scripts/build-offline-apk.sh`), at 2.0.0-rc2, not updated since |
 | Find BOAR 1.x | `expo`, `ios` | The Expo / React Native app (tag `expo-final`), including the routing and facts work of PR #85. Parked. |
@@ -90,9 +90,9 @@ Exact commands, build flags, signing and tests: [AGENTS.md](AGENTS.md).
 Or run `make start` at the repo root: a numbered menu to build the APKs, install on a USB phone or the emulator,
 read BOAR's log, run a benchmark and run the checks. `make help` lists the same actions as plain targets.
 
-## Boar Labs
+## Boar Plugins
 
-Boar Labs, the plugins, exists only in builds made with `EXPERIMENTAL_FEATURES=true`, as releases
+Boar Plugins exist only in builds made with `EXPERIMENTAL_FEATURES=true`, as releases
 are. Each plugin is one folder under `android-native/app/src/labs/plugins/`; a release build
 carries the ones listed in `android-native/app/src/labs/released.txt`, each with its tests.
 
@@ -103,7 +103,7 @@ carries the ones listed in `android-native/app/src/labs/released.txt`, each with
   draws on the phone with stable-diffusion.cpp.
 
 The Plugins list, with a switch for each plugin, is in the menu in every profile. Turning off
-Cohazard, the carbon monoxide safety card, asks first. Boar Labs' own switch is in Settings →
+Cohazard, the carbon monoxide safety card, asks first. Boar Plugins' own switch is in Settings →
 Experimental (Pro). A build without the flag has none of this. How a plugin is made:
 [docs/PLUGINS.md](docs/PLUGINS.md).
 
@@ -111,9 +111,9 @@ Experimental (Pro). A build without the flag has none of this. How a plugin is m
 
 | | |
 |---|---|
-| [docs/USING.md](docs/USING.md) | Using BOAR: answer styles, Deep Research, sources, Labs, PIN |
+| [docs/USING.md](docs/USING.md) | Using BOAR: answer styles, Deep Research, sources, plugins, PIN |
 | [AGENTS.md](AGENTS.md) | Build, install, test and evaluate from the command line |
-| [docs/PLUGINS.md](docs/PLUGINS.md) | Boar Labs plugins |
+| [docs/PLUGINS.md](docs/PLUGINS.md) | Boar Plugins: what they do and how to write one |
 | [docs/MODELS.md](docs/MODELS.md) | Models, datasets and indexes |
 | [docs/KNOWLEDGE_PACKS.md](docs/KNOWLEDGE_PACKS.md) | How knowledge packs are built and searched |
 | [docs/EVAL_QUERIES.md](docs/EVAL_QUERIES.md) | The evaluation questions |
