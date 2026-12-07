@@ -42,11 +42,14 @@ believe: [MANIFESTO.md](MANIFESTO.md).
    (any 64-bit ARM phone, Android 8 or newer). The current release is 2.1.0.
 2. Check it against `SHA256SUMS`, next to it on the release (`sha256sum -c SHA256SUMS`), then
    open it on the phone or run `adb install boar-2.1.0.apk`.
-3. On first launch, setup downloads three things: the answer model, the search model
-   (BGE Small) and the Wikipedia Vital Articles pack (about 164 MB, from the
-   `knowledge-pack-v1` release). The answer model is Qwen3 4B (about 2.5 GB) on 12 GB phones
-   (Android reports 10 GB or more) and Qwen3 1.7B (about 1.1 GB) below that. If the phone is
-   short on space, setup offers a smaller package without the Vital Articles pack. While it
+3. On first launch, setup downloads the answer model, the search model (Granite Embedding R2,
+   115 MB) and a knowledge package, from [Hugging Face](https://huggingface.co/BOAR-App), with
+   the GitHub release `knowledge-packs` as a fallback. The answer model is Qwen3 4B (about
+   2.5 GB) on 12 GB phones (Android reports 10 GB or more) and Qwen3 1.7B (about 1.1 GB) below
+   that. The knowledge package is the Encyclopedia when it fits: Wikipedia's Vital Articles in
+   English (about 414 MB), or the Portuguese core for a setup in Portuguese (about 352 MB). If
+   the phone is short on space, setup offers Essential (8.5 MB) instead. Topic packs (history,
+   food, law and more) can be added on the same page, or later in Knowledge. While it
    downloads, setup walks you through BOAR's main choices.
 
 No internet at all, not even once? 2.1.0 has no offline APK. The last ones are 2.0.0-rc2's, on
