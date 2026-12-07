@@ -74,8 +74,8 @@ branch and the tag `expo-final`.
   (`feat/…`, `fix/…`, `docs/…`) and open your pull request against it. A release is a tag on
   `main`, after the checks in [docs/RELEASING.md](docs/RELEASING.md).
 - `feat/offline-bundle` is the offline APK's packaging, still at 2.0.0-rc2; rebase it on `main`
-  before building an offline APK. `expo` and `ios` hold BOAR 1.x, parked (tag `expo-final`);
-  `fullnative` is retired (tag `archive/fullnative`).
+  before building an offline APK. `expo` holds BOAR 1.x, parked (tag `expo-final`). Retired, kept
+  as tags: `fullnative` (`archive/fullnative`) and `ios`, the 1.x Expo app's iPhone UI (`archive/ios`).
 - The iPhone and Mac app is its own repository:
   [sopa-agency/boar-ios-app](https://github.com/sopa-agency/boar-ios-app).
 
@@ -108,14 +108,14 @@ cd boar-app
 git submodule update --init          # only if you cloned without --recursive
 cd android-native
 ./gradlew assembleRelease -Pboar.experimentalFeatures=true
-# -> app/build/outputs/apk/release/boar-2.1.0.apk
-adb install -r app/build/outputs/apk/release/boar-2.1.0.apk
+# -> app/build/outputs/apk/release/boar-2.2.0.apk
+adb install -r app/build/outputs/apk/release/boar-2.2.0.apk
 ./gradlew --stop                     # don't leave the Gradle daemon running
 ```
 
-Without `-Pboar.versionName` the version is `2.1.0`, and the release APK is named after the version
+Without `-Pboar.versionName` the version is `2.2.0`, and the release APK is named after the version
 (`boar-<versionName>.apk`). The 2.0.0 releases are built with `-Pboar.experimentalFeatures=true` (Boar Labs
-included); 2.0.0-rc1 has `versionCode` 4, 2.0.0-rc2 has 5, 2.0.0 has 8, 2.1.0 has 9. About
+included); 2.0.0-rc1 has `versionCode` 4, 2.0.0-rc2 has 5, 2.0.0 has 8, 2.1.0 has 9, 2.2.0 has 10. About
 shows the version, the git commit and the build date.
 
 Other build types:

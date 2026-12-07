@@ -48,8 +48,10 @@ root.
 
 ## iOS
 
-The iPhone app (the 1.x Expo app) lives on the [`ios`](https://github.com/rferrari/boar-app/tree/ios)
-branch. This branch is Android only.
+The iPhone and Mac app is its own repository,
+[sopa-agency/boar-ios-app](https://github.com/sopa-agency/boar-ios-app). This repository is Android
+only. The 1.x Expo app's iPhone UI is kept as the tag
+[`archive/ios`](https://github.com/rferrari/boar-app/tree/archive/ios).
 
 ## Testing result sharing
 

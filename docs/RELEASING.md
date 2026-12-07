@@ -30,8 +30,8 @@ models.
 
 1. **Version.** `versionCode` in `android-native/app/build.gradle.kts` must be higher than
    the last published release, or the APK won't install over it (2.0.0-rc1 is
-   `versionCode` 4, 2.0.0-rc2 is 5, 2.0.0 is 8, 2.1.0 is 9). The version name is 2.1.0 unless the build
-   command gives another, and the release APK is named after it (`boar-2.1.0.apk`).
+   `versionCode` 4, 2.0.0-rc2 is 5, 2.0.0 is 8, 2.1.0 is 9, 2.2.0 is 10). The version name is 2.2.0 unless the build
+   command gives another, and the release APK is named after it (`boar-2.2.0.apk`).
 
 2. **Review the prompts and the guide** (adam, 30 Nov; Caldo BOAR-116 logs each review). Before the build, read
    these against what this release changed (new or renamed features and settings, removed screens, new plugins):
