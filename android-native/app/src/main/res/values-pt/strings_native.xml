@@ -106,7 +106,7 @@
     <string name="native_about_bio" formatted="false">Pesquisa com IA offline no seu celular. Respostas com fontes, sem precisar de sinal.</string>
     <string name="native_about_post_verify" formatted="false">As novidades saem só destes endereços. Confira o endereço antes de baixar qualquer coisa que diga ser o BOAR.</string>
     <string name="native_about_post_credits" formatted="false">Feito sobre trabalho aberto, cada um com sua licença.</string>
-    <string name="native_about_creditWikipedia" formatted="false">Wikipédia (a biblioteca embutida e o pacote Vital Articles)</string>
+    <string name="native_about_creditWikipedia" formatted="false">Wikipédia em inglês e em português (a biblioteca embutida e os pacotes de conhecimento)</string>
     <string name="native_about_creditHuggingFace" formatted="false">Hugging Face (de onde os modelos do BOAR são baixados)</string>
     <string name="native_about_creditFaq" formatted="false">O FAQ do BOAR, escrito pela Amandita (@AAmandita_) a partir da entrevista dela no Zebra Talks</string>
     <string name="native_about_packsTitle" formatted="false">Pacotes de conhecimento</string>
@@ -222,6 +222,7 @@
     <string name="native_browse_kindMoe" formatted="false">Mistura de especialistas</string>
     <string name="native_browse_files" formatted="false">Arquivos</string>
     <!-- Truffle Vault -->
+    <string name="native_truffle_mascot" formatted="false">Mascote do BOAR</string>
     <string name="native_truffle_cosmo" formatted="false">Boar Cósmico</string>
     <string name="native_truffle_quantum" formatted="false">Boar Quântico</string>
     <string name="native_truffle_tactical" formatted="false">Boar Tático</string>
@@ -273,13 +274,13 @@
     <string name="native_vault_equipped" formatted="false">Em uso</string>
     <string name="native_vault_equip" formatted="false">Usar</string>
     <string name="native_vault_unlockedOn" formatted="false">Liberado em {{date}}</string>
-    <string name="native_vault_fresh" formatted="false">Novo avatar: {{name}}</string>
-    <string name="native_vault_themesLocked" formatted="false">Mais {{n}} temas são liberados pelos plugins e pelos avatares.</string>
+    <string name="native_vault_fresh" formatted="false">Desbloqueado: {{name}}</string>
     <string name="native_vault_themes" formatted="false">Temas</string>
     <string name="native_vault_labClue" formatted="false">Liberado por um plugin</string>
     <string name="native_rule_ALWAYS" formatted="false">Óculos de visão noturna, para todos.</string>
     <string name="native_rule_FIRST_ANSWER" formatted="false">Faça sua primeira pergunta ao BOAR.</string>
     <string name="native_rule_FIRST_SOURCED" formatted="false">Receba uma resposta com uma fonte.</string>
+    <string name="native_rule_ANSWERS_5" formatted="false">5 respostas.</string>
     <string name="native_rule_ANSWERS_10" formatted="false">10 respostas.</string>
     <string name="native_rule_ANSWERS_50" formatted="false">50 respostas.</string>
     <string name="native_rule_ANSWERS_100" formatted="false">100 respostas.</string>
@@ -363,6 +364,17 @@
     <string name="native_models_filterAll" formatted="false">Todos</string>
     <string name="native_models_filterOnPhone" formatted="false">Neste celular</string>
     <string name="native_models_filterMine" formatted="false">Adicionados por você</string>
+    <string name="native_packs_language" formatted="false">Idioma</string>
+    <string name="native_packs_topic" formatted="false">Tema</string>
+    <string name="native_packs_update" formatted="false">Atualização disponível · {{size}}</string>
+    <string name="native_packs_topicGeneral" formatted="false">Enciclopédia</string>
+    <string name="native_setup_packSize" formatted="false">{{size}} em pacotes de conhecimento</string>
+    <string name="native_setup_topicsTitle" formatted="false">Adicione temas</string>
+    <string name="native_setup_topicsSub" formatted="false">Escolha o que te interessa. Cada tema baixa junto com o pacote, e dá para mudar depois em Conhecimento.</string>
+    <string name="native_setup_pendingNoAnswer" formatted="false">O BOAR responde quando a configuração terminar.</string>
+    <string name="native_setup_pendingFailed" formatted="false">Um download falhou. O BOAR responde quando a configuração terminar. Toque para ver.</string>
+    <string name="native_setup_pendingRunning" formatted="false">Configurando: {{pct}}%. O BOAR responde quando terminar.</string>
+    <string name="native_setup_totalFailed" formatted="false">Download falhou</string>
     <string name="native_models_emptyFilter" formatted="false">Nenhum modelo aqui. Escolha Todos para ver todos.</string>
     <string name="native_models_nowUsing" formatted="false">Agora respondendo com {{model}}</string>
     <string name="native_models_switchBusy" formatted="false">O BOAR ainda está respondendo. Pare a resposta e escolha {{model}} de novo.</string>
@@ -675,7 +687,6 @@
     <string name="native_settings_languageVoice" formatted="false">Idioma e voz</string>
     <string name="native_voice_followsApp" formatted="false">A voz escuta no idioma do app. Um celular sem esse pacote de fala escuta no idioma dele.</string>
     <string name="native_voice_followsPhone" formatted="false">A voz escuta no idioma de fala do seu celular.</string>
-    <string name="native_setup_encyclopediaExtra" formatted="false">+{{size}} a mais que o Essencial: 50.000 artigos da Wikipédia a mais. Os modelos de resposta e de busca são os mesmos.</string>
     <string name="native_sources_title" formatted="false">Fontes ({{count}})</string>
     <string name="native_sources_passages" formatted="false">{{count}} trechos</string>
     <string name="native_tweaks_sourcesLayout" formatted="false">Posição das fontes</string>
@@ -859,10 +870,8 @@
     <string name="native_labs_safetyOff_confirm" formatted="false">Desligar</string>
     <string name="native_settings_liveSpeed" formatted="false">Mostrar a velocidade ao responder</string>
     <string name="native_settings_liveSpeedNote" formatted="false">Tokens por segundo, no topo da conversa enquanto o BOAR escreve.</string>
-    <string name="native_settings_answers" formatted="false">Respostas</string>
     <string name="native_settings_readMoreSources" formatted="false">Ler mais fontes</string>
     <string name="native_settings_readMoreSourcesNote" formatted="false">Lê mais dos principais artigos, então a primeira palavra demora mais.</string>
-    <string name="native_settings_summary_readMore" formatted="false">Ler mais fontes {{state}}</string>
     <string name="native_labs_switchRow" formatted="false">{{name}} ligado</string>
     <string name="native_labs_switchRowNote" formatted="false">Desligado, continua aqui para ligar de novo.</string>
     <string name="native_vault_allTile" formatted="false">Todos ›</string>
@@ -912,7 +921,36 @@
     <string name="native_bench_speedButton" formatted="false">Rodar o teste de velocidade</string>
     <string name="native_bench_askButton" formatted="false">Fazer uma pergunta de teste</string>
     <string name="native_models_typeImage" formatted="false">Modelos de imagem</string>
+    <string name="native_models_tooBig" formatted="false">Grandes demais para este celular ({{n}})</string>
+    <string name="native_models_tooBigNote" formatted="false">Por sua conta e risco: cada um precisa de mais da metade da memória deste celular, então as respostas ficam muito lentas e o Android pode fechar o BOAR.</string>
     <string name="native_models_pluginModelUsedBy" formatted="false">No celular, usado pelo {{plugin}}</string>
     <string name="native_models_pluginModelOff" formatted="false">O {{plugin}} está desligado: ligue-o em Plugins para usar.</string>
     <string name="native_models_pluginModelNoRoom" formatted="false">Ainda não cabe: libere mais {{missing}} no celular antes.</string>
+    <string name="native_eval_vitals_peak" formatted="false">pico</string>
+    <string name="native_eval_vitals_ram" formatted="false">RAM {{free}} GB livres de {{total}} GB</string>
+    <string name="native_eval_vitals_cool" formatted="false">sem redução</string>
+    <string name="native_eval_vitals_light" formatted="false">redução leve</string>
+    <string name="native_eval_vitals_moderate" formatted="false">redução moderada</string>
+    <string name="native_eval_vitals_severe" formatted="false">redução forte</string>
+    <string name="native_licences_title" formatted="false">Licença e fontes</string>
+    <string name="native_licences_intro" formatted="false">Cada pacote de conhecimento deste celular, com a licença, as fontes e o aviso que ele traz. Toque num endereço para copiá-lo; nada abre a partir desta página.</string>
+    <string name="native_licences_none" formatted="false">Nenhum pacote de conhecimento instalado.</string>
+    <string name="native_licences_licence" formatted="false">Licença</string>
+    <string name="native_licences_sources" formatted="false">Fontes</string>
+    <string name="native_licences_built" formatted="false">Feito em</string>
+    <string name="native_licences_notice" formatted="false">O aviso do pacote</string>
+    <string name="native_licences_noNotice" formatted="false">Este pacote não traz aviso próprio. Os textos mantêm a licença acima. Autores: os colaboradores no histórico de cada artigo, no endereço sob cada fonte. Alterações: convertidos em texto simples e encurtados; trechos selecionados e comprimidos para as respostas.</string>
+    <string name="native_licences_legal" formatted="false">Não é aconselhamento jurídico. Os textos podem estar desatualizados: confirme sempre na fonte oficial.</string>
+    <string name="native_licences_documents" formatted="false">{{n}} documentos</string>
+    <string name="native_licences_credits" formatted="false">Crédito</string>
+    <string name="native_about_licencesNote" formatted="false">Cada pacote instalado: licença, fontes e aviso.</string>
+    <string name="native_about_changes" formatted="false">Textos da Wikipédia e das outras fontes dos pacotes: convertidos em texto simples e encurtados; trechos selecionados e comprimidos para as respostas. Autores: a página de histórico de cada artigo, no endereço sob cada fonte.</string>
+    <string name="native_about_licenceText" formatted="false">Texto da licença, CC BY-SA 4.0</string>
+    <string name="native_about_creditCdc" formatted="false">Fonte: CDC. O uso deste material pelo BOAR não implica endosso do CDC, do HHS ou do governo dos EUA. Ele está disponível gratuitamente em cdc.gov.</string>
+    <string name="native_about_creditNlm" formatted="false">Courtesy of MedlinePlus from the National Library of Medicine.</string>
+    <string name="native_about_builtWithLlama" formatted="false">Built with Llama</string>
+    <string name="native_about_builtWithLlamaNote" formatted="false">Llama 3.2 is licensed under the Llama 3.2 Community License, Copyright © Meta Platforms, Inc. All Rights Reserved.</string>
+    <string name="native_chat_legalNote" formatted="false">Cita um texto de lei: não é aconselhamento jurídico, e pode estar desatualizado. Confirme na fonte oficial.</string>
+    <string name="native_packs_more" formatted="false">mais</string>
+    <string name="native_packs_less" formatted="false">menos</string>
 </resources>

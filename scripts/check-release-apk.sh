@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Checks a release APK before it is uploaded to a GitHub Release. Exit 1 unless:
-# - the application id is BOAR's (team.sopa.aoair, or team.sopa.aoair.offline for the offline variant),
+# - the application id is BOAR's (team.sopa.boar, or team.sopa.boar.offline for the offline variant),
 # - versionCode equals the one in android-native/app/build.gradle.kts (an APK with the same or a lower code
 #   won't install over the previous release),
 # - the APK is signed with v1.0.0's key: a different signer can't update an installed BOAR.
@@ -22,8 +22,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 RELEASE_SIGNER=${RELEASE_SIGNER:-7cf514f9ab8253cbd78eb7d112d66fd05c2ad27e6fc987bf8f3276a7eedf1f01}
 
 case "$variant" in
-  downloader) want_package=team.sopa.aoair ;;
-  offline) want_package=team.sopa.aoair.offline ;;
+  downloader) want_package=team.sopa.boar ;;
+  offline) want_package=team.sopa.boar.offline ;;
   *) echo "RELEASE_VARIANT must be downloader or offline" >&2; exit 2 ;;
 esac
 want_code=$(sed -n 's/^[[:space:]]*versionCode[[:space:]]*=[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$ROOT/android-native/app/build.gradle.kts" | head -1)

@@ -27,16 +27,27 @@ npm --prefix scripts run pack:build -- --help                    # every option
 
 ## 2. The embedding model must match
 
-Packs are embedded with the app's own search model, `assets/models/embedding.gguf` (bge-small-en-v1.5). The builder
-downloads it if it's missing and checks it by SHA-256. **The app skips a pack built with any other model, silently:**
+Packs are embedded with the app's own search model, `assets/models/embedding.gguf` (granite-embedding-97m-multilingual-r2,
+sha256 `bf3cc111…`), through `llama-embedding` from the app's llama.cpp submodule (`BOAR_LLAMA_EMBEDDING`). The builder
+downloads the model if it's missing and checks it by SHA-256. **The app skips a pack built with any other model, silently:**
 no error, no log line. If the app ignores your pack, check this first.
+
+The builder stops when `BOAR_LLAMA_EMBEDDING` isn't set. Build `llama-embedding` for this computer (not the NDK) from the
+repo root, once and again whenever the submodule's commit changes:
+
+```bash
+cmake -S android-native/engine/src/main/cpp/llama.cpp -B build/llama-host \
+  -DCMAKE_BUILD_TYPE=Release -DLLAMA_BUILD_SERVER=OFF -DLLAMA_BUILD_TESTS=OFF
+cmake --build build/llama-host --target llama-embedding -j
+export BOAR_LLAMA_EMBEDDING=$PWD/build/llama-host/bin/llama-embedding
+```
 
 ## 3. Try it on a phone
 
-Over USB, on a debuggable build (USB debugging on; a debug build's id is `team.sopa.aoair.debug`):
+Over USB, on a debuggable build (USB debugging on; a debug build's id is `team.sopa.boar.debug`):
 
 ```bash
-npm --prefix scripts run pack:push -- build/knowledge-pack/<id>.sqlite --package team.sopa.aoair.debug
+npm --prefix scripts run pack:push -- build/knowledge-pack/<id>.sqlite --package team.sopa.boar.debug
 ```
 
 It copies the pack into the app's `corpus/` folder and verifies it. BOAR uses it from the next question. To check:
@@ -47,7 +58,7 @@ It copies the pack into the app's `corpus/` folder and verifies it. BOAR uses it
 
 - **Never commit a `.sqlite` pack to git.** Upload it as a release asset, or anywhere public.
 - For everyone who installs your build, add an entry to `models` in
-  `android-native/app/src/main/assets/boar-data/catalog.json`. The `wiki-vital5` entry is the example:
+  `android-native/app/src/main/assets/boar-data/catalog.json`. The `wiki-vital5-en-5500c-r2` entry is the example (id = file name, boar-pack-builder `docs/NAMING.md`):
   - `"kind": "corpus"`, `"format": "sqlite-pack"`, `"filename": "corpus/<id>.sqlite"`;
   - `sourceUrl`;
   - the size and SHA-256 from the `.json` summary.

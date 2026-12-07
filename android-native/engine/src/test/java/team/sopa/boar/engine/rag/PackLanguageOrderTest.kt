@@ -72,7 +72,7 @@ class PackLanguageOrderTest {
     }
 
     @Test fun `a pack without a language keeps today's order`() {
-        // The English names the lexicon finds lead, as before (wiki-vital5 and converted packs have no meta.language).
+        // The English names the lexicon finds lead, as before (converted packs have no meta.language).
         val r = search(ptQuestion, unlabelled, pt)
         val firstPack = r.first { packOf(it) != null }
         assertEquals("${r.map { packOf(it) + " " + it.title }}", "French Revolution", firstPack.title)

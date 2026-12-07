@@ -26,6 +26,8 @@ class AssetStoreTest {
     private var honorRange = true
     private var served: ByteArray = payload
     private val requests = mutableListOf<String?>()
+    private val paths = mutableListOf<String?>()
+    private val refuse = mutableMapOf<String, Int>()
 
     /** A minimal HTTP/1.1 server: GET with optional "Range: bytes=N-", one request per connection. */
     @Before fun start() {
@@ -36,14 +38,19 @@ class AssetStoreTest {
                 val sock = runCatching { server.accept() }.getOrNull() ?: break
                 sock.use { c ->
                     val reader = c.getInputStream().bufferedReader(Charsets.ISO_8859_1)
-                    reader.readLine()
+                    val requestLine = reader.readLine().orEmpty()
                     var range: String? = null
                     while (true) {
                         val line = reader.readLine() ?: break
                         if (line.isEmpty()) break
                         if (line.startsWith("Range:", ignoreCase = true)) range = line.substringAfter(':').trim()
                     }
-                    synchronized(requests) { requests += range }
+                    synchronized(requests) { requests += range; paths += requestLine.split(' ').getOrNull(1) }
+                    // A host that refuses: a rate limit (Hugging Face's 429) or a file that isn't there.
+                    refuse[requestLine.split(' ').getOrNull(1)]?.let { code ->
+                        c.getOutputStream().apply { write("HTTP/1.1 $code Refused\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray(Charsets.ISO_8859_1)); flush() }
+                        return@use
+                    }
                     val from = range?.removePrefix("bytes=")?.removeSuffix("-")?.toIntOrNull()
                     val out = c.getOutputStream()
                     val head = if (from != null && honorRange) {
@@ -96,6 +103,48 @@ class AssetStoreTest {
         s.fileOf(a).apply { parentFile.mkdirs(); writeBytes(payload.copyOf(1_000_000)) }
         s.download(a)
         assertArrayEquals(payload, s.fileOf(a).readBytes())
+    }
+
+    private fun mirrored(a: CatalogAsset) = a.copy(sourceUrl = "http://127.0.0.1:${server.localPort}/hf/m.gguf",
+        fallbackUrl = "http://127.0.0.1:${server.localPort}/gh/m.gguf")
+
+    @Test fun `a rate-limited first source falls back to the other copy, which is verified the same`() = runBlocking {
+        refuse["/hf/m.gguf"] = 429
+        val a = mirrored(asset())
+        val s = store(a)
+        s.download(a)
+        assertEquals(listOf("/hf/m.gguf", "/gh/m.gguf"), paths.toList())
+        assertArrayEquals(payload, s.fileOf(a).readBytes())
+        assertEquals(true, s.status(a).checksumOk)
+    }
+
+    @Test fun `a partial file from the first source resumes from the other one`() = runBlocking {
+        refuse["/hf/m.gguf"] = 503
+        val a = mirrored(asset())
+        val s = store(a)
+        s.fileOf(a).apply { parentFile.mkdirs(); writeBytes(payload.copyOf(1_000_000)) }
+        s.download(a)
+        assertEquals(listOf<String?>("bytes=1000000-", "bytes=1000000-"), requests.toList())
+        assertArrayEquals(payload, s.fileOf(a).readBytes())
+    }
+
+    @Test fun `the first source answering well never touches the other`() = runBlocking {
+        val a = mirrored(asset())
+        store(a).download(a)
+        assertEquals(listOf("/hf/m.gguf"), paths.toList())
+    }
+
+    @Test fun `a wrong file is not fetched again from the other source`() = runBlocking {
+        val a = mirrored(asset(digest = "0".repeat(64)))
+        try { store(a).download(a); fail("expected Checksum") } catch (e: AssetStore.DownloadException.Checksum) { }
+        assertEquals(listOf("/hf/m.gguf"), paths.toList())
+    }
+
+    @Test fun `both sources refusing reports the other's answer`() = runBlocking {
+        refuse["/hf/m.gguf"] = 429
+        refuse["/gh/m.gguf"] = 404
+        val a = mirrored(asset())
+        try { store(a).download(a); fail("expected Http") } catch (e: AssetStore.DownloadException.Http) { assertEquals(404, e.code) }
     }
 
     @Test fun `refuses a file whose size on the server changed`() = runBlocking {

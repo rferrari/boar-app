@@ -65,7 +65,7 @@ import java.io.File
 /**
  * Week-1 bench: load a GGUF with any engine setting, run a llama-bench style test or ask a question.
  * Also runs headless from adb (Xiaomi blocks injected taps), for example:
- *   adb shell am start -n team.sopa.aoair.debug/team.sopa.boar.bench.BenchActivity \
+ *   adb shell am start -n team.sopa.boar.debug/team.sopa.boar.bench.BenchActivity \
  *     --es model qwen2.5-1.5b-instruct-q4km.gguf --ei threads 4 --es cpus big --es run bench
  * Results go to logcat (tag BOAR_BENCH) and to Android/data/<pkg>/files/results/.
  */
@@ -81,14 +81,9 @@ class BenchActivity : ComponentActivity() {
         val log = mutableStateOf("${BoarEngine.systemInfo()}\ncores: ${topology.cores.joinToString { "${it.id}@${it.maxKhz / 1000}MHz" }}\nbig: ${topology.bigCores}\n")
         val models = modelFiles()
 
-        // adb only (BenchActivity needs DUMP): open every Boarverse theme on this phone, for testing them all.
-        if (savedInstanceState == null && intent.getStringExtra("run") == "themes") {
-            val vault = team.sopa.boar.app.BoarServices.get(this).vault
-            team.sopa.boar.ui.theme.Themes.extras.forEach { vault.grantTheme(it.id) }
-            log.value += "themes opened: ${team.sopa.boar.ui.theme.Themes.extras.joinToString { it.id }}\n"
-            Log.i("BOAR_BENCH", "themes opened")
-        // Only on a fresh start: a recreated activity must not load a second copy of the model. Not after "themes".
-        } else if (savedInstanceState == null && intent.getStringExtra("run") == "labtest") {
+        // Only on a fresh start: a recreated activity must not load a second copy of the model. (No "themes" run since
+        // Dec 3: every theme is open.)
+        if (savedInstanceState == null && intent.getStringExtra("run") == "labtest") {
             // adb only: a lab's self-test without its screen (--es lab image|printer --es args "all=1;seed=7"), logged as BOAR_LABTEST.
             val say: (String) -> Unit = { line -> log.value += line + "\n"; Log.i("BOAR_LABTEST", line) }
             val id = intent.getStringExtra("lab").orEmpty()
@@ -111,7 +106,7 @@ class BenchActivity : ComponentActivity() {
                 ) }.onFailure { say("retrieval parity failed: $it") }
             }
         } else if (savedInstanceState == null && intent.getStringExtra("run") == "eval") {
-            // scripts/eval-device.mjs --package team.sopa.aoair.debug --no-reload: wait for its request, answer it.
+            // scripts/eval-device.mjs --package team.sopa.boar.debug --no-reload: wait for its request, answer it.
             val runner = team.sopa.boar.eval.DeviceEvalRunner(
                 this,
                 classify = { q -> Classify.classifyTask(q).value },

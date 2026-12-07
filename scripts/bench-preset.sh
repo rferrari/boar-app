@@ -3,7 +3,7 @@
 # light benchmark and a long benchmark").
 #
 #   scripts/bench-preset.sh fast-plugins
-#   scripts/bench-preset.sh medium-research --package team.sopa.aoair.labs --models qwen3-4b --out eval-results
+#   scripts/bench-preset.sh medium-research --package team.sopa.boar.labs --models qwen3-4b --out eval-results
 #
 # A preset is a level (fast, medium, complete), then a topic: fast, fast-plugins, complete-research. The level alone
 # runs the fixed 17. Topics: the files in android-native/app/src/main/assets/boar-data/topics.
@@ -19,7 +19,7 @@ set -euo pipefail
 usage() { sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
 
 PRESET=""
-PKG="team.sopa.aoair"
+PKG="team.sopa.boar"
 MODELS=""
 OUT="eval-results"
 WAIT_MIN=10

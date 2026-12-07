@@ -22,8 +22,7 @@ object SourceArticle {
         PACK_ARTICLE.find(docId)?.let { m ->
             val pack = packs.filterIsInstance<OpenPack.Format2>().firstOrNull { it.id == m.groupValues[1] } ?: return null
             val a = runCatching { pack.pack.article(m.groupValues[2].toLong()) }.getOrNull() ?: return null
-            val label = Packs.SOURCE_LABEL[a.source] ?: "Source"
-            val source = "$label — ${Packs.articleUrl(a.title, a.source, a.url)}${if (!a.license.isNullOrEmpty()) " (${a.license})" else ""}"
+            val source = Packs.sourceLine(a.title, a.source, a.url, a.license, a.attribution)
             return Article(a.title, a.text, source, markdown = true)
         }
         PACK_TITLE.find(docId)?.let { m ->

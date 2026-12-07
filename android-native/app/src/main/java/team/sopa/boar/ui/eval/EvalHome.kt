@@ -37,6 +37,8 @@ import team.sopa.boar.ui.theme.Boar
  */
 @Composable
 internal fun EvalHome(state: EvaluationState, vm: EvaluationViewModel, onClose: () -> Unit, deviceSetup: (@Composable () -> Unit)? = null, onExit: (() -> Unit)? = null) {
+    var confirmDelete by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    DeleteRunDialog(confirmDelete, vm) { confirmDelete = null }
     val c = Boar.colors
     val topicsById = androidx.compose.runtime.remember(state.topics) { state.topics.associateBy { it.id } }
     var setupOpen by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
@@ -62,7 +64,8 @@ internal fun EvalHome(state: EvaluationState, vm: EvaluationViewModel, onClose: 
             }
             if (state.saved.isEmpty()) item { Note(t("native.eval.saved.empty")) }
             items(state.saved, key = { "saved/" + it.runId }) { run ->
-                SavedRunRow(run, current = false, enabled = !state.running, score = state.savedScores[run.runId], topics = topicsById) { vm.open(run.runId) }
+                SavedRunRow(run, current = false, enabled = !state.running, score = state.savedScores[run.runId], topics = topicsById,
+                    onDelete = { confirmDelete = run.runId }) { vm.open(run.runId) }
             }
             // Device setup (BOAR-81), folded: the advanced settings' only way in. The home page never shows during a run.
             if (deviceSetup != null) {

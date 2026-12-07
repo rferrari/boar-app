@@ -291,6 +291,15 @@ class KnowledgeBase(private val db: SqlDatabase) {
         return ids.mapNotNull(byId::get)
     }
 
+    /** The stored embeddings of these passages, for those that have one (the passage rerank, PassageRerank). */
+    fun embeddings(chunkIds: List<String>): Map<String, FloatArray> {
+        val ids = chunkIds.distinct()
+        if (ids.isEmpty()) return emptyMap()
+        return db.query("SELECT chunk_id, embedding FROM chunk_embeddings WHERE chunk_id IN (${ids.joinToString(",") { "?" }})", ids) {
+            it.string(0)!! to fromBlob(it.blob(1)!!)
+        }.toMap()
+    }
+
     /** The parts of [docIds] (one file's documents), closest to [queryVec] first, with no similarity floor: the question named the file. */
     fun rankWithin(docIds: List<String>, queryVec: FloatArray, limit: Int): List<Chunk> = if (docIds.isEmpty()) emptyList() else db.query(
         """SELECT c.chunk_id, c.doc_id, c.title, c.body, c.source, c.collection_id, e.embedding

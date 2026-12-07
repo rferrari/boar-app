@@ -143,6 +143,8 @@ fun ChatScreen(
     onClearQueue: () -> Unit = {},
     onMergeQueue: () -> Unit = {},
     onSkipTyping: () -> Unit = {},
+    /** Setup still running under the chat after a failed download (adam, Dec 7): its banner, under the header. */
+    setupBanner: (@Composable () -> Unit)? = null,
 ) {
     val c = Boar.colors
     // Back from the article reader (or any page), the chat is where it was (adam, Nov 12): the same answer in view.
@@ -175,10 +177,22 @@ fun ChatScreen(
         // runs on every streamed token.
         if (follow && !list.isScrollInProgress && state.messages.isNotEmpty()) list.scrollToItem(state.messages.size - 1, Int.MAX_VALUE / 2)
     }
+    // What grows after the text (a plugin's card, the receipt row, the Keep going step, a picture) and a change of the
+    // screen's height (the keyboard going) change neither key above: while following, any room below the end is
+    // scrolled to (adam, Nov 28: "the auto scroll to end on chat page do not work very well").
+    val count by androidx.compose.runtime.rememberUpdatedState(state.messages.size)
+    LaunchedEffect(list) {
+        // All three in the flow: room that appears during a scroll is caught when the scroll ends (adam on the F3, Dec 3:
+        // the end of an answer stopped above its number check).
+        snapshotFlow { follow && list.canScrollForward && !list.isScrollInProgress }.collect { behind ->
+            if (behind && count > 0) list.scrollToItem(count - 1, Int.MAX_VALUE / 2)
+        }
+    }
     Box(Modifier.fillMaxSize().background(c.bgTerminal)) {
         Ambient()
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
             team.sopa.boar.ui.theme.FixedSizeChrome { Header(state, onMenu, onNewChat, onOpenRoute, onSetDeepResearch) }
+            setupBanner?.invoke()
             if (state.deepResearch && !state.researchBannerHidden) DeepResearchBanner(onHideResearchBanner)
             state.loadingKey?.let { key -> LoadingBanner(state.loadingModel, state.loadingEngine, state.loadingSince, t(key)) }
             state.loadNote?.let { LoadNoteBanner(it, onDismissLoadNote, onRetryLessMemory, onLoadAnyway, onOpenModels) }
@@ -668,6 +682,8 @@ private fun Bubble(m: UiMessage, state: ChatState, onRate: (String, String) -> U
                 // near response text then a footer notice"). BOAR answered in another style than the one picked (a health
                 // question under Detailed); "Every number … is in its sources", when there are sources to check against.
                 m.receipt?.styleNote?.let { Text(t("native.chat.styleNote.$it"), style = Boar.type.subtext, color = c.textDim, modifier = Modifier.padding(top = 6.dp)) }
+                // A source from the law pack: once, under the answer, that it isn't legal advice (licence audit, Dec 5).
+                if (team.sopa.boar.engine.rag.PackLicences.citesLawText(m.sources.map { it.source })) Text(t("native.chat.legalNote"), style = Boar.type.subtext, color = c.textAccentAmber, modifier = Modifier.padding(top = 6.dp))
                 if (m.sources.isNotEmpty()) m.staged?.let { StagedCheck(it) }
                 // Nothing in the library backs it: said, not left to guess (t9 0226 point 4).
                 if (team.sopa.boar.engine.answer.NoSource.shows(m.receipt?.retrievalMs != null, m.sources.size, m.receipt?.tool != null, ref.question, m.text, m.receipt?.style))

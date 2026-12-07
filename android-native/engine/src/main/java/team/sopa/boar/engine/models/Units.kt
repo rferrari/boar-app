@@ -31,4 +31,11 @@ object Units {
             else -> "${number(if (b > 0) max(1.0, (b / KB).roundToLong().toDouble()) else 0.0, locale, 0)} kB"
         }
     }
+
+    /**
+     * [formatBytes] with two decimals from a gigabyte ("1.63 GB"): setup's install button, where a small topic pack must
+     * change the number (adam, Dec 7: 1.6 GB stayed 1.6 GB).
+     */
+    fun formatBytesFine(bytes: Long, locale: Locale = Locale.ENGLISH): String =
+        if (max(bytes, 0L) >= 999.5 * MB) "${number(bytes / GB, locale, 2)} GB" else formatBytes(bytes, locale)
 }

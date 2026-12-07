@@ -1,8 +1,10 @@
 import { describe, it, expect } from "vitest";
 import {
   capText,
+  chunkVecsStay,
   embedOnlyMeta,
   leadCacheFile,
+  remainderText,
   parsePageviewLine,
   parseLanglinkRows,
   chunkArticle,
@@ -231,5 +233,36 @@ describe("leadCacheFile", () => {
     expect(leadCacheFile("p.sqlite", "ab".repeat(32), 0, [leads[1], leads[0]])).not.toBe(base);
     expect(leadCacheFile("p.sqlite", "ab".repeat(32), 0, [leads[0], { ...leads[1], body: "beta2" }])).not.toBe(base);
     expect(leadCacheFile("p.sqlite", "cd".repeat(32), 0, leads)).not.toBe(base);
+  });
+});
+
+describe("remainderText", () => {
+  const art = "# T\n\nLead one.\n\n## A\n\nAlpha para one.\n\nAlpha para two.\n\n### A1\n\nDeep para.\n\n## B\n\nBeta para.";
+  it("returns what follows the skip cut, with the headings in force put back", () => {
+    const cut = art.indexOf("Alpha para two") + 5;
+    const head = capText(art, cut);
+    const rest = remainderText(art, cut);
+    expect(rest.startsWith("## A\n\nAlpha para two.")).toBe(true);
+    expect(rest.endsWith("Beta para.")).toBe(true);
+    expect(head.length + rest.length).toBeGreaterThan(art.length - 10);
+  });
+  it("drops headings the remainder opens with itself", () => {
+    const cut = art.indexOf("## B") + 2;
+    expect(remainderText(art, cut)).toBe("## B\n\nBeta para.");
+  });
+  it("stops at the cap and is empty when nothing is past the skip", () => {
+    const cut = art.indexOf("Alpha para two") + 5;
+    const rest = remainderText(art, cut, art.indexOf("### A1") + 3);
+    expect(rest).toBe("## A\n\nAlpha para two.");
+    expect(remainderText(art, 10000)).toBe("");
+  });
+});
+
+describe("chunkVecsStay", () => {
+  it("keeps a pack's chunk_vecs only when the leads are embedded again with the model that made them", () => {
+    expect(chunkVecsStay("aa", "aa")).toBe(true);
+    expect(chunkVecsStay("aa", "bb")).toBe(false);
+    expect(chunkVecsStay("", "")).toBe(false);
+    expect(chunkVecsStay(undefined, "bb")).toBe(false);
   });
 });

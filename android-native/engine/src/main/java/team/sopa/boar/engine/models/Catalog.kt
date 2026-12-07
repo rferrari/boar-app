@@ -105,6 +105,16 @@ data class CatalogAsset(
      * "may be slow" there (SetupModel.heavyForPhone); under it, it is. Ling-3.0-tiny: 10, from the X6 (12 GB), 1 Dec.
      */
     val fineFromRamGiB: Int? = null,
+    /**
+     * A second copy of the same bytes (adam, Dec 3: BOAR's models and packs on Hugging Face, GitHub "as fallback/backup in
+     * case rate limit on hg"): tried when [sourceUrl] refuses or can't be reached. The sha256 check covers both.
+     */
+    val fallbackUrl: String? = null,
+    /**
+     * A knowledge pack's language, "en" or "pt" (adam, Dec 7: the pack list's All / PT / EN filter and the card's language tag).
+     * Set in catalog.json for every corpus entry, never read from the id; null for models.
+     */
+    val language: String? = null,
 ) {
     /**
      * Short UI name ("Qwen3 4B"), falling back to the technical label (manifest.ts displayNameOf); a model added from
@@ -137,4 +147,13 @@ data class SetupTier(
     val label: String,
     val description: String,
     val corpusPackIds: List<String>,
-)
+    /**
+     * The tier's whole pack list for users of a language, in place of [corpusPackIds] ("pt": Essential and the
+     * Portuguese core, without the English core; adam Dec 7). Keyed by the language's primary subtag.
+     */
+    val corpusPackIdsByLanguage: Map<String, List<String>> = emptyMap(),
+) {
+    /** The tier's packs for a user of [language] ("pt", "pt-BR", "en"; null = unknown: [corpusPackIds]). */
+    fun packIdsFor(language: String?): List<String> =
+        language?.substringBefore('-')?.substringBefore('_')?.lowercase()?.let { corpusPackIdsByLanguage[it] } ?: corpusPackIds
+}

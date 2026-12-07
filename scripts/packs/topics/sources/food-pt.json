@@ -1,0 +1,13 @@
+[
+ {
+  "type": "mediawiki",
+  "shard": "wikibooks",
+  "api": "https://pt.wikibooks.org/w/api.php",
+  "source": "enwikibooks",
+  "license": "CC BY-SA 4.0",
+  "prefixes": [
+   "Livro de receitas/"
+  ],
+  "minChars": 200
+ }
+]

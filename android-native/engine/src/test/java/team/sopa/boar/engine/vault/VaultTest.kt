@@ -29,7 +29,7 @@ class VaultTest {
     @Test fun `thresholds unlock once and keep their first date`() {
         var (state, _) = Vault.apply(Vault.State(), Vault.Facts(), today, 1L)
         val first = Vault.apply(state, Vault.Facts(answers = 10), today, 2L)
-        assertEquals(listOf("cosmo", "solarpunk"), first.second)
+        assertEquals(listOf("mascot", "cosmo", "solarpunk"), first.second)
         state = first.first
         val again = Vault.apply(state, Vault.Facts(answers = 11), today, 3L)
         assertTrue(again.second.isEmpty())
@@ -39,13 +39,43 @@ class VaultTest {
 
     @Test fun `the unicorn is legendary, the last one, once every other truffle is out`() {
         val allButUnicorn = Vault.RULES.keys.filter { it != "fomo_unicorn" }.associateWith { 1L }
-        val almost = Vault.State(unlocked = allButUnicorn - "cosmo")
+        val almost = Vault.State(unlocked = allButUnicorn - "mascot")
         val (s1, f1) = Vault.apply(almost, Vault.Facts(), today, 2L)
         assertTrue(f1.isEmpty())
         assertFalse("fomo_unicorn" in s1.unlocked)
         val (s2, f2) = Vault.apply(almost, Vault.Facts(answers = 1), today, 3L)
-        assertEquals(listOf("cosmo", "fomo_unicorn"), f2)
+        assertEquals(listOf("mascot", "fomo_unicorn"), f2)
         assertEquals(3L, s2.unlocked["fomo_unicorn"])
+    }
+
+    // adam, Dec 3: BOAR's mascot (brand_pfp, the About and PIN face) is a vault avatar, the first one earned by usage.
+    @Test fun `the mascot is the first avatar, earned with the first answer, and cosmo comes at five`() {
+        assertEquals("mascot", Vault.RULES.keys.first())
+        assertEquals(Vault.Rule.FIRST_ANSWER, Vault.RULES["mascot"])
+        assertEquals(listOf("mascot"), Vault.RULES.filterValues { it == Vault.Rule.FIRST_ANSWER }.keys.toList())
+        assertEquals(Vault.Rule.ANSWERS_5, Vault.RULES["cosmo"])
+        var (state, _) = Vault.apply(Vault.State(), Vault.Facts(), today, 1L)
+        val first = Vault.apply(state, Vault.Facts(answers = 1), today, 2L)
+        assertEquals(listOf("mascot"), first.second)
+        state = first.first
+        assertEquals(listOf("cosmo"), Vault.apply(state, Vault.Facts(answers = 5), today, 3L).second)
+        // Someone who earned cosmo with a first answer before keeps it, and gets the mascot at the next count.
+        val old = Vault.State(Vault.Facts(answers = 2), mapOf("tactical" to 1L, "cosmo" to 1L))
+        val (after, fresh) = Vault.apply(old, Vault.Facts(answers = 3), today, 4L)
+        assertEquals(listOf("mascot"), fresh)
+        assertEquals(1L, after.unlocked["cosmo"])
+    }
+
+    @Test fun `the mascot's art is BOAR's own brand_pfp, not a new drawing`() {
+        val roster = Json.parseToJsonElement(File("../art/icons/truffles.json").readText()).jsonObject["icons"]!!.jsonArray
+        val mascot = roster.first().jsonObject
+        assertEquals("mascot", mascot["id"]!!.jsonPrimitive.content)
+        assertEquals("../../app/src/main/res/drawable-nodpi/brand_pfp.jpg", mascot["file"]!!.jsonPrimitive.content)
+        assertTrue(File("../art/icons", mascot["file"]!!.jsonPrimitive.content).exists())
+        for (d in listOf("values", "values-pt")) {
+            val x = File("../app/src/main/res/$d/strings_native.xml").readText()
+            for (k in listOf("native_truffle_mascot", "native_rule_ANSWERS_5")) assertTrue("$d $k", x.contains("name=\"$k\""))
+        }
     }
 
     @Test fun `quantum needs more than 15 tok per s, volcanic 8`() {

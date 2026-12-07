@@ -1,0 +1,68 @@
+{
+ "lang": "pt",
+ "coreSkip": 6000,
+ "groups": [
+  {
+   "label": "survival",
+   "categories": [
+    "Sobrevivência | 1",
+    "Montanhismo | 1",
+    "Campismo | 1",
+    "Nós | 1",
+    "Primeiros socorros | 1",
+    "Desastres naturais | 1",
+    "Purificação de água | 1",
+    "Orientação | 1"
+   ],
+   "minViews": 3,
+   "cap": 8000,
+   "remainderCap": 12000
+  },
+  {
+   "label": "home-diy",
+   "categories": [
+    "Ferramentas | 1",
+    "Ferramentas manuais | 1",
+    "Construção civil | 1",
+    "Materiais de construção | 1",
+    "Instalações elétricas | 1",
+    "Eletrodomésticos | 1",
+    "Hidráulica | 1",
+    "Canalização | 1",
+    "Limpeza | 1",
+    "Marcenaria | 1",
+    "Carpintaria | 1",
+    "Pintura (construção) | 1",
+    "Climatização | 1",
+    "Energia solar | 1"
+   ],
+   "minViews": 3,
+   "cap": 8000,
+   "remainderCap": 12000
+  },
+  {
+   "label": "farming",
+   "categories": [
+    "Agricultura | 1",
+    "Agropecuária do Brasil | 1",
+    "Agricultura no Brasil | 1",
+    "Agricultura em Portugal | 1",
+    "Horticultura | 1",
+    "Jardinagem | 1",
+    "Hortaliças | 0",
+    "Frutas | 0",
+    "Pecuária | 1",
+    "Apicultura | 1",
+    "Agricultura orgânica | 1",
+    "Agroecologia | 1",
+    "Compostagem | 0",
+    "Irrigação | 0",
+    "Solo | 1",
+    "Pragas agrícolas | 1"
+   ],
+   "minViews": 3,
+   "cap": 8000,
+   "remainderCap": 12000
+  }
+ ]
+}

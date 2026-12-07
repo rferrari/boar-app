@@ -47,6 +47,8 @@
     <string name="catalogItemCard_kind_llm" formatted="false">LLM</string>
     <string name="catalogItemCard_kind_embedding" formatted="false">EMBEDDING</string>
     <string name="catalogItemCard_kind_corpus" formatted="false">CORPUS</string>
+    <string name="catalogItemCard_language_en" formatted="false">EN</string>
+    <string name="catalogItemCard_language_pt" formatted="false">PT</string>
     <string name="catalogItemCard_default" formatted="false">PADRÃO</string>
     <string name="catalogItemCard_compat_green" formatted="false">Funciona muito bem neste aparelho</string>
     <string name="catalogItemCard_compat_yellow" formatted="false">RAM alta / 12GB necessários</string>
@@ -683,4 +685,52 @@
     <string name="flows_knowledge_topicPacksTitle" formatted="false">Conhecimento BOAR</string>
     <string name="flows_knowledge_topicPacksFooter" formatted="false">Coleções sobre um assunto, para ler sem internet. Cada arquivo é conferido antes do uso.</string>
     <string name="nav_knowledge" formatted="false">Conhecimento</string>
+    <!-- Knowledge packs: packs.<catalog id>.description (adam, Dec 7). The catalog keeps the English as the fallback. -->
+    <string name="packs_wiki__essential__en__5500c__r2_description" formatted="false">O núcleo do conhecimento humano, da história do mundo à ciência, saúde e artes. Cabe em qualquer celular.</string>
+    <string name="packs_wiki__vital5__en__5500c__r2_description" formatted="false">Uma enciclopédia inteira no bolso. História, ciência, pessoas, lugares e artes, escolhidos pelos editores da Wikipédia.</string>
+    <string name="packs_wiki__core__pt__6000c__r2_description" formatted="false">Uma enciclopédia inteira em português, com mais detalhe sobre o Brasil, Portugal e o mundo lusófono.</string>
+    <string name="packs_wiki__arts__en__150kc__r2_description" formatted="false">Filmes, bandas, livros, pintores e grandes construções. As histórias por trás dos artistas que você ama.</string>
+    <string name="packs_wiki__arts__pt__150kc__r2_description" formatted="false">Músicos, escritores, pintores e telenovelas do Brasil e do mundo, mais clássicos completos de Machado de Assis e José de Alencar.</string>
+    <string name="packs_wiki__business__en__150kc__r2_description" formatted="false">Como funcionam de verdade mercados, inflação, bancos e comércio, e as empresas e pessoas por trás deles.</string>
+    <string name="packs_wiki__business__pt__150kc__r2_description" formatted="false">Inflação, o real, contabilidade e marketing, com as empresas e empresários do Brasil e de Portugal.</string>
+    <string name="packs_mixed__farming__en__150kc__r2_description" formatted="false">Plante sua própria comida. Lavouras, criação e permacultura, com guias práticos para pequenas roças e conservação da colheita.</string>
+    <string name="packs_mixed__food__pt__150kc__r2_description" formatted="false">Os sabores do Brasil e de Portugal. Ingredientes, pratos e nutrição, mais cerca de 2.000 receitas para fazer hoje.</string>
+    <string name="packs_wiki__geography__en__150kc__r2_description" formatted="false">Países, cidades, rios e montanhas do planeta inteiro, com perfis de países do World Factbook.</string>
+    <string name="packs_wiki__geography__pt__150kc__r2_description" formatted="false">Países, estados e cidades, até os municípios, parques e rios do Brasil, de Portugal e do mundo lusófono.</string>
+    <string name="packs_wiki__history__en__150kc__r2_description" formatted="false">Dos antigos governantes aos líderes de hoje. Impérios, guerras e viradas, mais textos fundadores como a Carta da ONU.</string>
+    <string name="packs_wiki__history__pt__150kc__r2_description" formatted="false">O Brasil e o mundo, de impérios e guerras aos presidentes e à ditadura militar.</string>
+    <string name="packs_mixed__home__diy__en__150kc__r2_description" formatted="false">Conserte, construa e economize. Ferramentas, materiais e eletrodomésticos, com projetos de fogões e filtros de água a isolamento.</string>
+    <string name="packs_law__lusophone__pt__150kc__r2_description" formatted="false">As constituições e códigos do Brasil, Portugal, Moçambique e Timor-Leste, de trabalho e aluguel a proteção de dados. Não é aconselhamento jurídico.</string>
+    <string name="packs_wiki__nature__en__150kc__r2_description" formatted="false">Espécies selvagens, bichos de estimação e ecossistemas, da evolução à vida pré-histórica.</string>
+    <string name="packs_wiki__nature__pt__150kc__r2_description" formatted="false">Animais, plantas e biomas, com a fauna e a flora da Amazônia e do Pantanal.</string>
+    <string name="packs_mixed__school__en__150kc__r2_description" formatted="false">Livros didáticos com exercícios, de álgebra e cálculo a física, química, biologia e ciências da Terra.</string>
+    <string name="packs_mixed__school__pt__150kc__r2_description" formatted="false">Livros didáticos com exercícios, da matemática básica e geometria ao cálculo, física e bioquímica.</string>
+    <string name="packs_wiki__sports__en__150kc__r2_description" formatted="false">Futebol, basquete, F1, boxe e Olimpíadas. Os atletas, clubes e competições de que os fãs falam.</string>
+    <string name="packs_wiki__sports__pt__150kc__r2_description" formatted="false">Futebol brasileiro e mundial, com clubes, jogadores e campeonatos, mais Fórmula 1 e outros esportes.</string>
+    <string name="packs_mixed__survival__en__150kc__r2_description" formatted="false">Esteja pronto quando importa. Primeiros socorros, água, abrigo e técnicas ao ar livre para desastres. Em emergência, peça socorro primeiro.</string>
+    <string name="packs_wiki__vida__pratica__pt__150kc__r2_description" formatted="false">Defesa civil, jardinagem, apicultura, solo e a casa. Saber prático para o dia a dia.</string>
+    <!-- Knowledge pack titles in the app's language: packs.<catalog id>.label (adam, Dec 7). The catalog label is the fallback. -->
+    <string name="packs_wiki__essential__en__5500c__r2_label" formatted="false">Artigos essenciais da Wikipédia (+1.000 artigos)</string>
+    <string name="packs_wiki__vital5__en__5500c__r2_label" formatted="false">Artigos Vitais da Wikipédia (+49.000 artigos)</string>
+    <string name="packs_wiki__core__pt__6000c__r2_label" formatted="false">Wikipédia em português (+50.000 artigos)</string>
+    <string name="packs_wiki__arts__en__150kc__r2_label" formatted="false">Artes, literatura e música (inglês)</string>
+    <string name="packs_wiki__arts__pt__150kc__r2_label" formatted="false">Artes, literatura e música (português)</string>
+    <string name="packs_wiki__business__en__150kc__r2_label" formatted="false">Negócios e dinheiro (inglês)</string>
+    <string name="packs_wiki__business__pt__150kc__r2_label" formatted="false">Negócios e dinheiro (português)</string>
+    <string name="packs_mixed__farming__en__150kc__r2_label" formatted="false">Agricultura e jardinagem (inglês)</string>
+    <string name="packs_mixed__food__pt__150kc__r2_label" formatted="false">Comida e culinária (português)</string>
+    <string name="packs_wiki__geography__en__150kc__r2_label" formatted="false">Geografia e países (inglês)</string>
+    <string name="packs_wiki__geography__pt__150kc__r2_label" formatted="false">Geografia e países (português)</string>
+    <string name="packs_wiki__history__en__150kc__r2_label" formatted="false">História (inglês)</string>
+    <string name="packs_wiki__history__pt__150kc__r2_label" formatted="false">História (português)</string>
+    <string name="packs_mixed__home__diy__en__150kc__r2_label" formatted="false">Casa e faça-você-mesmo (inglês)</string>
+    <string name="packs_law__lusophone__pt__150kc__r2_label" formatted="false">Direito e cidadania (português)</string>
+    <string name="packs_wiki__nature__en__150kc__r2_label" formatted="false">Natureza: animais e plantas (inglês)</string>
+    <string name="packs_wiki__nature__pt__150kc__r2_label" formatted="false">Natureza: animais e plantas (português)</string>
+    <string name="packs_mixed__school__en__150kc__r2_label" formatted="false">Matérias escolares (inglês)</string>
+    <string name="packs_mixed__school__pt__150kc__r2_label" formatted="false">Matérias escolares (português)</string>
+    <string name="packs_wiki__sports__en__150kc__r2_label" formatted="false">Esportes (inglês)</string>
+    <string name="packs_wiki__sports__pt__150kc__r2_label" formatted="false">Esportes (português)</string>
+    <string name="packs_mixed__survival__en__150kc__r2_label" formatted="false">Sobrevivência e preparação (inglês)</string>
+    <string name="packs_wiki__vida__pratica__pt__150kc__r2_label" formatted="false">Vida prática (português)</string>
 </resources>

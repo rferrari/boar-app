@@ -19,6 +19,9 @@
 //   redirects(title, article_id)           alternative titles → article
 //   df(term, doc)                          document counts of common index terms (query-time idf)
 //   lead_vecs(article_id, scale, vec)      int8 embedding of the article's lead chunk
+//   chunk_vecs(chunk_id, scale, vec)       optional, not written here (boar-pack-builder's --chunk-vecs): int8 embedding
+//                                          of every chunk; the app ranks the search's 24 passages by it (PassageRerank).
+//                                          --embed-only with another model drops it
 //   article_meta(article_id, url, license) optional: per-article source URL and license (multi-source packs)
 //
 // The approach (tiering by pageviews, contentless index over compressed blocks,
@@ -33,7 +36,7 @@ import { constants as zc, zstdCompressSync, zstdDecompressSync } from "node:zlib
 import { parseArgs } from "node:util";
 import { asyncBufferFromFile, parquetMetadataAsync, parquetReadObjects } from "hyparquet";
 import { compressors } from "hyparquet-compressors";
-import { capText, chunkArticle, cleanWikivoyage, infoboxText, isTable, leadCacheFile, leadChunkIndex, leadOf, parseDumpPage, parseIndexLine, parseRedirectRows, normalizeUrl, embedOnlyMeta } from "./lib/wiki-pack-lib.mjs";
+import { capText, wikiLicense, chunkArticle, remainderText, cleanWikivoyage, infoboxText, isTable, leadCacheFile, leadChunkIndex, leadOf, parseDumpPage, parseIndexLine, parseRedirectRows, normalizeUrl, embedOnlyMeta, chunkVecsStay } from "./lib/wiki-pack-lib.mjs";
 import { quantizeInt8, wholeNumber } from "./lib/knowledge-pack-lib.mjs";
 import { commandLines, fileLines } from "./lib/lines.mjs";
 import { EMBEDDING_MODEL, embedChunks, ensureEmbeddingModel, sha256File, useEmbeddingModel } from "./lib/embedding.mjs";
@@ -70,14 +73,21 @@ const USAGE = `usage: node scripts/build-wiki-pack.mjs --out FILE --shards A.par
   --zlevel N              zstd level, default 12
   --lang CODE             the Wikipedia's language, default en. pt: source code ptwiki, the redirects join on it, and a
                           keyword index without the English stemmer (meta.language, meta.tokenizer)
-  --select FILE           keep only these articles: one page_id per line (anything after a tab is ignored)
+  --select FILE           keep only these articles: one page_id per line; optional tab-separated columns: title, lists,
+                          skip, cap. skip > 0 keeps only the text past capText(skip) (a topic pack's remainder of an
+                          article the core holds); cap overrides --cap-chars for that article. JSONL rows that name
+                          their own source are kept whatever the list says
+  --notice FILE           attribution and licence notice (plain text), stored as meta.notice
+  --reuse-vectors PACK    take a lead vector from this earlier pack (same embedding model) when the article (source and
+                          page id) has the same lead text there, and embed only the rest
+  --license TEXT          meta.license (default: Wikipedia's, plus the manifest's licences)
   --cap-chars N           cut each article at N characters at a paragraph boundary, lead always kept (0 = whole)
-  --embedding-model GGUF  embed leads with this search model instead of the app's bge-small (its SHA-256 goes in meta)
+  --embedding-model GGUF  embed leads with this search model instead of the app's granite r2 (its SHA-256 goes in meta)
   --llama-embedding BIN   with --embedding-model: llama.cpp's llama-embedding built from the app's llama.cpp submodule`;
 
 const log = (msg) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${msg}`);
 // Source codes stored in articles.source (the app maps them back in android-native/engine/src/main/java/team/sopa/boar/engine/rag/WikiPack.kt).
-const SOURCE = { enwiki: 0, enwikivoyage: 1, enwikibooks: 2, appropedia: 3, usgov: 4, eips: 5, ethspecs: 6, ethereumorg: 7, bips: 8, ptwiki: 9 };
+const SOURCE = { enwiki: 0, enwikivoyage: 1, enwikibooks: 2, appropedia: 3, usgov: 4, eips: 5, ethspecs: 6, ethereumorg: 7, bips: 8, ptwiki: 9, wikisource: 10, lawtext: 11, reference: 12 };
 // Per --lang: the Wikipedia's source code and the keyword index's tokenizer (the app reads meta.tokenizer). Porter is an
 // English stemmer, so other languages are indexed without it.
 const LANGS = {
@@ -117,6 +127,9 @@ function options() {
       lang: { type: "string", default: "en" },
       select: { type: "string" },
       "cap-chars": { type: "string", default: "0" },
+      notice: { type: "string" },
+      "reuse-vectors": { type: "string" },
+      license: { type: "string" },
       "embedding-model": { type: "string" },
       "llama-embedding": { type: "string" },
       help: { type: "boolean", default: false },
@@ -140,6 +153,9 @@ function options() {
     select: values.select,
     // 0: no cap. Anything but a whole number would silently turn the cap off (capText keeps the text when not > 0).
     capChars: wholeNumber("--cap-chars", values["cap-chars"], 0),
+    notice: values.notice,
+    reuseVectors: values["reuse-vectors"],
+    license: values.license,
     embeddingModel: values["embedding-model"],
     llamaEmbedding: values["llama-embedding"],
     out: values.out,
@@ -210,7 +226,7 @@ class PackWriter {
     this.blockLen = 0;
     this.articleId = 0;
     this.chunkId = 0;
-    this.stats = { articles: 0, full: 0, chunks: 0, indexed: 0, textBytes: 0, voyage: 0 };
+    this.stats = { articles: 0, wiki: 0, full: 0, chunks: 0, indexed: 0, textBytes: 0, voyage: 0 };
     this.aliases = [];
     this.pending = 0;
     this.db.exec("BEGIN");
@@ -288,13 +304,14 @@ function sectionsAt(text, spans) {
   return out;
 }
 
-/** --select's page ids (the first tab-separated field of each line), or null. */
+/** --select's page ids (the first tab-separated field of each line) → { skip, cap } (columns 4 and 5), or null. */
 function loadSelection(path) {
   if (!path) return null;
-  const ids = new Set();
+  const ids = new Map();
   for (const line of readFileSync(path, "utf8").split("\n")) {
-    const id = Number(line.split("\t", 1)[0]);
-    if (Number.isInteger(id) && id > 0) ids.add(id);
+    const f = line.split("\t");
+    const id = Number(f[0]);
+    if (Number.isInteger(id) && id > 0) ids.set(id, { skip: Number(f[3] ?? 0) || 0, cap: f[4] === undefined || f[4] === "" ? null : Number(f[4]) });
   }
   return ids;
 }
@@ -305,13 +322,27 @@ async function addWikipedia(w, opts, views, fullIds) {
   if (selected) log(`--select: ${selected.size} page ids`);
   const addRow = (r) => {
     const pid = Number(r.page_id);
-    if (selected && !selected.has(pid)) return;
-    if (seen.has(pid) || !r.text || r.text.length < 200) return;
+    const own = Boolean(r.source); // a JSONL document from another source: not subject to --select
+    if (selected && !own && !selected.has(pid)) return;
+    // Keyed by the pack source's code, so a JSONL row naming the dump's own wiki ("enwiki") and the dump row for the
+    // same page are one document.
+    const seenKey = `${own ? SOURCE[r.source] ?? r.source : opts.wiki.source}:${pid}`;
+    if (seen.has(seenKey) || !r.text || r.text.length < 200) return;
     if (opts.limit && w.stats.articles >= opts.limit) return;
-    seen.add(pid);
-    const full = !fullIds || fullIds.has(pid);
-    const body = capText(full ? r.text : leadOf(r.text, opts.leadChars), opts.capChars);
-    const box = infoboxText(r.infoboxes);
+    const sel = (!own && selected?.get(pid)) || { skip: 0, cap: null };
+    const cap = sel.cap ?? opts.capChars;
+    // Documents from other sources and articles picked by --select are kept whole (up to their cap), not cut to the lead.
+    const full = !fullIds || own || Boolean(selected) || fullIds.has(pid);
+    let body;
+    if (sel.skip > 0) {
+      // The rest of an article another pack (the core) holds up to `skip`: no infobox, it's there already.
+      body = remainderText(r.text, sel.skip, cap);
+      if (body.length < 200) return;
+    } else {
+      body = capText(full ? r.text : leadOf(r.text, opts.leadChars), cap);
+    }
+    seen.add(seenKey);
+    const box = sel.skip > 0 ? "" : infoboxText(r.infoboxes);
     // "# Title" heading first, then infobox facts, then the body without its own title heading
     const withoutTitle = body.replace(/^# [^\n]*\n+/, "");
     const text = `# ${r.title}\n\n${box ? `${box}\n\n` : ""}${withoutTitle}`;
@@ -323,6 +354,7 @@ async function addWikipedia(w, opts, views, fullIds) {
     // Alternative names ("ERC-20", "EIP-4844") land in the redirects table like Wikipedia redirects.
     if (id !== null) for (const a of r.aliases ?? []) w.aliases.push([a, id]);
     if (id !== null && full) w.stats.full++;
+    if (id !== null && !own) w.stats.wiki++;
   };
   // A shard given as a URL is downloaded into --work-dir just before it's needed (the next
   // one downloads while the current one is processed) and deleted afterwards.
@@ -540,26 +572,67 @@ function* leadBatches(db, size, top, wikiSource = SOURCE.enwiki) {
   if (batch.length) yield batch;
 }
 
+/** --reuse-vectors: an earlier pack's lead vectors by "source:page_id", with a hash of the lead text they embed. */
+function earlierLeadVectors(path, wikiSource) {
+  const db = new DatabaseSync(path, { readOnly: true });
+  const meta = Object.fromEntries(db.prepare("SELECT key, value FROM meta").all().map((r) => [r.key, r.value]));
+  if (meta.embeddingModelSha256 !== EMBEDDING_MODEL.sha256) {
+    log(`--reuse-vectors: ${path} was embedded with another model (${meta.embeddingModelSha256?.slice(0, 12)}); nothing reused`);
+    db.close();
+    return new Map();
+  }
+  const page = db.prepare("SELECT source, page_id FROM articles WHERE id = ?");
+  const vec = db.prepare("SELECT scale, vec FROM lead_vecs WHERE article_id = ?");
+  const out = new Map();
+  for (const batch of leadBatches(db, 50000, 0, wikiSource)) {
+    for (const l of batch) {
+      const v = vec.get(l.articleId);
+      if (!v) continue;
+      const p = page.get(l.articleId);
+      out.set(`${p.source}:${p.page_id}`, { hash: leadHash(l), scale: v.scale, vec: v.vec });
+    }
+  }
+  db.close();
+  log(`--reuse-vectors: ${out.size} lead vectors in ${path}`);
+  return out;
+}
+
+const leadHash = (l) => createHash("sha1").update(`${l.title}\n${l.body}`).digest("hex");
+
 async function addLeadEmbeddings(db, opts) {
   if (opts.embeddingModel) await useEmbeddingModel({ model: opts.embeddingModel, llamaBin: opts.llamaEmbedding });
   await ensureEmbeddingModel();
   const dims = EMBEDDING_MODEL.dims ?? 384;
+  const earlier = opts.reuseVectors ? earlierLeadVectors(opts.reuseVectors, opts.wiki.source) : new Map();
+  const pageOf = db.prepare("SELECT source, page_id FROM articles WHERE id = ?");
+  let reused = 0;
   db.exec("CREATE TABLE lead_vecs (article_id INTEGER PRIMARY KEY, scale REAL NOT NULL, vec BLOB NOT NULL)");
   const ins = db.prepare("INSERT INTO lead_vecs VALUES (?, ?, ?)");
   const caches = [];
   let n = 0;
   // Each batch has its own cache file, so an interrupted build re-embeds at most one batch.
-  for (const leads of leadBatches(db, 50000, opts.embedTop, opts.wiki.source)) {
-    // The model's SHA and a hash of the ordered leads are in the name: vectors cached by another model, or for other
-    // articles (another --select with the same count), are never reused.
-    const cache = leadCacheFile(opts.out, EMBEDDING_MODEL.sha256, n, leads);
-    caches.push(cache);
-    const { data, scales } = quantizeInt8(await embedChunks(leads, cache, opts.embedThreads), dims);
+  for (const all of leadBatches(db, 50000, opts.embedTop, opts.wiki.source)) {
+    const leads = [];
     db.exec("BEGIN");
-    leads.forEach((l, i) => ins.run(l.articleId, scales[i], Buffer.from(data.buffer, data.byteOffset + i * dims, dims)));
+    for (const l of all) {
+      const p = pageOf.get(l.articleId);
+      const e = earlier.get(`${p.source}:${p.page_id}`);
+      if (e && e.hash === leadHash(l)) (ins.run(l.articleId, e.scale, e.vec), reused++);
+      else leads.push(l);
+    }
     db.exec("COMMIT");
-    n += leads.length;
-    log(`lead embeddings: ${n}`);
+    if (leads.length) {
+      // The model's SHA and a hash of the ordered leads are in the name: vectors cached by another model, or for other
+      // articles (another --select with the same count), are never reused.
+      const cache = leadCacheFile(opts.out, EMBEDDING_MODEL.sha256, n, leads);
+      caches.push(cache);
+      const { data, scales } = quantizeInt8(await embedChunks(leads, cache, opts.embedThreads), dims);
+      db.exec("BEGIN");
+      leads.forEach((l, i) => ins.run(l.articleId, scales[i], Buffer.from(data.buffer, data.byteOffset + i * dims, dims)));
+      db.exec("COMMIT");
+    }
+    n += all.length;
+    log(`lead embeddings: ${n} (${reused} reused from --reuse-vectors)`);
   }
   return caches;
 }
@@ -623,7 +696,7 @@ async function main() {
       voyage: n(`SELECT COUNT(*) AS n FROM articles WHERE source = ${SOURCE.enwikivoyage}`),
     };
     w = { db, stats };
-    wikiArticles = stats.articles - stats.voyage;
+    wikiArticles = n(`SELECT COUNT(*) AS n FROM articles WHERE source = ${opts.wiki.source}`);
     log(`embedding leads of an existing pack: ${JSON.stringify(stats)}`);
     // --pageviews with --embed-only: the popularity signal of a pack built before its pageviews were in.
     if (views) {
@@ -637,7 +710,7 @@ async function main() {
   } else {
     w = new PackWriter(opts);
     await addWikipedia(w, opts, views, fullIds);
-    wikiArticles = w.stats.articles;
+    wikiArticles = w.stats.wiki;
     const voyageRedirects = opts.wikivoyage ? await addWikivoyage(w, opts.wikivoyage) : [];
     w.finishText();
     log(`text done: ${JSON.stringify(w.stats)}`);
@@ -654,6 +727,12 @@ async function main() {
                INSERT INTO df SELECT term, doc FROM temp.fts_v WHERE doc >= ${DF_MIN};`);
   }
   const embedCaches = opts.embed ? await addLeadEmbeddings(w.db, opts) : [];
+  // --embed-only with another model: the passage vectors (chunk_vecs) are the old model's, so they go (chunkVecsStay).
+  if (stored && opts.embed && !chunkVecsStay(stored.embeddingModelSha256, EMBEDDING_MODEL.sha256)
+      && w.db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'chunk_vecs'").get()) {
+    w.db.exec("DROP TABLE chunk_vecs");
+    log(`chunk_vecs dropped: made by ${stored.embeddingModelSha256?.slice(0, 12) || "no model"}, the leads now by ${EMBEDDING_MODEL.sha256.slice(0, 12)}`);
+  }
 
   const meta = {
     format: "boar-knowledge-pack",
@@ -667,18 +746,22 @@ async function main() {
       : opts.embed || w.db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'lead_vecs'").get() ? EMBEDDING_MODEL.sha256 : "",
     // A topic pack (--manifest, e.g. scripts/fetch-preparedness.mjs) lists every document with its source,
     // URL and license; the meta keeps per-source counts and licenses and the manifest's hash.
-    ...(opts.manifest
+    ...(opts.manifest && !wikiArticles
       ? manifestMeta(opts.manifest)
       : {
           sources: JSON.stringify({
+            ...(opts.manifest ? JSON.parse(manifestMeta(opts.manifest).sources) : {}),
             [opts.wiki.wiki]: { dataset: `HuggingFaceFW/finewiki (${opts.wiki.wiki}, Enterprise HTML dumps of August 2025)`, shards: opts.shards.map((s) => s.split("/").pop()), articles: wikiArticles },
             ...(opts.select ? { selection: { file: opts.select.split("/").pop(), sha256: createHash("sha256").update(readFileSync(opts.select)).digest("hex") } } : {}),
             ...(opts.wikivoyage ? { enwikivoyage: { dump: opts.wikivoyage.split("/").pop(), articles: w.stats.voyage } } : {}),
             ...(opts.redirects ? { redirects: opts.redirects.split("/").pop() } : {}),
             ...(opts.pageviews ? { pageviews: opts.pageviews.split("/").pop(), days: opts.pageviewDays } : {}),
           }),
-          license: "CC BY-SA 4.0 (Wikipedia, Wikivoyage)",
+          license: [wikiLicense(Boolean(opts.wikivoyage)), ...(opts.manifest ? [manifestMeta(opts.manifest).license] : [])].join("; "),
+          ...(opts.manifest ? { manifestSha256: manifestMeta(opts.manifest).manifestSha256 } : {}),
         }),
+    ...(opts.license ? { license: opts.license } : {}),
+    ...(opts.notice ? { notice: readFileSync(opts.notice, "utf8").trim() } : {}),
     ...(opts.name ? { name: opts.name } : {}),
     articles: w.stats.articles,
     chunks: w.stats.chunks,

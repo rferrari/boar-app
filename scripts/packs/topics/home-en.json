@@ -1,0 +1,4 @@
+{ "lang": "en", "coreSkip": 5500, "groups": [
+  { "label": "wikipedia-home", "depth": 1, "minViews": 6, "cap": 8000, "remainderCap": 12000, "max": 2500,
+    "categories": ["Home improvement", "Hand tools", "Power tools", "Woodworking", "Plumbing", "Electrical wiring", "Home appliances", "Kitchen appliances", "Heating, ventilation, and air conditioning", "Building materials", "Roofs", "Flooring", "Painting materials", "Adhesives", "Fasteners", "Domestic implements", "Cleaning", "Laundry", "Pest control", "Household chemicals", "Locksmithing", "Home safety", "Home automation", "Insulators"] }
+]}

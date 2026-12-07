@@ -62,4 +62,28 @@ class SetupModelTest {
         assertFalse(SetupModel.heavyForPhone(ling, ram(10.7)))
         assertTrue(SetupModel.heavyForPhone(ling, ram(7.3)))
     }
+
+    // adam, Dec 3 (F3, 8 GB): LFM2.5 8B took 2 min 20 s for two sentences: "hide those models high memory so user even dont
+    // try". A model over half the RAM folds away in the Model Catalog and isn't offered in setup.
+    @Test fun `a model over half the RAM is too big, the 4B on an 8 GB phone is not`() {
+        val catalog = Catalog.parse(java.io.File("../app/src/main/assets/boar-data/catalog.json").readText())
+        fun tooBig(id: String, g: Double) = SetupModel.tooBigForPhone(catalog.models.single { it.id == id }, ram(g))
+        assertTrue(tooBig("lfm2.5-8b-a1b-q4km", 7.3))
+        assertTrue(tooBig("qwen2.5-7b-instruct-q4km", 7.3))
+        assertTrue(tooBig("gemma-4-e4b-it-q4_0", 7.3))
+        assertFalse(tooBig("qwen3-4b-instruct-2507-q4km", 7.3))
+        assertFalse(tooBig("qwen3-1.7b-q4km", 3.8))
+        // The 12 GB X6 (reads 10.7 GB): LFM2.5 8B is its fast pick there, never folded.
+        assertFalse(tooBig("lfm2.5-8b-a1b-q4km", 10.7))
+        // RAM unknown: nothing is folded.
+        assertFalse(tooBig("lfm2.5-8b-a1b-q4km", 0.0))
+    }
+
+    @Test fun `setup leaves out the models too big for the phone, except one already on it`() {
+        val lfm = CatalogAsset("lfm", AssetKind.LLM, "lfm", null, "models/lfm.gguf", (4.8 * gb).toLong(), "", "", "", "", false, pick = "fast")
+        val list = listOf(big, small, lfm)
+        assertEquals(listOf(big, small), SetupModel.forSetup(list, ram(7.3), present = emptySet()))
+        assertEquals(list, SetupModel.forSetup(list, ram(7.3), present = setOf("lfm")))
+        assertEquals(list, SetupModel.forSetup(list, ram(10.7), present = emptySet()))
+    }
 }

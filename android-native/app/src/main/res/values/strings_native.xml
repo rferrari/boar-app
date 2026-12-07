@@ -106,7 +106,7 @@
     <string name="native_about_bio" formatted="false">Offline AI research on your phone. Answers with sources, no signal needed.</string>
     <string name="native_about_post_verify" formatted="false">News comes only from these addresses. Check the address before you download anything that says it is BOAR.</string>
     <string name="native_about_post_credits" formatted="false">Standing on open work, each under its own license.</string>
-    <string name="native_about_creditWikipedia" formatted="false">Wikipedia (the built-in library and the Vital Articles pack)</string>
+    <string name="native_about_creditWikipedia" formatted="false">Wikipedia in English and Portuguese (the built-in library and the knowledge packs)</string>
     <string name="native_about_creditHuggingFace" formatted="false">Hugging Face (where BOAR\'s models download from)</string>
     <string name="native_about_creditFaq" formatted="false">The BOAR FAQ, written by Amandita (@AAmandita_) from her Zebra Talks interview</string>
     <string name="native_about_packsTitle" formatted="false">Knowledge packs</string>
@@ -222,6 +222,7 @@
     <string name="native_browse_kindMoe" formatted="false">Mixture of experts</string>
     <string name="native_browse_files" formatted="false">Files</string>
     <!-- Truffle Vault -->
+    <string name="native_truffle_mascot" formatted="false">BOAR Mascot</string>
     <string name="native_truffle_cosmo" formatted="false">Cosmo Boar</string>
     <string name="native_truffle_quantum" formatted="false">Quantum Boar</string>
     <string name="native_truffle_tactical" formatted="false">Tactical Boar</string>
@@ -273,13 +274,13 @@
     <string name="native_vault_equipped" formatted="false">Equipped</string>
     <string name="native_vault_equip" formatted="false">Equip</string>
     <string name="native_vault_unlockedOn" formatted="false">Unlocked {{date}}</string>
-    <string name="native_vault_fresh" formatted="false">New avatar unlocked: {{name}}</string>
-    <string name="native_vault_themesLocked" formatted="false">{{n}} more themes are unlocked by plugins and avatars.</string>
+    <string name="native_vault_fresh" formatted="false">Unlocked: {{name}}</string>
     <string name="native_vault_themes" formatted="false">Themes</string>
     <string name="native_vault_labClue" formatted="false">Unlocked by a plugin</string>
     <string name="native_rule_ALWAYS" formatted="false">Night-vision gear, issued to everyone.</string>
     <string name="native_rule_FIRST_ANSWER" formatted="false">Ask BOAR your first question.</string>
     <string name="native_rule_FIRST_SOURCED" formatted="false">Get an answer that cites a source.</string>
+    <string name="native_rule_ANSWERS_5" formatted="false">5 answers.</string>
     <string name="native_rule_ANSWERS_10" formatted="false">10 answers.</string>
     <string name="native_rule_ANSWERS_50" formatted="false">50 answers.</string>
     <string name="native_rule_ANSWERS_100" formatted="false">100 answers.</string>
@@ -363,6 +364,17 @@
     <string name="native_models_filterAll" formatted="false">All</string>
     <string name="native_models_filterOnPhone" formatted="false">On this phone</string>
     <string name="native_models_filterMine" formatted="false">Added by you</string>
+    <string name="native_packs_language" formatted="false">Language</string>
+    <string name="native_packs_topic" formatted="false">Topic</string>
+    <string name="native_packs_update" formatted="false">Update available · {{size}}</string>
+    <string name="native_packs_topicGeneral" formatted="false">Encyclopedia</string>
+    <string name="native_setup_packSize" formatted="false">{{size}} of knowledge packs</string>
+    <string name="native_setup_topicsTitle" formatted="false">Add topics</string>
+    <string name="native_setup_topicsSub" formatted="false">Pick what interests you. Each one downloads with the package, and you can change them later in Knowledge.</string>
+    <string name="native_setup_pendingNoAnswer" formatted="false">BOAR answers once setup finishes.</string>
+    <string name="native_setup_pendingFailed" formatted="false">A download failed. BOAR answers once setup finishes. Tap to see.</string>
+    <string name="native_setup_pendingRunning" formatted="false">Setting up: {{pct}}%. BOAR answers once it\'s done.</string>
+    <string name="native_setup_totalFailed" formatted="false">Download failed</string>
     <string name="native_models_emptyFilter" formatted="false">No models here. Pick All to see every model.</string>
     <string name="native_models_nowUsing" formatted="false">Now answering with {{model}}</string>
     <string name="native_models_switchBusy" formatted="false">BOAR is still answering. Stop the answer, then pick {{model}} again.</string>
@@ -675,7 +687,6 @@
     <string name="native_settings_languageVoice" formatted="false">Language and voice</string>
     <string name="native_voice_followsApp" formatted="false">Voice listens in the app\'s language. A phone without that speech pack listens in its own language.</string>
     <string name="native_voice_followsPhone" formatted="false">Voice listens in your phone\'s speech language.</string>
-    <string name="native_setup_encyclopediaExtra" formatted="false">+{{size}} over Essential: 50,000 more Wikipedia articles. The answer and search models are the same.</string>
     <string name="native_sources_title" formatted="false">Sources ({{count}})</string>
     <string name="native_sources_passages" formatted="false">{{count}} passages</string>
     <string name="native_tweaks_sourcesLayout" formatted="false">Sources layout</string>
@@ -859,10 +870,8 @@
     <string name="native_labs_safetyOff_confirm" formatted="false">Turn off</string>
     <string name="native_settings_liveSpeed" formatted="false">Show speed while answering</string>
     <string name="native_settings_liveSpeedNote" formatted="false">Tokens per second, at the top of the chat while BOAR writes.</string>
-    <string name="native_settings_answers" formatted="false">Answers</string>
     <string name="native_settings_readMoreSources" formatted="false">Read more sources</string>
     <string name="native_settings_readMoreSourcesNote" formatted="false">Reads more of the top articles, so the first word takes longer.</string>
-    <string name="native_settings_summary_readMore" formatted="false">Read more sources {{state}}</string>
     <string name="native_labs_switchRow" formatted="false">{{name}} on</string>
     <string name="native_labs_switchRowNote" formatted="false">Off, it stays here to switch on again.</string>
     <string name="native_vault_allTile" formatted="false">All ›</string>
@@ -912,7 +921,36 @@
     <string name="native_bench_speedButton" formatted="false">Run the speed test</string>
     <string name="native_bench_askButton" formatted="false">Ask a test question</string>
     <string name="native_models_typeImage" formatted="false">Image models</string>
+    <string name="native_models_tooBig" formatted="false">Too big for this phone ({{n}})</string>
+    <string name="native_models_tooBigNote" formatted="false">At your own risk: each needs more than half of this phone\'s memory, so answers are very slow and Android may close BOAR.</string>
     <string name="native_models_pluginModelUsedBy" formatted="false">On the phone, used by {{plugin}}</string>
     <string name="native_models_pluginModelOff" formatted="false">{{plugin}} is off: turn it on in Plugins to use it.</string>
     <string name="native_models_pluginModelNoRoom" formatted="false">Doesn\'t fit yet: free {{missing}} more on the phone first.</string>
+    <string name="native_eval_vitals_peak" formatted="false">peak</string>
+    <string name="native_eval_vitals_ram" formatted="false">RAM {{free}} GB free of {{total}} GB</string>
+    <string name="native_eval_vitals_cool" formatted="false">not throttling</string>
+    <string name="native_eval_vitals_light" formatted="false">light throttling</string>
+    <string name="native_eval_vitals_moderate" formatted="false">moderate throttling</string>
+    <string name="native_eval_vitals_severe" formatted="false">severe throttling</string>
+    <string name="native_licences_title" formatted="false">Licence and sources</string>
+    <string name="native_licences_intro" formatted="false">Each knowledge pack on this phone, with its licence, its sources and the notice it carries. Tap an address to copy it; nothing opens from this page.</string>
+    <string name="native_licences_none" formatted="false">No knowledge pack is installed.</string>
+    <string name="native_licences_licence" formatted="false">Licence</string>
+    <string name="native_licences_sources" formatted="false">Sources</string>
+    <string name="native_licences_built" formatted="false">Built</string>
+    <string name="native_licences_notice" formatted="false">The pack\'s notice</string>
+    <string name="native_licences_noNotice" formatted="false">This pack carries no notice of its own. Its texts keep the licence above. Authors: the contributors in each article\'s history, at the address under every source. Changes: converted to plain text and shortened; passages selected and compressed for answers.</string>
+    <string name="native_licences_legal" formatted="false">Not legal advice. These texts may be out of date: always check the official source.</string>
+    <string name="native_licences_documents" formatted="false">{{n}} documents</string>
+    <string name="native_licences_credits" formatted="false">Credit</string>
+    <string name="native_about_licencesNote" formatted="false">Each installed pack: its licence, sources and notice.</string>
+    <string name="native_about_changes" formatted="false">Texts from Wikipedia and the other sources in the packs: converted to plain text and shortened; passages selected and compressed for answers. Authors: each article\'s history page, at the address under every source.</string>
+    <string name="native_about_licenceText" formatted="false">Licence text, CC BY-SA 4.0</string>
+    <string name="native_about_creditCdc" formatted="false">Source: CDC. BOAR\'s use of this material does not imply endorsement by CDC, HHS or the U.S. Government. It is available free of charge at cdc.gov.</string>
+    <string name="native_about_creditNlm" formatted="false">Courtesy of MedlinePlus from the National Library of Medicine.</string>
+    <string name="native_about_builtWithLlama" formatted="false">Built with Llama</string>
+    <string name="native_about_builtWithLlamaNote" formatted="false">Llama 3.2 is licensed under the Llama 3.2 Community License, Copyright © Meta Platforms, Inc. All Rights Reserved.</string>
+    <string name="native_chat_legalNote" formatted="false">Cites a law text: not legal advice, and it may be out of date. Check the official source.</string>
+    <string name="native_packs_more" formatted="false">more</string>
+    <string name="native_packs_less" formatted="false">less</string>
 </resources>

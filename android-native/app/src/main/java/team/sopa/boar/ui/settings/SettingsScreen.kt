@@ -97,23 +97,8 @@ fun SettingsScreen(services: BoarServices, prefs: DisplayPrefs, onPin: (String) 
                 ValueRow(t("native.settings.orientation"), null, listOf("auto", "portrait", "landscape").map { it to t("native.settings.orientation.$it") }, orientation) {
                     orientation = it; s.screenOrientation = it; prefs.setOrientation(it)
                 }
-                var haptics by remember { mutableStateOf(s.hapticsEnabled) }
-                SwitchRow(t("interfaceSettings.hapticFeedbackLabel"), t("native.interfaceSettings.hapticFeedbackValue"), haptics) { haptics = it; s.hapticsEnabled = it }
-                // The live tok/s while BOAR answers, off by default (adam, 16 Nov).
-                var speed by remember { mutableStateOf(s.showLiveSpeed) }
-                SwitchRow(t("native.settings.liveSpeed"), t("native.settings.liveSpeedNote"), speed) { speed = it; s.showLiveSpeed = it }
                 // Boarverse: Boar Avatars to unlock and wear; the switch is hidden and Boarverse on since Nov 28 (adam).
                 if (team.sopa.boar.appearance.TruffleVault.SWITCH_SHOWN) SwitchRow(t("native.vault.experimental"), t("native.vault.experimentalNote"), avatarsOn) { services.vault.setEnabled(it) }
-            }
-            // Answers: Read more sources (adam, 1 Dec), only on a phone that qualifies (12 GB, SearchArm.qualifies): S1-1000
-            // in the chat. Off by default; Deep Research reads more there anyway.
-            if (team.sopa.boar.engine.answer.SearchArm.qualifies(services.totalRamBytes)) {
-                Section(t("native.settings.answers"), team.sopa.boar.R.drawable.ic_settings_knowledge, summary = {
-                    t("native.settings.summary.readMore", "state" to onOff(s.readMoreSources))
-                }) {
-                    var readMore by remember { mutableStateOf(s.readMoreSources) }
-                    SwitchRow(t("native.settings.readMoreSources"), t("native.settings.readMoreSourcesNote"), readMore) { readMore = it; s.readMoreSources = it }
-                }
             }
             // Language and voice in one section (adam: "both has only 1 option each"). Voice listens in the app's language.
             Section(t("native.settings.languageVoice"), team.sopa.boar.R.drawable.ic_settings_language, summary = {
@@ -127,6 +112,18 @@ fun SettingsScreen(services: BoarServices, prefs: DisplayPrefs, onPin: (String) 
             Section(t("native.settings.chats"), team.sopa.boar.R.drawable.ic_settings_memory, summary = {
                 if (s.maxSavedSessions <= 0) t("native.settings.summary.memoryAll") else t("native.settings.summary.memory", "max" to s.maxSavedSessions)
             }) {
+                // Haptics and the live speed are about the chat while BOAR answers: here, not in Display & theme (adam, Dec 3).
+                var haptics by remember { mutableStateOf(s.hapticsEnabled) }
+                SwitchRow(t("interfaceSettings.hapticFeedbackLabel"), t("native.interfaceSettings.hapticFeedbackValue"), haptics) { haptics = it; s.hapticsEnabled = it }
+                // The live tok/s while BOAR answers, off by default (adam, 16 Nov).
+                var speed by remember { mutableStateOf(s.showLiveSpeed) }
+                SwitchRow(t("native.settings.liveSpeed"), t("native.settings.liveSpeedNote"), speed) { speed = it; s.showLiveSpeed = it }
+                // Read more sources (adam, 1 Dec), only on a phone that qualifies (12 GB, SearchArm.qualifies): S1-1000 in the chat.
+                // Off by default; Deep Research reads more there anyway. In Chats since Dec 6 (adam): no Answers section.
+                if (team.sopa.boar.engine.answer.SearchArm.qualifies(services.totalRamBytes)) {
+                    var readMore by remember { mutableStateOf(s.readMoreSources) }
+                    SwitchRow(t("native.settings.readMoreSources"), t("native.settings.readMoreSourcesNote"), readMore) { readMore = it; s.readMoreSources = it }
+                }
                 var auto by remember { mutableStateOf(s.autoSummarize) }
                 SwitchRow(t("memorySettings.autoSummarizeLabel"), t("memorySettings.autoSummarizeValue"), auto) { auto = it; s.autoSummarize = it }
                 var titles by remember { mutableStateOf(s.autoGenerateTitles) }

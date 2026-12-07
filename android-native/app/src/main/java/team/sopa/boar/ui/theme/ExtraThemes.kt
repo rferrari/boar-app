@@ -55,7 +55,7 @@ object Themes {
         crimsonBgSubtle = Color(0x14B8321F), crimsonBorder = Color(0x59B8321F),
     )
 
-    /** Tactical Red comes with Boar Avatars (experimental); the rest are granted by plugins (TruffleVault.grantTheme). */
+    /** Every theme is open to everyone, listed and selectable (adam, Dec 3): only the avatars are earned by usage. */
     val tacticalRed = derive("tactical_red", "Tactical Red", "🔴", Color(0xFFFF3B30), Color(0xFF000000))
     val extras: List<BoarColors> = listOf(
         tacticalRed,
@@ -66,15 +66,6 @@ object Themes {
         derive("solarpunk_gold", "Solarpunk Gold", "☀️", Color(0xFFFFB800), Color(0xFF121212)),
         paper,
     )
-
-    /** Themes open to everyone. */
-    val open: Set<String> = ThemeTokens.all.map { it.id }.toSet()
-
-    /** Themes an avatar brings: open once that avatar is unlocked (theme id to avatar id). */
-    val byAvatar: Map<String, String> = mapOf(paper.id to "snow")
-
-    /** Open without a grant while Boar Avatars is on. */
-    val starter: Set<String> = setOf(tacticalRed.id)
 
     val all: List<BoarColors> = ThemeTokens.all + extras
 

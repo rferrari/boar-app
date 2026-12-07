@@ -21,6 +21,9 @@ object Packs {
         PackSource.ETHEREUMORG to "ethereum.org",
         PackSource.BIPS to "Bitcoin BIPs",
         PackSource.PTWIKI to "Wikipedia",
+        PackSource.WIKISOURCE to "Wikisource",
+        PackSource.LAWTEXT to "Official text",
+        PackSource.REFERENCE to "Reference",
     )
 
     /** Format of a pack from its meta table, or null when it isn't a pack for this app's embedding model. */
@@ -51,6 +54,15 @@ object Packs {
         return "https://$host/wiki/${JsUri.encodeURIComponent(title.replace(" ", "_"))}"
     }
 
+    /**
+     * Where a pack passage comes from, as the chat and the reader show it: "Label — URL (licence)", then " · " and the
+     * authors to credit when the pack records them (article_meta.attribution; licence audit, Dec 5).
+     */
+    fun sourceLine(title: String, source: PackSource, url: String?, license: String?, attribution: String?): String {
+        val label = SOURCE_LABEL[source] ?: "Source"
+        return "$label — ${articleUrl(title, source, url)}${if (!license.isNullOrEmpty()) " ($license)" else ""}${if (!attribution.isNullOrBlank()) " · ${attribution.trim()}" else ""}"
+    }
+
     /** A format-2 pack hit in the shape the chat's retrieval uses. */
     fun packHitToChunk(packId: String, h: PackHit): Chunk {
         val label = SOURCE_LABEL[h.source] ?: "Source"
@@ -59,7 +71,7 @@ object Packs {
             docId = "pack:$packId:a${h.articleId}",
             title = if (h.source == PackSource.ENWIKI || h.source == PackSource.PTWIKI) h.title else "$label: ${h.title}",
             body = if (h.section.isNotEmpty()) "${h.section}: ${h.text}" else h.text,
-            source = "$label — ${articleUrl(h.title, h.source, h.url)}${if (!h.license.isNullOrEmpty()) " (${h.license})" else ""}",
+            source = sourceLine(h.title, h.source, h.url, h.license, h.attribution),
             score = h.score,
             matchType = MatchType.LEXICAL,
             action = h.action,
@@ -67,6 +79,13 @@ object Packs {
     }
 
     data class Found(val lexical: List<Chunk>, val semantic: List<Chunk>)
+
+    /** A format-1 pack's stored int8 vectors of these passages (chunks.id), for those that have one. */
+    fun format1Vectors(db: SqlDatabase, ids: List<Long>): Map<Long, ByteArray> {
+        val distinct = ids.distinct()
+        if (distinct.isEmpty()) return emptyMap()
+        return db.query("SELECT id, vec FROM chunks WHERE id IN (${distinct.joinToString(",") { "?" }})", distinct) { it.long(0) to it.blob(1)!! }.toMap()
+    }
 
     /** Lexical and semantic candidates from one format-1 pack, scored like the built-in knowledge base's; [minSimilarity] floors the semantic ones. */
     fun searchFormat1(

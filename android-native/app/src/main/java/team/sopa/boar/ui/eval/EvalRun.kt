@@ -88,6 +88,14 @@ internal fun EvalRunScreen(state: EvaluationState, vm: EvaluationViewModel, onEx
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp, 12.dp, 12.dp, 40.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             state.opened?.let { run -> item { OpenedBar(run, onClose = { vm.closeOpened() }, onDelete = { confirmDelete = run.runId }) } }
             if (state.running) item { RunningCard(state, live) }
+            // The phone's vitals while it runs (adam, Dec 3: the bench's vitals on the evaluation page): heat, throttling,
+            // battery, each core's clock and memory, so a slow run can be read as heat or memory.
+            if (state.running) item {
+                team.sopa.boar.bench.BenchVitals(team.sopa.boar.bench.VitalsWords(
+                    peak = t("native.eval.vitals.peak"), ram = t("native.eval.vitals.ram"),
+                    thermal = listOf(t("native.eval.vitals.cool"), t("native.eval.vitals.light"), t("native.eval.vitals.moderate"), t("native.eval.vitals.severe")),
+                ))
+            }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (state.running) {
@@ -146,16 +154,7 @@ internal fun EvalRunScreen(state: EvaluationState, vm: EvaluationViewModel, onEx
             }
         }
     }
-    confirmDelete?.let { id ->
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { confirmDelete = null },
-            containerColor = c.bgCardElevated,
-            title = { Text(t("native.eval.saved.deleteTitle"), style = Boar.type.title, color = c.textHeading) },
-            text = { Text(t("native.eval.saved.deleteBody"), style = Boar.type.body, color = c.textPrimary) },
-            confirmButton = { androidx.compose.material3.TextButton({ vm.delete(id); confirmDelete = null }) { Text(t("native.eval.saved.delete"), color = c.crimson400) } },
-            dismissButton = { androidx.compose.material3.TextButton({ confirmDelete = null }) { Text(t("common.cancel"), color = c.textSecondary) } },
-        )
-    }
+    DeleteRunDialog(confirmDelete, vm) { confirmDelete = null }
 }
 
 /**

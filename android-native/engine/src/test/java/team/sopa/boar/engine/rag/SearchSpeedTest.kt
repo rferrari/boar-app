@@ -102,6 +102,16 @@ class SearchSpeedTest {
         assertTrue(a.any { it.title == "Vaccine" } && b.any { it.title == "Vaccine" })
     }
 
+    @Test fun `a pack that forgot its queries scans the same vector again`() {
+        val pack = englishPack()
+        val vec = FloatArray(DIMS).also { it[(pack.resolveTitle("Vaccine", fuzzy = false)!! % DIMS).toInt()] = 1f }
+        val opts = PackSearchOptions(queryVec = vec, meaningFloor = 0.5, semanticKeep = 0.8)
+        pack.search("How do jabs train the body", opts)
+        pack.forgetQueries()
+        pack.search("How do jabs train the body", opts)
+        assertEquals(2, pack.meaningScans)
+    }
+
     // --- The knowledge base's embeddings in memory ----------------------------------------------------------------
 
     @Test fun `the knowledge base reads its embeddings once, not on every search`() {

@@ -6,7 +6,7 @@ the on-phone evaluation are in [AGENTS.md](../AGENTS.md). In short:
 ```bash
 git clone --recursive https://github.com/rferrari/boar-app.git
 cd boar-app/android-native
-./gradlew assembleDebug                 # id team.sopa.aoair.debug, installs beside a release BOAR
+./gradlew assembleDebug                 # id team.sopa.boar.debug, installs beside a release BOAR
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ./gradlew :engine:testDebugUnitTest     # engine unit tests, no device needed
 ./gradlew --stop
@@ -25,21 +25,21 @@ installed:
 
 | Build | Application id |
 |---|---|
-| Release (`assembleRelease`) | `team.sopa.aoair` |
-| Debug (`assembleDebug`) | `team.sopa.aoair.debug` |
-| Labs beside BOAR (`-Pboar.appIdSuffix=.labs`) | `team.sopa.aoair.labs` |
-| Instrumented tests (`devtest`) | `team.sopa.aoair.devtest` |
+| Release (`assembleRelease`) | `team.sopa.boar` |
+| Debug (`assembleDebug`) | `team.sopa.boar.debug` |
+| Labs beside BOAR (`-Pboar.appIdSuffix=.labs`) | `team.sopa.boar.labs` |
+| Instrumented tests (`devtest`) | `team.sopa.boar.devtest` |
 
-For example `npm --prefix scripts run pack:push -- <pack.sqlite> --package team.sopa.aoair.debug`
+For example `npm --prefix scripts run pack:push -- <pack.sqlite> --package team.sopa.boar.debug`
 (pack:push needs a debuggable build), and the evaluation runner's component
-`team.sopa.aoair/team.sopa.boar.bench.BenchActivity` for a release build
+`team.sopa.boar/team.sopa.boar.bench.BenchActivity` for a release build
 ([DEVICE_EVALUATION.md](DEVICE_EVALUATION.md)).
 
 ## Checking an APK's network surface
 
 `RELEASE_VARIANT=downloader scripts/offline-proof.sh <apk>` audits an APK with
 `scripts/audit-apk.py`: its permissions, and whether it holds Play Services or tracker
-classes. `scripts/netstats-uid.sh team.sopa.aoair` prints the traffic Android counted for
+classes. `scripts/netstats-uid.sh team.sopa.boar` prints the traffic Android counted for
 the installed app.
 
 The build tools in `scripts/` (knowledge packs, evaluation reports) are Node scripts with
@@ -48,8 +48,10 @@ root.
 
 ## iOS
 
-The iPhone app (the 1.x Expo app) lives on the [`ios`](https://github.com/rferrari/boar-app/tree/ios)
-branch. This branch is Android only.
+The iPhone and Mac app is its own repository,
+[sopa-agency/boar-ios-app](https://github.com/sopa-agency/boar-ios-app). This repository is Android
+only. The 1.x Expo app's iPhone UI is kept as the tag
+[`archive/ios`](https://github.com/rferrari/boar-app/tree/archive/ios).
 
 ## Testing result sharing
 
@@ -65,7 +67,7 @@ the key in `~/.gradle/gradle.properties` (AGENTS.md › Signing):
 ```bash
 cd android-native
 ./gradlew assembleRelease -Pboar.evalSharing=true
-adb install -r app/build/outputs/apk/release/boar-*.apk   # application id team.sopa.aoair
+adb install -r app/build/outputs/apk/release/boar-*.apk   # application id team.sopa.boar
 ```
 
 A debug-signed release build has the same application id but a different key, so Android won't

@@ -41,6 +41,28 @@ export function capText(text, maxChars) {
   return out;
 }
 
+/**
+ * What a topic pack adds to an article another pack already holds up to `skipChars`: the text after capText(text,
+ * skipChars), up to capText(text, capChars) (0 = to the end). The headings in force at the cut are put back in front, so
+ * the first passage keeps its section path. "" when nothing is left past the cut.
+ */
+export function remainderText(text, skipChars, capChars = 0) {
+  const head = capText(text, skipChars);
+  const whole = capText(text, capChars);
+  if (whole.length <= head.length) return "";
+  const rest = whole.slice(head.length).replace(/^\s+/, "");
+  if (!rest) return "";
+  const path = [];
+  for (const m of head.matchAll(/^(#{2,6})\s+.*$/gm)) {
+    const level = m[1].length;
+    path.length = Math.max(0, level - 2);
+    path[level - 2] = m[0];
+  }
+  const first = rest.match(/^(#{2,6})\s/);
+  const keep = (first ? path.slice(0, first[1].length - 2) : path).filter(Boolean);
+  return keep.length ? `${keep.join("\n\n")}\n\n${rest}` : rest;
+}
+
 /** Flattens FineWiki's structured infoboxes (JSON) into one "Key facts: ..." paragraph, or "". */
 export function infoboxText(raw, maxChars = 800) {
   if (!raw) return "";
@@ -365,6 +387,15 @@ export function parsePageviewLine(line) {
  * params and name stay unless this run gives new ones; only embedTop is this run's. Throws when the pack's language
  * isn't this run's: its keyword index was built with that language's tokenizer.
  */
+/**
+ * --embed-only: a pack's chunk_vecs (boar-pack-builder's --chunk-vecs) stay only when the leads are embedded again with
+ * the model that made them (meta.embeddingModelSha256 before and after). Another model would leave them looking
+ * current, and the app ranks passages by them (PassageRerank) against a question that other model embedded.
+ */
+export function chunkVecsStay(storedSha, runSha) {
+  return !!storedSha && storedSha === runSha;
+}
+
 export function embedOnlyMeta(stored, run) {
   // A pack built before --lang has no meta.language: it is English (its keyword index has the Porter stemmer).
   const language = stored.language || "en";
@@ -397,4 +428,9 @@ export function leadCacheFile(out, modelSha256, batch, leads) {
   const h = createHash("sha256");
   for (const l of leads) h.update(`${l.articleId}\u0000${l.title}\u0000${l.body}\u0001`);
   return `${out}.leads-${modelSha256.slice(0, 12)}-${batch}-${leads.length}-${h.digest("hex").slice(0, 16)}.f32`;
+}
+
+/** The meta license of a pack's wiki part: Wikivoyage is named only when the pack has Wikivoyage guides. */
+export function wikiLicense(hasWikivoyage) {
+  return hasWikivoyage ? "CC BY-SA 4.0 (Wikipedia, Wikivoyage)" : "CC BY-SA 4.0 (Wikipedia)";
 }

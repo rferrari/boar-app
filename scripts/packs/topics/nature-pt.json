@@ -1,0 +1,66 @@
+{
+ "lang": "pt",
+ "coreSkip": 6000,
+ "groups": [
+  {
+   "label": "vital-remainder",
+   "enVital": [
+    "Wikipedia:Vital articles/Level/5/Biological and health sciences/Animals",
+    "Wikipedia:Vital articles/Level/5/Biological and health sciences/Plants"
+   ],
+   "new": false,
+   "remainderCap": 14000
+  },
+  {
+   "label": "lusophone-nature",
+   "categories": [
+    "Fauna do Brasil | 1",
+    "Fauna de Portugal | 1",
+    "Fauna de Angola | 1",
+    "Fauna de Moçambique | 1",
+    "Fauna de Cabo Verde | 1",
+    "Fauna da Guiné-Bissau | 1",
+    "Fauna de São Tomé e Príncipe | 1",
+    "Fauna de Timor-Leste | 1",
+    "Fauna de Macau | 1",
+    "Fauna da Guiné Equatorial | 1",
+    "Flora do Brasil | 1",
+    "Flora de Portugal | 1",
+    "Flora de Angola | 1",
+    "Flora de Moçambique | 1",
+    "Flora de Cabo Verde | 1",
+    "Flora da Guiné-Bissau | 1",
+    "Flora de São Tomé e Príncipe | 1",
+    "Flora de Timor-Leste | 1",
+    "Flora de Macau | 1",
+    "Flora da Guiné Equatorial | 1"
+   ],
+   "minViews": 6,
+   "cap": 8000,
+   "remainderCap": 14000,
+   "max": 5000
+  },
+  {
+   "label": "groups",
+   "categories": [
+    "Mamíferos | 1",
+    "Aves | 1",
+    "Peixes | 1",
+    "Répteis | 1",
+    "Anfíbios | 1",
+    "Insetos | 1",
+    "Aracnídeos | 1",
+    "Árvores | 1",
+    "Plantas medicinais | 1",
+    "Fungos | 1",
+    "Dinossauros | 1",
+    "Biomas | 1",
+    "Ecologia | 1"
+   ],
+   "minViews": 10,
+   "cap": 8000,
+   "remainderCap": 14000,
+   "max": 4000
+  }
+ ]
+}

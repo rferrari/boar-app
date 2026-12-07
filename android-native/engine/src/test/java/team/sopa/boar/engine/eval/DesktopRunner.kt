@@ -183,7 +183,12 @@ class DesktopRunner {
                 Json.parseToJsonElement(File(repo, "assets/lexicon/pt-en.json").readText()).jsonObject.mapValues { it.value.jsonPrimitive.content }
             }.getOrDefault(emptyMap())
             val embed: (String) -> FloatArray = { text -> runBlocking { embedder.embed(text) } }
-            val retriever = Retriever(kb, { packs }, embed, { lexicon })
+            // The search model's own similarity floors, as BoarServices.retriever and DeviceEvalRunner pass them.
+            val retriever = Retriever(kb, { packs }, embed, { lexicon }, team.sopa.boar.engine.rag.SearchModelFloors.forModel(embSha))
+            // BOAR_DESKTOP_PASSAGE_RERANK=off: the search before V24 (PassageRerank), to compare a run with the app's.
+            if (env("BOAR_DESKTOP_PASSAGE_RERANK")?.lowercase() == "off") retriever.passageRerank = false
+            val rerankOn = retriever.passageRerank && team.sopa.boar.engine.rag.PassageRerank.of(packs, kb, embSha) != null
+            say("passage rerank (V24): ${if (rerankOn) "on" else if (!retriever.passageRerank) "off (BOAR_DESKTOP_PASSAGE_RERANK)" else "off (a pack without chunk_vecs from this search model)"}")
             say("retrieval: knowledge base (${kb.chunkCount()} chunks) + ${packs.size} packs (${packs.joinToString { it.id }}), lexicon ${lexicon.size} names")
 
             // Auto settings for an 8 GB phone (the F3): context 4096, batch 512, F16 KV, repacked weights; this machine's threads.

@@ -16,7 +16,7 @@ The bench looks for `models/qwen3-0.6b-q4km.gguf` under the app's files, then un
 only at exactly 396,705,472 bytes. On a release build (not debuggable) use the shared folder:
 
 ```bash
-PKG=team.sopa.aoair   # team.sopa.aoair.debug for a debug build, team.sopa.aoair.labs for a Labs build
+PKG=team.sopa.boar   # team.sopa.boar.debug for a debug build, team.sopa.boar.labs for a Labs build
 adb shell mkdir -p /sdcard/Android/data/$PKG/files/models
 adb push Qwen3-0.6B-Q4_K_M.gguf /sdcard/Android/data/$PKG/files/models/qwen3-0.6b-q4km.gguf
 adb shell sha256sum /sdcard/Android/data/$PKG/files/models/qwen3-0.6b-q4km.gguf   # ac2d9771...
@@ -52,7 +52,7 @@ or by hand:
 
 ```bash
 req=$(base64 -w0 < scripts/bench-requests/qwen3-0.6b/1a-complete-0.6b-first.json)
-adb shell am start -n team.sopa.aoair/team.sopa.boar.bench.BenchActivity --es run eval --es request64 "$req"
+adb shell am start -n team.sopa.boar/team.sopa.boar.bench.BenchActivity --es run eval --es request64 "$req"
 ```
 
 ## The blind file

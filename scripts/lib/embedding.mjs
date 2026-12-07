@@ -1,5 +1,5 @@
-// The app's embedding model on the computer (bge-small-en-v1.5 through
-// node-llama-cpp), shared by the knowledge-pack builders.
+// The app's search (embedding) model on the computer, shared by the knowledge-pack builders: granite-embedding-97m-
+// multilingual-r2 (Q8_0) through llama.cpp's llama-embedding, built from the app's own llama.cpp submodule.
 import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
 import { createReadStream, existsSync, mkdirSync, readFileSync, appendFileSync, writeFileSync, rmSync, statSync, truncateSync } from "node:fs";
@@ -9,14 +9,18 @@ import { dirname, join } from "node:path";
 export const EMBEDDING_MODEL = {
   // BOAR_EMBEDDING_GGUF: a shared copy (e.g. /Users/<you>/boar/shared-models/embedding.gguf) instead of one per checkout.
   path: process.env.BOAR_EMBEDDING_GGUF ?? "assets/models/embedding.gguf",
-  url: "https://huggingface.co/CompendiumLabs/bge-small-en-v1.5-gguf/resolve/main/bge-small-en-v1.5-q8_0.gguf",
-  sha256: "ec38e8da142596baa913124ae50550de284b6916bf59577ef2f0cb9660c2f514",
+  // The catalog's search model (android-native/app/src/main/assets/boar-data/catalog.json, kind "embedding").
+  url: "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/granite-embedding-97m-multilingual-r2-Q8_0.gguf",
+  sha256: "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947",
+  // BOAR_LLAMA_EMBEDDING: llama-embedding built from android-native/engine/src/main/cpp/llama.cpp. node-llama-cpp's
+  // bundled llama.cpp doesn't reproduce granite (cosine 0.90 to the reference), so the app's model needs this binary.
+  llamaBin: process.env.BOAR_LLAMA_EMBEDDING,
 };
 
 const log = (msg) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${msg}`);
 
 /**
- * bge-small reads at most 512 tokens. A chunk is ~1,000 characters, but tables
+ * The app embeds at most 512 tokens (n_ctx 512). A chunk is ~1,000 characters, but tables
  * and non-Latin scripts can take more tokens than that: cut to 1,200
  * characters, then halve until it fits.
  */
@@ -59,6 +63,9 @@ export async function ensureEmbeddingModel() {
   if (sha !== EMBEDDING_MODEL.sha256) {
     throw new Error(`${EMBEDDING_MODEL.path} doesn't match the app's embedding model (sha256 ${sha}); packs must use the same model`);
   }
+  if (!EMBEDDING_MODEL.llamaBin || !existsSync(EMBEDDING_MODEL.llamaBin)) {
+    throw new Error("set BOAR_LLAMA_EMBEDDING to llama-embedding built from the app's llama.cpp submodule: node-llama-cpp doesn't reproduce the app's search model");
+  }
 }
 
 export function sha256File(path) {
@@ -76,7 +83,10 @@ function llamaEmbedding(bin, model, texts, threads) {
   // The separator must not occur in a text, and a text must not be empty.
   writeFileSync(file, texts.map((t) => t.replaceAll(LLAMA_SEP, "\n").trim() || ".").join(LLAMA_SEP));
   const args = ["-m", model, "-f", file, "--embd-separator", LLAMA_SEP, "--embd-normalize", "2", "--embd-output-format", "json",
-    "-c", "512", "-b", "2048", "-ub", "2048", "-t", String(threads)];
+    "-c", "512", "-b", "2048", "-ub", "2048", "-t", String(threads),
+    // llama-embedding turns "\t" or "\n" written in a text into a tab or newline by default ("\theta" became a tab
+    // and "heta"); --no-escape embeds the text as written.
+    "--no-escape"];
   return new Promise((ok, fail) => execFile(bin, args, { maxBuffer: 1 << 30 }, (err, stdout, stderr) => {
     rmSync(file, { force: true });
     if (err) return fail(new Error(`llama-embedding failed (${err.code ?? err.signal}): ${stderr.split("\n").slice(-4).join(" | ")}`));

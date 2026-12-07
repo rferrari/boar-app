@@ -1,5 +1,6 @@
 package team.sopa.boar.setup
 
+import team.sopa.boar.engine.models.PackTopic
 import team.sopa.boar.app.safeScope
 
 import android.app.ActivityManager
@@ -65,6 +66,11 @@ data class SetupState(
     val plans: List<PackagePlan> = emptyList(),
     val recommendedPackage: SetupPackage? = null,
     val packageId: SetupPackage = SetupPackage.ESSENTIAL,
+    /** The topic packs offered as pills in the package step, in the setup language, and the ones picked (adam, Dec 7). */
+    val topics: List<CatalogAsset> = emptyList(),
+    val topicIds: Set<String> = emptySet(),
+    /** BOAR was opened after a download failed (adam, Dec 7): setup keeps going under the chat, which doesn't answer yet. */
+    val openedEarly: Boolean = false,
     val downloads: List<AssetProgress> = emptyList(),
     /** Measured download speed, once 5 s of bytes came in; null before. */
     val etaSeconds: Long? = null,
@@ -100,12 +106,15 @@ data class SetupState(
     val totalBytes get() = downloads.sumOf { it.asset.sizeBytes }
     val doneBytes get() = downloads.sumOf { if (it.done) it.asset.sizeBytes else it.bytesDone }
     val finished get() = indexPhase == IndexPhase.READY
+    /** Open BOAR: once finished, or once something failed (adam, Dec 7: "until no failure, leave it blocked"). */
+    val canOpen get() = finished || failed.isNotEmpty() || indexPhase == IndexPhase.ERROR
 }
 
 /** What survives a killed process, so setup resumes where it was (src/models/settings.ts setupProgress). */
 private data class SavedProgress(val step: Int, val packageId: String, val chosenId: String?, val packageChosen: Boolean, val answerChosen: Boolean,
     /** The guide page by name, and whether the pages had the PIN page (SetupGuide.resume). */
-    val guidePage: String?, val pinPage: Boolean?)
+    val guidePage: String?, val pinPage: Boolean?, val topicIds: Set<String> = emptySet(),
+    val openedEarly: Boolean = false)
 
 /**
  * The first-run setup (port of src/ui/SetupWizardScreen.tsx): welcome with the phone's numbers and the language,
@@ -134,22 +143,37 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
     var unfinished = false
         private set
 
+    /** Setup was opened early when this process started: the app opens on the chat with its banner, not on setup. */
+    var openedEarlyAtStart = false
+        private set
+
     init {
         val ram = runCatching { ActivityManager.MemoryInfo().also { app.getSystemService(ActivityManager::class.java).getMemoryInfo(it) }.totalMem }.getOrDefault(0L)
         // Only the built-in suggested models: models added from Hugging Face come in through "Discover GGUF models"
         // (pickDiscovered), one at a time, as the user picks them; a Labs engine's model (Big Boar, Hummingbird) is
         // copied over USB and never set up here.
         val added = services.discovered().map { it.id }.toSet()
-        val answer = services.catalog.setupModels.filter { it.engine == null && it.id !in added }
+        // A model too big for this phone isn't offered (adam, Dec 3), unless it's already on the phone.
+        val answer = SetupModel.forSetup(services.catalog.setupModels.filter { it.engine == null && it.id !in added }, ram,
+            services.catalog.setupModels.filter { services.fileOf(it).isFile }.map { it.id }.toSet())
         val rec = SetupModel.recommended(services.catalog.answerModels, ram)
         _state.update { it.copy(totalRamBytes = ram, models = answer, recommendedId = rec?.id, chosenId = rec?.id, pages = guidePages()) }
         unfinished = restore()
+        openedEarlyAtStart = _state.value.openedEarly
         refreshPlans()
         // Setup left unfinished (owner, Oct 24: the app closed mid-download sat on a stuck step 4): it starts over from
         // its first page, choices kept. Install picks the download up again: files already in are skipped and the
         // index skips the articles it has, so a finished download goes straight on to the summary.
         _state.update { it.copy(files = pickedNames(), filesImported = imported().second) }
         watchStall()
+        // Opened early before the process ended: the download picks up again under the chat.
+        if (_state.value.openedEarly) install()
+    }
+
+    /** Open BOAR after a failure: setup stays (its progress, the retry), the chat shows it in a banner. */
+    fun openEarly() {
+        _state.update { it.copy(openedEarly = true, details = false) }
+        save()
     }
 
     /** Free space on the phone; -1 when Android doesn't say (a real 0 means the disk is full). */
@@ -160,7 +184,8 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
         val saved = runCatching {
             val o = org.json.JSONObject(progressFile.readText())
             SavedProgress(o.getInt("step"), o.getString("packageId"), o.optString("chosenId").ifEmpty { null }, o.optBoolean("packageChosen"), o.optBoolean("answerChosen"),
-                o.opt("guidePage") as? String, if (o.has("pinPage")) o.getBoolean("pinPage") else null)
+                o.opt("guidePage") as? String, if (o.has("pinPage")) o.getBoolean("pinPage") else null,
+                o.optJSONArray("topicIds")?.let { a -> (0 until a.length()).map(a::getString).toSet() }.orEmpty(), o.optBoolean("openedEarly"))
         }.getOrNull() ?: return false
         packageChosen = saved.packageChosen
         answerChosen = saved.answerChosen
@@ -174,6 +199,8 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
             s.copy(
                 step = 1,
                 packageId = SetupPackage.entries.firstOrNull { it.id == saved.packageId } ?: s.packageId,
+                topicIds = saved.topicIds,
+                openedEarly = saved.openedEarly,
                 chosenId = saved.chosenId?.takeIf { id -> s.models.any { it.id == id } && saved.answerChosen } ?: s.chosenId,
                 pages = resumed.first,
                 guidePage = resumed.second,
@@ -187,7 +214,8 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
         runCatching {
             val tmp = File(progressFile.path + ".tmp")
             tmp.writeText(org.json.JSONObject().put("step", s.step).put("packageId", s.packageId.id).put("chosenId", s.chosenId ?: "")
-                .put("packageChosen", packageChosen).put("answerChosen", answerChosen).put("guidePage", s.page.name).put("pinPage", SetupGuide.Page.PIN in s.pages).toString())
+                .put("packageChosen", packageChosen).put("answerChosen", answerChosen).put("guidePage", s.page.name).put("pinPage", SetupGuide.Page.PIN in s.pages)
+                .put("topicIds", org.json.JSONArray(s.topicIds.toList())).put("openedEarly", s.openedEarly).toString())
             tmp.renameTo(progressFile)
         }
     }
@@ -358,7 +386,7 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
         job?.cancel()
         job = null
         _state.update { it.copy(step = 1, downloads = emptyList(), indexPhase = IndexPhase.WAITING, indexError = null, stalled = false,
-            pages = guidePages(), guidePage = 0, details = false) }
+            pages = guidePages(), guidePage = 0, details = false, openedEarly = false) }
         refreshPlans()
         save()
     }
@@ -372,14 +400,13 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
     fun continueFromModel() {
         refreshPlans()
         val encyclopedia = _state.value.plans.firstOrNull { it.pkg == SetupPackage.ENCYCLOPEDIA }
-        if (team.sopa.boar.engine.models.SetupKnowledge.skipChoice(encyclopedia?.shortfallBytes)) {
+        // Topic pills to pick: the package step shows even when the Encyclopedia fits.
+        if (team.sopa.boar.engine.models.SetupKnowledge.skipChoice(encyclopedia?.shortfallBytes) && _state.value.topics.isEmpty()) {
             _state.update { it.copy(packageId = SetupPackage.ENCYCLOPEDIA) }
             install()
         } else next()
     }
 
-    /** What the Encyclopedia adds over Essential (the Wikipedia pack): the low-space choice's only real difference. */
-    fun encyclopediaExtraBytes(): Long = team.sopa.boar.engine.models.SetupKnowledge.extraBytes(assetsOf(SetupPackage.ESSENTIAL), assetsOf(SetupPackage.ENCYCLOPEDIA))
     fun back() = setStep(maxOf(_state.value.step - 1, 1))
 
     /** A model added from Hugging Face in setup's Discover page: listed with the suggested ones and chosen. */
@@ -396,6 +423,13 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
         save()
     }
 
+    /** A topic pill: picked or not; the package sizes follow. */
+    fun toggleTopic(id: String) {
+        _state.update { s -> s.copy(topicIds = if (id in s.topicIds) s.topicIds - id else s.topicIds + id) }
+        refreshPlans()
+        save()
+    }
+
     fun choosePackage(p: SetupPackage) {
         packageChosen = true
         _state.update { it.copy(packageId = p) }
@@ -405,16 +439,37 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
     fun isHeavy(m: CatalogAsset) = SetupModel.heavyForPhone(m, _state.value.totalRamBytes)
     fun isPicked(m: CatalogAsset) = SetupModel.picked(m, _state.value.totalRamBytes)
 
-    /** The package's files: the required ones (search model), the chosen answer model and the tier's collections. */
+    /** The language setup offers packs for: the one picked on its welcome page, else the phone's ("pt" gets the Portuguese core). */
+    private fun setupLanguage(): String = services.settings.languageId ?: java.util.Locale.getDefault().language
+
+    /**
+     * The package's files: the required ones (search model), the chosen answer model and the tier's collections for the
+     * user's language (the Encyclopedia adds the Portuguese core for a Portuguese user, adam Dec 7).
+     */
+    /** A package's own size on its card: its packs in the setup language, without the models or the picked topics. */
+    fun packageBytes(p: SetupPackage): Long = team.sopa.boar.engine.models.SetupKnowledge.packsBytes(packsOf(p))
+
+    /** The install button's total: the chosen package's packs and the picked topics, whether or not already on the phone. */
+    fun chosenPacksBytes(): Long = _state.value.packageId.let { p ->
+        team.sopa.boar.engine.models.SetupKnowledge.packsBytes(packsOf(p), _state.value.topicIds.mapNotNull(services.catalog::byId))
+    }
+
+    private fun packsOf(p: SetupPackage): List<CatalogAsset> =
+        services.catalog.tier(p.tierId)?.packIdsFor(setupLanguage()).orEmpty().mapNotNull(services.catalog::byId)
+
     private fun assetsOf(p: SetupPackage): List<CatalogAsset> {
         val catalog = services.catalog
         val chosen = _state.value.chosenId?.let(catalog::byId)
-        val packs = catalog.tier(p.tierId)?.corpusPackIds.orEmpty().mapNotNull(catalog::byId)
-        return (catalog.models.filter { it.required && it.kind != AssetKind.LLM } + listOfNotNull(chosen) + packs).distinctBy { it.id }
+        val packs = catalog.tier(p.tierId)?.packIdsFor(setupLanguage()).orEmpty().mapNotNull(catalog::byId)
+        val topics = _state.value.topicIds.mapNotNull(catalog::byId)
+        return (catalog.models.filter { it.required && it.kind != AssetKind.LLM } + listOfNotNull(chosen) + packs + topics).distinctBy { it.id }
     }
 
     /** Sizes, free space and the recommendation (the biggest package that fits), recomputed when the choice changes. */
     fun refreshPlans() {
+        // The pills follow the setup language: a pick from the other language is dropped.
+        val offered = PackTopic.offered(services.catalog, setupLanguage())
+        _state.update { s -> s.copy(topics = offered, topicIds = s.topicIds.filterTo(HashSet()) { id -> offered.any { it.id == id } }) }
         val free = freeBytes()
         val plans = SetupPackage.entries.map { p ->
             val assets = assetsOf(p)
@@ -428,7 +483,8 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Step 3 → 4: downloads what is missing, then builds the index. */
     fun install() {
-        if (job?.isActive == true) return
+        // After a failure the other files keep downloading; Install with a new choice starts over from the bytes on disk.
+        job?.cancel() // a new choice replaces an install still running after a failure
         val assets = assetsOf(_state.value.packageId)
         _state.value.chosenId?.let { services.settings.setActiveModelId("llm", it) }
         _state.update { s ->
@@ -443,11 +499,14 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
         job = safeScope.launch(Dispatchers.IO) {
             for (a in assets) {
                 if (store.status(a).present) update(a) { it.copy(done = true, bytesDone = a.sizeBytes) }
-                else if (!fetch(a)) return@launch
+                // A failed file doesn't stop the others (adam, Dec 7: a rate limit on one shouldn't hold the rest); out of
+                // space, the rest wouldn't fit either.
+                else if (!fetch(a) && _state.value.failed.any { it.storage }) return@launch
                 // The search model may have just arrived: files picked meanwhile can go in.
                 importQueued()
             }
-            index()
+            // The index waits until every file is in: Try again downloads the failed ones, then it runs.
+            if (_state.value.failed.isEmpty()) index()
         }
     }
 

@@ -19,12 +19,12 @@ phone. It doesn't replace the phone: speed, memory and heat are only measured th
 - Linux x86_64, JDK 17 (`JAVA_HOME`), CMake 3.22 or newer, a C++17 compiler (GCC or Clang).
 - The git submodules (llama.cpp and zstd under `android-native/engine/src/main/cpp`):
   `git submodule update --init`.
-- An answer model (GGUF) and the search model, BGE Small (`bge-small-en-v1.5-q8_0.gguf`, sha256 `ec38e8da…`). Both are
+- An answer model (GGUF) and the search model, granite-embedding-97m-multilingual-r2 (`granite-embedding-97m-multilingual-r2-Q8_0.gguf`, sha256 `bf3cc111…`). Both are
   listed with their download links and checksums in `android-native/app/src/main/assets/boar-data/catalog.json`
   (`sourceUrl`, `sha256`). By default the runner looks in `~/.local/share/boar-test-models/`
   (`qwen3-1.7b-q4km.gguf`, `embedding.gguf`).
 - Optional: knowledge packs (`.sqlite`), for example the Wikipedia Vital Articles pack from the GitHub release
-  `knowledge-pack-v1` (`wiki-vital5.sqlite`), or one you build (`docs/KNOWLEDGE_PACKS.md`). A pack embedded with
+  `knowledge-packs` (`wiki-vital5-en-5500c-r2.sqlite`), or one you build (`docs/KNOWLEDGE_PACKS.md`). A pack embedded with
   another search model is skipped, as on the phone. Packs, models and results are never committed.
 - For the GPU path: a llama-server binary built with CUDA, and an NVIDIA GPU (`nvidia-smi`).
 
@@ -105,7 +105,7 @@ kill "$(cat "${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/boar-serve-18080.pid")"
 | `BOAR_DESKTOP_LIB_DIR` | | The folder with the host `libboar_engine.so` (`run.sh` sets it) |
 | `BOAR_DESKTOP_MODEL` | `~/.local/share/boar-test-models/qwen3-1.7b-q4km.gguf` | The answer model |
 | `BOAR_DESKTOP_MODEL_ID` | the file name without `.gguf` | The row's `modelId`; a catalog id also gives its label |
-| `BOAR_DESKTOP_EMBEDDING` | `~/.local/share/boar-test-models/embedding.gguf` | The search model; it must be the catalog's BGE Small (checked by sha256) |
+| `BOAR_DESKTOP_EMBEDDING` | `~/.local/share/boar-test-models/embedding.gguf` | The search model; it must be the catalog's search model (checked by sha256). A knowledge base built with another one mixes two models' vectors: start a new `BOAR_DESKTOP_KB` |
 | `BOAR_DESKTOP_KB` | `<out>/aoair_knowledge.db` | The knowledge base file, built on the first run and reused |
 | `BOAR_DESKTOP_PACKS` | none | Pack files, colon-separated, opened read-only, in name order |
 | `BOAR_DESKTOP_THREADS` | every core | Threads for the answer model (the search model uses at most 4) |
@@ -117,6 +117,7 @@ kill "$(cat "${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/boar-serve-18080.pid")"
 | `BOAR_DESKTOP_PROMPT_LOG` | none | A file that gets every prompt sent to the model, one JSON string per line |
 | `BOAR_DESKTOP_COMMIT` | `git rev-parse --short=8 HEAD` | The commit in the rows' `appVersion` (`<versionName>-desktop-<commit>`) |
 | `BOAR_DESKTOP_VERBOSE` | unset | Set: the engine's debug log lines on stderr |
+| `BOAR_DESKTOP_PASSAGE_RERANK` | on | `off`: the search before V24 (the rerank by stored passage vectors, `PassageRerank`), to compare a run with the app's. V24 is on only when every pack stores `chunk_vecs` from the search model; the log says which |
 | `LLAMA_SERVER`, `LLAMA_CUDART` | | `serve.sh`: the llama-server binary, and its CUDA runtime folder |
 
 ## Arms
@@ -189,3 +190,15 @@ server tokenized it to the same length.
 - No Boar Labs: no plugin tools or checks, and no plugins note in the prompt of a question about BOAR itself (a build
   without experimental features). No time limits on a stage, as the phone's bench runner.
 - Memory (`peakRssBytes`) is the JVM's, not an app's.
+
+## The search alone: RetrievalProbe
+
+`RetrievalProbe` (engine tests, skipped unless `BOAR_PROBE_SETS` is set) runs only the chat's source step (classify,
+`Retriever.retrieve(question, 4)`, `Compress.forAnswer`) and writes one row per question with the sources sent, their
+tokens and the search time: no answer model. Arms (`BOAR_PROBE_ARMS`): `base` (the search before V24), `app` (the app's
+search as it ships) and `V24ref` (the Dec 4 measurement's V24, outside the app, embedding passages that have no stored
+vector; a pack with `chunk_vecs` from the search model gives its stored ones). `BOAR_PROBE_SETS` is `label=file;label=file`
+(a bench topic, or a device request: its questions, queries or preset); the other variables are the runner's, with its defaults (`BOAR_DESKTOP_PACKS`,
+`BOAR_DESKTOP_EMBEDDING`, `BOAR_DESKTOP_KB` with `BOAR_DESKTOP_NO_KB=1` for an empty one, `BOAR_DESKTOP_OUT`,
+`BOAR_DESKTOP_LIB_DIR`), plus `BOAR_PROBE_REPEAT` (searches per question, median time; each search forgets the
+packs' remembered scans and stems first, as a new question would find them).

@@ -158,8 +158,8 @@ class MainActivity : ComponentActivity() {
                 override fun setLanguage(id: String?) { recreate() }
             }
             androidx.compose.runtime.CompositionLocalProvider(team.sopa.boar.appearance.LocalTruffle provides truffle) {
-                // A theme unlocked by Boar Avatars applies only while that experiment is on.
-                BoarTheme(theme.takeIf { avatarsOn || it == null || it in team.sopa.boar.ui.theme.Themes.open }, fontScale) {
+                // Every theme applies, whatever Boar Avatars is (adam, Dec 3).
+                BoarTheme(theme, fontScale) {
                     if (locked.value) team.sopa.boar.ui.security.LockScreen(services.pinLock) { locked.value = false }
                     else androidx.compose.foundation.layout.Box {
                         App(services, prefs)
@@ -185,13 +185,15 @@ internal fun afterSetup(pinSet: Boolean, offered: Boolean = false) = if (pinSet 
 private fun App(services: BoarServices, prefs: DisplayPrefs, vm: ChatViewModel = viewModel(), setup: SetupViewModel = viewModel()) {
     val state by vm.state.collectAsState()
     // While setup's install step runs, setup stays: also when this composition was dropped for the lock screen.
-    var screen by rememberSaveable { mutableStateOf(if (setup.ready() && !setup.unfinished && !SetupViewModel.running) "chat" else "setup") }
+    var screen by rememberSaveable { mutableStateOf(if (setup.openedEarlyAtStart || (setup.ready() && !setup.unfinished && !SetupViewModel.running)) "chat" else "setup") }
     // The source a "Read the whole article" opened (SourceReaderScreen): kept across rotation, as the screen is.
     var readDoc by rememberSaveable { mutableStateOf("") }
     // Where Evaluation was opened from: Back returns there (the Model Catalog's card, or the menu in builder builds).
     var evalFrom by rememberSaveable { mutableStateOf("chat") }
     // Discover GGUF models comes back to where it was opened from: Models, or the Evaluation wizard's first step.
     var browseFrom by rememberSaveable { mutableStateOf("models") }
+    // Where "Licence and sources" goes back to: About, or a pack's card on Knowledge.
+    var licencesFrom by rememberSaveable { mutableStateOf("about") }
     var readTitle by rememberSaveable { mutableStateOf("") }
     var readBody by rememberSaveable { mutableStateOf("") }
     // A plugin page's Try row: a new chat that asks it, or the question in the input box to edit (adam, Nov 12). Set before
@@ -240,9 +242,13 @@ private fun App(services: BoarServices, prefs: DisplayPrefs, vm: ChatViewModel =
             onTheme = { id -> services.settings.themeId = id; prefs.setTheme(id); services.vault.record { f -> f.copy(themeChanged = true) } },
             onFontScale = { scale -> services.settings.fontScale = scale; prefs.setFontScale(scale) },
         ) {
+            // Open BOAR after a failure: setup keeps going, the chat shows it and doesn't answer yet (adam, Dec 7).
+            if (!setupState.finished) { setup.openEarly(); screen = "chat" }
+            else {
             val pinPage = setupState.pages.indexOf(team.sopa.boar.engine.models.SetupGuide.Page.PIN)
             setup.forget(); vm.refreshSettings(); vm.refreshModel()
             screen = afterSetup(services.pinLock.isSet, offered = pinPage in 0..setupState.guidePage)
+            }
         }
         return
     }
@@ -273,6 +279,13 @@ private fun App(services: BoarServices, prefs: DisplayPrefs, vm: ChatViewModel =
         return
     }
     // "documents" from the menu (both sections folded); "documents:packs" or "documents:personal" from Settings opens that one.
+    // "Licence and sources" (licence audit, Dec 5): every installed pack from About, one pack from its card on Knowledge.
+    if (screen.startsWith("licences")) {
+        val focus = screen.substringAfter(':', "").ifEmpty { null }
+        BackHandler { screen = licencesFrom }
+        team.sopa.boar.ui.about.LicencesScreen(services, focus) { screen = licencesFrom }
+        return
+    }
     if (screen.startsWith("documents")) {
         val focus = screen.substringAfter(':', "")
         val docs: DocumentsViewModel = viewModel()
@@ -280,7 +293,7 @@ private fun App(services: BoarServices, prefs: DisplayPrefs, vm: ChatViewModel =
         val models: ModelsViewModel = viewModel()
         val modelsState by models.state.collectAsState()
         BackHandler { screen = "chat" }
-        DocumentsScreen(docsState, docs, focus = focus, packs = { KnowledgePacks(modelsState, models, startOpen = focus == "packs") },
+        DocumentsScreen(docsState, docs, focus = focus, packs = { KnowledgePacks(modelsState, models, startOpen = focus == "packs", onLicence = { id -> licencesFrom = "documents:packs"; screen = "licences:$id" }) },
             // "Ask about them": a new chat in Personal Files, the style that answers from the user's files.
             onAskFiles = { vm.setTone("personal"); vm.newChat(); screen = "chat" }) { screen = "chat" }
         return
@@ -312,13 +325,20 @@ private fun App(services: BoarServices, prefs: DisplayPrefs, vm: ChatViewModel =
         // From Settings' About row, Done goes back to Settings; from the menu, to the chat.
         val back = if (screen == "about:settings") "settings" else "chat"
         BackHandler { screen = back }
-        AboutScreen { screen = back }
+        AboutScreen(onLicences = { licencesFrom = screen; screen = "licences" }) { screen = back }
         return
     }
     if (screen == "settings") {
         BackHandler { vm.refreshSettings(); screen = "chat" }
         SettingsScreen(services, prefs, onPin = { flow -> screen = "pin:$flow:settings" }, onSetup = { setup.restart(); screen = "setup" }, onOpen = { screen = if (it == "about") "about:settings" else it }) { vm.refreshSettings(); screen = "chat" }
         return
+    }
+    // Setup opened early (a download failed): the chat shows it and doesn't answer until it finishes (adam, Dec 7).
+    val setupState by setup.state.collectAsState()
+    val pending = setupState.openedEarly && !setupState.finished
+    // Finished in the background: setup ends there and the chat takes the model.
+    LaunchedEffect(setupState.openedEarly, setupState.finished) {
+        if (setupState.openedEarly && setupState.finished) { setup.forget(); vm.refreshSettings(); vm.refreshModel() }
     }
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -399,7 +419,9 @@ private fun App(services: BoarServices, prefs: DisplayPrefs, vm: ChatViewModel =
     ) {
         ChatScreen(
             state,
-            onSend = vm::send,
+            // Not answered yet: the question goes back in the box (CodeRabbit).
+            onSend = { q -> if (pending) { vm.prefillWith(q); team.sopa.boar.ui.Toasts.show(team.sopa.boar.ui.I18n.t(ctx, "native.setup.pendingNoAnswer")) } else vm.send(q) },
+            setupBanner = if (pending) ({ SetupPendingBanner(setupState, onRetry = setup::retry) { setup.showDetails(true); screen = "setup" } }) else null,
             onStop = vm::stop,
             onRemoveQueued = vm::removeQueued,
             onClearQueue = vm::clearQueue,
@@ -434,3 +456,24 @@ private fun App(services: BoarServices, prefs: DisplayPrefs, vm: ChatViewModel =
 
 /** How long each closing step shows in the Boar Labs animation: about 1.6 s for the four. */
 private const val STAGE_MS = 350L
+
+/**
+ * Setup still running under the chat (opened after a failed download, adam Dec 7): where it is, or what failed with
+ * Try again; a tap opens the download's details.
+ */
+@Composable
+private fun SetupPendingBanner(s: team.sopa.boar.setup.SetupState, onRetry: () -> Unit, onOpen: () -> Unit) {
+    val c = Boar.colors
+    val failed = s.failed.isNotEmpty() || s.indexPhase == team.sopa.boar.setup.IndexPhase.ERROR
+    val pct = if (s.totalBytes > 0) (s.doneBytes * 100 / s.totalBytes).toInt() else 0
+    androidx.compose.foundation.layout.Row(
+        Modifier.fillMaxWidth().background(if (failed) c.crimsonBgSubtle else c.amberBgSubtle).clickable(onClick = onOpen)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+    ) {
+        Text(if (failed) t("native.setup.pendingFailed") else t("native.setup.pendingRunning", "pct" to pct),
+            style = Boar.type.caption, color = if (failed) c.crimson400 else c.textAccentAmber, modifier = Modifier.weight(1f))
+        if (s.failed.isNotEmpty()) Text(t("flows.row.retry"), style = Boar.type.caption, color = c.textAccentEmerald,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, modifier = Modifier.clickable(onClick = onRetry).padding(6.dp))
+    }
+}

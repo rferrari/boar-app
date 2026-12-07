@@ -1,5 +1,7 @@
 package team.sopa.boar.app
 
+import team.sopa.boar.engine.models.PackEdition
+import team.sopa.boar.engine.models.AssetStore
 import android.content.Context
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -43,6 +45,7 @@ class BoarServices private constructor(private val context: Context) {
     val settings = AppSettings(File(files, "settings.json"))
 
     init {
+        team.sopa.boar.engine.models.DownloadMirror.base = team.sopa.boar.BuildConfig.DOWNLOAD_MIRROR
         // Staged answers are core since Nov 12 (adam): the setting decides. The old plugin's switch, once: off stays off.
         team.sopa.boar.plugins.AnswerModes.staged = { settings.stagedQuotes }
         runCatching {
@@ -130,7 +133,7 @@ class BoarServices private constructor(private val context: Context) {
     /** The vault's facts that come from the phone and the app's files: on start and after leaving a screen that changes them. */
     fun checkVault() = runCatching {
         val packs = catalog.corpusCatalog.count { it.format == "sqlite-pack" && File(files, it.filename).isFile } +
-            File(files, "corpus").listFiles { f -> f.name.endsWith(".sqlite") }.orEmpty().count { f -> catalog.corpusCatalog.none { File(files, it.filename) == f } }
+            File(files, "corpus").listFiles { f -> f.name.endsWith(".sqlite") }.orEmpty().count { f -> catalog.corpusCatalog.none { PackEdition.sameEdition(it.id, f.name) } }
         vault.onOpen(pinOn = pinLock.isSet, packs = packs, hfModels = discovered().size)
     }
 
@@ -206,8 +209,8 @@ class BoarServices private constructor(private val context: Context) {
     /**
      * Debug and devtest builds only (EmbeddingTestSwitch): a search model pushed to files/embedding-test/embedding.gguf
      * replaces the catalog's from the next app start, and only packs built with that file load. Null in a release build
-     * whatever is on disk, so a release reads neither the file nor its hash. The built-in knowledge base keeps its
-     * bge-small vectors, so its meaning hits mean nothing while the switch is on: this is for timing and memory.
+     * whatever is on disk, so a release reads neither the file nor its hash. The built-in knowledge base keeps the
+     * catalog model's vectors, so its meaning hits mean nothing while the switch is on: this is for timing and memory.
      */
     private val testEmbedder: File? = EmbeddingTestSwitch.file(files)
 
@@ -245,9 +248,13 @@ class BoarServices private constructor(private val context: Context) {
 
     private fun scanPacks(): List<OpenPack> {
         val dir = File(files, "corpus")
-        val catalogFiles = catalog.corpusCatalog.filter { it.format == "sqlite-pack" }.map { it.id to File(files, it.filename) }
+        // A pack's own file, else its older edition until the new one is in (adam, Dec 7); an edition of a catalog pack is
+        // never read as an imported pack besides.
+        val store = AssetStore(files, catalog)
+        val packs = catalog.corpusCatalog.filter { it.format == "sqlite-pack" }
+        val catalogFiles = packs.mapNotNull { p -> store.usableFile(p)?.let { p.id to it } }
         val local = dir.listFiles { f -> f.name.endsWith(".sqlite") }.orEmpty().sortedBy { it.name }
-            .filter { f -> catalogFiles.none { it.second == f } }.map { "local-${it.name.removeSuffix(".sqlite")}" to it }
+            .filter { f -> packs.none { PackEdition.sameEdition(it.id, f.name) } }.map { "local-${it.name.removeSuffix(".sqlite")}" to it }
         return (catalogFiles + local).filter { it.second.isFile }.mapNotNull { (id, f) ->
             runCatching {
                 val db = NativeSqlite.open(f.path, readOnly = true)
@@ -320,9 +327,11 @@ class BoarServices private constructor(private val context: Context) {
         }.getOrDefault(0)
     }
 
+    /** The search model's own similarity floors (granite r2's: the catalog's search model), for every Retriever. */
+    val searchFloors: team.sopa.boar.engine.rag.SearchModelFloors get() = team.sopa.boar.engine.rag.SearchModelFloors.forModel(embeddingSha)
+
     val retriever: Retriever by lazy {
-        // The search model's own similarity floors (bge-small's today).
-        Retriever(knowledgeBase, { packs }, { text -> runBlocking { embed(text) } }, { lexicon }, team.sopa.boar.engine.rag.SearchModelFloors.forModel(embeddingSha))
+        Retriever(knowledgeBase, { packs }, { text -> runBlocking { embed(text) } }, { lexicon }, searchFloors)
     }
 
     /**

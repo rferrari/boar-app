@@ -59,22 +59,15 @@ private val SILHOUETTE = ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
 @Composable
 fun ThemePicker(vault: TruffleVault, themeId: String?, onTheme: (String) -> Unit) {
     val c = Boar.colors
-    val state by vault.state.collectAsState()
-    val avatarsOn by vault.enabled.collectAsState()
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(t("native.vault.themes"), style = Boar.type.caption, color = c.textSecondary, fontWeight = FontWeight.SemiBold)
-        // Unlocked themes show (and apply) only while Boar Avatars is on.
-        val openThemes = Themes.all.filter {
-            it.id in Themes.open || (avatarsOn && (it.id in Themes.starter || it.id in state.themes || Themes.byAvatar[it.id]?.let { a -> a in state.unlocked } == true))
-        }
-        val selected = Themes.byId(themeId?.takeIf { avatarsOn || it in Themes.open }).id
+        // Every theme, always: none is locked or tied to Boar Avatars (adam, Dec 3). Only the avatars are earned by usage.
+        val selected = Themes.byId(themeId).id
         // Wraps like Settings' other choices: scrolling sideways cut the third theme at the edge (Large text, Oct 15).
         @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
         androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (th in openThemes) Chip("${th.icon} ${th.name}", th.id == selected) { onTheme(th.id) }
+            for (th in Themes.all) Chip("${th.icon} ${th.name}", th.id == selected) { onTheme(th.id) }
         }
-        val locked = Themes.all.size - openThemes.size
-        if (avatarsOn && locked > 0) Text(t("native.vault.themesLocked", "n" to locked), style = Boar.type.subtext, color = c.textMuted)
     }
 }
 
@@ -165,10 +158,14 @@ fun VaultScreen(vault: TruffleVault, onBack: () -> Unit) {
 fun FreshTruffle(vault: TruffleVault) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     androidx.compose.runtime.LaunchedEffect(vault) {
-        vault.fresh.collect { id ->
-            val art = TruffleArt.byId[id] ?: return@collect
+        vault.fresh.collect { ids ->
+            // Several at once share one message: every name, the first one's face and Equip.
+            val known = ids.filter { it in TruffleArt.byId }
+            val id = known.firstOrNull() ?: return@collect
+            val art = TruffleArt.byId.getValue(id)
+            val names = known.joinToString(", ") { team.sopa.boar.ui.I18n.t(ctx, "native.truffle.$it") }
             team.sopa.boar.ui.Toasts.show(team.sopa.boar.ui.Toasts.Toast(
-                team.sopa.boar.ui.I18n.t(ctx, "native.vault.fresh", "name" to team.sopa.boar.ui.I18n.t(ctx, "native.truffle.$id")),
+                team.sopa.boar.ui.I18n.t(ctx, "native.vault.fresh", "name" to names),
                 image = art.avatar, action = team.sopa.boar.ui.I18n.t(ctx, "native.vault.equip"), onAction = { vault.equip(id) }))
         }
     }

@@ -59,7 +59,7 @@ import team.sopa.boar.ui.theme.wash
  * nothing opens a browser from here.
  */
 @Composable
-fun AboutScreen(onClose: () -> Unit) {
+fun AboutScreen(onLicences: () -> Unit = {}, onClose: () -> Unit) {
     val c = Boar.colors
     val ctx = LocalContext.current
     val info = versionName(ctx)
@@ -101,6 +101,8 @@ fun AboutScreen(onClose: () -> Unit) {
             AboutSection(R.drawable.ic_settings_experimental, t("native.about.section.plugins")) { PluginsRow() }
             AboutSection(R.drawable.ic_settings_knowledge, t("native.about.packsTitle")) {
                 CopyRow(t("native.about.packsBody"), "huggingface.co/datasets/r4topunk/boar-packs", first = true)
+                // Each installed pack's licence, sources and notice (licence audit, Dec 5).
+                NavRow(t("native.licences.title"), t("native.about.licencesNote")) { onLicences() }
             }
             AboutSection(R.drawable.ic_people, t("native.about.teamTitle")) {
                 TEAM.forEachIndexed { i, (name, handle) -> TeamRow(name, handle, first = i == 0) }
@@ -108,6 +110,7 @@ fun AboutScreen(onClose: () -> Unit) {
             AboutSection(R.drawable.ic_credits, t("native.about.section.credits")) {
                 Text(t("native.about.post.credits"), style = Boar.type.subtext, color = c.textMuted, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
                 Credits()
+                PackCredits()
             }
             // Last, as the footer: how the addresses copy (adam, Nov 10).
             Text(t("native.about.holdToCopy"), style = Boar.type.subtext, color = c.textDim, modifier = Modifier.padding(top = 30.dp))
@@ -204,6 +207,21 @@ private fun CopyRow(label: String, address: String, note: String? = null, first:
     }
 }
 
+/** A row that opens a page: title, a line under it and a chevron. */
+@Composable
+private fun NavRow(title: String, note: String, onClick: () -> Unit) {
+    val c = Boar.colors
+    Hairline()
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClickLabel = title, onClick = onClick).padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = Boar.type.body.copy(fontSize = 15.sp), color = c.textPrimary, fontWeight = FontWeight.Medium)
+            Text(note, style = Boar.type.subtext.copy(fontSize = 13.5.sp), color = c.textSecondary)
+        }
+        team.sopa.boar.ui.PackIcon(R.drawable.ic_chevron_right, 18.dp, c.textDim)
+    }
+}
+
 /** A core team member: the name left, the @handle right, a copy icon; tap or hold copies x.com/<handle>. */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
@@ -252,6 +270,11 @@ private fun Credits() {
             .distinct()
     }
     val all = AboutCredits.libraries + AboutCredits.sources.map { (key, license) -> t(key) to license } + AboutCredits.extra() + models
+    // "Built with Llama" (Llama 3.2 Community License 1.b.i) while the catalog offers a Llama model to download: offering it
+    // is making it available, installed or not (licence audit, Dec 5).
+    val llama = remember {
+        team.sopa.boar.app.BoarServices.get(ctx).catalog.models.any { !it.hidden && it.license.startsWith("Llama") }
+    }
     // Name and license pairs at 13.5 sp, no dividers (lifted from 10 sp mono; t9 1840).
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         all.forEach { (name, license) ->
@@ -260,6 +283,38 @@ private fun Credits() {
                 Text(license, style = Boar.type.subtext.copy(fontSize = 13.5.sp), color = c.textSecondary)
             }
         }
+        if (llama) Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(t("native.about.builtWithLlama"), style = Boar.type.body.copy(fontSize = 15.sp), color = c.textPrimary, fontWeight = FontWeight.SemiBold)
+            Text(t("native.about.builtWithLlamaNote"), style = Boar.type.subtext.copy(fontSize = 13.sp), color = c.textMuted)
+        }
+    }
+}
+
+/**
+ * Under the credits, for the text in the packs (licence audit, Dec 5; adam approved): what was changed, the CC BY-SA 4.0
+ * legal code to copy, and the credit lines a source asks for, only while an installed pack holds its text (CDC's
+ * non-endorsement, NLM's "Courtesy of MedlinePlus"), read from the packs' own meta; lines a pack asks for as they are.
+ */
+@Composable
+private fun PackCredits() {
+    val c = Boar.colors
+    val ctx = LocalContext.current
+    val licences by androidx.compose.runtime.produceState<List<team.sopa.boar.engine.rag.PackLicence>>(emptyList()) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { team.sopa.boar.app.BoarServices.get(ctx).packs.map { team.sopa.boar.engine.rag.PackLicences.of(it) } }.getOrDefault(emptyList())
+        }
+    }
+    val credits = team.sopa.boar.engine.rag.PackLicences.credits(licences)
+    Column(Modifier.padding(top = 14.dp)) {
+        Hairline()
+        Text(t("native.about.changes"), style = Boar.type.subtext.copy(fontSize = 13.5.sp), color = c.textSecondary, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
+        CopyRow(t("native.about.licenceText"), team.sopa.boar.engine.rag.PackLicences.CC_BY_SA_4.removePrefix("https://"), first = true,
+            copyText = team.sopa.boar.engine.rag.PackLicences.CC_BY_SA_4)
+        val lines = listOfNotNull(
+            t("native.about.creditCdc").takeIf { team.sopa.boar.engine.rag.PackCredit.CDC in credits },
+            t("native.about.creditNlm").takeIf { team.sopa.boar.engine.rag.PackCredit.NLM in credits },
+        ) + licences.flatMap { it.creditLines }.distinct()
+        lines.forEach { InfoRow(it, null) }
     }
 }
 

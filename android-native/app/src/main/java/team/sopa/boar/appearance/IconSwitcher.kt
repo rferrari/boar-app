@@ -13,7 +13,8 @@ object IconSwitcher {
     private const val DEFAULT = ".Launcher"
     /**
      * The aliases' class names are relative to the code's namespace (team.sopa.boar), not the package name: the
-     * release package is team.sopa.aoair, so packageName + alias names a class that doesn't exist.
+     * debug package is team.sopa.boar.debug (and a Labs build team.sopa.boar.labs), so packageName + alias names a class
+     * that doesn't exist.
      */
     private val NAMESPACE = team.sopa.boar.MainActivity::class.java.`package`!!.name
 

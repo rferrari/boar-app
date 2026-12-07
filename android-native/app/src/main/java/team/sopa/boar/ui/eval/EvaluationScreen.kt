@@ -92,7 +92,9 @@ internal fun runDate(ms: Long): String =
 /** A saved run in the list: date and build, models, level and topic, how it ended. */
 @Composable
 internal fun SavedRunRow(run: RunMeta, current: Boolean, enabled: Boolean, score: Scorecard.RunScore? = null,
-                         topics: Map<String, team.sopa.boar.engine.eval.BenchTopic> = emptyMap(), onOpen: () -> Unit) {
+                         topics: Map<String, team.sopa.boar.engine.eval.BenchTopic> = emptyMap(),
+                         /** The row's 🗑 (adam, Dec 3: "bring the delete icon to saved runs"): asks first ([DeleteRunDialog]); null: none. */
+                         onDelete: (() -> Unit)? = null, onOpen: () -> Unit) {
     val pt = androidx.compose.ui.platform.LocalContext.current.resources.configuration.locales[0]?.language == "pt"
     val c = Boar.colors
     val meta = Boar.type["mono.xs"].copy(fontSize = 10.sp)
@@ -115,6 +117,9 @@ internal fun SavedRunRow(run: RunMeta, current: Boolean, enabled: Boolean, score
                 Text(t("native.eval.saved.score", "passed" to s.passed, "checked" to s.checked) + arrow, style = Boar.type["mono.xs"], color = color, fontWeight = FontWeight.Bold,
                     modifier = Modifier.background(c.bgCard, RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp))
             } else Text(t("native.eval.saved.state.${run.state}").uppercase(), style = meta.copy(fontSize = 9.sp), color = stateColor, fontWeight = FontWeight.SemiBold)
+            if (onDelete != null) team.sopa.boar.ui.PackIcon(team.sopa.boar.R.drawable.ic_delete, 18.dp, c.textMuted,
+                Modifier.padding(start = 6.dp).clip(RoundedCornerShape(6.dp)).clickable(enabled = enabled, onClick = onDelete).padding(4.dp),
+                description = t("native.eval.saved.delete"))
         }
         // The wizard's depth names (Quick, Medium, Complete) for the level a run is recorded with.
         val preset = run.level?.let { l -> (team.sopa.boar.engine.eval.BenchDepth.entries.firstOrNull { it.level.id == l }?.let { d -> t("native.eval.depth.${d.id}") } ?: t("native.eval.level.$l")) + (BenchPresets.topicTitles(run.topics, topics, pt)?.let { " · $it" } ?: "") }
@@ -335,4 +340,19 @@ internal fun RowScope.Action(label: String, enabled: Boolean = true, danger: Boo
         .clickable(enabled = enabled, onClick = onClick).padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
         Text(label, style = Boar.type["mono.xs"], color = if (danger) c.crimson400 else c.textAccentCyan, fontWeight = FontWeight.SemiBold)
     }
+}
+
+/** Delete a saved run? Asked from the list's 🗑 and from an opened run's Delete. */
+@Composable
+internal fun DeleteRunDialog(runId: String?, vm: EvaluationViewModel, onDone: () -> Unit) {
+    val id = runId ?: return
+    val c = Boar.colors
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDone,
+        containerColor = c.bgCardElevated,
+        title = { Text(t("native.eval.saved.deleteTitle"), style = Boar.type.title, color = c.textHeading) },
+        text = { Text(t("native.eval.saved.deleteBody"), style = Boar.type.body, color = c.textPrimary) },
+        confirmButton = { androidx.compose.material3.TextButton({ vm.delete(id); onDone() }) { Text(t("native.eval.saved.delete"), color = c.crimson400) } },
+        dismissButton = { androidx.compose.material3.TextButton(onDone) { Text(t("common.cancel"), color = c.textSecondary) } },
+    )
 }

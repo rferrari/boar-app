@@ -1,7 +1,7 @@
 // Pure adb helpers for scripts/push-knowledge-pack.mjs: adb output parsing and
 // device selection. Nothing here runs a process, so the tests need no phone.
 
-export const DEFAULT_PACKAGE = "team.sopa.aoair";
+export const DEFAULT_PACKAGE = "team.sopa.boar";
 
 /** Parses `adb devices` output into [{ serial, state }]. */
 export function parseAdbDevices(output) {

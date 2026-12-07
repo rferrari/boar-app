@@ -40,8 +40,9 @@ kotlin { jvmToolchain(17) }
 // Android build, and without those variables the unit tests run as before.
 tasks.withType<Test>().configureEach {
     System.getenv("BOAR_DESKTOP_LIB_DIR")?.let { systemProperty("java.library.path", it) }
-    if (System.getenv("BOAR_DESKTOP_QUESTIONS") != null) {
-        maxHeapSize = "4g"
+    // RetrievalProbe (BOAR_PROBE_SETS): the search alone, old and new, over a whole-Wikipedia pack's lead vectors.
+    if (System.getenv("BOAR_DESKTOP_QUESTIONS") != null || System.getenv("BOAR_PROBE_SETS") != null) {
+        maxHeapSize = "6g"
         testLogging { showStandardStreams = true }
     }
 }

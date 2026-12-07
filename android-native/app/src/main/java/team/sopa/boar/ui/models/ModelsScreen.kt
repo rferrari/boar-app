@@ -44,9 +44,13 @@ import team.sopa.boar.engine.models.AssetKind
 import team.sopa.boar.engine.models.CatalogAsset
 import team.sopa.boar.engine.models.Compatibility
 import team.sopa.boar.engine.models.ModelOrder
+import team.sopa.boar.engine.models.PackLanguage
+import team.sopa.boar.engine.models.PackTopic
 import team.sopa.boar.models.ModelsState
 import team.sopa.boar.models.ModelsViewModel
 import team.sopa.boar.models.Row as AssetRow
+import team.sopa.boar.ui.assetDescription
+import team.sopa.boar.ui.assetLabel
 import team.sopa.boar.ui.t
 import team.sopa.boar.ui.theme.Boar
 import team.sopa.boar.ui.theme.BrandType
@@ -78,7 +82,15 @@ fun ModelsScreen(state: ModelsState, vm: ModelsViewModel, onBrowse: () -> Unit =
         // Except downloads (adam, Nov 13): one that starts goes to the top, where its progress is easy to follow, and stays
         // there until the catalog is closed, so a download that ends or fails doesn't jump away either.
         val pinned = remember { mutableSetOf<String>() }.apply { addAll(facts.downloading) }
-        val models = ModelOrder.downloadsFirst(frozen, pinned) { it.id }
+        val listed = ModelOrder.downloadsFirst(frozen, pinned) { it.id }
+        // Too big for this phone (adam, Dec 3: "hide those models high memory so user even dont try"): folded at the end of
+        // the answer models, closed, so nobody tries one by accident. One already on the phone, active or downloading stays,
+        // and so does one pinned above: a download that fails keeps its error and Retry in view instead of folding away.
+        fun folds(a: CatalogAsset) = team.sopa.boar.engine.models.SetupModel.tooBigForPhone(a, state.totalRamBytes) && a.id != state.activeLlm &&
+            state.rows[a.id]?.present != true && state.rows[a.id]?.downloading != true && a.id !in pinned
+        val tooBig = listed.filter(::folds)
+        val models = listed.filterNot(::folds)
+        var showTooBig by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
         LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             // The search model missing (its warning lived in Settings → Models until rc3, slice 5): it reads the packs and
             // the documents, so nothing is found without it. Said first, where models are.
@@ -100,10 +112,21 @@ fun ModelsScreen(state: ModelsState, vm: ModelsViewModel, onBrowse: () -> Unit =
                     ), state.filter, vm::setFilter)
                 }
             }
-            if (models.isEmpty()) item { Text(t("native.models.emptyFilter"), style = Boar.type.body, color = c.textMuted, modifier = Modifier.padding(vertical = 8.dp)) }
+            if (models.isEmpty() && tooBig.isEmpty()) item { Text(t("native.models.emptyFilter"), style = Boar.type.body, color = c.textMuted, modifier = Modifier.padding(vertical = 8.dp)) }
             items(models, key = { it.id }) { a ->
                 val active = if (a.kind == AssetKind.LLM) a.id == state.activeLlm else state.rows[a.id]?.present == true
                 CatalogCard(a, state.rows[a.id], active, state.totalRamBytes, state.activating == a.id, state.activating != null, vm)
+            }
+            if (tooBig.isNotEmpty()) {
+                item(key = "too-big") {
+                    Column(Modifier.fillMaxWidth().clickable { showTooBig = !showTooBig }.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text((if (showTooBig) "▾ " else "▸ ") + t("native.models.tooBig", "n" to tooBig.size), style = Boar.type.titleSm, color = c.textHeading)
+                        Text(t("native.models.tooBigNote"), style = Boar.type.subtext, color = c.textMuted)
+                    }
+                }
+                if (showTooBig) items(tooBig, key = { "too-big:" + it.id }) { a ->
+                    CatalogCard(a, state.rows[a.id], false, state.totalRamBytes, state.activating == a.id, state.activating != null, vm)
+                }
             }
             // Plugin models (adam, Dec 2): what a plugin downloads for itself (Designer's drawing model), in their own place
             // after the answer models, whatever the sort and the chips pick. Unlike the search model the user downloads and removes
@@ -131,15 +154,33 @@ fun ModelsScreen(state: ModelsState, vm: ModelsViewModel, onBrowse: () -> Unit =
 
 /** The knowledge packs, "BOAR Knowledge" (KnowledgeScreen.tsx "Topic packs"): download, verify and remove, on the Knowledge screen. */
 @Composable
-fun KnowledgePacks(state: ModelsState, vm: ModelsViewModel, startOpen: Boolean = false) {
+fun KnowledgePacks(state: ModelsState, vm: ModelsViewModel, startOpen: Boolean = false, onLicence: ((String) -> Unit)? = null) {
     val c = Boar.colors
     val packs = state.items.filter { it.kind == AssetKind.CORPUS }
     // Folded unless Settings' "Open BOAR Knowledge" brought the user here ([startOpen], Oct 24): the packs rarely change.
     var open by androidx.compose.runtime.saveable.rememberSaveable(startOpen) { mutableStateOf(startOpen) }
+    // All / PT / EN (adam, Dec 7: "we def need a filter there. all, pt, en"), All by default; by each pack's catalog language.
+    var language by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(PackLanguage.Filter.ALL) }
+    // Topics after the language (adam, Dec 7, the mockup's interests), several at once: Encyclopedia, Arts…; none = All.
+    var topic by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(listOf<String>()) }
     if (packs.isEmpty()) return
     team.sopa.boar.ui.BoarSection(t("flows.knowledge.topicPacksTitle"), open, { open = !open }, icon = team.sopa.boar.R.drawable.ic_settings_knowledge) {
         Text(t("flows.knowledge.topicPacksFooter"), style = Boar.type.subtext, color = c.textMuted)
-        for (a in packs) CatalogCard(a, state.rows[a.id], state.rows[a.id]?.present == true, state.totalRamBytes, state.activating == a.id, state.activating != null, vm)
+        ChipRow(t("native.packs.language"), listOf(
+            PackLanguage.Filter.ALL to t("native.models.filterAll"), PackLanguage.Filter.PT to t("catalogItemCard.language.pt"),
+            PackLanguage.Filter.EN to t("catalogItemCard.language.en"),
+        ), language) { language = it }
+        val byLanguage = PackLanguage.apply(packs, language)
+        val topics = PackTopic.keys(byLanguage)
+        // Topics the language filter left empty drop out; none left shows everything.
+        val shownTopics = topic.filterTo(HashSet()) { it in topics }
+        val appLanguage = PackTopic.packLanguage(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]?.language)
+        MultiChipRow(t("native.packs.topic"), t("native.models.filterAll"), topics.map { k ->
+            k to (if (k == PackTopic.GENERAL) t("native.packs.topicGeneral")
+                else PackTopic.shortTitle(assetLabel(byLanguage.filter { PackTopic.key(it.id) == k }.let { g -> g.firstOrNull { it.language == appLanguage } ?: g.first() })))
+        }, shownTopics) { k -> topic = if (k == null) emptyList() else if (k in shownTopics) shownTopics.toList() - k else shownTopics.toList() + k }
+        for (a in PackTopic.filter(byLanguage, shownTopics)) CatalogCard(a, state.rows[a.id], state.rows[a.id]?.present == true, state.totalRamBytes, state.activating == a.id, state.activating != null, vm,
+            onLicence = onLicence)
     }
 }
 
@@ -163,7 +204,9 @@ private fun formatEta(s: Double?, calculating: String) = when {
 
 @Composable
 private fun CatalogCard(item: CatalogAsset, row: AssetRow?, active: Boolean, ramBytes: Long, activating: Boolean, busy: Boolean, vm: ModelsViewModel,
-                        plugin: team.sopa.boar.plugins.PluginModels.Declared? = null, spaceKey: Any? = null) {
+                        plugin: team.sopa.boar.plugins.PluginModels.Declared? = null, spaceKey: Any? = null,
+                        /** An installed pack's "Licence and sources" (licence audit, Dec 5): its notice, sources and licence links. */
+                        onLicence: ((String) -> Unit)? = null) {
     val c = Boar.colors
     val mono = Boar.type["mono.xs"]
     val present = row?.present == true
@@ -179,11 +222,16 @@ private fun CatalogCard(item: CatalogAsset, row: AssetRow?, active: Boolean, ram
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 // The short name for every model: a Hugging Face file name reads as a name ("Meta Llama 3.1 8B Instruct · Q4_K_M"),
                 // a Labs engine's model as "Qwen3.6 35B · Big Boar" (its engine's technical name is on its lab's page).
-                Text(item.shortName, style = Boar.type.titleSm, color = c.textHeading)
+                Text(assetLabel(item), style = Boar.type.titleSm, color = c.textHeading)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     // A plugin model is tagged with its plugin's name ("Designer"), not a kind.
                     Text(plugin?.let { t(it.titleKey).uppercase() } ?: t("catalogItemCard.kind.${item.kind.name.lowercase()}"), style = mono.copy(fontSize = 9.sp), fontWeight = FontWeight.Bold, color = c.textSecondary,
                         modifier = Modifier.background(Boar.colors.wash(0.08f), RoundedCornerShape(4.dp)).padding(horizontal = 5.dp, vertical = 1.dp))
+                    // A pack's language, as a chip like the kind's (adam, Dec 7): "CORPUS  EN · 405 MB • licence".
+                    if (corpus && plugin == null) item.language?.let { lang ->
+                        Text(t("catalogItemCard.language.$lang"), style = mono.copy(fontSize = 9.sp), fontWeight = FontWeight.Bold, color = c.textSecondary,
+                            modifier = Modifier.background(Boar.colors.wash(0.08f), RoundedCornerShape(4.dp)).padding(horizontal = 5.dp, vertical = 1.dp))
+                    }
                     Text(formatMB(item.sizeBytes), style = mono, color = c.textDim)
                     Text("•", style = mono, color = c.textDim)
                     Text(item.license, style = mono, color = c.textDim, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
@@ -211,8 +259,18 @@ private fun CatalogCard(item: CatalogAsset, row: AssetRow?, active: Boolean, ram
             team.sopa.boar.labs.LabHooks.CatalogCardHint(item)
         }
         // Line height follows the text size (a fixed 18 sp packed the lines at Large).
-        // Models added before the rename keep the old name in their saved description.
-        Text(plugin?.model?.noteKey?.let { t(it) } ?: item.description.replace("not vetted by aoair", "not vetted by BOAR"), style = Boar.type.caption.let { it.copy(lineHeight = it.fontSize * 1.4f) }, color = c.textSecondary)
+        // Models added before the rename keep the old name in their saved description (assetDescription); a pack's is in the
+        // user's language, cut at 120 characters with "… more" (adam, Dec 7).
+        val captionStyle = Boar.type.caption.let { it.copy(lineHeight = it.fontSize * 1.4f) }
+        if (corpus && plugin == null) team.sopa.boar.ui.PackDescriptionText(item, captionStyle, c.textSecondary)
+        else Text(plugin?.model?.noteKey?.let { t(it) } ?: assetDescription(item), style = captionStyle, color = c.textSecondary)
+        if (corpus && present && onLicence != null) Row(
+            Modifier.clip(RoundedCornerShape(6.dp)).clickable(onClickLabel = t("native.licences.title")) { onLicence(item.id) }.padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(t("native.licences.title"), style = mono, color = c.textAccentCyan, fontWeight = FontWeight.Bold)
+            team.sopa.boar.ui.PackIcon(team.sopa.boar.R.drawable.ic_chevron_right, 14.dp, c.textAccentCyan)
+        }
         row?.error?.let { e ->
             Row(Modifier.fillMaxWidth().background(c.crimsonBgSubtle, RoundedCornerShape(6.dp)).border(1.dp, c.crimsonBorder, RoundedCornerShape(6.dp)).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(team.sopa.boar.R.drawable.ic_settings_recovery), null,
@@ -260,6 +318,8 @@ private fun CatalogCard(item: CatalogAsset, row: AssetRow?, active: Boolean, ram
                 !present && item.externalPath != null -> Text(t("native.models.placeOverUsb", "engine" to (engine?.engineLabel ?: "")), style = mono, color = c.textMuted)
                 !present -> SmallButton(if (row?.error != null) t("catalogItemCard.retryDownload") else t("catalogItemCard.downloadAsset")) { vm.download(item) }
                 row?.indexing == true -> Busy(t("setupWizard.step3.buildingIndex"))
+                // A newer edition or hash in the catalog: the old one works until the update is in (adam, Dec 7).
+                row?.outdated == true -> SmallButton(t("native.packs.update", "size" to formatMB(item.sizeBytes))) { vm.download(item) }
                 // On the phone: the plugin uses it by itself, there is nothing to select.
                 plugin != null -> Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Check(t("native.models.pluginModelUsedBy", "plugin" to t(plugin.titleKey)))

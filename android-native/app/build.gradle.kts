@@ -118,6 +118,12 @@ android {
         buildConfigField("boolean", "ALLOW_DEBUG_LOG", "$allowDebugLog")
         buildConfigField("boolean", "ALLOW_DRAWER_STATS", "$allowDrawerStats")
         buildConfigField("boolean", "ALLOW_UNCENSORED_MODELS", "$allowUncensored")
+        // Test builds only: BOAR's release files from a local mirror over adb reverse (DownloadMirror); http, so cleartext is
+        // allowed in that build alone.
+        val downloadMirror = providers.gradleProperty("boar.downloadMirror").orNull?.trim().orEmpty()
+        require(downloadMirror.isEmpty() || Regex("^http://(127\\.0\\.0\\.1|localhost):\\d+/?$").matches(downloadMirror)) { "boar.downloadMirror must be http://127.0.0.1:<port>" }
+        buildConfigField("String", "DOWNLOAD_MIRROR", "\"$downloadMirror\"")
+        manifestPlaceholders["cleartext"] = downloadMirror.isNotEmpty().toString()
         buildConfigField("boolean", "TRUFFLE_LAUNCHER_ICONS", "$truffleLauncherIcons")
         buildConfigField("boolean", "EXPERIMENTAL_FEATURES", "$experimental")
         // Lab ids to leave out of the grid (labs/LabPlugin.kt), e.g. boar.labs.hide=bigBrain,signboard.
@@ -125,21 +131,22 @@ android {
         buildConfigField("String", "LABS_HIDE", "\"${labsHide.replace("\"", "")}\"")
         buildConfigField("String", "SUPABASE_URL", "\"${if (evalSharing) env["EXPO_PUBLIC_SUPABASE_URL"] ?: "" else ""}\"")
         buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"${if (evalSharing) env["EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY"] ?: "" else ""}\"")
-        // The release keeps the Expo app's id and key, so it installs over v1.1.x with its models.
-        applicationId = "team.sopa.aoair"
-        // A second install beside BOAR (its own data): -Pboar.appIdSuffix=.labs gives team.sopa.aoair.labs, labelled
+        // Since 2.2 the id is team.sopa.boar (the code's namespace). Up to 2.1 it was team.sopa.aoair, kept from the Expo
+        // app; a 2.2 build doesn't install over those, users uninstall the old app first. The key is the same.
+        applicationId = "team.sopa.boar"
+        // A second install beside BOAR (its own data): -Pboar.appIdSuffix=.labs gives team.sopa.boar.labs, labelled
         // "BOAR Labs", from the same release build.
         val appIdSuffix = (findProperty("boar.appIdSuffix") as String?)?.takeIf { it.isNotBlank() }
         appIdSuffix?.let { applicationIdSuffix = it }
         manifestPlaceholders["appLabel"] = if (appIdSuffix != null) "BOAR Labs" else "@string/app_name"
         minSdk = 26
         targetSdk = 36
-        // 2.0.0-rc2 was 5; the X6's Mesh test build used 6. rc3 is 7, 2.0.0 is 8; 2.1.0 is 9, so it installs over 2.0.0
-        // and keeps the models.
-        versionCode = 9
+        // 2.0.0-rc2 was 5; the X6's Mesh test build used 6. rc3 is 7, 2.0.0 is 8, 2.1.0 is 9. 2.2.0, the .boar cutover
+        // (team.sopa.boar, installed beside 2.1), is 10.
+        versionCode = 10
         // The release name comes from the build (-Pboar.versionName=2.0.0 for a release), the commit and date from git, so
         // About always says exactly which code this APK is.
-        versionName = (findProperty("boar.versionName") as String?)?.takeIf { it.isNotBlank() } ?: "2.1.0"
+        versionName = (findProperty("boar.versionName") as String?)?.takeIf { it.isNotBlank() } ?: "2.2.0"
         val gitSha = runCatching { providers.exec { commandLine("git", "rev-parse", "--short=8", "HEAD"); isIgnoreExitValue = true }.standardOutput.asText.get().trim() }.getOrNull().orEmpty()
         val gitDirty = runCatching { providers.exec { commandLine("git", "status", "--porcelain", "--untracked-files=no", "--ignore-submodules=all"); isIgnoreExitValue = true }.standardOutput.asText.get().isNotBlank() }.getOrDefault(false)
         buildConfigField("String", "GIT_SHA", "\"${gitSha}${if (gitDirty) "+" else ""}\"")
@@ -218,11 +225,14 @@ android {
 kotlin { jvmToolchain(17) }
 
 // Data the Expo app ships in the repo's assets/, copied at build time so it stays in one place: the Portuguese name
-// lexicon (assets/lexicon/pt-en.json) and the bundled corpus (assets/corpus).
+// lexicon (assets/lexicon/pt-en.json) and the 300 built-in articles (assets/corpus/corpus.json), searchable before any
+// download. Not corpus-standard.json or corpus-full.json: the Essential package is a knowledge pack setup downloads
+// (wiki-essential-en-5500c-r2 in the catalog), and those two files stay in the repo only for the engine's tests. Sync, not Copy:
+// a file dropped from the list also leaves a build folder that copied it before.
 val sharedAssets = layout.buildDirectory.dir("generated/sharedAssets")
-val copySharedAssets by tasks.registering(Copy::class) {
+val copySharedAssets by tasks.registering(Sync::class) {
     from(rootProject.file("../assets")) {
-        include("lexicon/pt-en.json", "corpus/*.json")
+        include("lexicon/pt-en.json", "corpus/corpus.json")
     }
     into(sharedAssets)
 }

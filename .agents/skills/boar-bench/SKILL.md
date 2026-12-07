@@ -25,7 +25,7 @@ builds, and only adb can start it.
 
 ```bash
 req=$(printf '%s' '{"requestId":"req-1","models":["qwen3-1.7b"],"queries":["greeting-1"]}' | base64 -w0)
-adb shell am start -n team.sopa.aoair/team.sopa.boar.bench.BenchActivity --es run eval --es request64 "$req"
+adb shell am start -n team.sopa.boar/team.sopa.boar.bench.BenchActivity --es run eval --es request64 "$req"
 adb logcat | grep -i eval                       # progress
 ```
 
@@ -42,14 +42,14 @@ adb logcat | grep -i eval                       # progress
   for none.
 - `"retrieval"`: `balanced` (the default), `keyword` or `meaning`.
 - Presets (a level and a topic): `scripts/bench-preset.sh fast-plugins`.
-- For a debug build use `team.sopa.aoair.debug`, and for a Labs build `team.sopa.aoair.labs`, in both the component
+- For a debug build use `team.sopa.boar.debug`, and for a Labs build `team.sopa.boar.labs`, in both the component
   and the paths below.
 
 ## Follow it and collect the results
 
 ```bash
-adb shell cat /sdcard/Android/data/team.sopa.aoair/files/eval-out/requests/<requestId>.status.json
-mkdir -p eval-results && adb pull /sdcard/Android/data/team.sopa.aoair/files/eval-out eval-results/
+adb shell cat /sdcard/Android/data/team.sopa.boar/files/eval-out/requests/<requestId>.status.json
+mkdir -p eval-results && adb pull /sdcard/Android/data/team.sopa.boar/files/eval-out eval-results/
 node scripts/eval-summary.mjs --report eval-results/eval-out/<runId>.jsonl
 ```
 

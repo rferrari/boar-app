@@ -1,0 +1,43 @@
+{
+ "lang": "pt",
+ "coreSkip": 6000,
+ "groups": [
+  {
+   "label": "lusophone-cuisine",
+   "categories": [
+    "Culinária do Brasil | 2",
+    "Culinária de Portugal | 2",
+    "Culinária de Angola | 2",
+    "Culinária de Moçambique | 2",
+    "Culinária de Cabo Verde | 2",
+    "Culinária da Guiné-Bissau | 2",
+    "Culinária de São Tomé e Príncipe | 2",
+    "Culinária de Timor-Leste | 2",
+    "Culinária de Macau | 2",
+    "Culinária da Guiné Equatorial | 2"
+   ],
+   "minViews": 3,
+   "cap": 8000,
+   "remainderCap": 12000
+  },
+  {
+   "label": "food",
+   "categories": [
+    "Alimentos | 1",
+    "Bebidas | 1",
+    "Técnicas culinárias | 1",
+    "Frutas | 0",
+    "Hortaliças | 0",
+    "Especiarias | 0",
+    "Doces | 1",
+    "Pães | 0",
+    "Queijos | 0",
+    "Nutrição | 1"
+   ],
+   "minViews": 10,
+   "cap": 8000,
+   "remainderCap": 12000,
+   "max": 1500
+  }
+ ]
+}

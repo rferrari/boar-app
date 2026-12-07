@@ -202,7 +202,7 @@ class AppSettings(private val file: File) {
     /** Fastest's heat and battery card was shown and accepted once: picking it again doesn't ask. */
     var runPresetWarned: Boolean get() = bool("runPresetWarned") ?: false; set(v) = set("runPresetWarned", JsonPrimitive(v))
     /**
-     * Settings › Answers › Read more sources (adam, 1 Dec): the chat reads more of the top articles (SearchArm.S1_1000),
+     * Settings › Chats › Read more sources (adam, 1 Dec; in Chats since Dec 6): the chat reads more of the top articles (SearchArm.S1_1000),
      * off by default and shown only on a phone that qualifies (SearchArm.qualifies, 12 GB); ignored on any other.
      */
     var readMoreSources: Boolean get() = bool("readMoreSources") ?: false; set(v) = set("readMoreSources", JsonPrimitive(v))

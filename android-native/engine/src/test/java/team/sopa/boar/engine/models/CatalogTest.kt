@@ -37,7 +37,7 @@ class CatalogTest {
 
     @Test fun `every tier points at corpus assets that exist`() {
         val corpus = catalog.corpusCatalog.map { it.id }.toSet()
-        catalog.tiers.forEach { t -> t.corpusPackIds.forEach { assertTrue("${t.id}: $it", it in corpus) } }
+        catalog.tiers.forEach { t -> (t.corpusPackIds + t.corpusPackIdsByLanguage.values.flatten()).forEach { assertTrue("${t.id}: $it", it in corpus) } }
     }
 
     @Test fun `architecture is optional, so older catalogs and saved models still parse`() {
@@ -75,5 +75,28 @@ class CatalogTest {
         // Measured on the X6 (12 GB): no "may be slow" there; still flagged on an 8 GB phone.
         assertFalse(SetupModel.heavyForPhone(ling, 10L * gb + gb * 7 / 10))
         assertTrue(SetupModel.heavyForPhone(ling, 7L * gb))
+    }
+
+    @Test fun `the 20 topic packs download from the Hugging Face dataset, GitHub as the fallback, embedded with the search model`() {
+        // adam, Dec 3: "ship all 20", downloadable from Hugging Face, not inside the APK; offered to every phone, none in setup's tiers.
+        // Topic packs are the 150,000-character builds (NAMING.md: depth 150kc); the cores and Essential are not.
+        val topics = catalog.corpusCatalog.filter { it.id.endsWith("-150kc-r2") }
+        assertEquals(20, topics.size)
+        val search = catalog.models.single { it.kind == AssetKind.EMBEDDING && it.required }
+        val inTiers = catalog.tiers.flatMap { it.corpusPackIds + it.corpusPackIdsByLanguage.values.flatten() }.toSet()
+        // The pack's search model is in the catalog's JSON (the app checks it against the pack's own meta).
+        val raw = kotlinx.serialization.json.Json.parseToJsonElement(File("../app/src/main/assets/boar-data/catalog.json").readText())
+            .let { it as kotlinx.serialization.json.JsonObject }["models"] as kotlinx.serialization.json.JsonArray
+        val packModel = raw.map { it as kotlinx.serialization.json.JsonObject }
+            .associate { (it["id"] as kotlinx.serialization.json.JsonPrimitive).content to (it["embeddingModelSha256"] as? kotlinx.serialization.json.JsonPrimitive)?.content }
+        topics.forEach {
+            assertEquals(it.id, "sqlite-pack", it.format)
+            assertEquals(it.id, "corpus/${it.id}-2026.12.sqlite", it.filename)
+            assertEquals(it.id, "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/${it.id}-2026.12.sqlite", it.sourceUrl)
+            assertEquals(it.id, "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/${it.id}-2026.12.sqlite", it.fallbackUrl)
+            assertEquals(it.id, search.sha256, packModel[it.id])
+            assertFalse(it.id, it.required)
+            assertFalse(it.id, it.id in inTiers)
+        }
     }
 }
