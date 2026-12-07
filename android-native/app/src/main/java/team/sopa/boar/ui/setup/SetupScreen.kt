@@ -54,6 +54,9 @@ import team.sopa.boar.setup.IndexPhase
 import team.sopa.boar.setup.SetupPackage
 import team.sopa.boar.setup.SetupState
 import team.sopa.boar.setup.SetupViewModel
+import team.sopa.boar.ui.PackDescriptionText
+import team.sopa.boar.ui.assetDescription
+import team.sopa.boar.ui.assetLabel
 import team.sopa.boar.ui.t
 import team.sopa.boar.ui.theme.Boar
 import kotlin.math.ceil
@@ -306,7 +309,7 @@ private fun ModelStep(state: SetupState, vm: SetupViewModel, onBrowse: () -> Uni
                 if (m.answerTier != null) {
                     val tier = vm.tierOf(m)
                     Meta(t("flows.onboarding.tierLine.$tier"), c.textSecondary)
-                } else Meta(m.description, c.textSecondary)
+                } else Meta(assetDescription(m), c.textSecondary)
                 if (vm.isHeavy(m)) Meta(t("flows.row.fit.thrashing"), c.textAccentAmber)
             }
         }
@@ -401,7 +404,7 @@ internal fun InstallStep(state: SetupState, vm: SetupViewModel, onGuide: () -> U
                     color = c.emerald500, trackColor = c.bgSubtle)
                 if (!state.allPresent) {
                     val i = state.downloads.indexOfFirst { it.moving }
-                    if (i >= 0) Text(t("flows.onboarding.currentItem", "n" to i + 1, "total" to state.downloads.size, "name" to state.downloads[i].asset.shortName),
+                    if (i >= 0) Text(t("flows.onboarding.currentItem", "n" to i + 1, "total" to state.downloads.size, "name" to assetLabel(state.downloads[i].asset)),
                         style = Boar.type.body, color = c.textPrimary, maxLines = 2)
                 } else if (state.indexPhase == IndexPhase.BUILDING && state.indexTitle.isNotEmpty()) {
                     Text(t("flows.onboarding.indexReading", "title" to state.indexTitle), style = Boar.type.body, color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -442,7 +445,7 @@ internal fun InstallStep(state: SetupState, vm: SetupViewModel, onGuide: () -> U
                 items.firstOrNull { it.error != null }?.error?.let { Meta(it, c.crimson400) }
                 if (open) items.forEach { d ->
                     Row(Modifier.fillMaxWidth().padding(start = 28.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(d.asset.label, style = Boar.type.subtext, color = c.textSecondary, modifier = Modifier.weight(1f), maxLines = 2)
+                        Text(assetLabel(d.asset), style = Boar.type.subtext, color = c.textSecondary, modifier = Modifier.weight(1f), maxLines = 2)
                         if (d.error != null) Text(t("flows.row.retry"), style = Boar.type.caption, color = c.textAccentEmerald, fontWeight = FontWeight.Bold,
                             modifier = Modifier.minimumInteractiveComponentSize().clip(RoundedCornerShape(6.dp)).clickable { vm.retry() }.padding(6.dp))
                         else Text(when {
@@ -452,6 +455,9 @@ internal fun InstallStep(state: SetupState, vm: SetupViewModel, onGuide: () -> U
                             else -> t("flows.onboarding.queued")
                         }, style = Boar.type["mono.xs"], color = if (d.moving) c.textAccentEmerald else c.textMuted)
                     }
+                    // A pack's description under its name, cut at 120 characters with "… more" (adam, Dec 7).
+                    if (d.asset.kind == AssetKind.CORPUS)
+                        PackDescriptionText(d.asset, Boar.type.caption, c.textMuted, Modifier.padding(start = 28.dp, bottom = 8.dp))
                 }
             }
             // The index row; while the hero shows the index it would repeat it.
@@ -483,7 +489,7 @@ internal fun InstallStep(state: SetupState, vm: SetupViewModel, onGuide: () -> U
         if (state.failed.isNotEmpty()) {
             Card(background = c.crimsonBgSubtle, border = c.crimsonBorder) {
                 Text(t("flows.onboarding.downloadFailed"), style = Boar.type.title, color = c.crimson400)
-                state.failed.forEach { f -> Text("${f.asset.shortName}: ${f.error}", style = Boar.type.body, color = c.textPrimary) }
+                state.failed.forEach { f -> Text("${assetLabel(f.asset)}: ${f.error}", style = Boar.type.body, color = c.textPrimary) }
                 PrimaryButton(t("flows.row.retry")) { vm.retry() }
                 if (state.failed.any { it.storage }) SecondaryButton(t("flows.onboarding.smallerPackage")) { vm.back() }
             }

@@ -58,7 +58,7 @@ It copies the pack into the app's `corpus/` folder and verifies it. BOAR uses it
 
 - **Never commit a `.sqlite` pack to git.** Upload it as a release asset, or anywhere public.
 - For everyone who installs your build, add an entry to `models` in
-  `android-native/app/src/main/assets/boar-data/catalog.json`. The `wiki-vital5` entry is the example:
+  `android-native/app/src/main/assets/boar-data/catalog.json`. The `wiki-vital5-en-5500c-r2` entry is the example (id = file name, boar-pack-builder `docs/NAMING.md`):
   - `"kind": "corpus"`, `"format": "sqlite-pack"`, `"filename": "corpus/<id>.sqlite"`;
   - `sourceUrl`;
   - the size and SHA-256 from the `.json` summary.

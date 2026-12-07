@@ -19,9 +19,16 @@ class SetupKnowledgeTest {
 
     @Test fun `the Encyclopedia adds exactly the Wikipedia pack, as the catalog sizes it`() {
         val extra = SetupKnowledge.extraBytes(packs("full"), packs("encyclopedia"))
-        assertEquals(catalog.byId("wiki-vital5")!!.sizeBytes, extra)
-        // The r2 Vital Articles pack (whole articles up to 5,500 characters): about 284 MB.
-        assertTrue(extra in 250_000_000L..320_000_000L)
+        assertEquals(catalog.byId("wiki-vital5-en-5500c-r2")!!.sizeBytes, extra)
+        // The r2 Vital Articles pack (whole articles up to 5,500 characters, gap-filled Dec 6): about 405 MB.
+        assertTrue(extra in 380_000_000L..430_000_000L)
+    }
+
+    @Test fun `for a Portuguese user the Encyclopedia also adds the Portuguese core`() {
+        val tier = catalog.tier("encyclopedia")!!
+        val pt = tier.packIdsFor("pt").mapNotNull(catalog::byId)
+        val extra = SetupKnowledge.extraBytes(packs("full"), pt)
+        assertEquals(catalog.byId("wiki-vital5-en-5500c-r2")!!.sizeBytes + catalog.byId("wiki-core-pt-6000c-r2")!!.sizeBytes, extra)
     }
 
     @Test fun `setup's Continue goes through the rule, and the low-space card says the difference`() {

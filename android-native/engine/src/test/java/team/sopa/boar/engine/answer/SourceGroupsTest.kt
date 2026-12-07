@@ -21,7 +21,7 @@ class SourceGroupsTest {
     }
 
     @Test fun samePageFromTwoPacksIsOneArticle() {
-        val vital = SourceGroups.articleKey("Wikipedia — https://en.wikipedia.org/wiki/Methane", "pack:wiki-vital5:Methane", "Methane")
+        val vital = SourceGroups.articleKey("Wikipedia — https://en.wikipedia.org/wiki/Methane", "pack:wiki-vital5-en-5500c-r2:Methane", "Methane")
         val big = SourceGroups.articleKey("Wikipedia — https://en.wikipedia.org/wiki/Methane (CC BY-SA 4.0)", "pack:enwiki:a42", "Methane")
         assertEquals(vital, big)
         assertEquals("doc-7", SourceGroups.articleKey(null, "doc-7", "Notes"))

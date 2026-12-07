@@ -8,9 +8,10 @@ embeddings, all built on a computer so the phone doesn't have to index anything.
 
 ## Using the ready-made pack
 
-Setup downloads the Wikipedia Vital Articles pack (`wiki-vital5`, about 284 MB, from
-the GitHub release `knowledge-packs`, built with `scripts/build-wiki-pack.mjs`) as part of the Encyclopedia package, which it
-recommends when the phone has room. With the smaller Essential package, get it later in
+Setup downloads the Wikipedia Vital Articles pack (`wiki-vital5-en-5500c-r2`, about 405 MB, from
+the GitHub release `knowledge-packs`) as part of the Encyclopedia package, plus the Portuguese core
+(`wiki-core-pt-6000c-r2`, about 344 MB) for a Portuguese user. Setup
+recommends the Encyclopedia when the phone has room. With the smaller Essential package, get it later in
 Settings → Offline Knowledge Base (RAG). You don't need anything below unless you want a
 bigger or custom pack.
 
@@ -93,8 +94,12 @@ download it:
 2. Add an entry to `models` in `android-native/app/src/main/assets/boar-data/catalog.json` with
    `"kind": "corpus"`, `"format": "sqlite-pack"`, `"filename": "corpus/<id>.sqlite"`,
    the `sourceUrl`, and the size and SHA-256 from the `.json` summary (the
-   `wiki-vital5` entry is an example).
-3. To offer it in the setup wizard, add its id to a tier's `corpusPackIds` (`tiers` in the same file).
+   `wiki-vital5-en-5500c-r2` entry is an example). The id is the pack's name in the naming scheme
+   (`<corpus>-<scope>-<lang>-<depth>-<embed>`, boar-pack-builder `docs/NAMING.md`), and the file, `filename`, `sourceUrl`
+   and `fallbackUrl` all use the id + `.sqlite`. Its description in English and Portuguese goes in `strings.xml`
+   (`packs_<id>_description`, `-` written `__`); the catalog `description` is the English fallback.
+3. To offer it in the setup wizard, add its id to a tier's `corpusPackIds` (`tiers` in the same file), or to
+   `corpusPackIdsByLanguage` for the users of one language (the Encyclopedia's `"pt"`: the Portuguese core).
    A pack in a tier also records the search model it was embedded with, `"embeddingModelSha256"` (the pack's
    `meta.embeddingModelSha256`), and it must be the catalog's search model: the app skips a pack built with another
    one, so setup would download it for nothing (`EssentialPackTest` checks this).

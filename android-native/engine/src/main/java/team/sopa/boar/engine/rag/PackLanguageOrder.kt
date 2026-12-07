@@ -9,7 +9,7 @@ import team.sopa.boar.engine.answer.AnswerLanguage
  * both). Order, not weight: the packs' scores are each pack's own ranking and don't compare across languages, and the
  * PT-to-EN lexicon gives English names an exact-title match no Portuguese article can beat on score.
  *
- * The knowledge base, format-1 packs and packs without meta.language (older packs, wiki-vital5, converted ones) never
+ * The knowledge base, format-1 packs and packs without meta.language (older packs, converted ones) never
  * move. With no pack in the question's language (a Portuguese question, the English core only) nothing moves either:
  * the English pack is then all there is, and the lexicon is how the question finds it.
  */

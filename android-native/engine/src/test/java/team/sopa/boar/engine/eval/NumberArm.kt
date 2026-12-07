@@ -49,7 +49,7 @@ class NumberArm(
         }
 
     /**
-     * [c]'s article from every pack that has that title (wiki-vital5 holds only introductions, a fuller pack the whole
+     * [c]'s article from every pack that has that title (wiki-vital5-en-5500c-r2 holds only introductions, a fuller pack the whole
      * article), the found copy first ([MoreOfArticle.articleOf]); the same text once.
      */
     private fun articleEverywhere(c: Chunk, q: FloatArray): List<MoreOfArticle.Passage> {

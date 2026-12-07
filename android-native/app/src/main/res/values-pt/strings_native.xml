@@ -938,4 +938,6 @@
     <string name="native_about_builtWithLlama" formatted="false">Built with Llama</string>
     <string name="native_about_builtWithLlamaNote" formatted="false">Llama 3.2 is licensed under the Llama 3.2 Community License, Copyright © Meta Platforms, Inc. All Rights Reserved.</string>
     <string name="native_chat_legalNote" formatted="false">Cita um texto de lei: não é aconselhamento jurídico, e pode estar desatualizado. Confirme na fonte oficial.</string>
+    <string name="native_packs_more" formatted="false">mais</string>
+    <string name="native_packs_less" formatted="false">menos</string>
 </resources>
