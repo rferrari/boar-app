@@ -130,6 +130,20 @@ class PackUpdateTest {
         assertTrue(s.status(v2).outdated)
     }
 
+    @Test fun `a same-name update of another size keeps the old file in use, and cancelling keeps it`() = runBlocking {
+        val small = old.copyOf(100_000)
+        val v1 = pack("corpus/wiki-arts-en-150kc-r2.sqlite", small)
+        served = small
+        store(v1).download(v1)
+        val v2 = pack("corpus/wiki-arts-en-150kc-r2.sqlite", new)
+        val s = store(v2)
+        assertEquals(s.fileOf(v2), s.usableFile(v2))
+        assertTrue(s.status(v2).outdated)
+        File(dir, "corpus/wiki-arts-en-150kc-r2.sqlite.update").writeBytes(new.copyOf(1000))
+        s.discardPartial(v2)
+        assertArrayEquals(small, s.fileOf(v2).readBytes())
+    }
+
     @Test fun `a file changed since it was verified isn't trusted as an older edition`() = runBlocking {
         val v1 = pack("corpus/wiki-arts-en-150kc-r2.sqlite", old)
         store(v1).download(v1)

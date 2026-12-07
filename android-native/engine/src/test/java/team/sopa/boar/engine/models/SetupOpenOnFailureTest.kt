@@ -69,4 +69,11 @@ class SetupOpenOnFailureTest {
             assertTrue(dir, s.contains("native_setup_topicsAdded_one\"") && s.contains("native_setup_topicsAdded_other\""))
         }
     }
+
+    @Test fun `a new install replaces one still running, and a ready index says so`() {
+        assertTrue(vm.contains("job?.cancel() // a new choice replaces an install still running after a failure"))
+        assertTrue(setup.contains("IndexPhase.READY -> \"flows.onboarding.ready\""))
+        val models = File("../app/src/main/java/team/sopa/boar/models/ModelsViewModel.kt").readText()
+        assertTrue(models.contains("store.status(a).let { st -> row(a.id) { Row(present = st.present, outdated = st.outdated) } }"))
+    }
 }

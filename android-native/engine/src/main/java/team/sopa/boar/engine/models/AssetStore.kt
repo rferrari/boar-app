@@ -71,7 +71,8 @@ class AssetStore(
     fun fileOf(asset: CatalogAsset) = File(filesDir, asset.filename)
 
     /** The file to open for [asset]: its own, else an older edition of the same pack still on the phone. */
-    fun usableFile(asset: CatalogAsset): File? = fileOf(asset).takeIf { it.isFile && it.length() == asset.sizeBytes } ?: olderEdition(asset)
+    fun usableFile(asset: CatalogAsset): File? =
+        fileOf(asset).takeIf { it.isFile && (it.length() == asset.sizeBytes || stale(asset)) } ?: olderEdition(asset)
 
     /** An older edition of a pack, downloaded and verified before (it has a record), newest first. */
     private fun olderEdition(asset: CatalogAsset): File? {
@@ -97,7 +98,8 @@ class AssetStore(
     fun discardPartial(asset: CatalogAsset) {
         File(fileOf(asset).path + ".update").delete()
         val f = fileOf(asset)
-        if (f.isFile && f.length() < asset.sizeBytes) f.delete()
+        // A verified file that is only outdated stays, whatever its size (CodeRabbit).
+        if (f.isFile && f.length() < asset.sizeBytes && !stale(asset)) f.delete()
     }
 
     /** After a pack's edition is in, the older ones go, with their records. */

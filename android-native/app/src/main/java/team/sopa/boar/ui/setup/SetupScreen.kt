@@ -518,6 +518,7 @@ internal fun DownloadProgress(state: SetupState, vm: SetupViewModel) {
                     Meta(t(when (state.indexPhase) {
                         IndexPhase.WAITING -> "flows.onboarding.waitingDownloads"
                         IndexPhase.BUILDING -> "flows.onboarding.indexStarting"
+                        IndexPhase.READY -> "flows.onboarding.ready"
                         else -> "flows.onboarding.indexFailed"
                     }), if (state.indexPhase == IndexPhase.ERROR) c.crimson400 else c.textSecondary)
                 }

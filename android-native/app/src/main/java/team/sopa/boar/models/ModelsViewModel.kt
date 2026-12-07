@@ -221,7 +221,8 @@ class ModelsViewModel(app: Application) : AndroidViewModel(app) {
                 // Cancelled by the user: the partial file goes too, so nothing is left half-downloaded; an update's partial
                 // bytes only, the pack in use stays (CodeRabbit).
                 if (wasOutdated) store.discardPartial(a) else store.delete(a)
-                row(a.id) { Row() }
+                // The row as the disk now is: an update cancelled leaves the pack installed (CodeRabbit).
+                store.status(a).let { st -> row(a.id) { Row(present = st.present, outdated = st.outdated) } }
                 throw e
             } catch (e: Exception) {
                 row(a.id) { Row(error = team.sopa.boar.ui.I18n.t(getApplication(), team.sopa.boar.engine.UserErrors.downloadKey(e), *team.sopa.boar.engine.UserErrors.downloadArgs(e))) }

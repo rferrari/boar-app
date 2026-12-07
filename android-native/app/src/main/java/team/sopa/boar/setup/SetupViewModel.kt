@@ -474,7 +474,8 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Step 3 → 4: downloads what is missing, then builds the index. */
     fun install() {
-        if (job?.isActive == true) return
+        // After a failure the other files keep downloading; Install with a new choice starts over from the bytes on disk.
+        job?.cancel() // a new choice replaces an install still running after a failure
         val assets = assetsOf(_state.value.packageId)
         _state.value.chosenId?.let { services.settings.setActiveModelId("llm", it) }
         _state.update { s ->
