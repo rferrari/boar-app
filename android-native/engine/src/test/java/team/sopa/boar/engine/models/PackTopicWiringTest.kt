@@ -29,9 +29,10 @@ class PackTopicWiringTest {
         assertTrue(!pills.contains("assetDescription"))
     }
 
-    @Test fun `Knowledge filters by topic after the language`() {
-        assertTrue(models.contains("ChipRow(t(\"native.packs.topic\")"))
-        assertTrue(models.contains("PackTopic.filter(byLanguage, shownTopic)"))
+    @Test fun `Knowledge filters by one or more topics after the language`() {
+        // Several topics at once (adam, Dec 7: "make the pills multiple selection").
+        assertTrue(models.contains("MultiChipRow(t(\"native.packs.topic\")"))
+        assertTrue(models.contains("PackTopic.filter(byLanguage, shownTopics)"))
         for (dir in listOf("values", "values-pt")) {
             val s = File("../app/src/main/res/$dir/strings_native.xml").readText()
             for (k in listOf("native_packs_topic\"", "native_packs_topicGeneral\"", "native_setup_topicsTitle\"", "native_setup_topicsSub\""))

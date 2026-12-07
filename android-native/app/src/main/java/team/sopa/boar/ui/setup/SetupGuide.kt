@@ -102,7 +102,7 @@ internal fun SetupGuidePage(state: SetupState, vm: SetupViewModel, themeId: Stri
                 team.sopa.boar.labs.LabHooks.SetupList()
                 Meta(t("native.setupGuide.labs.note"), Boar.colors.textSecondary)
             }
-            Page.READY -> ReadyPage(services, state) { vm.showDetails(true) }
+            Page.READY -> ReadyPage(services, state, vm)
         }
     } }
 }
@@ -343,9 +343,9 @@ private fun NotifyPage(granted: Boolean, onGranted: (Boolean) -> Unit) {
     Meta(t("native.setupGuide.notify.without"), c.textAccentCyan)
 }
 
-/** The last page: what was chosen, then the summary when BOAR is ready, else where the download is. */
+/** The last page: what was chosen, then the summary when BOAR is ready, else the download's progress. */
 @Composable
-private fun ReadyPage(services: BoarServices, state: SetupState, onDetails: () -> Unit) {
+private fun ReadyPage(services: BoarServices, state: SetupState, vm: SetupViewModel) {
     val c = Boar.colors
     val s = services.settings
     val on = t("native.setupGuide.ready.on")
@@ -369,5 +369,6 @@ private fun ReadyPage(services: BoarServices, state: SetupState, onDetails: () -
         Meta(t("native.setupGuide.ready.change"))
     }
     if (state.finished) DoneSummary(state)
-    else SecondaryButton(t("native.setupGuide.ready.seeDownload"), onClick = onDetails)
+    // The download itself, to follow here (adam, Dec 7), not a button to it.
+    else DownloadProgress(state, vm)
 }

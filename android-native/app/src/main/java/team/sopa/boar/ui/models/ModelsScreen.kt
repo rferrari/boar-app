@@ -161,8 +161,8 @@ fun KnowledgePacks(state: ModelsState, vm: ModelsViewModel, startOpen: Boolean =
     var open by androidx.compose.runtime.saveable.rememberSaveable(startOpen) { mutableStateOf(startOpen) }
     // All / PT / EN (adam, Dec 7: "we def need a filter there. all, pt, en"), All by default; by each pack's catalog language.
     var language by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(PackLanguage.Filter.ALL) }
-    // A topic after the language (adam, Dec 7, the mockup's interests): All, Encyclopedia, Arts…; null = All.
-    var topic by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    // Topics after the language (adam, Dec 7, the mockup's interests), several at once: Encyclopedia, Arts…; none = All.
+    var topic by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(listOf<String>()) }
     if (packs.isEmpty()) return
     team.sopa.boar.ui.BoarSection(t("flows.knowledge.topicPacksTitle"), open, { open = !open }, icon = team.sopa.boar.R.drawable.ic_settings_knowledge) {
         Text(t("flows.knowledge.topicPacksFooter"), style = Boar.type.subtext, color = c.textMuted)
@@ -172,14 +172,14 @@ fun KnowledgePacks(state: ModelsState, vm: ModelsViewModel, startOpen: Boolean =
         ), language) { language = it }
         val byLanguage = PackLanguage.apply(packs, language)
         val topics = PackTopic.keys(byLanguage)
-        // A topic the language filter left empty shows everything again.
-        val shownTopic = topic?.takeIf { it in topics }
+        // Topics the language filter left empty drop out; none left shows everything.
+        val shownTopics = topic.filterTo(HashSet()) { it in topics }
         val appLanguage = PackTopic.packLanguage(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]?.language)
-        ChipRow(t("native.packs.topic"), listOf<Pair<String?, String>>(null to t("native.models.filterAll")) + topics.map { k ->
+        MultiChipRow(t("native.packs.topic"), t("native.models.filterAll"), topics.map { k ->
             k to (if (k == PackTopic.GENERAL) t("native.packs.topicGeneral")
                 else PackTopic.shortTitle(assetLabel(byLanguage.filter { PackTopic.key(it.id) == k }.let { g -> g.firstOrNull { it.language == appLanguage } ?: g.first() })))
-        }, shownTopic) { topic = it }
-        for (a in PackTopic.filter(byLanguage, shownTopic)) CatalogCard(a, state.rows[a.id], state.rows[a.id]?.present == true, state.totalRamBytes, state.activating == a.id, state.activating != null, vm,
+        }, shownTopics) { k -> topic = if (k == null) emptyList() else if (k in shownTopics) shownTopics.toList() - k else shownTopics.toList() + k }
+        for (a in PackTopic.filter(byLanguage, shownTopics)) CatalogCard(a, state.rows[a.id], state.rows[a.id]?.present == true, state.totalRamBytes, state.activating == a.id, state.activating != null, vm,
             onLicence = onLicence)
     }
 }

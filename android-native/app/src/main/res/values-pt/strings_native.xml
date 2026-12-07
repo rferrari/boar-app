@@ -369,6 +369,7 @@
     <string name="native_packs_topicGeneral" formatted="false">Enciclopédia</string>
     <string name="native_setup_topicsTitle" formatted="false">Adicione temas</string>
     <string name="native_setup_topicsSub" formatted="false">Escolha o que te interessa. Cada tema baixa junto com o pacote, e dá para mudar depois em Conhecimento.</string>
+    <string name="native_setup_topicsAdded" formatted="false">+{{size}} com {{count}} temas</string>
     <string name="native_models_emptyFilter" formatted="false">Nenhum modelo aqui. Escolha Todos para ver todos.</string>
     <string name="native_models_nowUsing" formatted="false">Agora respondendo com {{model}}</string>
     <string name="native_models_switchBusy" formatted="false">O BOAR ainda está respondendo. Pare a resposta e escolha {{model}} de novo.</string>

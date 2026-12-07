@@ -35,6 +35,10 @@ object PackTopic {
     fun filter(items: List<CatalogAsset>, topic: String?): List<CatalogAsset> =
         if (topic == null) items else items.filter { key(it.id) == topic }
 
+    /** [items] of any of [topics], in their order; none keeps every item. */
+    fun filter(items: List<CatalogAsset>, topics: Set<String>): List<CatalogAsset> =
+        if (topics.isEmpty()) items else items.filter { key(it.id) in topics }
+
     /** The topics of [items], once each, [GENERAL] first, the rest in catalog order. */
     fun keys(items: List<CatalogAsset>): List<String> =
         items.mapNotNull { key(it.id) }.distinct().sortedBy { if (it == GENERAL) 0 else 1 }

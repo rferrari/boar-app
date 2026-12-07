@@ -369,6 +369,7 @@
     <string name="native_packs_topicGeneral" formatted="false">Encyclopedia</string>
     <string name="native_setup_topicsTitle" formatted="false">Add topics</string>
     <string name="native_setup_topicsSub" formatted="false">Pick what interests you. Each one downloads with the package, and you can change them later in Knowledge.</string>
+    <string name="native_setup_topicsAdded" formatted="false">+{{size}} for {{count}} topics</string>
     <string name="native_models_emptyFilter" formatted="false">No models here. Pick All to see every model.</string>
     <string name="native_models_nowUsing" formatted="false">Now answering with {{model}}</string>
     <string name="native_models_switchBusy" formatted="false">BOAR is still answering. Stop the answer, then pick {{model}} again.</string>

@@ -48,6 +48,10 @@ class PackTopicTest {
         assertEquals(packs, PackTopic.filter(packs, null))
         assertEquals(listOf("wiki-arts-en-150kc-r2", "wiki-arts-pt-150kc-r2"), PackTopic.filter(packs, "arts").map { it.id }.sorted())
         assertEquals(setOf("wiki-essential-en-5500c-r2", "wiki-vital5-en-5500c-r2", "wiki-core-pt-6000c-r2"), PackTopic.filter(packs, PackTopic.GENERAL).map { it.id }.toSet())
+        // Several topics at once; none keeps all.
+        assertEquals(listOf("wiki-arts-en-150kc-r2", "wiki-arts-pt-150kc-r2", "wiki-sports-en-150kc-r2", "wiki-sports-pt-150kc-r2"),
+            PackTopic.filter(packs, setOf("arts", "sports")).map { it.id }.sorted())
+        assertEquals(packs, PackTopic.filter(packs, emptySet<String>()))
         // The pills, one per topic in catalog order, general first.
         val keys = PackTopic.keys(packs)
         assertEquals(PackTopic.GENERAL, keys.first())
