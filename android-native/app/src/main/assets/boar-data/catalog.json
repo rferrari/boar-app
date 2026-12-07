@@ -198,7 +198,7 @@
       "sourceUrl": "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/wiki-essential-en-5500c-r2-2026.12.sqlite",
       "fallbackUrl": "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/wiki-essential-en-5500c-r2-2026.12.sqlite",
       "license": "CC BY-SA 4.0 (Wikipedia)",
-      "description": "The essentials: Wikipedia's 1,000 Vital Articles (level 3), the core topics editors consider most important, from world history and geography to science, health and the arts. For phones without room for the full encyclopedia.",
+      "description": "The core of human knowledge, from world history to science, health and the arts. Small enough for any phone.",
       "required": false,
       "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
     },
@@ -214,7 +214,7 @@
       "sourceUrl": "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/wiki-vital5-en-5500c-r2-2026.12.sqlite",
       "fallbackUrl": "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/wiki-vital5-en-5500c-r2-2026.12.sqlite",
       "license": "CC BY-SA 4.0 (Wikipedia)",
-      "description": "The general encyclopedia: Wikipedia's ~50,000 Vital Articles in English, the list editors chose to cover every major subject (history, science, people, places, the arts). Each article up to 5,500 characters.",
+      "description": "A whole encyclopedia in your pocket. History, science, people, places and the arts, chosen by Wikipedia's editors.",
       "required": false,
       "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
     },
@@ -230,7 +230,7 @@
       "sourceUrl": "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/wiki-core-pt-6000c-r2-2026.12.sqlite",
       "fallbackUrl": "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/wiki-core-pt-6000c-r2-2026.12.sqlite",
       "license": "CC BY-SA 4.0 (Wikipedia)",
-      "description": "The general encyclopedia in Portuguese: about 51,000 Portuguese Wikipedia articles covering every major subject, with extra depth on Brazil, Portugal and the Portuguese-speaking world.",
+      "description": "A whole encyclopedia in Portuguese, with extra depth on Brazil, Portugal and the Portuguese-speaking world.",
       "required": false,
       "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
     },
@@ -246,7 +246,7 @@
       "sourceUrl": "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/wiki-arts-en-150kc-r2-2026.12.sqlite",
       "fallbackUrl": "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/wiki-arts-en-150kc-r2-2026.12.sqlite",
       "license": "CC BY-SA 4.0",
-      "description": "Film, music, literature, painting and architecture from English Wikipedia: artists, bands, actors, books, films and famous buildings.",
+      "description": "Films, bands, books, painters and landmark buildings. The stories behind the artists you love.",
       "required": false,
       "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
     },
@@ -262,7 +262,7 @@
       "sourceUrl": "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/wiki-arts-pt-150kc-r2-2026.12.sqlite",
       "fallbackUrl": "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/wiki-arts-pt-150kc-r2-2026.12.sqlite",
       "license": "CC BY-SA 4.0, Public domain",
-      "description": "Brazilian and world arts from Portuguese Wikipedia (musicians, writers, painters, telenovelas), plus full texts of classics such as Machado de Assis and José de Alencar from Wikisource.",
+      "description": "Musicians, writers, painters and telenovelas from Brazil and the world, plus classics by Machado de Assis and José de Alencar in full.",
       "required": false,
       "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
     },
@@ -278,7 +278,7 @@
       "sourceUrl": "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/wiki-business-en-150kc-r2-2026.12.sqlite",
       "fallbackUrl": "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/wiki-business-en-150kc-r2-2026.12.sqlite",
       "license": "CC BY-SA 4.0",
-      "description": "Economics, money and companies from English Wikipedia: how markets, inflation, banking and trade work, plus major companies and business figures.",
+      "description": "How markets, inflation, banking and trade really work, and the companies and people behind them.",
       "required": false,
       "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
     },
@@ -294,7 +294,7 @@
       "sourceUrl": "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/wiki-business-pt-150kc-r2-2026.12.sqlite",
       "fallbackUrl": "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/wiki-business-pt-150kc-r2-2026.12.sqlite",
       "license": "CC BY-SA 4.0",
-      "description": "Economics, money and companies from Portuguese Wikipedia: inflation, the real, accounting and marketing, plus companies and business people of Brazil and Portugal.",
+      "description": "Inflation, the real, accounting and marketing, with the companies and business people of Brazil and Portugal.",
       "required": false,
       "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
     },
@@ -310,7 +310,7 @@
       "sourceUrl": "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/mixed-farming-en-150kc-r2-2026.12.sqlite",
       "fallbackUrl": "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/mixed-farming-en-150kc-r2-2026.12.sqlite",
       "license": "CC BY-SA 4.0",
-      "description": "Crops, livestock, gardening and food plants from English Wikipedia, plus Appropedia's practical guides to permaculture, small-scale farming and food preservation.",
+      "description": "Grow your own food. Crops, livestock and permaculture, with hands-on guides to small farms and keeping the harvest.",
       "required": false,
       "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
     },
@@ -326,7 +326,7 @@
       "sourceUrl": "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/mixed-food-pt-150kc-r2-2026.12.sqlite",
       "fallbackUrl": "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/mixed-food-pt-150kc-r2-2026.12.sqlite",
       "license": "CC BY-SA 4.0",
-      "description": "Food of Brazil and Portugal: ingredients, dishes and nutrition from Portuguese Wikipedia, plus about 2,000 recipes from the Wikibooks cookbook.",
+      "description": "The flavours of Brazil and Portugal. Ingredients, dishes and nutrition, plus about 2,000 recipes to cook tonight.",
       "required": false,
       "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
     },
@@ -342,7 +342,7 @@
       "sourceUrl": "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/wiki-geography-en-150kc-r2-2026.12.sqlite",
       "fallbackUrl": "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/wiki-geography-en-150kc-r2-2026.12.sqlite",
       "license": "CC BY-SA 4.0, Public domain",
-      "description": "Countries, cities, regions, rivers and mountains from English Wikipedia, plus World Factbook country profiles.",
+      "description": "Countries, cities, rivers and mountains across the planet, with country profiles from the World Factbook.",
       "required": false,
       "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
     },
@@ -358,7 +358,7 @@
       "sourceUrl": "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/wiki-geography-pt-150kc-r2-2026.12.sqlite",
       "fallbackUrl": "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/wiki-geography-pt-150kc-r2-2026.12.sqlite",
       "license": "CC BY-SA 4.0",
-      "description": "Countries, states, cities and landscapes from Portuguese Wikipedia, with depth on Brazil, Portugal and the Portuguese-speaking countries (towns, parks, rivers).",
+      "description": "Countries, states and cities, down to the towns, parks and rivers of Brazil, Portugal and the Portuguese-speaking world.",
       "required": false,
       "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
     },
@@ -374,7 +374,7 @@
       "sourceUrl": "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/wiki-history-en-150kc-r2-2026.12.sqlite",
       "fallbackUrl": "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/wiki-history-en-150kc-r2-2026.12.sqlite",
       "license": "CC BY-SA 4.0, Public domain",
-      "description": "People, wars, empires and events from English Wikipedia, from ancient rulers to today's leaders, plus a few founding documents (such as the UN Charter) from Wikisource.",
+      "description": "From ancient rulers to today's leaders. Empires, wars and turning points, plus founding texts like the UN Charter.",
       "required": false,
       "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
     },
@@ -390,7 +390,7 @@
       "sourceUrl": "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/wiki-history-pt-150kc-r2-2026.12.sqlite",
       "fallbackUrl": "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/wiki-history-pt-150kc-r2-2026.12.sqlite",
       "license": "CC BY-SA 4.0, Public domain",
-      "description": "History of Brazil and the world from Portuguese Wikipedia: presidents, empires, wars, the military dictatorship and major historical figures.",
+      "description": "Brazil and the world, from empires and wars to the presidents and the military dictatorship.",
       "required": false,
       "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
     },
@@ -406,7 +406,7 @@
       "sourceUrl": "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/mixed-home-diy-en-150kc-r2-2026.12.sqlite",
       "fallbackUrl": "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/mixed-home-diy-en-150kc-r2-2026.12.sqlite",
       "license": "CC BY-SA 4.0",
-      "description": "Materials, tools, household chemicals and appliances from English Wikipedia, plus Appropedia's DIY projects: stoves, water filters, insulation and repairs.",
+      "description": "Fix, build and save. Tools, materials and appliances, with DIY projects from stoves and water filters to insulation.",
       "required": false,
       "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
     },
@@ -422,7 +422,7 @@
       "sourceUrl": "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/law-lusophone-pt-150kc-r2-2026.12.sqlite",
       "fallbackUrl": "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/law-lusophone-pt-150kc-r2-2026.12.sqlite",
       "license": "Official texts",
-      "description": "Official law texts of Brazil, Portugal, Mozambique and Timor-Leste: constitutions, civil and penal codes, labour law, and statutes on children, older people, disability, renting and data protection. Not legal advice.",
+      "description": "The constitutions and codes of Brazil, Portugal, Mozambique and Timor-Leste, from work and renting to data protection. Not legal advice.",
       "required": false,
       "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
     },
@@ -438,7 +438,7 @@
       "sourceUrl": "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/wiki-nature-en-150kc-r2-2026.12.sqlite",
       "fallbackUrl": "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/wiki-nature-en-150kc-r2-2026.12.sqlite",
       "license": "CC BY-SA 4.0",
-      "description": "Animals, plants and ecosystems from English Wikipedia: wild species, pets, evolution and prehistoric life.",
+      "description": "Wild species, pets and ecosystems, from evolution to prehistoric life.",
       "required": false,
       "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
     },
@@ -454,7 +454,7 @@
       "sourceUrl": "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/wiki-nature-pt-150kc-r2-2026.12.sqlite",
       "fallbackUrl": "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/wiki-nature-pt-150kc-r2-2026.12.sqlite",
       "license": "CC BY-SA 4.0",
-      "description": "Animals, plants and biomes from Portuguese Wikipedia, including Brazil's wildlife and flora (Amazon, Pantanal).",
+      "description": "Animals, plants and biomes, with the wildlife of the Amazon and the Pantanal.",
       "required": false,
       "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
     },
@@ -470,7 +470,7 @@
       "sourceUrl": "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/mixed-school-en-150kc-r2-2026.12.sqlite",
       "fallbackUrl": "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/mixed-school-en-150kc-r2-2026.12.sqlite",
       "license": "CC BY-SA 4.0, CC BY 4.0",
-      "description": "School textbooks from Wikibooks and open reference texts: algebra, calculus, statistics, physics, chemistry, biology and earth science, with exercises.",
+      "description": "Textbooks with exercises, from algebra and calculus to physics, chemistry, biology and earth science.",
       "required": false,
       "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
     },
@@ -486,7 +486,7 @@
       "sourceUrl": "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/mixed-school-pt-150kc-r2-2026.12.sqlite",
       "fallbackUrl": "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/mixed-school-pt-150kc-r2-2026.12.sqlite",
       "license": "CC BY-SA 4.0",
-      "description": "Textbooks from Portuguese Wikibooks and open reference texts: elementary maths, geometry, calculus, physics and biochemistry, with exercises.",
+      "description": "Textbooks with exercises, from elementary maths and geometry to calculus, physics and biochemistry.",
       "required": false,
       "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
     },
@@ -502,7 +502,7 @@
       "sourceUrl": "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/wiki-sports-en-150kc-r2-2026.12.sqlite",
       "fallbackUrl": "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/wiki-sports-en-150kc-r2-2026.12.sqlite",
       "license": "CC BY-SA 4.0",
-      "description": "Sports from English Wikipedia: football, basketball, American football, Formula 1, boxing and the Olympics, with athletes, clubs and competitions.",
+      "description": "Football, basketball, F1, boxing and the Olympics. The athletes, clubs and competitions fans talk about.",
       "required": false,
       "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
     },
@@ -518,7 +518,7 @@
       "sourceUrl": "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/wiki-sports-pt-150kc-r2-2026.12.sqlite",
       "fallbackUrl": "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/wiki-sports-pt-150kc-r2-2026.12.sqlite",
       "license": "CC BY-SA 4.0",
-      "description": "Sports from Portuguese Wikipedia: Brazilian and world football (clubs, players, championships), Formula 1 and other sports.",
+      "description": "Brazilian and world football, its clubs, players and championships, plus Formula 1 and more.",
       "required": false,
       "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
     },
@@ -534,7 +534,7 @@
       "sourceUrl": "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/mixed-survival-en-150kc-r2-2026.12.sqlite",
       "fallbackUrl": "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/mixed-survival-en-150kc-r2-2026.12.sqlite",
       "license": "CC BY-SA 4.0, Public domain",
-      "description": "Emergencies and preparedness: natural disasters, first aid, outdoor skills, water purification and shelter, from Wikipedia, Ready.gov, Appropedia, Wikibooks and Wikivoyage. In an emergency, call your local emergency number first.",
+      "description": "Be ready when it matters. First aid, water, shelter and outdoor skills for disasters. In an emergency, call for help first.",
       "required": false,
       "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
     },
@@ -550,7 +550,7 @@
       "sourceUrl": "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/wiki-vida-pratica-pt-150kc-r2-2026.12.sqlite",
       "fallbackUrl": "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/wiki-vida-pratica-pt-150kc-r2-2026.12.sqlite",
       "license": "CC BY-SA 4.0",
-      "description": "Practical life from Portuguese Wikipedia: natural disasters and civil defence, farming and gardening, beekeeping, soil, and the home.",
+      "description": "Civil defence, gardening, beekeeping, soil and the home. Know-how for everyday life.",
       "required": false,
       "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
     }
