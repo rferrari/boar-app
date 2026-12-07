@@ -92,19 +92,11 @@ read BOAR's log, run a benchmark and run the checks. `make help` lists the same 
 
 ## Boar Plugins
 
-Boar Plugins exist only in builds made with `EXPERIMENTAL_FEATURES=true`, as releases
-are. Each plugin is one folder under `android-native/app/src/labs/plugins/`; a release build
-carries the ones listed in `android-native/app/src/labs/released.txt`, each with its tests.
+Plugins give BOAR new skills. Some answer before the model (a calculator, distances, quick
+facts), some check its answer after, and some are tools of their own: Designer draws images on
+the phone, Cohazard is a carbon monoxide safety card. Each one is a switch in the Plugins menu.
 
-- Start on: Vitals, Designer, Press, Calculator, Distance, Facts, Cohazard and Cards.
-- Start off: Nomad, Lunar and Guard.
-- Polyglot is deprecated: its code stays, but it is off and not in the list.
-- Big Boar and Boar Wisp, which run their own engines, are left out of a release build. Designer
-  draws on the phone with stable-diffusion.cpp.
-
-The Plugins list, with a switch for each plugin, is in the menu in every profile. Turning off
-Cohazard, the carbon monoxide safety card, asks first. Boar Plugins' own switch is in Settings →
-Experimental (Pro). A build without the flag has none of this. How a plugin is made:
+Every plugin is one folder, so writing your own is a small pull request:
 [docs/PLUGINS.md](docs/PLUGINS.md).
 
 ## Docs
