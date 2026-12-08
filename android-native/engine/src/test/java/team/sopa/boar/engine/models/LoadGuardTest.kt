@@ -17,6 +17,7 @@ class LoadGuardTest {
         override var crashedIds: List<String> = emptyList()
         override var mappedIds: List<String> = emptyList()
         override var pendingCrash: LoadGuard.Crash? = null
+        override var retriedIds: List<String> = emptyList()
     }
 
     private val big = LoadGuard.Meta("models/qwen3-4b.gguf", "qwen3-4b", "Qwen3-4B")
@@ -69,26 +70,48 @@ class LoadGuardTest {
         assertNull(store.v)
     }
 
-    @Test fun `try again with less memory loads the mapped file, and keeps it after it works`() {
+    @Test fun `try again loads the model the usual way the first time`() {
         val store = Mem(); val ledger = L()
         val g = killedDuring(store, ledger, big, repacked = true)
-        g.retryMapped("qwen3-4b")
+        g.retry("qwen3-4b")
         assertFalse(g.isBlocked("qwen3-4b"))
-        assertTrue(g.mappedNext("qwen3-4b"))
-        g.begin(big, null, repacked = false)
-        g.end(big, loaded = true)
-        g.settled("qwen3-4b")
-        // The next start doesn't go back to the repacked load that closed the app.
-        val g2 = LoadGuard(store, ledger)
-        assertTrue(g2.mappedNext("qwen3-4b"))
+        assertFalse(g.mappedNext("qwen3-4b"))
+    }
+
+    @Test fun `closed again after a try, the next try uses less memory on its own, and keeps it after it works`() {
+        val store = Mem(); val ledger = L()
+        val g1 = killedDuring(store, ledger, big, repacked = true)
+        g1.retry("qwen3-4b")
+        g1.begin(big, null, repacked = true)
+        val g2 = LoadGuard(store, ledger) // closed again
+        assertTrue(g2.isBlocked("qwen3-4b"))
+        g2.retry("qwen3-4b")
         assertFalse(g2.isBlocked("qwen3-4b"))
+        assertTrue(g2.mappedNext("qwen3-4b"))
+        g2.begin(big, null, repacked = false)
+        g2.end(big, loaded = true)
+        g2.settled("qwen3-4b")
+        // The next start doesn't go back to the repacked load that closed the app.
+        val g3 = LoadGuard(store, ledger)
+        assertTrue(g3.mappedNext("qwen3-4b"))
+        assertFalse(g3.isBlocked("qwen3-4b"))
+    }
+
+    @Test fun `a try that works is forgotten, so a later close gets the usual try first again`() {
+        val store = Mem(); val ledger = L()
+        val g1 = killedDuring(store, ledger, big, repacked = true)
+        g1.retry("qwen3-4b")
+        g1.begin(big, null, repacked = true); g1.end(big, loaded = true); g1.settled("qwen3-4b")
+        assertTrue(ledger.retriedIds.isEmpty())
+        g1.begin(big, null, repacked = true)
+        val g2 = LoadGuard(store, ledger)
+        g2.retry("qwen3-4b")
+        assertFalse(g2.mappedNext("qwen3-4b"))
     }
 
     @Test fun `a killed mapped load is a crash, reported once with the fallback`() {
-        val store = Mem(); val ledger = L()
-        val g1 = killedDuring(store, ledger, big, repacked = true)
-        g1.consume()
-        g1.retryMapped("qwen3-4b")
+        val store = Mem(); val ledger = L().apply { mappedIds = listOf("qwen3-4b") }
+        val g1 = LoadGuard(store, ledger)
         assertTrue(g1.mappedNext("qwen3-4b"))
         g1.begin(big, small, repacked = false)
         val g2 = LoadGuard(store, ledger)

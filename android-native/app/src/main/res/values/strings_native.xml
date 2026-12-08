@@ -127,9 +127,9 @@
     <string name="native_eval_score_note" formatted="false">Speed 60 %, reliability 25 %, sources found 15 %, measured on this phone. It doesn\'t say whether the answers are right.</string>
     <string name="native_eval_keepScreenOn" formatted="false">Keep the screen on and the app open while it runs. The chat\'s model is unloaded first so the two don\'t share memory.</string>
     <string name="native_chat_loadCrashed" formatted="false">{{crashed}} closed the app while loading: not enough memory. BOAR is answering with {{fallback}} for now.</string>
-    <string name="native_chat_loadCrashedNoFallback" formatted="false">{{crashed}} closed the app while loading: not enough memory. Try again with less memory, or pick a smaller model in the Model Catalog.</string>
+    <string name="native_chat_loadCrashedNoFallback" formatted="false">{{crashed}} closed the app while loading, probably for lack of memory. Try again: if it closes again, BOAR loads it with less memory next time. Or pick a smaller model in the Model Catalog.</string>
     <string name="native_chat_loadCrashedOnly" formatted="false">{{model}} couldn\'t load last time: not enough memory on this phone. Download a smaller model, such as Qwen2.5 1.5B (about 1 GB).</string>
-    <string name="native_chat_retryLessMemory" formatted="false">Try again with less memory</string>
+    <string name="native_chat_retry" formatted="false">Try again</string>
     <string name="native_chat_mayNotFit" formatted="false">{{model}} may not fit in this phone\'s memory.</string>
     <string name="native_chat_mayNotFitOnly" formatted="false">{{model}} may not fit in this phone\'s memory. A smaller model, such as Qwen2.5 1.5B (about 1 GB), fits better.</string>
     <string name="native_chat_loadAnyway" formatted="false">Load anyway</string>

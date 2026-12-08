@@ -127,9 +127,9 @@
     <string name="native_eval_score_note" formatted="false">Velocidade 60 %, confiabilidade 25 %, fontes achadas 15 %, medidas neste celular. Não diz se as respostas estão certas.</string>
     <string name="native_eval_keepScreenOn" formatted="false">Mantenha a tela ligada e o app aberto durante a execução. O modelo do chat é descarregado antes, para os dois não dividirem a memória.</string>
     <string name="native_chat_loadCrashed" formatted="false">{{crashed}} fechou o app ao carregar: memória insuficiente. Por enquanto, o BOAR está respondendo com {{fallback}}.</string>
-    <string name="native_chat_loadCrashedNoFallback" formatted="false">{{crashed}} fechou o app ao carregar: memória insuficiente. Tente de novo com menos memória ou escolha um modelo menor no Catálogo de Modelos.</string>
+    <string name="native_chat_loadCrashedNoFallback" formatted="false">{{crashed}} fechou o app ao carregar, provavelmente por falta de memória. Tente de novo: se fechar outra vez, o BOAR o carrega com menos memória na próxima. Ou escolha um modelo menor no Catálogo de Modelos.</string>
     <string name="native_chat_loadCrashedOnly" formatted="false">{{model}} não carregou da última vez: memória insuficiente neste celular. Baixe um modelo menor, como o Qwen2.5 1.5B (cerca de 1 GB).</string>
-    <string name="native_chat_retryLessMemory" formatted="false">Tentar de novo com menos memória</string>
+    <string name="native_chat_retry" formatted="false">Tentar de novo</string>
     <string name="native_chat_mayNotFit" formatted="false">{{model}} pode não caber na memória deste celular.</string>
     <string name="native_chat_mayNotFitOnly" formatted="false">{{model}} pode não caber na memória deste celular. Um modelo menor, como o Qwen2.5 1.5B (cerca de 1 GB), cabe melhor.</string>
     <string name="native_chat_loadAnyway" formatted="false">Carregar mesmo assim</string>

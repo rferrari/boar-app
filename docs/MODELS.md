@@ -126,7 +126,7 @@ The app reads the phone's total RAM, and the Model Catalog
 shows a rough compatibility hint before a download, estimated as the file size × 1.15
 for context overhead. It is an approximation, not a guarantee. A model whose load closes
 the app is not loaded again on its own the next time (`LoadGuard.kt`); the chat offers to
-try again with less memory. Models beyond the catalog can be found on Hugging Face from
+try again, and a second close makes the next try keep the mapped file (less app memory). Models beyond the catalog can be found on Hugging Face from
 the app ([USING.md](USING.md), "Finding more models").
 
 ## Chat history and conversation memory

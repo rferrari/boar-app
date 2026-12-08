@@ -9,8 +9,9 @@ import kotlinx.serialization.json.Json
  * next start means that load killed the app, with repacked weights or the mapped file alike: the model isn't loaded
  * again on its own ([isBlocked]), so a model too big for the phone closes the app once, not on every start. The chat
  * says so once ([consume]) and lets the user choose:
- * - "Try again with less memory" ([retryMapped]): unblocked, and loaded keeping the mapped file instead of repacking
- *   it (llama.cpp copies repacked weights into app memory for its fast ARM kernels, which Android can only swap);
+ * - "Try again" ([retry]): unblocked and loaded the usual way; if the app closes again after that try, the next one keeps
+ *   the mapped file instead of repacking it (llama.cpp copies repacked weights into app memory for its fast ARM kernels,
+ *   which Android can only swap), with nothing more to choose;
  * - picking it again in the Model Catalog ([confirm]).
  * A mapped load that works stays mapped ([mappedNext]), so it doesn't go back to the repacked load that closed the app
  * (Advanced tweaks → Repacked weights still decides when the user sets it).
@@ -45,6 +46,8 @@ class LoadGuard(private val store: MarkerStore, private val ledger: Ledger, priv
         var crashedIds: List<String>
         var mappedIds: List<String>
         var pendingCrash: Crash?
+        /** Models the user tried again once the usual way since their last close: the next try keeps the mapped file. */
+        var retriedIds: List<String>
     }
 
     private var checked = false
@@ -103,13 +106,21 @@ class LoadGuard(private val store: MarkerStore, private val ledger: Ledger, priv
         val marker = raw?.let { runCatching { json.decodeFromString(Marker.serializer(), it) }.getOrNull() }
         if (marker != null && (marker.modelId ?: marker.filename) == modelId) store.clear()
         if (modelId in ledger.crashedIds) ledger.crashedIds = ledger.crashedIds - modelId
+        if (modelId in ledger.retriedIds) ledger.retriedIds = ledger.retriedIds - modelId
     }
 
-    /** "Try again with less memory": the user's call to load [modelId] again now, keeping the mapped file. */
-    fun retryMapped(modelId: String) {
+    /**
+     * "Try again": the user's call to load [modelId] again now. The first try loads it the usual way: the app may have
+     * closed for another reason (forced closed mid-load, another pack's memory). Closed again after that try, the next one
+     * keeps the mapped file, using less app memory, without asking (adam, Dec 8: "make it transparent for the user").
+     */
+    fun retry(modelId: String) {
         ensureChecked()
         if (modelId in ledger.crashedIds) ledger.crashedIds = ledger.crashedIds - modelId
-        if (modelId !in ledger.mappedIds) ledger.mappedIds = ledger.mappedIds + modelId
+        if (modelId in ledger.retriedIds) {
+            ledger.retriedIds = ledger.retriedIds - modelId
+            if (modelId !in ledger.mappedIds) ledger.mappedIds = ledger.mappedIds + modelId
+        } else ledger.retriedIds = ledger.retriedIds + modelId
     }
 
     /** The user picked the model again in the Model Catalog: let it load (CR-2's confirmation). */

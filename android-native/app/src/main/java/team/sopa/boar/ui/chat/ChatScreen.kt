@@ -126,7 +126,7 @@ fun ChatScreen(
     onPruneKeepAll: () -> Unit = {},
     onPruneDelete: () -> Unit = {},
     onPruneCancel: () -> Unit = {},
-    onRetryLessMemory: (String) -> Unit = {},
+    onRetryLoad: (String) -> Unit = {},
     onLoadAnyway: (String) -> Unit = {},
     onOpenModels: () -> Unit = {},
     onReused: () -> Unit = {},
@@ -195,7 +195,7 @@ fun ChatScreen(
             setupBanner?.invoke()
             if (state.deepResearch && !state.researchBannerHidden) DeepResearchBanner(onHideResearchBanner)
             state.loadingKey?.let { key -> LoadingBanner(state.loadingModel, state.loadingEngine, state.loadingSince, t(key)) }
-            state.loadNote?.let { LoadNoteBanner(it, onDismissLoadNote, onRetryLessMemory, onLoadAnyway, onOpenModels) }
+            state.loadNote?.let { LoadNoteBanner(it, onDismissLoadNote, onRetryLoad, onLoadAnyway, onOpenModels) }
             state.pruneNote?.let { PruneNoteDialog(it, onPruneKeepAll, onPruneDelete, onPruneCancel) }
             // Deep Research on: the chat area takes a light tint of its color, so the mode shows at a glance.
             val researchTint = if (state.deepResearch) Boar.colors.frontierText.copy(alpha = 0.06f) else Color.Transparent
@@ -446,14 +446,15 @@ private fun DeepResearchBanner(onClose: () -> Unit) {
 }
 
 /**
- * The answer model and the phone's memory: it closed the app last time (with "Try again with less memory" and the
- * Model Catalog), or it may not fit (with "Load anyway" and another model). Nothing is blocked for good.
+ * The answer model and the phone's memory: it closed the app last time (with "Try again" and the Model Catalog), or it
+ * may not fit (with "Load anyway" and another model). Nothing is blocked for good. The text says what happened; the
+ * buttons are small, at the end of the row (adam, Dec 8).
  */
 @Composable
 private fun LoadNoteBanner(
     note: team.sopa.boar.chat.LoadNote,
     onDismiss: () -> Unit,
-    onRetryLessMemory: (String) -> Unit,
+    onRetryLoad: (String) -> Unit,
     onLoadAnyway: (String) -> Unit,
     onOpenModels: () -> Unit,
 ) {
@@ -461,7 +462,7 @@ private fun LoadNoteBanner(
     val catalog = t("modelCatalogScreen.title")
     val (text, actions) = when (note) {
         is team.sopa.boar.chat.LoadNote.Crashed -> {
-            val retry = t("native.chat.retryLessMemory") to { onRetryLessMemory(note.modelId) }
+            val retry = t("native.chat.retry") to { onRetryLoad(note.modelId) }
             when {
                 note.onlyModel -> t("native.chat.loadCrashedOnly", "model" to note.label) to listOf(catalog to onOpenModels, retry)
                 note.fallbackLabel != null -> t("native.chat.loadCrashed", "crashed" to note.label, "fallback" to note.fallbackLabel) to listOf(retry, catalog to onOpenModels)
@@ -482,14 +483,14 @@ private fun LoadNoteBanner(
                 team.sopa.boar.ui.PackIcon(team.sopa.boar.R.drawable.ic_close, 14.dp, c.amber400, description = t("native.a11y.close"))
             }
         }
-        // The first action is the recommended one: filled. Both share the width and the height of the taller label.
-        Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // The first action is the recommended one: filled. Small, at the end of the row; the text above says the rest.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
             actions.forEachIndexed { i, (label, action) ->
                 val primary = i == 0
-                Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(8.dp))
+                Box(Modifier.clip(RoundedCornerShape(8.dp))
                     .background(if (primary) c.amber400 else Color.Transparent)
                     .border(1.dp, if (primary) c.amber400 else c.amberBorder, RoundedCornerShape(8.dp))
-                    .clickable(onClick = action).padding(horizontal = 12.dp, vertical = 10.dp), contentAlignment = Alignment.Center) {
+                    .clickable(onClick = action).heightIn(min = 36.dp).padding(horizontal = 12.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
                     Text(label, style = Boar.type.subtext, color = if (primary) c.textInverse else c.amber400, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 }
             }
