@@ -4,7 +4,8 @@
 //
 //   npm --prefix scripts run pack:push -- build/knowledge-pack/wiki-vital5.sqlite [--serial SERIAL]
 //
-// The app picks up any valid pack in its corpus/ folder on the next question.
+// The app reads its corpus/ folder when it starts (BoarServices.reloadPacks runs only after an in-app download or
+// removal): force-stop BOAR and open it again to search the pushed pack.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
@@ -47,4 +48,4 @@ const remote = createHash("sha256")
   .update(execFileSync("adb", ["-s", serial, "exec-out", `run-as ${PACKAGE} cat files/corpus/${name}`], { maxBuffer: 1024 * 1024 * 1024 }))
   .digest("hex");
 if (local !== remote) fail("the copy on the phone doesn't match; try again");
-console.log(`✓ ${name} is on the phone (sha256 ${local.slice(0, 16)}…). BOAR searches it from the next question.`);
+console.log(`✓ ${name} is on the phone (sha256 ${local.slice(0, 16)}…). Force-stop BOAR and open it again to search it.`);
