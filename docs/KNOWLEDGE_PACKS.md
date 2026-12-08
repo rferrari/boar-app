@@ -26,7 +26,9 @@ to build a pack yourself.
 
 The catalog lists 23 packs, all `"format": "sqlite-pack"` and all format 2 (below). Sizes are the catalog's
 `sizeBytes`. The id follows the naming scheme `<corpus>-<scope>-<lang>-<depth>-<embed>` (boar-pack-builder
-`docs/NAMING.md`); `r2` is the search model, granite-embedding-97m-multilingual-r2. `mixed-` packs have a notable share
+`docs/NAMING.md`); `r2` is the search model, granite-embedding-97m-multilingual-r2. The depth is the cap per article:
+`5500c` and `6000c` for the encyclopedia packs, `topic` for the topic packs, whose caps differ by group of articles, as
+set in their spec (`scripts/packs/topics/<topic>-<lang>.json`; most new articles 8,000 characters). `mixed-` packs have a notable share
 of documents from sources other than Wikipedia; `law-lusophone-pt` holds official law texts.
 
 | Id | Language | Size | Topic |
@@ -34,26 +36,26 @@ of documents from sources other than Wikipedia; `law-lusophone-pt` holds officia
 | `wiki-essential-en-5500c-r2` | EN | 8.5 MB | Encyclopedia: Essential (Vital Articles level 3) |
 | `wiki-vital5-en-5500c-r2` | EN | 405 MB | Encyclopedia: Vital Articles level 5 |
 | `wiki-core-pt-6000c-r2` | PT | 344 MB | Encyclopedia: Portuguese core |
-| `wiki-arts-en-150kc-r2` | EN | 143 MB | Arts, literature & music |
-| `wiki-arts-pt-150kc-r2` | PT | 70 MB | Arts, literature & music |
-| `wiki-business-en-150kc-r2` | EN | 30 MB | Business & money |
-| `wiki-business-pt-150kc-r2` | PT | 13 MB | Business & money |
-| `mixed-farming-en-150kc-r2` | EN | 56 MB | Farming & gardening |
-| `mixed-food-pt-150kc-r2` | PT | 8.9 MB | Food & cooking |
-| `wiki-geography-en-150kc-r2` | EN | 89 MB | Geography & countries |
-| `wiki-geography-pt-150kc-r2` | PT | 86 MB | Geography & countries |
-| `wiki-history-en-150kc-r2` | EN | 127 MB | History |
-| `wiki-history-pt-150kc-r2` | PT | 50 MB | History |
-| `mixed-home-diy-en-150kc-r2` | EN | 51 MB | Home & DIY |
-| `law-lusophone-pt-150kc-r2` | PT | 8.9 MB | Law & citizenship |
-| `wiki-nature-en-150kc-r2` | EN | 35 MB | Nature: animals & plants |
-| `wiki-nature-pt-150kc-r2` | PT | 16 MB | Nature: animals & plants |
-| `mixed-school-en-150kc-r2` | EN | 16 MB | School subjects |
-| `mixed-school-pt-150kc-r2` | PT | 4.4 MB | School subjects |
-| `wiki-sports-en-150kc-r2` | EN | 59 MB | Sports |
-| `wiki-sports-pt-150kc-r2` | PT | 30 MB | Sports |
-| `mixed-survival-en-150kc-r2` | EN | 35 MB | Survival & preparedness |
-| `wiki-vida-pratica-pt-150kc-r2` | PT | 7.8 MB | Practical life |
+| `wiki-arts-en-topic-r2` | EN | 143 MB | Arts, literature & music |
+| `wiki-arts-pt-topic-r2` | PT | 70 MB | Arts, literature & music |
+| `wiki-business-en-topic-r2` | EN | 30 MB | Business & money |
+| `wiki-business-pt-topic-r2` | PT | 13 MB | Business & money |
+| `mixed-farming-en-topic-r2` | EN | 56 MB | Farming & gardening |
+| `mixed-food-pt-topic-r2` | PT | 8.9 MB | Food & cooking |
+| `wiki-geography-en-topic-r2` | EN | 89 MB | Geography & countries |
+| `wiki-geography-pt-topic-r2` | PT | 86 MB | Geography & countries |
+| `wiki-history-en-topic-r2` | EN | 127 MB | History |
+| `wiki-history-pt-topic-r2` | PT | 50 MB | History |
+| `mixed-home-diy-en-topic-r2` | EN | 51 MB | Home & DIY |
+| `law-lusophone-pt-topic-r2` | PT | 8.9 MB | Law & citizenship |
+| `wiki-nature-en-topic-r2` | EN | 35 MB | Nature: animals & plants |
+| `wiki-nature-pt-topic-r2` | PT | 16 MB | Nature: animals & plants |
+| `mixed-school-en-topic-r2` | EN | 16 MB | School subjects |
+| `mixed-school-pt-topic-r2` | PT | 4.4 MB | School subjects |
+| `wiki-sports-en-topic-r2` | EN | 59 MB | Sports |
+| `wiki-sports-pt-topic-r2` | PT | 30 MB | Sports |
+| `mixed-survival-en-topic-r2` | EN | 35 MB | Survival & preparedness |
+| `wiki-vida-pratica-pt-topic-r2` | PT | 7.8 MB | Practical life |
 
 ## Pack formats
 
@@ -209,14 +211,14 @@ download it:
   answer until setup finishes. Out of space, setup stops and offers a smaller package.
 - **Knowledge** (Settings › Knowledge) lists every catalog pack with its language chip, size and licence, filtered by
   Language (All, PT, EN) and by one or more Topics. A pack downloads, updates or is removed from its card.
-- **Topics** come from the id (`<scope>-<topic>-<lang>-<depth>-<embed>`): `wiki-arts-en-150kc-r2` is `arts`; Essential,
+- **Topics** come from the id (`<scope>-<topic>-<lang>-<depth>-<embed>`): `wiki-arts-en-topic-r2` is `arts`; Essential,
   the Vital Articles and the Portuguese core are one topic, Encyclopedia (`PackTopic`).
 - **Imported packs** (any other `.sqlite` in `corpus/`) are searched too, as `local-<name>`; an edition of a catalog
   pack is never read as one.
 
 ## Editions and updates
 
-A pack's file name carries its edition: `<id>-<YYYY.MM>.sqlite`, for example `wiki-arts-en-150kc-r2-2026.12.sqlite`.
+A pack's file name carries its edition: `<id>-<YYYY.MM>.sqlite`, for example `wiki-arts-en-topic-r2-2026.12.sqlite`.
 The id stays the same across editions (it names the pack in tiers, titles and descriptions); the edition names one
 build of it. **A published edition never changes**: a rebuild is always a new edition, a new file.
 
