@@ -30,6 +30,11 @@ object KeepGoing {
         /** The app kept it short on purpose (a health or seed-phrase question): no "deeper". */
         val keptShort: Boolean = false,
         val hasSources: Boolean = false,
+        /**
+         * The reply to a greeting, thanks or "test" (ShortAnswer.isSmallTalk of the question): nothing to go on from.
+         * "Continue" under "good morning" had the model ramble about the conversation (BOAR-133, iPhone test Dec 2).
+         */
+        val smallTalk: Boolean = false,
     )
 
     data class Next(val step: Step?, val followUps: List<String>)
@@ -46,7 +51,7 @@ object KeepGoing {
 
     /** The table of t9 0235, row by row. */
     fun of(a: Answer, followUps: List<String>): Next {
-        if (a.broken) return Next(null, emptyList())
+        if (a.broken || a.smallTalk) return Next(null, emptyList())
         if (a.instant) return Next(if (a.canBypass) Step.ASK_BOAR else null, emptyList())
         val step = when {
             a.cut || a.deepResearch || a.keptShort -> null
