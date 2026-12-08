@@ -778,7 +778,7 @@ class DeviceEvalRunner(
                 val id = "local-${f.name.removeSuffix(".sqlite")}"
                 when (Packs.packFormat(meta, sha)) {
                     1 -> OpenPack.Format1(id, db).also { closeables += db }
-                    2 -> OpenPack.Format2(id, WikiPack.open(db, NativeSqlite.zstd)).also { closeables += db }
+                    2 -> OpenPack.Format2(id, WikiPack.open(db, NativeSqlite.zstd, leadCacheDir = java.io.File(context.cacheDir, "pack-leads"))).also { closeables += db }
                     else -> { db.close(); null }
                 }
             }.getOrNull()

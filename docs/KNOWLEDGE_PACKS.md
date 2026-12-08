@@ -265,6 +265,10 @@ fails is skipped. In outline:
    search model, the 30 articles whose lead vectors are closest to the question join that list (`MEANING_POOL`), and a
    keyword hit whose article's lead is far from the question is dropped. Comparing a question against every passage of
    a large pack would take seconds on the phone, so candidates come from keywords and lead vectors first.
+   The lead vectors are read once, on the app's warm-up. A pack's are kept in memory up to 64 MB (`LEAD_HEAP_MAX`, the
+   Encyclopedia's 50,000 leads are 19 MB). A larger pack's (a million leads are 380 MB, more than the app's whole Java
+   heap) go once into a file in the app's cache folder (`cache/pack-leads/`), which the search maps and scans a block
+   at a time; a new edition of the pack writes a new file.
 2. **The question's language first** (`PackLanguageOrder`). When packs in more than one language are installed
    (format 2, by `meta.language`), the packs in the question's language are searched first. Another language's hits
    only fill the places left, and its packs aren't searched at all when the question's language already fills them.
