@@ -900,6 +900,9 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             // The tool slot (Boar Labs): an instant answer needs no model, a context is read by it. Not for a recap; under Deep
             // Research only a safety answer (Boar Cohazard): the CO question went to the model there (F3, Oct 19).
             var instantAt = 0L
+            // Whether the plugin's result reached the answer: shown as it is, or read by the model in toolPrompt. Deep Research
+            // and a recap get systemPrompt, so a context kept there (a safety plugin's) isn't read and earns no Vault credit.
+            var toolRead = true
             var typedAt = false
             val skipTools = skipToolsOnce.also { skipToolsOnce = false }
             val bypass = bypassed.also { bypassed = null }
@@ -1045,6 +1048,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                     _state.update { it.copy(noModel = true, error = team.sopa.boar.engine.UserErrors.NO_MODEL) }
                 } else if (way == team.sopa.boar.engine.routing.AnswerPath.RESEARCH || way == team.sopa.boar.engine.routing.AnswerPath.RECAP) {
                     val research = way == team.sopa.boar.engine.routing.AnswerPath.RESEARCH
+                    toolRead = instant != null
                     path = if (research) "deep" else "chat"
                     val r = DeepResearch(SessionEngine(session, settings.engineTweaks.thinkingEnabled), services::search, settings.engineTweaks::stageTimeoutMs, settings.engineTweaks::writeUpTimeoutMs,
                         moreSources = services.moreOfArticle.researchFor(deepArm)).run(
@@ -1148,7 +1152,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                     sourced = shown.isNotEmpty(), deep = deep, portuguese = team.sopa.boar.engine.rag.PtLexicon.looksPortuguese(q),
                     tokPerSec = receipt?.tokPerSec?.takeIf { instant == null }, newChat = isNewSession,
                     // The plugin that answered or fed the model; not on "Ask BOAR instead", not Designer's "can't draw" lines.
-                    plugin = tool?.takeIf { it !== bypass }?.tool?.takeIf { team.sopa.boar.engine.vault.Vault.countsAsPlugin(it) }
+                    plugin = tool?.takeIf { it !== bypass && toolRead }?.tool?.takeIf { team.sopa.boar.engine.vault.Vault.countsAsPlugin(it) }
                         ?.let { team.sopa.boar.plugins.AnswerTools.speaker(it)?.id },
                 )
             } catch (e: Exception) {

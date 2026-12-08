@@ -72,6 +72,17 @@ class AvatarRulesTest {
         assertTrue(models.contains("!wasOutdated"))
     }
 
+    @Test fun `a plugin's context Deep Research never reads earns no credit`() {
+        // CodeRabbit, PR 166 - in Deep Research and a recap the model gets systemPrompt, not toolPrompt: a safety plugin's
+        // context kept there isn't read, so it isn't the plugin's answer. A shown instant answer still counts.
+        val chat = File("../app/src/main/java/team/sopa/boar/chat/ChatViewModel.kt").readText()
+        assertTrue(chat.contains("var toolRead = true"))
+        assertTrue(chat.contains("val research = way == team.sopa.boar.engine.routing.AnswerPath.RESEARCH"))
+        val deep = chat.substringAfter("val research = way == team.sopa.boar.engine.routing.AnswerPath.RESEARCH").substringBefore("DeepResearch(")
+        assertTrue(deep.contains("toolRead = instant != null"))
+        assertTrue(chat.contains("plugin = tool?.takeIf { it !== bypass && toolRead }"))
+    }
+
     @Test fun `every rule an avatar uses has its clue in English and Portuguese`() {
         for (d in listOf("values", "values-pt")) {
             val x = File("../app/src/main/res/$d/strings_native.xml").readText()
