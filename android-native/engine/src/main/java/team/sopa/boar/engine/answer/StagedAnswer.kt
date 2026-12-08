@@ -177,7 +177,7 @@ class StagedAnswer(
 
     private suspend fun generate(session: TextModel, p: Pair<String, List<String>>, maxTokens: Int, onPiece: suspend (String) -> Unit): GenerationMetrics? {
         var metrics: GenerationMetrics? = null
-        session.generate(p.first, Sampling(nPredict = maxTokens, temperature = team.sopa.boar.engine.Sampling.ANSWER_TEMPERATURE, stops = p.second)).collect { e ->
+        session.generate(p.first, Sampling(nPredict = maxTokens, temperature = AnswerTemperature.current, stops = p.second)).collect { e ->
             when (e) {
                 is GenerationEvent.Piece -> onPiece(e.text)
                 is GenerationEvent.Done -> metrics = e.metrics

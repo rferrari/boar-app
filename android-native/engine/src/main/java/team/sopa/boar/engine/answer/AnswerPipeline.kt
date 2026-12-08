@@ -129,7 +129,7 @@ class AnswerPipeline(
         val text = StringBuilder()
         var metrics: GenerationMetrics? = null
         var first = true
-        session.generate(prompt, Sampling(nPredict = req.maxTokens, temperature = team.sopa.boar.engine.Sampling.ANSWER_TEMPERATURE, stops = stops)).collect { e ->
+        session.generate(prompt, Sampling(nPredict = req.maxTokens, temperature = AnswerTemperature.current, stops = stops)).collect { e ->
             when (e) {
                 is GenerationEvent.Piece -> {
                     if (first) { first = false; emit(AnswerEvent.Stage(AnswerStage.GENERATING)) }

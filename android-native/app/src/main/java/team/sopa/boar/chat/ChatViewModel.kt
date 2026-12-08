@@ -895,6 +895,8 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             // The mode this question runs in, kept for the Vault even if Deep Research is switched while it answers. It
             // steps aside in Personal Files.
             val deep = (deepNow ?: _state.value.deepResearch) && !personal
+            // Settings › Chats › Creativity: this answer's temperature (AnswerTemperature), read before each answer.
+            team.sopa.boar.engine.answer.AnswerTemperature.use(settings.answerCreativity)
             // The limit the answer could hit, set once the model is loaded; the adaptive router picks its own.
             var limited: Int? = null
             // The tool slot (Boar Labs): an instant answer needs no model, a context is read by it. Not for a recap; under Deep

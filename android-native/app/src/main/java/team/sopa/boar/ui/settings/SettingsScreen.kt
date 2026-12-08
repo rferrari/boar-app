@@ -124,6 +124,12 @@ fun SettingsScreen(services: BoarServices, prefs: DisplayPrefs, onPin: (String) 
                     var readMore by remember { mutableStateOf(s.readMoreSources) }
                     SwitchRow(t("native.settings.readMoreSources"), t("native.settings.readMoreSourcesNote"), readMore) { readMore = it; s.readMoreSources = it }
                 }
+                // Creativity (adam, Dec 8): the answers' temperature, Balanced by default (AnswerTemperature).
+                var creativity by remember { mutableStateOf(team.sopa.boar.engine.answer.AnswerTemperature.Level.of(s.answerCreativity).id) }
+                ValueRow(t("native.settings.creativity"), t("native.settings.creativityNote"),
+                    team.sopa.boar.engine.answer.AnswerTemperature.Level.entries.map { it.id to t("native.settings.creativity_${it.id}") }, creativity) {
+                    creativity = it; s.answerCreativity = it
+                }
                 var auto by remember { mutableStateOf(s.autoSummarize) }
                 SwitchRow(t("memorySettings.autoSummarizeLabel"), t("memorySettings.autoSummarizeValue"), auto) { auto = it; s.autoSummarize = it }
                 var titles by remember { mutableStateOf(s.autoGenerateTitles) }

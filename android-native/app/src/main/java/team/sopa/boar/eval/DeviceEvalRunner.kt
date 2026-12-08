@@ -220,6 +220,8 @@ class DeviceEvalRunner(
     }
 
     private suspend fun runRequest(request: EvalRequest) {
+        // Every evaluation answers at the default creativity, whatever the chat's setting, so runs stay comparable.
+        team.sopa.boar.engine.answer.AnswerTemperature.use(null)
         // The debug bench tools (DeviceEval.debugOnlyFields): a release build refuses them before anything runs, so none
         // is reachable there, even over adb; a request without them runs exactly as before.
         val debugOnly = DeviceEval.debugOnlyFields(request)

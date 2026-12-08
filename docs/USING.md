@@ -48,6 +48,11 @@ The answer can hold more detail; the first word takes longer. Off, or on a small
 answer reads exactly what it did before. Articles from a FineWiki pack (format 2) aren't extended yet: they keep today's passages. The receipt and the evaluation rows record which ran
 (`searchArm`: `D` or `S1-1000`).
 
+**Creativity** (Settings → Chats): how freely the model writes. Precise (temperature 0.2), Balanced (0.3, the
+default) or Creative (0.7, BOAR's answers before 2.2). Higher gives more varied answers and more made-up details; lower
+keeps closer to the sources. It doesn't stop the model inventing when the search finds nothing. Deep Research keeps its
+own stage temperatures, and evaluation runs always answer at Balanced.
+
 ## Deep Research
 
 Deep Research is for big questions. Turn it on from the style button in the chat. When it is on, the chat glows and the 🔬 lights up.
