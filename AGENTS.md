@@ -120,9 +120,9 @@ shows the version, the git commit and the build date.
 
 Other build types:
 
-- `./gradlew assembleDebug`: id `team.sopa.boar.debug`. It installs beside a release
-  BOAR, never over it.
-- `devtest`: id `team.sopa.boar.devtest`, a throwaway install for instrumented tests that
+- `./gradlew assembleDebug`: id `team.sopa.boar.debug`, named "BOAR Debug" on the phone. It installs beside a
+  release BOAR, never over it.
+- `devtest`: id `team.sopa.boar.devtest` ("BOAR Devtest"), a throwaway install for instrumented tests that
   wipe data (`./gradlew :app:assembleDevtestAndroidTest`).
 
 ## Signing
