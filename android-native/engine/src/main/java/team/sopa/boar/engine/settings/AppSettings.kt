@@ -287,6 +287,7 @@ class AppSettings(private val file: File) {
     val loadLedger = object : team.sopa.boar.engine.models.LoadGuard.Ledger {
         override var crashedIds: List<String> get() = strings("loadCrashedIds"); set(v) = setStrings("loadCrashedIds", v)
         override var mappedIds: List<String> get() = strings("loadMappedIds"); set(v) = setStrings("loadMappedIds", v)
+        override var retriedIds: List<String> get() = strings("loadRetriedIds"); set(v) = setStrings("loadRetriedIds", v)
         override var pendingCrash: team.sopa.boar.engine.models.LoadGuard.Crash?
             get() = data["pendingLoadCrash"]?.takeIf { it is JsonObject }?.let { team.sopa.boar.engine.models.LoadGuard.crashFromJson(it.toString()) }
             set(v) = set("pendingLoadCrash", v?.let { json.parseToJsonElement(team.sopa.boar.engine.models.LoadGuard.crashToJson(it)) })

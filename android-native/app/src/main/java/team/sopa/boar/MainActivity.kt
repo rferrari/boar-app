@@ -441,7 +441,7 @@ private fun App(services: BoarServices, prefs: DisplayPrefs, vm: ChatViewModel =
             onPruneKeepAll = vm::pruneKeepAll,
             onPruneDelete = vm::pruneDelete,
             onPruneCancel = vm::pruneCancel,
-            onRetryLessMemory = vm::retryWithLessMemory,
+            onRetryLoad = vm::retryLoad,
             onLoadAnyway = vm::loadAnyway,
             onOpenModels = { vm.openedCatalog(); screen = "models" },
             onReused = { vm.showToast("chatScreen.messageReused") },

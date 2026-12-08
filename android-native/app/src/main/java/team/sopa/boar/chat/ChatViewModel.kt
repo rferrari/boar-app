@@ -382,9 +382,9 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         userLoad(modelId)
     }
 
-    /** The crash note's "Try again with less memory": loads the model now, keeping the mapped file (LoadGuard). */
-    fun retryWithLessMemory(modelId: String) {
-        services.loadGuard.retryMapped(modelId)
+    /** The crash note's "Try again": loads the model now; after a second close, with less memory (LoadGuard.retry). */
+    fun retryLoad(modelId: String) {
+        services.loadGuard.retry(modelId)
         // The user's call: a model that may not fit isn't asked about again at start.
         if (services.catalog.byId(modelId)?.let(services::isRisky) == true) services.rememberLoadAnyway(modelId)
         userLoad(modelId)

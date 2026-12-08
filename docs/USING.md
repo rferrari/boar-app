@@ -165,7 +165,8 @@ Hugging Face's SHA-256 when it gives one; the result says when there is no check
 
 If a model fails to load (a damaged download, a missing file), the chat shows a readable
 message instead of a raw error. If loading a model closed the app, BOAR doesn't load it
-again on its own: the chat says so and offers to try again with less memory.
+again on its own: the chat says so and offers to try again. If it closes the app again after
+that, the next try loads it with less memory, without asking.
 
 Settings → Start over has:
 
