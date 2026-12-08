@@ -97,6 +97,20 @@ class LoadGuardTest {
         assertFalse(g3.isBlocked("qwen3-4b"))
     }
 
+    @Test fun `a mapped try that closes the app too is mapped again on the next try`() {
+        val store = Mem(); val ledger = L()
+        val g1 = killedDuring(store, ledger, big, repacked = true)
+        g1.retry("qwen3-4b")
+        g1.begin(big, null, repacked = true)
+        val g2 = LoadGuard(store, ledger)
+        g2.retry("qwen3-4b")
+        g2.begin(big, null, repacked = false) // the mapped try closes the app as well
+        val g3 = LoadGuard(store, ledger)
+        assertFalse(g3.mappedNext("qwen3-4b"))
+        g3.retry("qwen3-4b")
+        assertTrue(g3.mappedNext("qwen3-4b"))
+    }
+
     @Test fun `a try that works is forgotten, so a later close gets the usual try first again`() {
         val store = Mem(); val ledger = L()
         val g1 = killedDuring(store, ledger, big, repacked = true)

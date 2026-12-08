@@ -28,6 +28,7 @@ class LoadRetryBannerTest {
         assertTrue(banner.contains("t(\"native.chat.retry\")"))
         assertFalse(banner.contains("retryLessMemory"))
         assertFalse(en.contains("native_chat_retryLessMemory") || pt.contains("native_chat_retryLessMemory"))
+        assertFalse(en.contains("Try again with less memory") || pt.contains("Tentar de novo com menos memória"))
         assertTrue(string(en, "native_chat_retry") == "Try again")
         assertTrue(string(pt, "native_chat_retry") == "Tentar de novo")
         val vm = File("../app/src/main/java/team/sopa/boar/chat/ChatViewModel.kt").readText()

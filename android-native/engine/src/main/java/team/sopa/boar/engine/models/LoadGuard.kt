@@ -117,8 +117,8 @@ class LoadGuard(private val store: MarkerStore, private val ledger: Ledger, priv
     fun retry(modelId: String) {
         ensureChecked()
         if (modelId in ledger.crashedIds) ledger.crashedIds = ledger.crashedIds - modelId
+        // The try is remembered until a load works ([settled]): a mapped try that closes the app too stays mapped next time.
         if (modelId in ledger.retriedIds) {
-            ledger.retriedIds = ledger.retriedIds - modelId
             if (modelId !in ledger.mappedIds) ledger.mappedIds = ledger.mappedIds + modelId
         } else ledger.retriedIds = ledger.retriedIds + modelId
     }
