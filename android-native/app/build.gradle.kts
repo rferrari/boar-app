@@ -170,6 +170,8 @@ android {
             // Development builds install beside the current BOAR, never over it.
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            // Its own name on the phone, so it isn't a second "BOAR" beside the app (adam, Dec 8).
+            manifestPlaceholders["appLabel"] = "BOAR Debug"
         }
         // A throwaway install for the on-device tests that wipe data (first-run setup, Purge All Data), so they never
         // touch the debug app someone is using.
@@ -177,6 +179,7 @@ android {
             initWith(getByName("debug"))
             applicationIdSuffix = ".devtest"
             versionNameSuffix = "-devtest"
+            manifestPlaceholders["appLabel"] = "BOAR Devtest"
             matchingFallbacks += listOf("debug")
         }
         release {
