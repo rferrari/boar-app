@@ -74,4 +74,32 @@ describe("eval index", () => {
     const m = synthesizeManifest([row("v21", { appVersion: "2.1.0", evalSetVersion: "fixed-v1" })], { device: "Xiaomi POCO F3" });
     expect(m).toMatchObject({ runId: "v21", kind: "phone", device: "Xiaomi POCO F3", appVersion: "2.1.0", synthesized: true, questionSets: ["fixed-v1"], styles: ["succinct"] });
   });
+
+  it("verdicts count only for the model whose answers they judge", () => {
+    const runs = indexRuns({
+      manifests: [manifest("r1")],
+      rows: [row("r1"), row("r1", { modelId: "qwen", queryId: "q9" })],
+      judgments: [judged("r1", "haiku", 4), { ...judged("r1", "haiku", 1), queryId: "q9" }],
+    });
+    expect(runs.find((r) => r.model === "lfm3").meanCorrectness).toBe(4);
+    expect(runs.find((r) => r.model === "qwen").meanCorrectness).toBe(1);
+  });
+
+  it("refuses runs that answered other questions from the same set", () => {
+    const runs = indexRuns({ manifests: [manifest("a"), manifest("b")], rows: [row("a"), row("b", { queryId: "q2" })], judgments: [] });
+    const c = compareRuns(runs, "a", "b");
+    expect(c.ok).toBe(false);
+    expect(c.reasons.join()).toMatch(/questions differ/);
+  });
+
+  it("refuses an ordinary comparison with a synthesized manifest, on another phone, or with the knowledge base off", () => {
+    const rows = [row("a"), row("b"), row("c"), row("d")];
+    const runs = indexRuns({
+      manifests: [manifest("a"), manifest("b", { synthesized: true }), manifest("c", { device: "Xiaomi X6" }), manifest("d", { knowledgeBase: false })],
+      rows, judgments: [],
+    });
+    expect(compareRuns(runs, "a", "b").reasons.join()).toMatch(/synthesized/);
+    expect(compareRuns(runs, "a", "c").reasons.join()).toMatch(/device differs/);
+    expect(compareRuns(runs, "a", "d").reasons.join()).toMatch(/knowledge base differs/);
+  });
 });

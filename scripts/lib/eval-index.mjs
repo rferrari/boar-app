@@ -10,6 +10,7 @@ const keyOf = (m) => [
   m.searchModel?.sha256 ?? m.searchModel?.id ?? "",
   (m.styles ?? []).slice().sort().join(","),
   m.creativity ?? "",
+  m.knowledgeBase ?? "",
   (m.questionSets ?? []).slice().sort().join(","),
 ].join("|");
 
@@ -26,7 +27,9 @@ export function indexRuns({ manifests, rows, judgments }) {
     const first = g[0];
     const m = byRun.get(first.runId);
     const timed = g.filter((r) => r.outcome === "success" && r.timingValid !== false);
-    const js = judgments.filter((j) => j.runId === first.runId && j.ok !== false && j.mapped?.boar?.correctness != null);
+    // A run of several models: each verdict belongs to the group that answered its question.
+    const asked = new Set(g.map((r) => r.queryId));
+    const js = judgments.filter((j) => j.runId === first.runId && asked.has(j.queryId) && j.ok !== false && j.mapped?.boar?.correctness != null);
     const judges = [...new Set(js.map((j) => j.requestedModel ?? j.judgeModel))];
     return {
       runId: first.runId,
@@ -47,6 +50,7 @@ export function indexRuns({ manifests, rows, judgments }) {
       judge: judges.join(" "),
       judgedVerdicts: js.length,
       meanCorrectness: js.length ? js.reduce((s, j) => s + j.mapped.boar.correctness, 0) / js.length : null,
+      queryIds: [...asked].sort(),
       comparisonKey: m ? keyOf(m) : null,
       manifest: m ?? null,
     };
@@ -69,9 +73,12 @@ export function compareRuns(runs, a, b, { release = false } = {}) {
     if (ma.kind !== mb.kind) reasons.push(`kind differs: ${ma.kind} vs ${mb.kind}`);
     const ids = (m) => (m.packs ?? []).map((p) => p.id).sort().join(",");
     const sm = (m) => m.searchModel?.sha256 ?? m.searchModel?.id ?? "";
-    if (release) {
-      if ((ma.device ?? "") !== (mb.device ?? "") || !ma.device) reasons.push(`device differs: ${ma.device || "?"} vs ${mb.device || "?"}`);
-    } else {
+    // A phone run's times belong to its phone, in either comparison.
+    if (ma.kind === "phone" && ((ma.device ?? "") !== (mb.device ?? "") || !ma.device)) reasons.push(`device differs: ${ma.device || "?"} vs ${mb.device || "?"}`);
+    if (!release) {
+      // A synthesized manifest doesn't know the packs, search model or creativity: only a release comparison takes it.
+      if (ma.synthesized || mb.synthesized) reasons.push(`synthesized manifest (${ma.synthesized ? a : b}): its packs and search are unknown`);
+      if ((ma.knowledgeBase ?? null) !== (mb.knowledgeBase ?? null)) reasons.push(`knowledge base differs: ${ma.knowledgeBase} vs ${mb.knowledgeBase}`);
       if (ids(ma) !== ids(mb)) reasons.push(`packs differ: ${ids(ma) || "none"} vs ${ids(mb) || "none"}`);
       if (sm(ma) !== sm(mb)) reasons.push("search model differs");
     }
@@ -79,6 +86,9 @@ export function compareRuns(runs, a, b, { release = false } = {}) {
     if (!release && (ma.creativity ?? "") !== (mb.creativity ?? "")) reasons.push(`creativity differs: ${ma.creativity} vs ${mb.creativity}`);
     if ((ma.questionSets ?? []).slice().sort().join() !== (mb.questionSets ?? []).slice().sort().join()) reasons.push("question sets differ");
   }
+  // The same set name can hold other questions (a subset run, a later edit): compare the questions answered.
+  const qs = (rs) => [...new Set(rs.flatMap((r) => r.queryIds ?? []))].sort().join(",");
+  if (qs(ra) !== qs(rb)) reasons.push("questions differ: not the same question ids answered");
   const ja = ra[0].judge;
   const jb = rb[0].judge;
   if (ja && jb && ja !== jb) reasons.push(`judge differs: ${ja} vs ${jb}`);

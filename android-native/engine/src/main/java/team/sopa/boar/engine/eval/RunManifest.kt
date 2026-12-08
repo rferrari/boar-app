@@ -27,6 +27,8 @@ data class RunManifest(
     /** The knowledge packs searched, by the id the rows' sources carry. */
     val packs: List<Item> = emptyList(),
     val searchModel: Item? = null,
+    /** Whether the knowledge base (the built-in articles, the user's files) was searched with the packs; null: unknown. */
+    val knowledgeBase: Boolean? = null,
     val styles: List<String> = emptyList(),
     /** AnswerTemperature's level id and its temperature, when the build has them. */
     val creativity: String? = null,
@@ -45,7 +47,7 @@ data class RunManifest(
      * the question sets. The models and the build may differ: those are what a comparison is usually about.
      */
     fun comparisonKey(): String = listOf(
-        kind, packs.map { it.id }.sorted().joinToString(","), searchModel?.sha256 ?: searchModel?.id.orEmpty(),
+        kind, packs.map { it.id }.sorted().joinToString(","), searchModel?.sha256 ?: searchModel?.id.orEmpty(), knowledgeBase?.toString().orEmpty(),
         styles.sorted().joinToString(","), creativity.orEmpty(), questionSets.sorted().joinToString(","),
     ).joinToString("|")
 
@@ -68,6 +70,16 @@ object RowValidity {
     const val THERMAL_SEVERE = 3
 
     fun timingValid(screenOn: Boolean?, thermalStatus: Int?): Boolean = reason(screenOn, thermalStatus) == null
+
+    /**
+     * Two readings of one row (when it started and when it ended) as one: the screen off at either is off, the hotter
+     * status counts. A screen off for most of an answer and woken before its end still shows at the start.
+     */
+    fun worst(a: Pair<Boolean?, Int?>, b: Pair<Boolean?, Int?>): Pair<Boolean?, Int?> {
+        val screen = if (a.first == false || b.first == false) false else a.first ?: b.first
+        val thermal = listOfNotNull(a.second, b.second).maxOrNull()
+        return screen to thermal
+    }
 
     /** Why the row's timing doesn't count ("screen-off", "thermal-<n>"), or null when it does. */
     fun reason(screenOn: Boolean?, thermalStatus: Int?): String? = when {

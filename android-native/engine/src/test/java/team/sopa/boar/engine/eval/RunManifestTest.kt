@@ -68,4 +68,25 @@ class RunManifestTest {
         val src = File("src/main/java/team/sopa/boar/engine/eval/Scorecard.kt").readText()
         assertTrue(src.contains("timingValid"))
     }
+
+    @Test fun `a row read twice keeps the worse reading, a screen off at its start included`() {
+        assertEquals(false to 3, RowValidity.worst(false to 1, true to 3))
+        assertEquals(true to 2, RowValidity.worst(true to 2, true to 0))
+        assertEquals(null to null, RowValidity.worst(null to null, null to null))
+    }
+
+    @Test fun `a run without the knowledge base is not compared with one that searched it`() {
+        assertTrue(m.copy(knowledgeBase = true).comparisonKey() != m.copy(knowledgeBase = false).comparisonKey())
+    }
+
+    @Test fun `the runners list only the packs the search opened`() {
+        val phone = File("../app/src/main/java/team/sopa/boar/eval/DeviceEvalRunner.kt").readText()
+        val marker = "private fun writeManifest("
+        assertTrue(phone.contains(marker))
+        val write = phone.substringAfter(marker).substringBefore("\n    }\n")
+        assertTrue(write.contains("retrieval?.packs"))
+        assertFalse(write.contains("listFiles"))
+        val desktop = File("src/test/java/team/sopa/boar/engine/eval/DesktopRunner.kt").readText()
+        assertTrue(desktop.contains("packs = packs.map"))
+    }
 }

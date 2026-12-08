@@ -220,7 +220,9 @@ class DesktopRunner {
                 buildCommit = commit + if (dirty) "+" else "", device = "desktop " + System.getProperty("os.name") + (server?.let { " + llama-server" } ?: ""),
                 totalRamBytes = null,
                 models = listOf(RunManifest.Item(modelId, modelFile.path, modelFile.length())),
-                packs = packFiles.map { f -> RunManifest.Item("local-" + f.name.removeSuffix(".sqlite"), f.path, f.length()) },
+                // Only the packs opened (one for another search model is skipped above).
+                packs = packs.map { p -> packFiles.first { "local-" + it.name.removeSuffix(".sqlite") == p.id }.let { f -> RunManifest.Item(p.id, f.path, f.length()) } },
+                knowledgeBase = true,
                 searchModel = RunManifest.Item("search", embFile.path, embFile.length(), runCatching { sha256(embFile) }.getOrNull()),
                 styles = listOf(runStyle), questionSets = set.queries.map { it.setVersion }.distinct(),
                 creativity = team.sopa.boar.engine.answer.AnswerTemperature.levelInUse.id,

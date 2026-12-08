@@ -57,7 +57,7 @@ for (const d of dirs) for (const p of walk(d)) {
   else if (p.endsWith(".jsonl")) for (const r of lines(p)) {
     if (!r.runId || !r.queryId) continue;
     // The same run pulled twice (eval-out and a copy): each row once.
-    const k = `${r.runId}|${r.configId ?? r.modelId}|${r.style ?? ""}|${r.queryId}`;
+    const k = `${r.runId}|${r.configId ?? r.modelId}|${r.style ?? r.personalityId ?? ""}|${r.queryId}`;
     if (!seenRows.has(k)) { seenRows.add(k); rows.push(r); }
   }
 }
