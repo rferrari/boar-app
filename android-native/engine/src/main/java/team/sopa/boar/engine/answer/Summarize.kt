@@ -12,7 +12,16 @@ object Summarize {
     private val EDGE_QUOTE = Regex("^[\"']|[\"']\\z")
 
     /** generateSessionTitle's clean-up: first line, edge quotes removed, at most 60 characters; "New chat" when empty. */
-    fun cleanTitle(text: String): String = Js.trim(text).replace(EDGE_QUOTE, "").split("\n")[0].take(60).ifEmpty { "New chat" }
+    fun cleanTitle(text: String): String = unglued(Js.trim(text).replace(EDGE_QUOTE, "").split("\n")[0]).take(60).ifEmpty { "New chat" }
+
+    private val GLUED_WORDS = Regex("^(?:\\p{Lu}\\p{Ll}+){3,}$")
+    private val WORD_START = Regex("(?<=\\p{Ll})(?=\\p{Lu})")
+
+    /**
+     * "No punctuation" read as no spaces either: the small model titled a Great Wall chat "GreatWallHistoryMoon" (BOAR-133,
+     * iPhone test Dec 2). Three or more capitalized words run together get their spaces back; "iPhone" or "McDonald" stay.
+     */
+    fun unglued(title: String): String = if (GLUED_WORDS.matches(title)) title.replace(WORD_START, " ") else title
 
     /**
      * A reasoning model can spend the title's 16 tokens thinking: the title is what follows its reasoning, never the

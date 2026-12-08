@@ -885,7 +885,7 @@ private fun KeepGoingGroup(last: UiMessage, state: ChatState, onStep: (team.sopa
             broken = last.error != null || last.stopped || last.timedOut,
             instant = r?.tool != null && r.tokens == 0, canBypass = speaker?.canBypass == true,
             style = r?.style, deepResearch = r?.path == "deep", cut = last.cutAt != null, keptShort = r?.styleNote != null,
-            hasSources = last.sources.isNotEmpty()), follow)
+            hasSources = last.sources.isNotEmpty(), smallTalk = team.sopa.boar.engine.routing.ShortAnswer.isSmallTalk(question)), follow)
     }
     if (next.step == null && next.followUps.isEmpty()) return
     val shape = RoundedCornerShape(20.dp, 20.dp, 8.dp, 20.dp)
