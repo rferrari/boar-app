@@ -860,7 +860,8 @@ class WikiPack private constructor(
             r.readInt() == LEADS_MAGIC && r.readInt() == n && r.readInt() == dims
         }
         if (!file.isFile || !valid(file)) {
-            val part = java.io.File(dir, "$hash.leads.part")
+            // Its own temporary file: the app and the eval runner can open the same pack and build this at the same time.
+            val part = java.io.File.createTempFile("$hash.", ".leads.part", dir)
             val ids = LongArray(n)
             val norms = FloatArray(n)
             val complete = java.io.RandomAccessFile(part, "rw").use { raf ->
@@ -880,8 +881,11 @@ class WikiPack private constructor(
                 head.flush()
                 true
             }
-            file.delete()
-            if (!complete || !part.renameTo(file)) { part.delete(); return null }
+            if (!complete) { part.delete(); return null }
+            // One atomic step: a reader sees the old file or the whole new one, never half of it.
+            runCatching {
+                java.nio.file.Files.move(part.toPath(), file.toPath(), java.nio.file.StandardCopyOption.ATOMIC_MOVE, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            }.onFailure { part.delete(); return null }
             leadCacheWrites++
         }
         return java.io.RandomAccessFile(file, "r").use { r ->
