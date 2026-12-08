@@ -24,7 +24,7 @@ legal advice; the audit gives the sources for each call.
   - "Built with Llama", with the Llama 3.2 licence's notice, while the catalog offers a Llama model.
 - **Under an answer**: each source keeps its line `Label — URL (licence)`. When the pack's `article_meta` has an
   `attribution` column (Stack Exchange-style author credit), its text follows: `Label — URL (licence) · <attribution>`.
-- **Law texts**: an answer that cites the law pack (`law-lusophone-pt-150kc-r2`, source `lawtext`) says once, under it, that it is
+- **Law texts**: an answer that cites the law pack (`law-lusophone-pt-topic-r2`, source `lawtext`) says once, under it, that it is
   not legal advice and may be out of date. The pack's licence view shows the same line above its notice.
 
 ## What a pack's meta should carry

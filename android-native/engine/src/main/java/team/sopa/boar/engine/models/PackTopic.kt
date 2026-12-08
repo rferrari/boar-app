@@ -10,7 +10,7 @@ object PackTopic {
     const val GENERAL = "general"
     private val ENCYCLOPEDIA = setOf("essential", "vital5", "core")
 
-    /** "wiki-arts-en-150kc-r2" → "arts", "mixed-home-diy-en-150kc-r2" → "home-diy"; null for an id outside the scheme. */
+    /** "wiki-arts-en-topic-r2" → "arts", "mixed-home-diy-en-topic-r2" → "home-diy"; null for an id outside the scheme. */
     fun key(id: String): String? {
         val p = id.split('-')
         if (p.size < 5 || p.last() != "r2") return null

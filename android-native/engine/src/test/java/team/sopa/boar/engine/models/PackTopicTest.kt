@@ -12,10 +12,10 @@ class PackTopicTest {
     private val catalog = Catalog.parse(File("../app/src/main/assets/boar-data/catalog.json").readText())
 
     @Test fun `a pack's topic is its id without scope, language, depth and model`() {
-        assertEquals("arts", PackTopic.key("wiki-arts-en-150kc-r2"))
-        assertEquals("home-diy", PackTopic.key("mixed-home-diy-en-150kc-r2"))
-        assertEquals("vida-pratica", PackTopic.key("wiki-vida-pratica-pt-150kc-r2"))
-        assertEquals("lusophone", PackTopic.key("law-lusophone-pt-150kc-r2"))
+        assertEquals("arts", PackTopic.key("wiki-arts-en-topic-r2"))
+        assertEquals("home-diy", PackTopic.key("mixed-home-diy-en-topic-r2"))
+        assertEquals("vida-pratica", PackTopic.key("wiki-vida-pratica-pt-topic-r2"))
+        assertEquals("lusophone", PackTopic.key("law-lusophone-pt-topic-r2"))
         assertNull(PackTopic.key("qwen3-4b"))
     }
 
@@ -30,7 +30,7 @@ class PackTopicTest {
         assertTrue(en.isNotEmpty() && pt.isNotEmpty())
         assertTrue(en.all { catalog.byId(it)!!.language == "en" })
         assertTrue(pt.all { catalog.byId(it)!!.language == "pt" })
-        assertTrue("wiki-arts-en-150kc-r2" in en && "wiki-arts-pt-150kc-r2" in pt)
+        assertTrue("wiki-arts-en-topic-r2" in en && "wiki-arts-pt-topic-r2" in pt)
         for (id in en + pt) assertFalse(id, PackTopic.key(id) == PackTopic.GENERAL)
         // A language without packs gets the English ones; unknown too.
         assertEquals(en, PackTopic.offered(catalog, "de").map { it.id })
@@ -46,10 +46,10 @@ class PackTopicTest {
     @Test fun `the topic filter keeps the packs of one topic, null keeps all`() {
         val packs = catalog.corpusCatalog
         assertEquals(packs, PackTopic.filter(packs, null))
-        assertEquals(listOf("wiki-arts-en-150kc-r2", "wiki-arts-pt-150kc-r2"), PackTopic.filter(packs, "arts").map { it.id }.sorted())
+        assertEquals(listOf("wiki-arts-en-topic-r2", "wiki-arts-pt-topic-r2"), PackTopic.filter(packs, "arts").map { it.id }.sorted())
         assertEquals(setOf("wiki-essential-en-5500c-r2", "wiki-vital5-en-5500c-r2", "wiki-core-pt-6000c-r2"), PackTopic.filter(packs, PackTopic.GENERAL).map { it.id }.toSet())
         // Several topics at once; none keeps all.
-        assertEquals(listOf("wiki-arts-en-150kc-r2", "wiki-arts-pt-150kc-r2", "wiki-sports-en-150kc-r2", "wiki-sports-pt-150kc-r2"),
+        assertEquals(listOf("wiki-arts-en-topic-r2", "wiki-arts-pt-topic-r2", "wiki-sports-en-topic-r2", "wiki-sports-pt-topic-r2"),
             PackTopic.filter(packs, setOf("arts", "sports")).map { it.id }.sorted())
         assertEquals(packs, PackTopic.filter(packs, emptySet<String>()))
         // The pills, one per topic in catalog order, general first.

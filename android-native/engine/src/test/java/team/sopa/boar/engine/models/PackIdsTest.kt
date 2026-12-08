@@ -23,15 +23,15 @@ class PackIdsTest {
     private fun resName(key: String) = key.replace('.', '_').replace("-", "__")
 
     @Test fun `every pack id is a scheme name, the same as its file and its upload names`() {
-        val scheme = Regex("(wiki|factbook|wikisource|law|mixed)-[a-z0-9]+(-[a-z0-9]+)*-(en|pt|multi)-([0-9]+c|[0-9]+kc|full)-(r2|bge)")
+        val scheme = Regex("(wiki|factbook|wikisource|law|mixed)-[a-z0-9]+(-[a-z0-9]+)*-(en|pt|multi)-([0-9]+c|[0-9]+kc|full|topic)-(r2|bge)")
         assertEquals(
             setOf(
                 "wiki-essential-en-5500c-r2", "wiki-vital5-en-5500c-r2", "wiki-core-pt-6000c-r2",
-                "wiki-arts-en-150kc-r2", "wiki-arts-pt-150kc-r2", "wiki-business-en-150kc-r2", "wiki-business-pt-150kc-r2",
-                "mixed-farming-en-150kc-r2", "mixed-food-pt-150kc-r2", "wiki-geography-en-150kc-r2", "wiki-geography-pt-150kc-r2",
-                "wiki-history-en-150kc-r2", "wiki-history-pt-150kc-r2", "mixed-home-diy-en-150kc-r2", "law-lusophone-pt-150kc-r2",
-                "wiki-nature-en-150kc-r2", "wiki-nature-pt-150kc-r2", "mixed-school-en-150kc-r2", "mixed-school-pt-150kc-r2",
-                "wiki-sports-en-150kc-r2", "wiki-sports-pt-150kc-r2", "mixed-survival-en-150kc-r2", "wiki-vida-pratica-pt-150kc-r2",
+                "wiki-arts-en-topic-r2", "wiki-arts-pt-topic-r2", "wiki-business-en-topic-r2", "wiki-business-pt-topic-r2",
+                "mixed-farming-en-topic-r2", "mixed-food-pt-topic-r2", "wiki-geography-en-topic-r2", "wiki-geography-pt-topic-r2",
+                "wiki-history-en-topic-r2", "wiki-history-pt-topic-r2", "mixed-home-diy-en-topic-r2", "law-lusophone-pt-topic-r2",
+                "wiki-nature-en-topic-r2", "wiki-nature-pt-topic-r2", "mixed-school-en-topic-r2", "mixed-school-pt-topic-r2",
+                "wiki-sports-en-topic-r2", "wiki-sports-pt-topic-r2", "mixed-survival-en-topic-r2", "wiki-vida-pratica-pt-topic-r2",
             ),
             packs.map { it.id }.toSet(),
         )
@@ -68,8 +68,8 @@ class PackIdsTest {
             assertTrue("$name in values", !en[name].isNullOrBlank())
             assertTrue("$name in values-pt", !pt[name].isNullOrBlank())
         }
-        assertEquals("Arts, literature & music (Portuguese)", en[resName("packs.wiki-arts-pt-150kc-r2.label")])
-        assertEquals("Artes, literatura e música (inglês)", pt[resName("packs.wiki-arts-en-150kc-r2.label")])
+        assertEquals("Arts, literature & music (Portuguese)", en[resName("packs.wiki-arts-pt-topic-r2.label")])
+        assertEquals("Artes, literatura e música (inglês)", pt[resName("packs.wiki-arts-en-topic-r2.label")])
         val helper = File("../app/src/main/java/team/sopa/boar/ui/I18n.kt").readText()
         assertTrue(helper.contains("\"packs.\${asset.id}.label\""))
         val setup = File("../app/src/main/java/team/sopa/boar/ui/setup/SetupScreen.kt").readText()
