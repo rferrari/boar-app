@@ -67,15 +67,19 @@ class PassageRerank internal constructor(private val packs: List<OpenPack>, priv
          * The first [topK] of [ordered] with at most [max] passages of one article (same title, case and spaces
          * ignored): the same article in several packs filled the sources and pushed out the one with the answer
          * ("capital de Minas Gerais" with the 11 Portuguese packs, Dec 8). Passages over the cap fill places nothing
-         * else takes.
+         * else takes. A passage [later] says is in another language goes after every passage in the question's.
          */
-        fun capPerArticle(ordered: List<Chunk>, topK: Int, max: Int = MAX_PER_ARTICLE): List<Chunk> {
+        fun capPerArticle(ordered: List<Chunk>, topK: Int, max: Int = MAX_PER_ARTICLE, later: (Chunk) -> Boolean = { false }): List<Chunk> {
             val count = HashMap<String, Int>()
             val (kept, over) = ordered.partition { c ->
                 val key = c.title.trim().lowercase()
                 (count[key] ?: 0).let { n -> count[key] = n + 1; n < max }
             }
-            return (kept.take(topK) + over).take(topK)
+            // [later]: another language's passages (PackLanguageOrder) only fill what the question's language leaves, its
+            // passages over the cap included (CodeRabbit, PR 167).
+            val (keptLater, keptFirst) = kept.partition(later)
+            val (overLater, overFirst) = over.partition(later)
+            return (keptFirst + overFirst + keptLater + overLater).take(topK)
         }
 
         /**
