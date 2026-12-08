@@ -18,14 +18,14 @@ class SetupKnowledgeTest {
     }
 
     @Test fun `the Encyclopedia adds exactly the Wikipedia pack, as the catalog sizes it`() {
-        val extra = SetupKnowledge.extraBytes(packs("full"), packs("encyclopedia"))
+        val extra = SetupKnowledge.extraBytes(packs("full"), packs("essential"))
         assertEquals(catalog.byId("wiki-vital5-en-5500c-r2")!!.sizeBytes, extra)
         // The r2 Vital Articles pack (whole articles up to 5,500 characters, gap-filled Dec 6): about 405 MB.
         assertTrue(extra in 380_000_000L..430_000_000L)
     }
 
     @Test fun `for a Portuguese user the Encyclopedia adds the Portuguese core and not the English core`() {
-        val tier = catalog.tier("encyclopedia")!!
+        val tier = catalog.tier("essential")!!
         val pt = tier.packIdsFor("pt").mapNotNull(catalog::byId)
         val extra = SetupKnowledge.extraBytes(packs("full"), pt)
         assertEquals(catalog.byId("wiki-core-pt-6000c-r2")!!.sizeBytes, extra)
@@ -39,7 +39,7 @@ class SetupKnowledgeTest {
     }
 
     @Test fun `a package's size is its packs alone, without the models or the picked topics`() {
-        val pt = catalog.tier("encyclopedia")!!.packIdsFor("pt").mapNotNull(catalog::byId)
+        val pt = catalog.tier("essential")!!.packIdsFor("pt").mapNotNull(catalog::byId)
         val withModels = pt + catalog.models.filter { it.kind != AssetKind.CORPUS }.take(2)
         val expected = catalog.byId("wiki-core-pt-6000c-r2")!!.sizeBytes
         assertEquals(expected, SetupKnowledge.packsBytes(withModels))
@@ -59,7 +59,7 @@ class SetupKnowledgeTest {
     }
 
     @Test fun `the button's total is the package's packs plus the picked topics, each counted once, no models`() {
-        val tier = catalog.tier("encyclopedia")!!.packIdsFor("pt").mapNotNull(catalog::byId)
+        val tier = catalog.tier("essential")!!.packIdsFor("pt").mapNotNull(catalog::byId)
         val topic = catalog.byId("wiki-arts-pt-topic-r2")!!
         val models = catalog.models.filter { it.kind != AssetKind.CORPUS }.take(2)
         assertEquals(SetupKnowledge.packsBytes(tier) + topic.sizeBytes, SetupKnowledge.packsBytes(tier, listOf(topic, tier[0])))

@@ -22,10 +22,10 @@ class EssentialPackTest {
     private val catalog = Catalog.parse(catalogText)
     private fun packs(tier: String) = catalog.tier(tier)!!.corpusPackIds.mapNotNull(catalog::byId)
 
-    @Test fun `a phone without room for the Encyclopedia gets the Essential knowledge pack`() {
-        // Setup's Essential package is the catalog tier "full" (SetupViewModel's SetupPackage).
+    @Test fun `a phone without room for the Essential package gets the Basic knowledge pack`() {
+        // Setup's Basic package is the catalog tier "full" (SetupViewModel's SetupPackage; Essential before the 1M packs).
         val vm = File("../app/src/main/java/team/sopa/boar/setup/SetupViewModel.kt").readText()
-        assertTrue(vm.contains("ESSENTIAL(\"essential\", \"full\")"))
+        assertTrue(vm.contains("BASIC(\"basic\", \"full\")"))
         val essential = packs("full")
         assertEquals(listOf("wiki-essential-en-5500c-r2"), essential.map { it.id })
         assertEquals("sqlite-pack", essential.single().format)
@@ -37,11 +37,11 @@ class EssentialPackTest {
         assertTrue(essential.single().sizeBytes in 1_000_000L..60_000_000L)
     }
 
-    @Test fun `the Encyclopedia is the Vital Articles pack, or the Portuguese core for Portuguese users, without Essential`() {
+    @Test fun `the Essential package is the Vital Articles pack, or the Portuguese core for Portuguese users, without the small pack`() {
         // adam, Dec 8: all 999 Essential articles are in the Vital Articles pack, the same text, so the Encyclopedia
         // downloaded and searched them twice; a Portuguese setup doesn't get the English Essential either.
-        assertEquals(listOf("wiki-vital5-en-5500c-r2"), packs("encyclopedia").map { it.id })
-        assertEquals(listOf("wiki-core-pt-6000c-r2"), catalog.tier("encyclopedia")!!.corpusPackIdsByLanguage["pt"])
+        assertEquals(listOf("wiki-vital5-en-5500c-r2"), packs("essential").map { it.id })
+        assertEquals(listOf("wiki-core-pt-6000c-r2"), catalog.tier("essential")!!.corpusPackIdsByLanguage["pt"])
     }
 
     @Test fun `corpus-full and corpus-standard are no longer offered or downloaded`() {

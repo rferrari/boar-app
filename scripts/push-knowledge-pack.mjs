@@ -6,17 +6,18 @@
 //
 // The app reads its corpus/ folder when it starts (BoarServices.reloadPacks runs only after an in-app download or
 // removal): force-stop BOAR and open it again to search the pushed pack.
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { createReadStream, existsSync } from "node:fs";
 import { basename } from "node:path";
-import { DEFAULT_PACKAGE, isDebuggable, isPackageListed, parseAdbDevices, selectDevice } from "./lib/adb-lib.mjs";
+import { DEFAULT_PACKAGE, isDebuggable, isPackageListed, parseAdbDevices, parseSha256sum, selectDevice } from "./lib/adb-lib.mjs";
 
 const fail = (msg) => {
   console.error(`✗ ${msg}`);
   process.exit(1);
 };
 const adb = (serial, ...args) => execFileSync("adb", ["-s", serial, ...args], { encoding: "utf8", maxBuffer: 1024 * 1024 * 1024 });
+const adbQuiet = (serial, ...args) => { try { return adb(serial, ...args); } catch { return ""; } };
 
 const args = process.argv.slice(2);
 const optionValue = (flag) => { const i = args.indexOf(flag); return i >= 0 ? args[i + 1] : undefined; };
@@ -43,9 +44,17 @@ execFileSync("adb", ["-s", serial, "push", file, tmp], { stdio: "inherit" });
 adb(serial, "shell", `cat ${tmp} | run-as ${PACKAGE} sh -c 'umask 077; mkdir -p files/corpus && cat > files/corpus/${name}'`);
 adb(serial, "shell", `rm -f ${tmp}`);
 
-const local = createHash("sha256").update(readFileSync(file)).digest("hex");
-const remote = createHash("sha256")
-  .update(execFileSync("adb", ["-s", serial, "exec-out", `run-as ${PACKAGE} cat files/corpus/${name}`], { maxBuffer: 1024 * 1024 * 1024 }))
-  .digest("hex");
+// Both hashes as streams: a 1M pack is over 4 GB, more than one Node buffer (ERR_FS_FILE_TOO_LARGE, Dec 8).
+const streamHash = (stream) => new Promise((resolve, reject) => {
+  const h = createHash("sha256");
+  stream.on("data", (b) => h.update(b)).on("end", () => resolve(h.digest("hex"))).on("error", reject);
+});
+const local = await streamHash(createReadStream(file));
+// The phone hashes its own copy (toybox sha256sum); without one, the copy is read back through adb.
+let remote = parseSha256sum(adbQuiet(serial, "shell", `run-as ${PACKAGE} sha256sum files/corpus/${name}`));
+if (!remote) {
+  const child = spawn("adb", ["-s", serial, "exec-out", `run-as ${PACKAGE} cat files/corpus/${name}`]);
+  remote = await streamHash(child.stdout);
+}
 if (local !== remote) fail("the copy on the phone doesn't match; try again");
 console.log(`✓ ${name} is on the phone (sha256 ${local.slice(0, 16)}…). Force-stop BOAR and open it again to search it.`);

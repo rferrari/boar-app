@@ -489,10 +489,12 @@
     <string name="flows_onboarding_step3Sub" formatted="false">This is the only time BOAR uses the internet.</string>
     <string name="flows_onboarding_indexTitle" formatted="false">Organizing BOAR’s library</string>
     <string name="flows_onboarding_indexSub" formatted="false">BOAR is sorting the articles in its knowledge packs so it can find them fast. It only reads what it just downloaded, never your photos or files. No internet needed.</string>
+    <string name="flows_onboarding_package_basic_name" formatted="false">Basic</string>
+    <string name="flows_onboarding_package_basic_body" formatted="false">About 1,000 Wikipedia articles, for phones short on space.</string>
     <string name="flows_onboarding_package_essential_name" formatted="false">Essential</string>
-    <string name="flows_onboarding_package_essential_body" formatted="false">Answer and search models, plus core Wikipedia collections.</string>
+    <string name="flows_onboarding_package_essential_body" formatted="false">50,000 key Wikipedia articles, chosen by Wikipedia\'s editors.</string>
     <string name="flows_onboarding_package_encyclopedia_name" formatted="false">Encyclopedia</string>
-    <string name="flows_onboarding_package_encyclopedia_body" formatted="false">50,000 Wikipedia articles, Essential\'s included, for broader questions.</string>
+    <string name="flows_onboarding_package_encyclopedia_body" formatted="false">The million most-read Wikipedia articles, for almost any question.</string>
     <string name="flows_onboarding_recommended" formatted="false">Recommended</string>
     <string name="flows_onboarding_recommended_fast" formatted="false">Fast</string>
     <string name="flows_onboarding_recommended_default" formatted="false">Recommended</string>
@@ -690,8 +692,11 @@
     <string name="nav_knowledge" formatted="false">Knowledge</string>
     <!-- Knowledge packs: packs.<catalog id>.description (adam, Dec 7). The catalog keeps the English as the fallback. -->
     <string name="packs_wiki__essential__en__5500c__r2_description" formatted="false">The core of human knowledge, from world history to science, health and the arts. Small enough for any phone.</string>
-    <string name="packs_wiki__vital5__en__5500c__r2_description" formatted="false">A whole encyclopedia in your pocket. History, science, people, places and the arts, chosen by Wikipedia\'s editors.</string>
-    <string name="packs_wiki__core__pt__6000c__r2_description" formatted="false">A whole encyclopedia in Portuguese, with extra depth on Brazil, Portugal and the Portuguese-speaking world.</string>
+    <string name="packs_wiki__essential__pt__6000c__r2_description" formatted="false">The core of human knowledge in Portuguese, from world history to science, health and the arts. Small enough for any phone.</string>
+    <string name="packs_wiki__vital5__en__5500c__r2_description" formatted="false">Wikipedia\'s most important articles, chosen by its editors. History, science, people, places and the arts.</string>
+    <string name="packs_wiki__top1m__en__5500c__r2_description" formatted="false">The million most-read English Wikipedia articles, for almost any question.</string>
+    <string name="packs_wiki__core__pt__6000c__r2_description" formatted="false">Wikipedia\'s most important articles in Portuguese, with extra depth on Brazil, Portugal and the Portuguese-speaking world.</string>
+    <string name="packs_wiki__all__pt__6000c__r2_description" formatted="false">A million Portuguese Wikipedia articles, for almost any question.</string>
     <string name="packs_wiki__arts__en__topic__r2_description" formatted="false">Films, bands, books, painters and landmark buildings. The stories behind the artists you love.</string>
     <string name="packs_wiki__arts__pt__topic__r2_description" formatted="false">Musicians, writers, painters and telenovelas from Brazil and the world, plus classics by Machado de Assis and José de Alencar in full.</string>
     <string name="packs_wiki__business__en__topic__r2_description" formatted="false">How markets, inflation, banking and trade really work, and the companies and people behind them.</string>
@@ -713,9 +718,12 @@
     <string name="packs_mixed__survival__en__topic__r2_description" formatted="false">Be ready when it matters. First aid, water, shelter and outdoor skills for disasters. In an emergency, call for help first.</string>
     <string name="packs_wiki__vida__pratica__pt__topic__r2_description" formatted="false">Civil defence, gardening, beekeeping, soil and the home. Know-how for everyday life.</string>
     <!-- Knowledge pack titles in the app's language: packs.<catalog id>.label (adam, Dec 7). The catalog label is the fallback. -->
-    <string name="packs_wiki__essential__en__5500c__r2_label" formatted="false">Essential Wikipedia articles (+1,000 articles)</string>
+    <string name="packs_wiki__essential__en__5500c__r2_label" formatted="false">Wikipedia (+1,000 articles)</string>
+    <string name="packs_wiki__essential__pt__6000c__r2_label" formatted="false">Wikipedia in Portuguese (+1,000 articles)</string>
     <string name="packs_wiki__vital5__en__5500c__r2_label" formatted="false">Wikipedia Vital Articles (+49,000 articles)</string>
+    <string name="packs_wiki__top1m__en__5500c__r2_label" formatted="false">Wikipedia, most read (+1 million articles)</string>
     <string name="packs_wiki__core__pt__6000c__r2_label" formatted="false">Wikipedia in Portuguese (+50,000 articles)</string>
+    <string name="packs_wiki__all__pt__6000c__r2_label" formatted="false">Wikipedia in Portuguese (+1 million articles)</string>
     <string name="packs_wiki__arts__en__topic__r2_label" formatted="false">Arts, literature &amp; music (English)</string>
     <string name="packs_wiki__arts__pt__topic__r2_label" formatted="false">Arts, literature &amp; music (Portuguese)</string>
     <string name="packs_wiki__business__en__topic__r2_label" formatted="false">Business &amp; money (English)</string>

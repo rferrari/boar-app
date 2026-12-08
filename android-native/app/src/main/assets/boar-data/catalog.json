@@ -212,7 +212,7 @@
       "kind": "corpus",
       "language": "en",
       "format": "sqlite-pack",
-      "label": "Essential Wikipedia articles (+1,000 articles)",
+      "label": "Wikipedia (+1,000 articles)",
       "filename": "corpus/wiki-essential-en-5500c-r2-2026.12.sqlite",
       "sizeBytes": 8495104,
       "sha256": "45c54df51fbd16b1e3394e8a87c8b080f3b6b7e0216c834bb125fe119e96e217",
@@ -220,6 +220,22 @@
       "fallbackUrl": "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/wiki-essential-en-5500c-r2-2026.12.sqlite",
       "license": "CC BY-SA 4.0 (Wikipedia)",
       "description": "The core of human knowledge, from world history to science, health and the arts. Small enough for any phone.",
+      "required": false,
+      "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
+    },
+    {
+      "id": "wiki-essential-pt-6000c-r2",
+      "kind": "corpus",
+      "language": "pt",
+      "format": "sqlite-pack",
+      "label": "Wikipedia in Portuguese (+1,000 articles)",
+      "filename": "corpus/wiki-essential-pt-6000c-r2-2026.12.sqlite",
+      "sizeBytes": 8732672,
+      "sha256": "ab9efad60959c1d0426a4e462d45d5c37149f8faa740535e70c68dfe6c447d6c",
+      "sourceUrl": "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/wiki-essential-pt-6000c-r2-2026.12.sqlite",
+      "fallbackUrl": "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/wiki-essential-pt-6000c-r2-2026.12.sqlite",
+      "license": "CC BY-SA 4.0 (Wikipedia)",
+      "description": "The core of human knowledge in Portuguese, from world history to science, health and the arts. Small enough for any phone.",
       "required": false,
       "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
     },
@@ -235,7 +251,22 @@
       "sourceUrl": "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/wiki-vital5-en-5500c-r2-2026.12.sqlite",
       "fallbackUrl": "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/wiki-vital5-en-5500c-r2-2026.12.sqlite",
       "license": "CC BY-SA 4.0 (Wikipedia)",
-      "description": "A whole encyclopedia in your pocket. History, science, people, places and the arts, chosen by Wikipedia's editors.",
+      "description": "Wikipedia's most important articles, chosen by its editors. History, science, people, places and the arts.",
+      "required": false,
+      "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
+    },
+    {
+      "id": "wiki-top1m-en-5500c-r2",
+      "kind": "corpus",
+      "language": "en",
+      "format": "sqlite-pack",
+      "label": "Wikipedia, most read (+1 million articles)",
+      "filename": "corpus/wiki-top1m-en-5500c-r2-2026.12.sqlite",
+      "sizeBytes": 7215595520,
+      "sha256": "d6916bcff49b37d5208785be4b19c604c9be1c743995edb9f279d4c9112de56e",
+      "sourceUrl": "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/wiki-top1m-en-5500c-r2-2026.12.sqlite",
+      "license": "CC BY-SA 4.0 (Wikipedia)",
+      "description": "The million most-read English Wikipedia articles, for almost any question.",
       "required": false,
       "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
     },
@@ -251,7 +282,22 @@
       "sourceUrl": "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/wiki-core-pt-6000c-r2-2026.12.sqlite",
       "fallbackUrl": "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/wiki-core-pt-6000c-r2-2026.12.sqlite",
       "license": "CC BY-SA 4.0 (Wikipedia)",
-      "description": "A whole encyclopedia in Portuguese, with extra depth on Brazil, Portugal and the Portuguese-speaking world.",
+      "description": "Wikipedia's most important articles in Portuguese, with extra depth on Brazil, Portugal and the Portuguese-speaking world.",
+      "required": false,
+      "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
+    },
+    {
+      "id": "wiki-all-pt-6000c-r2",
+      "kind": "corpus",
+      "language": "pt",
+      "format": "sqlite-pack",
+      "label": "Wikipedia in Portuguese (+1 million articles)",
+      "filename": "corpus/wiki-all-pt-6000c-r2-2026.12.sqlite",
+      "sizeBytes": 4270882816,
+      "sha256": "0f2393b08d25558a0a78727f06b9e2f466eccfcc2af17ad16a08570cdabfdb35",
+      "sourceUrl": "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/wiki-all-pt-6000c-r2-2026.12.sqlite",
+      "license": "CC BY-SA 4.0 (Wikipedia)",
+      "description": "A million Portuguese Wikipedia articles, for almost any question.",
       "required": false,
       "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
     },
@@ -589,7 +635,12 @@
       "description": "+ Wikipedia's 1,000 core articles (Vital Articles level 3) in a knowledge pack (~8.5MB extra download).",
       "corpusPackIds": [
         "wiki-essential-en-5500c-r2"
-      ]
+      ],
+      "corpusPackIdsByLanguage": {
+        "pt": [
+          "wiki-essential-pt-6000c-r2"
+        ]
+      }
     },
     {
       "id": "full",
@@ -597,18 +648,36 @@
       "description": "+ Wikipedia's 1,000 core articles (Vital Articles level 3) in a knowledge pack (~8.5MB extra download).",
       "corpusPackIds": [
         "wiki-essential-en-5500c-r2"
-      ]
+      ],
+      "corpusPackIdsByLanguage": {
+        "pt": [
+          "wiki-essential-pt-6000c-r2"
+        ]
+      }
     },
     {
-      "id": "encyclopedia",
-      "label": "Encyclopedia",
-      "description": "Wikipedia's ~50,000 Vital Articles, which hold every Essential article (~405MB download; Portuguese users get the Portuguese core instead, ~344MB).",
+      "id": "essential",
+      "label": "Essential",
+      "description": "Wikipedia's ~50,000 Vital Articles, chosen by its editors (~405MB download; Portuguese users get the Portuguese core instead, ~344MB).",
       "corpusPackIds": [
         "wiki-vital5-en-5500c-r2"
       ],
       "corpusPackIdsByLanguage": {
         "pt": [
           "wiki-core-pt-6000c-r2"
+        ]
+      }
+    },
+    {
+      "id": "encyclopedia",
+      "label": "Encyclopedia",
+      "description": "The million most-read Wikipedia articles (a large download, several GB; Portuguese users get almost all of Portuguese Wikipedia, ~4.3GB).",
+      "corpusPackIds": [
+        "wiki-top1m-en-5500c-r2"
+      ],
+      "corpusPackIdsByLanguage": {
+        "pt": [
+          "wiki-all-pt-6000c-r2"
         ]
       }
     }

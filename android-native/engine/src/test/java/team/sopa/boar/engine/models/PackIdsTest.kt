@@ -12,6 +12,7 @@ import java.io.File
  * (packs.<id>.description, as personalities.<id>.description), and the Portuguese core is offered to Portuguese users.
  */
 class PackIdsTest {
+    private val GITHUB_ASSET_MAX = 2L * 1024 * 1024 * 1024
     private val catalog = Catalog.parse(File("../app/src/main/assets/boar-data/catalog.json").readText())
     private val packs get() = catalog.corpusCatalog.filter { it.format == "sqlite-pack" }
 
@@ -27,6 +28,7 @@ class PackIdsTest {
         assertEquals(
             setOf(
                 "wiki-essential-en-5500c-r2", "wiki-vital5-en-5500c-r2", "wiki-core-pt-6000c-r2",
+                "wiki-top1m-en-5500c-r2", "wiki-all-pt-6000c-r2", "wiki-essential-pt-6000c-r2",
                 "wiki-arts-en-topic-r2", "wiki-arts-pt-topic-r2", "wiki-business-en-topic-r2", "wiki-business-pt-topic-r2",
                 "mixed-farming-en-topic-r2", "mixed-food-pt-topic-r2", "wiki-geography-en-topic-r2", "wiki-geography-pt-topic-r2",
                 "wiki-history-en-topic-r2", "wiki-history-pt-topic-r2", "mixed-home-diy-en-topic-r2", "law-lusophone-pt-topic-r2",
@@ -39,7 +41,9 @@ class PackIdsTest {
             assertTrue(p.id, p.id.matches(scheme))
             assertEquals(p.id, "corpus/${p.id}-2026.12.sqlite", p.filename)
             assertEquals(p.id, "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/${p.id}-2026.12.sqlite", p.sourceUrl)
-            assertEquals(p.id, "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/${p.id}-2026.12.sqlite", p.fallbackUrl)
+            // A GitHub release asset holds at most 2 GB: the 1M packs are on Hugging Face only (adam, Dec 8).
+            if (p.sizeBytes > GITHUB_ASSET_MAX) assertEquals(p.id, null, p.fallbackUrl)
+            else assertEquals(p.id, "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/${p.id}-2026.12.sqlite", p.fallbackUrl)
         }
         // A clean break: no old id is left in a tier.
         catalog.tiers.flatMap { it.corpusPackIds + it.corpusPackIdsByLanguage.values.flatten() }.forEach { assertTrue(it, catalog.byId(it) != null) }
@@ -92,20 +96,21 @@ class PackIdsTest {
         assertTrue(helper.contains("\"packs.\${asset.id}.description\""))
     }
 
-    @Test fun `the Portuguese core is in the catalog and replaces the English core in a Portuguese user's Encyclopedia`() {
+    @Test fun `the Portuguese core is in the catalog and replaces the English core in a Portuguese user's Essential`() {
         val core = catalog.byId("wiki-core-pt-6000c-r2")!!
         assertEquals(AssetKind.CORPUS, core.kind)
         assertEquals("2abe5d28941b0bc251c5a26826770faf4092e90ffed412128b0e76deae8fe28c", core.sha256)
         assertEquals(343_728_128L, core.sizeBytes)
         assertEquals("sqlite-pack", core.format)
         assertFalse(core.required)
-        val encyclopedia = catalog.tier("encyclopedia")!!
+        val encyclopedia = catalog.tier("essential")!!
         assertEquals(listOf("wiki-core-pt-6000c-r2"), encyclopedia.packIdsFor("pt"))
         assertEquals(encyclopedia.packIdsFor("pt"), encyclopedia.packIdsFor("pt-BR"))
         assertEquals(listOf("wiki-vital5-en-5500c-r2"), encyclopedia.packIdsFor("en"))
         assertEquals(encyclopedia.packIdsFor("en"), encyclopedia.packIdsFor(null))
-        // Essential stays the small English pack in every language.
-        assertEquals(listOf("wiki-essential-en-5500c-r2"), catalog.tier("full")!!.packIdsFor("pt"))
+        // Basic (tier "full") has its own small Portuguese pack since Dec 8; English stays the English one.
+        assertEquals(listOf("wiki-essential-pt-6000c-r2"), catalog.tier("full")!!.packIdsFor("pt"))
+        assertEquals(listOf("wiki-essential-en-5500c-r2"), catalog.tier("full")!!.packIdsFor("en"))
         // Setup asks the tier for the user's language.
         val vm = File("../app/src/main/java/team/sopa/boar/setup/SetupViewModel.kt").readText()
         assertTrue(vm.contains(".packIdsFor(setupLanguage())"))

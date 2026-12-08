@@ -20,7 +20,7 @@ class PackTopicTest {
     }
 
     @Test fun `the encyclopedia packs share one topic, general`() {
-        for (id in listOf("wiki-essential-en-5500c-r2", "wiki-vital5-en-5500c-r2", "wiki-core-pt-6000c-r2"))
+        for (id in listOf("wiki-essential-en-5500c-r2", "wiki-vital5-en-5500c-r2", "wiki-core-pt-6000c-r2", "wiki-top1m-en-5500c-r2", "wiki-all-pt-6000c-r2", "wiki-essential-pt-6000c-r2"))
             assertEquals(PackTopic.GENERAL, PackTopic.key(id))
     }
 
@@ -47,7 +47,7 @@ class PackTopicTest {
         val packs = catalog.corpusCatalog
         assertEquals(packs, PackTopic.filter(packs, null))
         assertEquals(listOf("wiki-arts-en-topic-r2", "wiki-arts-pt-topic-r2"), PackTopic.filter(packs, "arts").map { it.id }.sorted())
-        assertEquals(setOf("wiki-essential-en-5500c-r2", "wiki-vital5-en-5500c-r2", "wiki-core-pt-6000c-r2"), PackTopic.filter(packs, PackTopic.GENERAL).map { it.id }.toSet())
+        assertEquals(setOf("wiki-essential-en-5500c-r2", "wiki-vital5-en-5500c-r2", "wiki-core-pt-6000c-r2", "wiki-top1m-en-5500c-r2", "wiki-all-pt-6000c-r2", "wiki-essential-pt-6000c-r2"), PackTopic.filter(packs, PackTopic.GENERAL).map { it.id }.toSet())
         // Several topics at once; none keeps all.
         assertEquals(listOf("wiki-arts-en-topic-r2", "wiki-arts-pt-topic-r2", "wiki-sports-en-topic-r2", "wiki-sports-pt-topic-r2"),
             PackTopic.filter(packs, setOf("arts", "sports")).map { it.id }.sorted())
