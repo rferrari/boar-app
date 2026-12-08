@@ -45,9 +45,9 @@ class PackDescriptionsTest {
     fun `the safety notes stay`() {
         val en = descriptions("values")
         val pt = descriptions("values-pt")
-        assertTrue(en.getValue("law__lusophone__pt__150kc__r2").contains("Not legal advice"))
-        assertTrue(pt.getValue("law__lusophone__pt__150kc__r2").contains("Não é aconselhamento jurídico"))
-        assertTrue(en.getValue("mixed__survival__en__150kc__r2").contains("call for help first"))
-        assertTrue(pt.getValue("mixed__survival__en__150kc__r2").contains("peça socorro primeiro"))
+        assertTrue(en.getValue("law__lusophone__pt__topic__r2").contains("Not legal advice"))
+        assertTrue(pt.getValue("law__lusophone__pt__topic__r2").contains("Não é aconselhamento jurídico"))
+        assertTrue(en.getValue("mixed__survival__en__topic__r2").contains("call for help first"))
+        assertTrue(pt.getValue("mixed__survival__en__topic__r2").contains("peça socorro primeiro"))
     }
 }
