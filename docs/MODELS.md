@@ -12,16 +12,18 @@ Face URLs pinned to a commit), size, SHA-256 and license.
 
 | Model | Params | Quant | Size | License | In the app |
 |---|---|---|---|---|---|
-| [Qwen3-4B-Instruct-2507](https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF) | 4B dense | Q4_K_M | 2.50 GB | Apache-2.0 | Setup default on 12 GB phones: "Recommended · best answers" |
+| [Qwen3-4B-Instruct-2507](https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF) | 4B dense | Q4_K_M | 2.50 GB | Apache-2.0 | Setup default on 12 GB phones, outside Portuguese: "Recommended · best answers" |
 | [LFM2.5-8B-A1B](https://huggingface.co/LiquidAI/LFM2.5-8B-A1B-GGUF) | 8B mixture of experts, about 1B active | Q4_K_M | 5.16 GB | LFM Open License v1.0 | On 12 GB phones: "Recommended · fast" |
-| [Qwen3-1.7B](https://huggingface.co/unsloth/Qwen3-1.7B-GGUF) | 1.7B dense, thinking off | Q4_K_M | 1.11 GB | Apache-2.0 | Setup default on phones under 12 GB: "Recommended · light" |
+| [Qwen3-1.7B](https://huggingface.co/unsloth/Qwen3-1.7B-GGUF) | 1.7B dense, thinking off | Q4_K_M | 1.11 GB | Apache-2.0 | Setup default on phones under 12 GB, outside Portuguese: "Recommended · light" |
+| [LFM3-1.7B-BR](https://huggingface.co/bartowski/fabriciocarraro_LFM3-1.7B-BR-GGUF) ([Fabrício Carraro](https://huggingface.co/fabriciocarraro/LFM3-1.7B-BR), from Liquid AI's LFM3-1.7B) | 1.7B, tuned for Brazilian Portuguese | Q4_K_M | 1.12 GB | LFM Open License v1.0 | Setup default for Portuguese, on every phone (since 2.2). Needs llama.cpp with `lfm3` (BOAR's from Dec 8 2026) |
 | [Qwen2.5-1.5B-Instruct](https://huggingface.co/bartowski/Qwen2.5-1.5B-Instruct-GGUF) | 1.5B dense | Q4_K_M | 0.99 GB | Apache-2.0 | Listed; the earlier compact model |
 | [Ling-3.0-tiny](https://huggingface.co/bartowski/Ling-3.0-tiny-GGUF) ([inclusionAI](https://huggingface.co/inclusionAI/Ling-3.0-tiny)) | 7.9B mixture of experts, about 1.3B active | Q4_0 | 4.62 GB | MIT | Listed, no badge; an option for 12 GB phones |
 | [Gemma 4 E4B](https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf) | about 4B effective | QAT Q4_0 | 5.15 GB | Apache-2.0 | Listed, no badge |
 | [Qwen2.5-7B-Instruct](https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF) | 7B dense | Q4_K_M | 4.68 GB | Apache-2.0 | Listed, no badge |
 | [Phi-3.5-mini-instruct](https://huggingface.co/bartowski/Phi-3.5-mini-instruct-GGUF) | 3.8B dense | Q4_K_M | 2.39 GB | MIT | Hidden from the catalog |
 
-The 12 GB line is a RAM reading: Android reports about 10.7 GB on a 12 GB phone and
+For a Portuguese setup, `SetupModel.recommended` picks LFM3-1.7B-BR first, on any phone it fits; RAM decides only
+for the other languages. The 12 GB line is a RAM reading: Android reports about 10.7 GB on a 12 GB phone and
 about 7.3 GB on an 8 GB phone, so setup recommends the 4B when it reads 10 GiB or more
 (`SetupModel.recommended` in
 `android-native/engine/src/main/java/team/sopa/boar/engine/models/SetupModel.kt`). The
@@ -55,9 +57,9 @@ downloads it. Knowledge packs must be embedded with this exact file (checked by 
 Its similarity floors are its own (`SearchModelFloors.GRANITE_R2`), picked by that SHA-256.
 
 Memory: about 186 MB resident once loaded, and about 200 MB after a 512-token text (bge-small, the 2.x model: 43 and
-56 MB). Unpatched llama.cpp would also keep a logits buffer of vocabulary × tokens × 4 bytes, about 350 MB for r2's
-180,000-token vocabulary; BOAR's build-time patch 1 (`engine/src/main/cpp/llama-patches.cmake`) gives a pooled
-embeddings context no logits buffer. The embeddings are bit-identical with and without it.
+56 MB). Older llama.cpp also kept a logits buffer of vocabulary × tokens × 4 bytes, about 350 MB for r2's
+180,000-token vocabulary; llama.cpp leaves that buffer out for a pooled embeddings context since BOAR's Dec 2026 update
+(BOAR patched it at build time before, `engine/src/main/cpp/llama-patches.cmake`).
 
 ## Local knowledge base and retrieval index
 

@@ -156,7 +156,8 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
         // A model too big for this phone isn't offered (adam, Dec 3), unless it's already on the phone.
         val answer = SetupModel.forSetup(services.catalog.setupModels.filter { it.engine == null && it.id !in added }, ram,
             services.catalog.setupModels.filter { services.fileOf(it).isFile }.map { it.id }.toSet())
-        val rec = SetupModel.recommended(services.catalog.answerModels, ram)
+        // The setup language's own model for a Portuguese user (LFM3-1.7B-BR, adam Dec 8), else Qwen3 by RAM.
+        val rec = SetupModel.recommended(services.catalog.setupModels, ram, setupLanguage())
         _state.update { it.copy(totalRamBytes = ram, models = answer, recommendedId = rec?.id, chosenId = rec?.id, pages = guidePages()) }
         unfinished = restore()
         openedEarlyAtStart = _state.value.openedEarly
@@ -391,7 +392,11 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
         save()
     }
 
-    fun next() = setStep(minOf(_state.value.step + 1, 3))
+    /** Also refreshes the recommendation: a language picked on the welcome page picks its own model (LFM3-BR for pt). */
+    fun next() {
+        refreshPlans()
+        setStep(minOf(_state.value.step + 1, 3))
+    }
 
     /**
      * Step 2's Continue (rc3, spec §7): with room for the Encyclopedia there's nothing to choose, so it downloads it
@@ -470,6 +475,11 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
         // The pills follow the setup language: a pick from the other language is dropped.
         val offered = PackTopic.offered(services.catalog, setupLanguage())
         _state.update { s -> s.copy(topics = offered, topicIds = s.topicIds.filterTo(HashSet()) { id -> offered.any { it.id == id } }) }
+        // The recommended answer model follows a language change on the welcome page, until the user picks one.
+        _state.update { s ->
+            val rec = SetupModel.recommended(services.catalog.setupModels, s.totalRamBytes, setupLanguage())?.id ?: s.recommendedId
+            s.copy(recommendedId = rec, chosenId = if (answerChosen) s.chosenId else rec)
+        }
         val free = freeBytes()
         val plans = SetupPackage.entries.map { p ->
             val assets = assetsOf(p)

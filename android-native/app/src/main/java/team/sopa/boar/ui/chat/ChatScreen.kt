@@ -394,6 +394,8 @@ private fun ConnectionLine(online: Boolean, model: String, busy: Boolean = false
 private fun ConnectionSheet(online: Boolean, busy: Boolean, onCatalog: () -> Unit, onClose: () -> Unit) {
     val c = Boar.colors
     val models: team.sopa.boar.models.ModelsViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
+    // The chat's own view model (the activity's), so a switch here renames the header: it kept the old name (F3, Dec 8).
+    val chat = androidx.lifecycle.viewmodel.compose.viewModel<team.sopa.boar.chat.ChatViewModel>()
     val ms by models.state.collectAsState()
     LaunchedEffect(Unit) { models.refresh() }
     androidx.compose.material3.ModalBottomSheet(onDismissRequest = onClose, sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -413,7 +415,7 @@ private fun ConnectionSheet(online: Boolean, busy: Boolean, onCatalog: () -> Uni
             installed.forEach { a ->
                 val active = a.id == ms.activeLlm
                 Row(Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).clip(RoundedCornerShape(10.dp))
-                    .clickable(enabled = !active && !busy && ms.activating == null, role = androidx.compose.ui.semantics.Role.Button) { models.use(a); onClose() }
+                    .clickable(enabled = !active && !busy && ms.activating == null, role = androidx.compose.ui.semantics.Role.Button) { models.use(a) { chat.refreshModel() }; onClose() }
                     .padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(if (active) "✓" else " ", style = Boar.type.body, color = c.textAccentEmerald, modifier = Modifier.widthIn(min = 16.dp))
                     Text(a.shortName, style = Boar.type.body, color = if (active) c.textAccentEmerald else c.textPrimary, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,

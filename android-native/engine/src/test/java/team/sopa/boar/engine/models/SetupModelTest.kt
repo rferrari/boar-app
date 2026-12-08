@@ -86,4 +86,20 @@ class SetupModelTest {
         assertEquals(list, SetupModel.forSetup(list, ram(7.3), present = setOf("lfm")))
         assertEquals(list, SetupModel.forSetup(list, ram(10.7), present = emptySet()))
     }
+
+    @Test fun `the light model's memory note shows only when memory picked it, not the setup language`() {
+        assertTrue(SetupModel.compactForMemory(small))
+        assertFalse(SetupModel.compactForMemory(small.copy(language = "pt")))
+        assertFalse(SetupModel.compactForMemory(big))
+        assertFalse(SetupModel.compactForMemory(null))
+    }
+
+    @Test fun `setup's Start refreshes the recommendation, so a language picked on the welcome page reaches the model page`() {
+        val vm = java.io.File("../app/src/main/java/team/sopa/boar/setup/SetupViewModel.kt").readText()
+        val marker = "fun next() "
+        assertTrue(vm.contains(marker))
+        assertTrue(vm.substringAfter(marker).substringBefore("\n    fun ").contains("refreshPlans()"))
+        val screen = java.io.File("../app/src/main/java/team/sopa/boar/ui/setup/SetupScreen.kt").readText()
+        assertTrue(screen.contains("SetupModel.compactForMemory(rec)"))
+    }
 }

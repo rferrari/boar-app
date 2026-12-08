@@ -4,6 +4,10 @@ package team.sopa.boar.engine.models
 object PackLanguage {
     enum class Filter { ALL, PT, EN }
 
+    /** The Knowledge page's filter at first: the app's language (adam, Dec 8), PT for Portuguese, EN for any other. */
+    fun defaultFor(appLanguage: String?): Filter =
+        if (appLanguage?.substringBefore('-')?.substringBefore('_')?.lowercase() == "pt") Filter.PT else Filter.EN
+
     /** [items] whose [CatalogAsset.language] matches [filter], in their order; ALL keeps every item. */
     fun apply(items: List<CatalogAsset>, filter: Filter): List<CatalogAsset> = when (filter) {
         Filter.ALL -> items

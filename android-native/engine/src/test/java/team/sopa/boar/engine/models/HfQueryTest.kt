@@ -76,4 +76,8 @@ class HfQueryTest {
         // Whole words only: "therapy" isn't "erp", "superpower" isn't "erp" either.
         assertFalse(HfQuery.uncensored("someone/therapy-superpower-GGUF"))
     }
+
+    @Test fun `Discover lists LFM3 models, which the bundled llama loads since Dec 8`() {
+        assertTrue(HfQuery.chatArchitecture("lfm3"))
+    }
 }
