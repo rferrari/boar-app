@@ -275,8 +275,11 @@ class ModelsViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** "Use": the model the chat answers with from now on, loaded right away. */
-    fun use(a: CatalogAsset) {
+    /**
+     * "Use": the model the chat answers with from now on, loaded right away. [onDone]: once it's the active model (the
+     * chat header's sheet refreshes the header's model name with it; F3, Dec 8).
+     */
+    fun use(a: CatalogAsset, onDone: () -> Unit = {}) {
         if (_state.value.activating != null) return
         _state.update { it.copy(activating = a.id) }
         safeScope.launch(Dispatchers.Default) {
@@ -297,6 +300,7 @@ class ModelsViewModel(app: Application) : AndroidViewModel(app) {
             _state.update { it.copy(activating = null) }
             team.sopa.boar.ui.Toasts.show(team.sopa.boar.ui.I18n.t(getApplication(), "native.models.nowUsing", "model" to a.shortName))
             refresh()
+            onDone()
         }
     }
 
