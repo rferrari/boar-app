@@ -392,7 +392,11 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
         save()
     }
 
-    fun next() = setStep(minOf(_state.value.step + 1, 3))
+    /** Also refreshes the recommendation: a language picked on the welcome page picks its own model (LFM3-BR for pt). */
+    fun next() {
+        refreshPlans()
+        setStep(minOf(_state.value.step + 1, 3))
+    }
 
     /**
      * Step 2's Continue (rc3, spec §7): with room for the Encyclopedia there's nothing to choose, so it downloads it

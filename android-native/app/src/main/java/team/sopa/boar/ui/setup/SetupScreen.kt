@@ -312,7 +312,7 @@ private fun ModelStep(state: SetupState, vm: SetupViewModel, onBrowse: () -> Uni
             }
         }
         val rec = state.models.firstOrNull { it.id == state.recommendedId }
-        if (rec != null && vm.tierOf(rec) == "compact") Meta(t("flows.onboarding.compactWhy"), c.textSecondary)
+        if (team.sopa.boar.engine.models.SetupModel.compactForMemory(rec)) Meta(t("flows.onboarding.compactWhy"), c.textSecondary)
         // The same card as Models: a model added there comes back here, listed and chosen.
         team.sopa.boar.ui.models.DiscoverGgufCard(onBrowse)
     }

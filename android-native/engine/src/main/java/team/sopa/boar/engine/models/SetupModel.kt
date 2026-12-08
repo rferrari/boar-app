@@ -32,6 +32,12 @@ object SetupModel {
     }
 
     /**
+     * Whether setup's note "the best-answers model may not run well on this phone" explains [rec]: the light tier picked
+     * for the phone's memory, not a language's own model (LFM3-BR for Portuguese, also light, picked on any phone).
+     */
+    fun compactForMemory(rec: CatalogAsset?): Boolean = rec?.answerTier == AnswerTier.COMPACT && rec.language == null
+
+    /**
      * True when the model is bigger than this phone is recommended for: it may be slow or closed in the background.
      * The 4B (2.5 GB) is heavy under 12 GB, as measured above; that is a file over a quarter of the RAM, which
      * the same rule applies to the other catalog models (7-8B, ~5 GB: heavy on a 12 GB phone too). Never the compact tier.
