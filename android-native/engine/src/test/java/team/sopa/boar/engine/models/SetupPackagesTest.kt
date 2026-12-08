@@ -21,7 +21,9 @@ class SetupPackagesTest {
     }
 
     @Test fun `the three packages are the catalog's tiers, each language its own library`() {
-        val basic = catalog.tier("full")!!
+        // Each package is the catalog tier of the same id; the 1.x tiers (minimum, standard, full) are gone (adam, Dec 8).
+        assertEquals(listOf("basic", "essential", "encyclopedia"), catalog.tiers.map { it.id })
+        val basic = catalog.tier("basic")!!
         val essential = catalog.tier("essential")!!
         val encyclopedia = catalog.tier("encyclopedia")!!
         assertEquals(listOf("wiki-essential-en-5500c-r2"), basic.packIdsFor("en"))
@@ -40,7 +42,7 @@ class SetupPackagesTest {
 
     @Test fun `setup has the three packages, with their names and lines in English and Portuguese`() {
         val vm = File("../app/src/main/java/team/sopa/boar/setup/SetupViewModel.kt").readText()
-        assertTrue(vm.contains("""BASIC("basic", "full"), ESSENTIAL("essential", "essential"), ENCYCLOPEDIA("encyclopedia", "encyclopedia")"""))
+        assertTrue(vm.contains("""BASIC("basic"), ESSENTIAL("essential"), ENCYCLOPEDIA("encyclopedia")"""))
         assertTrue(vm.contains("SetupKnowledge.recommendedPackage("))
         for (dir in listOf("values", "values-pt")) {
             val xml = File("../app/src/main/res/$dir/strings.xml").readText()

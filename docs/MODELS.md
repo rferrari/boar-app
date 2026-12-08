@@ -85,7 +85,7 @@ chosen answer model. They differ in the knowledge they add:
 
 | Package | Catalog tier | Knowledge | Extra download |
 |---|---|---|---|
-| Basic | `full` | the 300 built-in topics + Wikipedia's level-3 Vital Articles (`wiki-essential-en-5500c-r2`, 999 articles; Portuguese: `wiki-essential-pt-6000c-r2`, 989) | about 8.5 MB |
+| Basic | `basic` | the 300 built-in topics + Wikipedia's level-3 Vital Articles (`wiki-essential-en-5500c-r2`, 999 articles; Portuguese: `wiki-essential-pt-6000c-r2`, 989) | about 8.5 MB |
 | Essential | `essential` | the Wikipedia Vital Articles pack (`wiki-vital5-en-5500c-r2`, about 49,800 whole articles up to 5,500 characters); for a Portuguese user the Portuguese core (`wiki-core-pt-6000c-r2`, about 50,900 articles up to 6,000 characters) in its place | about 405 MB (Portuguese: about 344 MB) |
 | Encyclopedia | `encyclopedia` | the million most-read English articles (`wiki-top1m-en-5500c-r2`, 1,001,695); for a Portuguese user `wiki-all-pt-6000c-r2` (989,446) | about 7.2 GB (Portuguese: about 4.3 GB) |
 

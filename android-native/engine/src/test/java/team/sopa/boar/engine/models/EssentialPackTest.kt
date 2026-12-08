@@ -23,10 +23,10 @@ class EssentialPackTest {
     private fun packs(tier: String) = catalog.tier(tier)!!.corpusPackIds.mapNotNull(catalog::byId)
 
     @Test fun `a phone without room for the Essential package gets the Basic knowledge pack`() {
-        // Setup's Basic package is the catalog tier "full" (SetupViewModel's SetupPackage; Essential before the 1M packs).
+        // Setup's Basic package is the catalog tier "basic" (SetupViewModel's SetupPackage; Essential before the 1M packs).
         val vm = File("../app/src/main/java/team/sopa/boar/setup/SetupViewModel.kt").readText()
-        assertTrue(vm.contains("BASIC(\"basic\", \"full\")"))
-        val essential = packs("full")
+        assertTrue(vm.contains("BASIC(\"basic\")"))
+        val essential = packs("basic")
         assertEquals(listOf("wiki-essential-en-5500c-r2"), essential.map { it.id })
         assertEquals("sqlite-pack", essential.single().format)
         assertEquals("corpus/wiki-essential-en-5500c-r2-2026.12.sqlite", essential.single().filename)

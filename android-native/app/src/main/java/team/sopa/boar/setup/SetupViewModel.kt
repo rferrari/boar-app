@@ -49,7 +49,8 @@ data class AssetProgress(
  * The knowledge packages of the setup, each a catalog tier (adam, Dec 8): Basic, the 8.5 MB pack for phones short on
  * space; Essential, the Vital Articles (or the Portuguese core); the Encyclopedia, a million articles.
  */
-enum class SetupPackage(val id: String, val tierId: String) { BASIC("basic", "full"), ESSENTIAL("essential", "essential"), ENCYCLOPEDIA("encyclopedia", "encyclopedia") }
+/** A setup package; its id is also its catalog tier's id. */
+enum class SetupPackage(val id: String) { BASIC("basic"), ESSENTIAL("essential"), ENCYCLOPEDIA("encyclopedia") }
 
 /** A package as its card shows it: what it adds, what is left to download, and whether it fits the free space. */
 data class PackagePlan(val pkg: SetupPackage, val assets: List<CatalogAsset>, val downloadBytes: Long, val installedBytes: Long, val shortfallBytes: Long)
@@ -462,12 +463,12 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun packsOf(p: SetupPackage): List<CatalogAsset> =
-        services.catalog.tier(p.tierId)?.packIdsFor(setupLanguage()).orEmpty().mapNotNull(services.catalog::byId)
+        services.catalog.tier(p.id)?.packIdsFor(setupLanguage()).orEmpty().mapNotNull(services.catalog::byId)
 
     private fun assetsOf(p: SetupPackage): List<CatalogAsset> {
         val catalog = services.catalog
         val chosen = _state.value.chosenId?.let(catalog::byId)
-        val packs = catalog.tier(p.tierId)?.packIdsFor(setupLanguage()).orEmpty().mapNotNull(catalog::byId)
+        val packs = catalog.tier(p.id)?.packIdsFor(setupLanguage()).orEmpty().mapNotNull(catalog::byId)
         val topics = _state.value.topicIds.mapNotNull(catalog::byId)
         return (catalog.models.filter { it.required && it.kind != AssetKind.LLM } + listOfNotNull(chosen) + packs + topics).distinctBy { it.id }
     }

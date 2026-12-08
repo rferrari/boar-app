@@ -9,7 +9,7 @@ comes in **knowledge packs**: one SQLite file each, with the article text, a key
 Setup offers three packages (`tiers` in `android-native/app/src/main/assets/boar-data/catalog.json`, `SetupPackage` in
 the app):
 
-- **Basic** (tier `full`): Wikipedia's level-3 Vital Articles, about 8.5 MB: `wiki-essential-en-5500c-r2` (999
+- **Basic** (tier `basic`): Wikipedia's level-3 Vital Articles, about 8.5 MB: `wiki-essential-en-5500c-r2` (999
   articles), or for a Portuguese setup `wiki-essential-pt-6000c-r2` (989; 10 of the list have no Portuguese page).
 - **Essential** (tier `essential`): the Wikipedia Vital Articles pack, `wiki-vital5-en-5500c-r2` (about 405 MB). For a
   Portuguese setup it is the Portuguese core, `wiki-core-pt-6000c-r2` (about 344 MB), without the English Vital Articles.

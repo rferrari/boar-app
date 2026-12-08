@@ -624,28 +624,9 @@
   ],
   "tiers": [
     {
-      "id": "minimum",
-      "label": "Minimum",
-      "description": "Models only. Uses the built-in 300-topic knowledge base — no extra download.",
-      "corpusPackIds": []
-    },
-    {
-      "id": "standard",
-      "label": "Standard",
-      "description": "+ Wikipedia's 1,000 core articles (Vital Articles level 3) in a knowledge pack (~8.5MB extra download).",
-      "corpusPackIds": [
-        "wiki-essential-en-5500c-r2"
-      ],
-      "corpusPackIdsByLanguage": {
-        "pt": [
-          "wiki-essential-pt-6000c-r2"
-        ]
-      }
-    },
-    {
-      "id": "full",
-      "label": "Full",
-      "description": "+ Wikipedia's 1,000 core articles (Vital Articles level 3) in a knowledge pack (~8.5MB extra download).",
+      "id": "basic",
+      "label": "Basic",
+      "description": "Wikipedia's ~1,000 level-3 Vital Articles in a small knowledge pack (~8.5MB download; Portuguese users get the Portuguese edition).",
       "corpusPackIds": [
         "wiki-essential-en-5500c-r2"
       ],

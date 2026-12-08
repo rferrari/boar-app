@@ -18,7 +18,7 @@ class SetupKnowledgeTest {
     }
 
     @Test fun `the Encyclopedia adds exactly the Wikipedia pack, as the catalog sizes it`() {
-        val extra = SetupKnowledge.extraBytes(packs("full"), packs("essential"))
+        val extra = SetupKnowledge.extraBytes(packs("basic"), packs("essential"))
         assertEquals(catalog.byId("wiki-vital5-en-5500c-r2")!!.sizeBytes, extra)
         // The r2 Vital Articles pack (whole articles up to 5,500 characters, gap-filled Dec 6): about 405 MB.
         assertTrue(extra in 380_000_000L..430_000_000L)
@@ -27,7 +27,7 @@ class SetupKnowledgeTest {
     @Test fun `for a Portuguese user the Encyclopedia adds the Portuguese core and not the English core`() {
         val tier = catalog.tier("essential")!!
         val pt = tier.packIdsFor("pt").mapNotNull(catalog::byId)
-        val extra = SetupKnowledge.extraBytes(packs("full"), pt)
+        val extra = SetupKnowledge.extraBytes(packs("basic"), pt)
         assertEquals(catalog.byId("wiki-core-pt-6000c-r2")!!.sizeBytes, extra)
     }
 

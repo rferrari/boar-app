@@ -108,9 +108,9 @@ class PackIdsTest {
         assertEquals(encyclopedia.packIdsFor("pt"), encyclopedia.packIdsFor("pt-BR"))
         assertEquals(listOf("wiki-vital5-en-5500c-r2"), encyclopedia.packIdsFor("en"))
         assertEquals(encyclopedia.packIdsFor("en"), encyclopedia.packIdsFor(null))
-        // Basic (tier "full") has its own small Portuguese pack since Dec 8; English stays the English one.
-        assertEquals(listOf("wiki-essential-pt-6000c-r2"), catalog.tier("full")!!.packIdsFor("pt"))
-        assertEquals(listOf("wiki-essential-en-5500c-r2"), catalog.tier("full")!!.packIdsFor("en"))
+        // Basic (tier "basic") has its own small Portuguese pack since Dec 8; English stays the English one.
+        assertEquals(listOf("wiki-essential-pt-6000c-r2"), catalog.tier("basic")!!.packIdsFor("pt"))
+        assertEquals(listOf("wiki-essential-en-5500c-r2"), catalog.tier("basic")!!.packIdsFor("en"))
         // Setup asks the tier for the user's language.
         val vm = File("../app/src/main/java/team/sopa/boar/setup/SetupViewModel.kt").readText()
         assertTrue(vm.contains(".packIdsFor(setupLanguage())"))
