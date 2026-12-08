@@ -15,6 +15,16 @@
 #include "llama.h"
 #include "ggml-backend.h"
 #include "ggml-cpu.h"
+
+// common_batch_add left common.h upstream (llama.cpp 60e9cf7a7, the llama_batch_ext migration); the same body as before.
+static void common_batch_add(llama_batch & batch, llama_token id, llama_pos pos, const std::vector<llama_seq_id> & seq_ids, bool logits) {
+    batch.token[batch.n_tokens] = id;
+    batch.pos[batch.n_tokens] = pos;
+    batch.n_seq_id[batch.n_tokens] = seq_ids.size();
+    for (size_t i = 0; i < seq_ids.size(); ++i) batch.seq_id[batch.n_tokens][i] = seq_ids[i];
+    batch.logits[batch.n_tokens] = logits;
+    batch.n_tokens++;
+}
 #include "common.h"
 #include "chat.h"
 #include "nlohmann/json.hpp"
@@ -264,7 +274,7 @@ Java_team_sopa_boar_engine_BoarNative_formatChat(JNIEnv * env, jobject, jlong h,
     json o;
     try {
         common_chat_params cp = common_chat_templates_apply(s->templates.get(), in);
-        o["prompt"] = cp.prompt;
+        o["prompt"] = cp.prompt.str(); // a common_chat_prompt since the Dec 2026 bump
         o["supportsThinking"] = cp.supports_thinking;
         o["thinkingStart"] = cp.thinking_start_tag;
         o["thinkingEnd"] = cp.thinking_end_tags;
