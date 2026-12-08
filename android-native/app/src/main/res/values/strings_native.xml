@@ -877,6 +877,11 @@
     <string name="native_settings_liveSpeedNote" formatted="false">Tokens per second, at the top of the chat while BOAR writes.</string>
     <string name="native_settings_readMoreSources" formatted="false">Read more sources</string>
     <string name="native_settings_readMoreSourcesNote" formatted="false">Reads more of the top articles, so the first word takes longer.</string>
+    <string name="native_settings_creativity" formatted="false">Creativity</string>
+    <string name="native_settings_creativityNote" formatted="false">Higher gives more varied answers, and more made-up details.</string>
+    <string name="native_settings_creativity_precise" formatted="false">Precise</string>
+    <string name="native_settings_creativity_balanced" formatted="false">Balanced</string>
+    <string name="native_settings_creativity_creative" formatted="false">Creative</string>
     <string name="native_labs_switchRow" formatted="false">{{name}} on</string>
     <string name="native_labs_switchRowNote" formatted="false">Off, it stays here to switch on again.</string>
     <string name="native_vault_allTile" formatted="false">All ›</string>

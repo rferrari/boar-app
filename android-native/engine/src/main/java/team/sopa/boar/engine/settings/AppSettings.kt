@@ -142,7 +142,7 @@ class AppSettings(private val file: File) {
             "adaptiveRoutingEnabled", "routingPreset", "engineTweaks", "showLiveStats", "showLiveSpeed", "voiceInputEnabled", "hapticsEnabled",
             "hidePromptIdeas", "autoSummarize", "historyTurnThreshold", "maxSavedSessions", "autoGenerateTitles", "confirmChatDelete",
             "freeMemoryInBackground", "freeMemoryAfterMinutes", "modelCatalogSort", "modelCatalogFilter", "sourcesLayout", "stagedQuotes",
-            "readMoreSources",
+            "readMoreSources", "answerCreativity",
         )
         /** Where 2.0.0 kept the profile; read once by [retireProfiles], then removed. */
         const val PROFILE_KEY = "userProfile"
@@ -194,6 +194,12 @@ class AppSettings(private val file: File) {
             else -> AUTO_MAX_TOKENS
         }
     }
+    /**
+     * Settings › Chats › Creativity: an AnswerTemperature.Level id; null is the default (Balanced), which is stored as
+     * nothing so a later default reaches it.
+     */
+    var answerCreativity: String? get() = str("answerCreativity")
+        set(v) = set("answerCreativity", v?.takeIf { it != team.sopa.boar.engine.answer.AnswerTemperature.DEFAULT.id }?.let(::JsonPrimitive))
     var deepResearchMode: Boolean get() = bool("deepResearchMode") ?: false; set(v) = set("deepResearchMode", JsonPrimitive(v))
     /** The user closed the "Mixture of agents" line under the header (it stays closed). */
     var researchBannerHidden: Boolean get() = bool("researchBannerHidden") ?: false; set(v) = set("researchBannerHidden", JsonPrimitive(v))

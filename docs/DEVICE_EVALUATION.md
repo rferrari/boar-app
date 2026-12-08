@@ -54,6 +54,7 @@ node scripts/eval-summary.mjs --answers eval-results/eval-out/<runId>.jsonl   # 
   `"S1-1000"` in the request overrides that for those rows, on any phone, to compare the two.
   Personal Files rows (the parts go whole) and instant tool answers (no search) have no `searchArm`,
   override or not. S1 also needs a context of at least 4,096 tokens; under it the row reads D.
+- Every run answers at the default Creativity (Balanced, temperature 0.3), whatever Settings → Chats → Creativity says.
 - `--ei waitmin 10` is how long the runner waits for the request.
 - For a debug build use `team.sopa.boar.debug`, for a Labs build `team.sopa.boar.labs`,
   in both the component and the pull path.
