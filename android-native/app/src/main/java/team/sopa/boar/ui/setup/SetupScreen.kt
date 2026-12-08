@@ -299,14 +299,14 @@ private fun ModelStep(state: SetupState, vm: SetupViewModel, onBrowse: () -> Uni
         for (m in state.models) {
             OptionCard(m.shortName, m.id == state.chosenId, Units.formatBytes(m.sizeBytes),
                 when {
-                    m.id == state.recommendedId -> t("flows.onboarding.recommended.${vm.tierOf(m)}")
+                    m.id == state.recommendedId -> t("flows.onboarding.recommended.${team.sopa.boar.engine.models.SetupModel.setupKey(m)}")
                     vm.isPicked(m) -> t("flows.onboarding.recommended.${m.pick}")
                     else -> null
                 }, { vm.choose(m.id) }) {
                 // The two answer tiers have translated lines; the other catalog models carry their manifest description.
                 if (m.answerTier != null) {
-                    val tier = vm.tierOf(m)
-                    Meta(t("flows.onboarding.tierLine.$tier"), c.textSecondary)
+                    // A language's own model says what it's for (LFM3-BR: fine-tuned for Brazilian Portuguese), not its tier.
+                    Meta(t("flows.onboarding.tierLine.${team.sopa.boar.engine.models.SetupModel.setupKey(m)}"), c.textSecondary)
                 } else Meta(assetDescription(m), c.textSecondary)
                 if (vm.isHeavy(m)) Meta(t("flows.row.fit.thrashing"), c.textAccentAmber)
             }

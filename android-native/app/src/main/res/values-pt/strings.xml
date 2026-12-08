@@ -497,7 +497,9 @@
     <string name="flows_onboarding_recommended_default" formatted="false">Recomendado</string>
     <string name="flows_onboarding_recommended_compact" formatted="false">Recomendado · leve</string>
     <string name="flows_onboarding_tierLine_default" formatted="false">Deu as melhores respostas nos testes do BOAR.</string>
-    <string name="flows_onboarding_tierLine_compact" formatted="false">Cabe em celulares com menos memória.</string>
+    <string name="flows_onboarding_tierLine_compact" formatted="false">Leve, de uso geral, responde em vários idiomas.</string>
+    <string name="flows_onboarding_recommended_pt" formatted="false">Recomendado · português</string>
+    <string name="flows_onboarding_tierLine_pt" formatted="false">Ajustado para o português do Brasil.</string>
     <string name="flows_onboarding_alreadyDownloaded" formatted="false">Já está no celular</string>
     <string name="flows_onboarding_noSpace" formatted="false">Falta espaço: são necessários mais {{size}}.</string>
     <string name="flows_onboarding_install" formatted="false">Baixar {{size}}</string>

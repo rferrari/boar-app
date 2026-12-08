@@ -498,7 +498,9 @@
     <string name="flows_onboarding_recommended_default" formatted="false">Recommended</string>
     <string name="flows_onboarding_recommended_compact" formatted="false">Recommended · light</string>
     <string name="flows_onboarding_tierLine_default" formatted="false">Gave the best answers in BOAR\'s tests.</string>
-    <string name="flows_onboarding_tierLine_compact" formatted="false">Fits phones with less memory.</string>
+    <string name="flows_onboarding_tierLine_compact" formatted="false">Light, general purpose, answers in many languages.</string>
+    <string name="flows_onboarding_recommended_pt" formatted="false">Recommended · Portuguese</string>
+    <string name="flows_onboarding_tierLine_pt" formatted="false">Fine-tuned for Brazilian Portuguese.</string>
     <string name="flows_onboarding_alreadyDownloaded" formatted="false">Already on the phone</string>
     <string name="flows_onboarding_noSpace" formatted="false">Not enough space: {{size}} more is needed.</string>
     <string name="flows_onboarding_install" formatted="false">Download {{size}}</string>
