@@ -159,8 +159,10 @@ fun KnowledgePacks(state: ModelsState, vm: ModelsViewModel, startOpen: Boolean =
     val packs = state.items.filter { it.kind == AssetKind.CORPUS }
     // Folded unless Settings' "Open BOAR Knowledge" brought the user here ([startOpen], Oct 24): the packs rarely change.
     var open by androidx.compose.runtime.saveable.rememberSaveable(startOpen) { mutableStateOf(startOpen) }
-    // All / PT / EN (adam, Dec 7: "we def need a filter there. all, pt, en"), All by default; by each pack's catalog language.
-    var language by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(PackLanguage.Filter.ALL) }
+    // All / PT / EN (adam, Dec 7: "we def need a filter there. all, pt, en"), by each pack's catalog language; it starts on
+    // the app's language, not All (adam, Dec 8).
+    val startLanguage = PackTopic.packLanguage(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]?.language)
+    var language by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(PackLanguage.defaultFor(startLanguage)) }
     // Topics after the language (adam, Dec 7, the mockup's interests), several at once: Encyclopedia, Arts…; none = All.
     var topic by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(listOf<String>()) }
     if (packs.isEmpty()) return

@@ -18,9 +18,17 @@ object SetupModel {
      */
     fun twelveGbPhone(totalRamBytes: Long): Boolean = totalRamBytes >= RECOMMEND_DEFAULT_MIN_RAM_BYTES
 
-    fun recommended(models: List<CatalogAsset>, totalRamBytes: Long): CatalogAsset? {
+    /**
+     * [language]: the setup language ("pt", "pt-BR", "en"; null = unknown). A Portuguese user gets the catalog's
+     * Portuguese answer model on every phone (LFM3-1.7B-BR, adam Dec 8), unless it's too big for this phone; everyone
+     * else the RAM rule.
+     */
+    fun recommended(models: List<CatalogAsset>, totalRamBytes: Long, language: String? = null): CatalogAsset? {
+        val lang = language?.substringBefore('-')?.substringBefore('_')?.lowercase()
+        if (lang != null) models.firstOrNull { it.kind == AssetKind.LLM && it.language == lang && !tooBigForPhone(it, totalRamBytes) }?.let { return it }
         val tier = if (twelveGbPhone(totalRamBytes)) AnswerTier.DEFAULT else AnswerTier.COMPACT
-        return models.firstOrNull { it.answerTier == tier } ?: models.firstOrNull()
+        // The tier's model in no particular language (Qwen3), not a language's own.
+        return models.firstOrNull { it.answerTier == tier && it.language == null } ?: models.firstOrNull { it.answerTier == tier } ?: models.firstOrNull()
     }
 
     /**

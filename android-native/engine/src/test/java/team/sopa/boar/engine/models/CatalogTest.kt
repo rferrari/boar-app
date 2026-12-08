@@ -13,7 +13,8 @@ class CatalogTest {
     @Test fun `answer models are the default then the compact tier`() {
         assertEquals("qwen3-4b-instruct-2507-q4km", catalog.defaultAnswerModel.id)
         assertEquals("qwen3-1.7b-q4km", catalog.compactAnswerModel.id)
-        assertEquals(listOf(AnswerTier.DEFAULT, AnswerTier.COMPACT), catalog.answerModels.map { it.answerTier })
+        // Two compact models since Dec 8: Qwen3 1.7B, and LFM3-1.7B-BR for Portuguese (PortugueseModelTest).
+        assertEquals(listOf("qwen3-4b-instruct-2507-q4km", "qwen3-1.7b-q4km", "lfm3-1.7b-br-q4km"), catalog.answerModels.map { it.id })
     }
 
     @Test fun `setup offers every suggested model, smallest first, never a hidden one`() {

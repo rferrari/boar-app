@@ -37,8 +37,10 @@ class PackLanguageTest {
         }
     }
 
-    @Test fun `models carry no language`() {
-        catalog.models.filter { it.kind != AssetKind.CORPUS }.forEach { assertNull(it.id, it.language) }
+    // Since Dec 8 one answer model has a language: LFM3-1.7B-BR, setup's pick in Portuguese (PortugueseModelTest).
+    @Test fun `models carry no language, except the Portuguese answer model`() {
+        catalog.models.filter { it.kind != AssetKind.CORPUS && it.id != "lfm3-1.7b-br-q4km" }.forEach { assertNull(it.id, it.language) }
+        assertEquals("pt", catalog.byId("lfm3-1.7b-br-q4km")!!.language)
     }
 
     @Test fun `the catalog has packs in both languages`() {

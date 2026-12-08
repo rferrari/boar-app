@@ -25,7 +25,7 @@ data class Catalog(
         get() = models.filter { it.kind == AssetKind.LLM && !it.hidden }.sortedBy { it.sizeBytes }
 
     val defaultAnswerModel: CatalogAsset get() = answerModels.first { it.answerTier == AnswerTier.DEFAULT }
-    val compactAnswerModel: CatalogAsset get() = answerModels.first { it.answerTier == AnswerTier.COMPACT }
+    val compactAnswerModel: CatalogAsset get() = answerModels.first { it.answerTier == AnswerTier.COMPACT && it.language == null }
     val requiredModels: List<CatalogAsset> get() = models.filter { it.required } + defaultAnswerModel
     val corpusCatalog: List<CatalogAsset> get() = models.filter { it.kind == AssetKind.CORPUS }
 

@@ -211,9 +211,10 @@ To answer a question set with the app's answer path on a Linux computer, without
 
 First launch shows a one-time setup that downloads:
 
-- the answer model: Qwen3 4B (about 2.5 GB) when Android reports 10 GiB of RAM or more (12 GB
-  phones), Qwen3 1.7B (about 1.1 GB) below that (`SetupModel.recommended` in the engine). The
-  user can pick another one. On 12 GB phones LFM2.5 8B is also badged, as the fast pick.
+- the answer model: in Portuguese, LFM3-1.7B-BR (about 1.1 GB) on every phone. Otherwise Qwen3 4B
+  (about 2.5 GB) when Android reports 10 GiB of RAM or more (12 GB phones), Qwen3 1.7B (about 1.1 GB)
+  below that (`SetupModel.recommended` in the engine, by RAM and the setup language). The user can
+  pick another one. On 12 GB phones LFM2.5 8B is also badged, as the fast pick.
 - Granite Embedding R2 (granite-embedding-97m-multilingual-r2, 115 MB), the search (embedding) model.
 - a knowledge package: Encyclopedia when it fits in the free space (Essential plus the Wikipedia Vital Articles pack,
   about 414 MB; for a Portuguese setup Essential plus the Portuguese core instead, about 352 MB), else Essential
