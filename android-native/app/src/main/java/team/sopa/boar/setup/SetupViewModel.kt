@@ -21,7 +21,6 @@ import kotlinx.coroutines.withContext
 import team.sopa.boar.app.BoarServices
 import team.sopa.boar.engine.EngineParams
 import team.sopa.boar.engine.LlamaSession
-import team.sopa.boar.engine.models.AnswerTier
 import team.sopa.boar.engine.models.AssetKind
 import team.sopa.boar.engine.models.AssetStore
 import team.sopa.boar.engine.models.CatalogAsset
@@ -646,8 +645,6 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
     /** Whether the app can answer: everything required and an answer model on disk (requiredModelsPresent). */
     fun ready(): Boolean = store.requiredPresent()
 
-    /** The answer model's tier, for its friendly name ("More accurate" / "Fast"). */
-    fun tierOf(m: CatalogAsset) = if (m.answerTier == AnswerTier.COMPACT) "compact" else "default"
 
     companion object {
         private const val STALL_MS = 60_000L

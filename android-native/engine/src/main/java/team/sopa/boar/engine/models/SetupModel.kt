@@ -32,6 +32,12 @@ object SetupModel {
     }
 
     /**
+     * The key of a model's badge and line in setup ("flows.onboarding.recommended.<key>", "flows.onboarding.tierLine.<key>"):
+     * a language's own model by its language (LFM3-BR: "pt", fine-tuned for Brazilian Portuguese), else its tier.
+     */
+    fun setupKey(m: CatalogAsset): String = m.language ?: if (m.answerTier == AnswerTier.COMPACT) "compact" else "default"
+
+    /**
      * Whether setup's note "the best-answers model may not run well on this phone" explains [rec]: the light tier picked
      * for the phone's memory, not a language's own model (LFM3-BR for Portuguese, also light, picked on any phone).
      */
