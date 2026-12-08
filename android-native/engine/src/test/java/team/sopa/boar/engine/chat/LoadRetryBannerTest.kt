@@ -45,5 +45,8 @@ class LoadRetryBannerTest {
             assertTrue(string(pt, name).contains("menos memória"))
             assertFalse(string(en, name).contains("Try again with less memory"))
         }
+        // The close may not be the model's fault (BOAR-39): the note says "probably".
+        assertTrue(string(en, "native_chat_loadCrashed").contains("probably for lack of memory"))
+        assertTrue(string(pt, "native_chat_loadCrashed").contains("provavelmente por falta de memória"))
     }
 }
