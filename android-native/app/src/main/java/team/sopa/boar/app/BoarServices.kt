@@ -261,7 +261,7 @@ class BoarServices private constructor(private val context: Context) {
                 val meta = db.query("SELECT key, value FROM meta") { it.string(0)!! to (it.string(1) ?: "") }.toMap()
                 when (Packs.packFormat(meta, embeddingSha)) {
                     1 -> OpenPack.Format1(id, db)
-                    2 -> OpenPack.Format2(id, WikiPack.open(db, NativeSqlite.zstd))
+                    2 -> OpenPack.Format2(id, WikiPack.open(db, NativeSqlite.zstd, leadCacheDir = File(context.cacheDir, "pack-leads")))
                     else -> { db.close(); null }
                 }
             }.getOrNull()
