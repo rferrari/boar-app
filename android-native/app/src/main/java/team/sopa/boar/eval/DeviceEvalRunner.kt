@@ -8,6 +8,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
@@ -31,6 +32,7 @@ import team.sopa.boar.engine.eval.BenchRunState
 import team.sopa.boar.engine.eval.BenchTopic
 import team.sopa.boar.engine.eval.DeviceEval
 import team.sopa.boar.engine.eval.EmbedBench
+import team.sopa.boar.engine.eval.RunManifest
 import team.sopa.boar.engine.eval.RunMeta
 import team.sopa.boar.engine.eval.SavedRunStore
 import team.sopa.boar.engine.eval.Scorecard
@@ -383,6 +385,8 @@ class DeviceEvalRunner(
         search: BenchSearch = BenchSearch(),
     ): RunResult = withContext(Dispatchers.IO) {
         stopRequested = false
+        // Every run, from adb or the Evaluations page, answers at the default creativity: runs stay comparable.
+        team.sopa.boar.engine.answer.AnswerTemperature.use(null)
         val runId = DeviceEval.newRunId()
         activeRunId = runId
         evalDir.mkdirs()
@@ -415,6 +419,10 @@ class DeviceEvalRunner(
             passes.map { it.key }, info.source, info.requestId, tweaks = info.tweaks)
         fun saveMeta(m: RunMeta) { meta = m; store.writeMeta(m); mirror(store.metaFile(runId)) }
         saveMeta(meta)
+        // What the run ran on (RunManifest): eval-index.mjs compares only runs that match, and the conditions travel with the rows.
+        runCatching {
+            writeManifest(runId, configs, installed, passes.map { it.key }, queries.map { it.setVersion }.distinct(), retrieval, totalRam).also(::mirror)
+        }.onFailure { log("[EVAL] manifest not written: ${it.message}") }
         listener.onStart(runId)
         try {
             run@ for ((ci, config) in configs.withIndex()) {
@@ -435,6 +443,7 @@ class DeviceEvalRunner(
                             "runId" to runId, "configs" to configs.map { it.id }, "queries" to queries.map { it.id }, "current" to current,
                         ).toString())
                         retrieval?.probe?.reset()
+                        val startReading = screenAndHeat()
                         val row = when (config) {
                             is EvalConfig.Adaptive -> failureRow(runId, config, q, runStyle, maxTokens, "adaptive routing is not in the native build yet")
                             is EvalConfig.Model -> {
@@ -479,7 +488,7 @@ class DeviceEvalRunner(
                             plan?.topicOf?.get(q.id)?.let { "topic" to JsonPrimitive(it) },
                             plan?.topicOf?.get(q.id)?.let { t -> topics?.get(t)?.let { "topicVersion" to JsonPrimitive(it.version) } },
                             runLabIds?.let { ids -> "labsOn" to kotlinx.serialization.json.JsonArray(ids.map { JsonPrimitive(it) }) },
-                        ) + retrieval?.probeFields().orEmpty()
+                        ) + validityFields(startReading) + retrieval?.probeFields().orEmpty()
                         val styled = JsonObject(row + extra)
                         rows += styled
                         atomicWrite(rowsFile, rows.joinToString("") { it.toString() + "\n" })
@@ -682,6 +691,50 @@ class DeviceEvalRunner(
     private val searchModel: Pair<File, String> by lazy {
         team.sopa.boar.app.EmbeddingTestSwitch.file(files)?.let { f -> f to team.sopa.boar.app.EmbeddingTestSwitch.sha256(f) }
             ?: (File(files, "models/embedding.gguf") to catalogEmbeddingSha())
+    }
+
+    /**
+     * The row's screen and heat when it ended, and whether its timing counts (RowValidity): two Nov 29 X6 answers ran
+     * behind the lock screen (1,045 s and 1,130 s) and their medians were read as speed.
+     */
+    private fun screenAndHeat(): Pair<Boolean?, Int?> {
+        val pm = context.getSystemService(android.os.PowerManager::class.java)
+        return runCatching { pm.isInteractive }.getOrNull() to runCatching { pm.currentThermalStatus }.getOrNull()
+    }
+
+    /** [start]: the reading when the row began; the row keeps the worse of it and the one now (RowValidity.worst). */
+    private fun validityFields(start: Pair<Boolean?, Int?>): List<Pair<String, JsonElement>> {
+        val (screenOn, thermal) = team.sopa.boar.engine.eval.RowValidity.worst(start, screenAndHeat())
+        return listOfNotNull(
+            screenOn?.let { "screenOn" to JsonPrimitive(it) },
+            thermal?.let { "thermalStatus" to JsonPrimitive(it) },
+            "timingValid" to JsonPrimitive(team.sopa.boar.engine.eval.RowValidity.timingValid(screenOn, thermal)),
+            team.sopa.boar.engine.eval.RowValidity.reason(screenOn, thermal)?.let { "timingInvalidReason" to JsonPrimitive(it) },
+        )
+    }
+
+    /** `<runId>.manifest.json` beside the rows: the build, the phone, the models and packs (catalog hashes; others by size). */
+    private fun writeManifest(
+        runId: String, configs: List<EvalConfig>, installed: List<Pair<ModelRef, File>>, styles: List<String>, sets: List<String>,
+        retrieval: Retrieval?, totalRam: Long,
+    ): File {
+        val catalog = team.sopa.boar.engine.models.Catalog.parse(asset("catalog.json"))
+        val byFile = catalog.models.associateBy { it.filename }
+        fun item(id: String, f: File) = RunManifest.Item(id, f.relativeTo(files).path, f.length(),
+            byFile[f.relativeTo(files).path]?.sha256)
+        val models = configs.mapNotNull { c -> (c as? EvalConfig.Model)?.modelId?.let { id -> installed.firstOrNull { it.first.id == id }?.let { item(id, it.second) } } }
+        // Only the packs the search opened (one built for another search model is skipped there, so not listed here).
+        val packs = retrieval?.packs.orEmpty().map { p -> item(p.id, File(files, "corpus/${p.id.removePrefix("local-")}.sqlite")) }
+        return RunManifest(
+            runId = runId, kind = RunManifest.PHONE, createdAt = System.currentTimeMillis(), appVersion = appVersion,
+            buildCommit = team.sopa.boar.BuildConfig.GIT_SHA.ifEmpty { null }, device = "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}",
+            totalRamBytes = totalRam, models = models, packs = packs,
+            searchModel = searchModel.let { (f, sha) -> RunManifest.Item("search", f.relativeTo(files).path, f.length(), sha) },
+            knowledgeBase = retrieval?.search?.knowledgeBase ?: false,
+            styles = styles, questionSets = sets,
+            creativity = team.sopa.boar.engine.answer.AnswerTemperature.levelInUse.id,
+            temperature = team.sopa.boar.engine.answer.AnswerTemperature.current,
+        ).write(evalDir)
     }
 
     /** Why a request's "packs" can't load (missing, or built with another search model); null: they can, or none named. */

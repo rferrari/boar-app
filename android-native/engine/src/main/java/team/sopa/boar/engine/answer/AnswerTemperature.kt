@@ -26,6 +26,9 @@ object AnswerTemperature {
 
     @Volatile private var level: Level = DEFAULT
 
+    /** The level the next answer uses (an evaluation's manifest records it). */
+    val levelInUse: Level get() = level
+
     /** The temperature the next answer samples at. */
     val current: Float get() = level.temperature
 

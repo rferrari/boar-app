@@ -79,11 +79,14 @@ Example: `adb shell am start -n team.sopa.boar/team.sopa.boar.bench.BenchActivit
 Copied to `files/eval-out` (under `/sdcard/Android/data/<package>/`) when the run ends:
 
 - `<runId>.jsonl`: one row per answer, the source of truth
-- `<runId>.run.json`: the run's settings
+- `<runId>.manifest.json`: what the run ran on (build, phone, models, packs, search model, styles, creativity,
+  question sets); `eval-index.mjs` compares only runs whose manifests match
+- `<runId>.run.json`: the run's progress while it runs
 - `requests/<requestId>.status.json`: the final status reported by the phone
 
 `eval-results/` is gitignored; commit a run on purpose when you want it on record. The
-questions and every result field are described in [EVAL_QUERIES.md](EVAL_QUERIES.md).
+questions, every result field and the rules for comparing runs are in [EVAL_QUERIES.md](EVAL_QUERIES.md). Each row
+says whether its timing counts (`timingValid`: false with the screen off or the phone hot): keep the screen on.
 
 ## Tips
 

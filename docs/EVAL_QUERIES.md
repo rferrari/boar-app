@@ -1,18 +1,88 @@
-# Evaluation
+# Evaluation: how we measure BOAR
 
-The bounty's bar is answer quality on real research questions, including ones
-a 1B dense model typically fails (multi-hop reasoning, synthesis, comparison).
-This document defines a fixed evaluation set and a reproducible way to run it
-on an Android device against different models and routing configurations, so
-their answers and costs can be compared side by side.
+This page says how BOAR is measured, from the question to a number someone can publish, and the rules a comparison
+has to follow. The 2.2 evolution numbers (Dec 8) had the right values with the wrong conditions on 24 of 64 rows:
+internal test packs read as BOAR's library, desktop runs as phone runs, answers timed behind the lock screen read as
+speed. Everything below is there so that can't happen again.
 
-There is no automated judge. The harness produces structured results
-(JSONL/CSV) that you grade by hand, using the grading notes below.
+## The pipeline
 
-Expected answers for two other question sets (the set below has its grading notes instead): [English](eval/english.html)
-(the 60 boar-bench v0.1 questions, each with its
-frozen Opus + web reference and the rubric the judge reads) and [Portuguese](eval/portuguese.html) (the 29 questions of
-the `portuguese.v1` topic, greeting left out, each with an Opus + web expected answer and its sources).
+1. **Questions.** A fixed set (below), the bench topics, or boar-bench v0.1.
+   - The fixed 17 (this page) are in `android-native/app/src/main/assets/boar-data/eval-set.json`.
+   - The bench topics (quick, research, health, plugins, portuguese, …) are in `android-native/app/src/main/assets/boar-data/topics/<id>.v<n>.json`. They are run by level presets: fast, medium, complete.
+   - boar-bench v0.1 is 60 questions, each with a frozen Opus + web reference answer. It lives in its own repository, `boar-bench`.
+2. **A runner answers them** with the app's own answer path.
+   - On a phone: `BenchActivity` → `DeviceEvalRunner`, over adb ([DEVICE_EVALUATION.md](DEVICE_EVALUATION.md)).
+   - On a computer: `DesktopRunner`, with no phone ([DESKTOP_RUNNER.md](DESKTOP_RUNNER.md)). A desktop run is **never** a phone result.
+3. **Every run writes three files.**
+   - `<runId>.jsonl`: one row per answer; the source of truth.
+   - `<runId>.manifest.json`: what the run ran on (below).
+   - On a phone, also the run's meta and scorecard.
+4. **A judge scores the answers** against the reference: boar-bench's `harness/judge.mjs`.
+   - Haiku by default; Opus only when the owner asks.
+   - Each verdict row records the judge model.
+   - Scores from different judges are never compared. Without a judge, a number is "not judged" and has to be labelled that way.
+5. **One index of every run:** `node scripts/eval-index.mjs <folders> --out results.csv`. It reads the manifests, the rows and the verdicts. `--compare <runA> <runB>` puts two runs side by side, but only when they can be compared (below).
+
+## The manifest: what a run ran on
+
+`<runId>.manifest.json` sits beside the rows. Both runners write it (`RunManifest`). It records:
+
+- `kind`: `phone` or `desktop`.
+- `appVersion` and `buildCommit`. A `+` after the commit means the checkout had changes.
+- `device` and `totalRamBytes`.
+- `models` and `packs`: each with its file, size and SHA-256 when the catalog knows it. Pack ids are the ones the rows' sources carry.
+- `searchModel`, with its SHA-256.
+- `styles`.
+- `creativity` and `temperature`: every evaluation answers at the default, Balanced 0.3, whatever the chat's setting.
+- `questionSets`: the rows' `evalSetVersion`.
+
+An app from before manifests (2.1) writes none. `bench-preset.sh` then writes one from the rows and the phone, marked `"synthesized": true`, with no packs.
+
+## Rows whose timing doesn't count
+
+Each phone row records `screenOn`, `thermalStatus` and `timingValid` (`RowValidity`). A row's timing doesn't count when:
+- the screen was off, which means the app was in the background;
+- or the phone was at thermal status 3 (severe) or higher.
+
+The scorecard, `eval-summary.mjs` and `eval-index.mjs` leave those rows out of every time and speed figure, and say how many they left out.
+
+Keep the screen on for the whole run. `bench-preset.sh` does this: it sets `stay_on_while_plugged_in`, or sends wake keys if the phone refuses the setting.
+
+## Comparing two runs
+
+`eval-index.mjs --compare` refuses two runs unless they have:
+
+- the same `kind`: phone with phone, desktop with desktop;
+- the same packs (by id), search model, styles, creativity and question sets;
+- the same judge, when both were judged.
+
+The models and the build may differ, since those are usually what is being compared.
+
+**Releases** (`--compare <a> <b> --release`) compare two app versions as users get them, for example 2.1 against 2.2:
+- Each version may keep its own library, search model and creativity.
+- Both runs must be on the same phone, with the same questions and styles, judged by the same judge.
+
+To make the two runs, use the same phone and the same model:
+1. `scripts/bench-preset.sh fast --package team.sopa.aoair --models qwen3-1.7b` (2.1).
+2. `scripts/bench-preset.sh fast --package team.sopa.boar --models qwen3-1.7b` (2.2).
+3. Judge both rows files with the same judge.
+4. Run `eval-index.mjs --compare … --release`.
+
+## What may be published
+
+A number goes into an article or a post only with these conditions stated:
+- phone or desktop;
+- the device;
+- the packs: BOAR's own library, or the internal test packs, named;
+- the judge (Haiku or Opus) or "not judged";
+- how many questions.
+
+Timings come only from rows that count, on a run with the screen kept on. Internal test packs (Commonplace `cp-*`) are for development; their numbers say "internal test packs, not BOAR's library".
+
+Expected answers for two other question sets (the set below has its grading notes instead):
+- [English](eval/english.html): the 60 boar-bench v0.1 questions, each with its frozen Opus + web reference and the rubric the judge reads.
+- [Portuguese](eval/portuguese.html): the 29 questions of the `portuguese.v1` topic (the greeting left out), each with an Opus + web expected answer and its sources.
 
 ## The evaluation set (v1)
 
@@ -53,8 +123,7 @@ Each query's `gradingNotes` in `eval-set.json` says what a good answer contains.
 The harness runs the whole set once per selected configuration:
 
 - **One per installed LLM** (`model:<id>`), including models added through the
-  Hugging Face search. Every query goes to that model, on the chat's default path
-  (the plain answer pipeline). The Boar Labs tools switched on in the app (or the
+  Hugging Face search. Every query goes to that model, on the chat's path. The Boar Labs tools switched on in the app (or the
   ones the request names with `"labs"`) answer first, as in the chat; a tool's
   answer is recorded with `reasonCodes` `answer:<tool>`. Retrieval follows the
   same rule as the chat: skipped for greetings, calculation, translation and
@@ -64,23 +133,15 @@ The harness runs the whole set once per selected configuration:
   its file defines. Only a file with no embedded template falls back to the
   app's plain `Question:/Answer:` prompt. Every row records which one was used
   (`promptFormat`). Generation settings are otherwise identical in both cases
-  (temperature 0.7); a template ends on the model's own end-of-turn token, the
+  (temperature 0.3, the default creativity, Balanced); a template ends on the model's own end-of-turn token, the
   plain prompt on the app's stop strings.
-- **Adaptive routing** (`adaptive`; the native runner reports it as not supported
-  yet, so this describes the 1.x app). Every query goes through `runAdaptiveChat`,
-  exactly as in chat with Adaptive Routing on, using the routing preset
-  currently stored in settings (default `balanced`; there's no picker in the UI
-  yet). This runs whether or not the Adaptive Routing toggle is on.
-  `routingPreset` on each row records which preset was used. It keeps
-  live-chat prompt formatting, which today means Qwen2.5-1.5B uses its
-  template and every other model (Phi included) the plain prompt, so it
-  measures the product as users get it; `promptFormat` shows the difference.
+- **Adaptive routing** (`adaptive`): not in the native build yet; such a config records a failure row.
 
 Held constant for every run and recorded on every row: the system prompt (the
 default `detailed` style, Thorough & Detailed; small talk and health questions
 answer in `succinct`, as in the chat), `maxTokens` = 1024 (512 for small talk),
-no conversation history (every query is answered on its own). Sampling temperature is the app's normal
-0.7, so answers vary a little between runs; compare several runs before drawing
+no conversation history (every query is answered on its own). Sampling temperature is 0.3 (Balanced, whatever
+Settings › Chats › Creativity says), so answers still vary a little between runs; compare several runs before drawing
 conclusions from small differences.
 
 Configs run one after another, each over the full set, so each model loads once
@@ -134,6 +195,8 @@ Any of these works:
 node scripts/eval-summary.mjs results/*.jsonl            # one line per run + config
 node scripts/eval-summary.mjs --report results/*.jsonl   # detailed per-config report
 node scripts/eval-summary.mjs --answers results/*.jsonl  # answers side by side, per query (markdown)
+node scripts/eval-index.mjs results/ --out results.csv   # every run with its manifest and judge, one CSV
+node scripts/eval-index.mjs results/ --compare <a> <b>   # two runs, only if they can be compared
 ```
 
 The summary lists, per config, successes, failures, how many expected KB
@@ -159,6 +222,8 @@ Each JSONL row (and CSV line) contains:
   token, load excluded), `generationLatencyMs` (first token to finish),
   `totalLatencyMs` (whole query), `tokensGenerated`, `tokPerSec`,
   `peakRssBytes`.
+- **Validity (phone):** `screenOn`, `thermalStatus`, `timingValid`, and `timingInvalidReason` (`screen-off`,
+  `thermal-<n>`) when the timing doesn't count.
 
 Times are in milliseconds, measured on the phone.
 
