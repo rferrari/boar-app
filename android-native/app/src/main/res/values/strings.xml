@@ -492,7 +492,7 @@
     <string name="flows_onboarding_package_essential_name" formatted="false">Essential</string>
     <string name="flows_onboarding_package_essential_body" formatted="false">Answer and search models, plus core Wikipedia collections.</string>
     <string name="flows_onboarding_package_encyclopedia_name" formatted="false">Encyclopedia</string>
-    <string name="flows_onboarding_package_encyclopedia_body" formatted="false">Essential plus 50,000 Wikipedia articles, for broader questions.</string>
+    <string name="flows_onboarding_package_encyclopedia_body" formatted="false">50,000 Wikipedia articles, Essential\'s included, for broader questions.</string>
     <string name="flows_onboarding_recommended" formatted="false">Recommended</string>
     <string name="flows_onboarding_recommended_fast" formatted="false">Fast</string>
     <string name="flows_onboarding_recommended_default" formatted="false">Recommended</string>

@@ -11,9 +11,9 @@ the app):
 
 - **Essential** (tier `full`): the Essential pack, `wiki-essential-en-5500c-r2`, Wikipedia's level-3 Vital Articles
   (about 1,000), about 8.5 MB.
-- **Encyclopedia** (tier `encyclopedia`): Essential plus the Wikipedia Vital Articles pack, `wiki-vital5-en-5500c-r2`
-  (about 405 MB; about 414 MB in all). For a Portuguese setup it is Essential plus the Portuguese core,
-  `wiki-core-pt-6000c-r2` (about 344 MB; about 352 MB in all), without the English Vital Articles.
+- **Encyclopedia** (tier `encyclopedia`): the Wikipedia Vital Articles pack, `wiki-vital5-en-5500c-r2` (about 405 MB),
+  which holds all of Essential's articles with the same text. For a Portuguese setup it is the Portuguese core,
+  `wiki-core-pt-6000c-r2` (about 344 MB), without the English Vital Articles. Neither adds the Essential pack.
 
 Setup picks the Encyclopedia when it fits in the free space, else Essential. On the same page, **Add topics** offers
 the topic packs of the setup language. Packs download from the Hugging Face dataset `BOAR-App/boar-knowledge-packs`
@@ -195,7 +195,7 @@ download it:
    English fallback.
 3. To offer it in the setup wizard, add its id to a tier's `corpusPackIds` (`tiers` in the same file), or to
    `corpusPackIdsByLanguage`, the whole list for the users of one language, in place of `corpusPackIds` (the
-   Encyclopedia's `"pt"`: Essential and the Portuguese core, without the English core).
+   Encyclopedia's `"pt"`: the Portuguese core, without the English Vital Articles).
    A pack in a tier also records the search model it was embedded with, `"embeddingModelSha256"` (the pack's
    `meta.embeddingModelSha256`), and it must be the catalog's search model: the app skips a pack built with another
    one, so setup would download it for nothing (`EssentialPackTest` checks this).

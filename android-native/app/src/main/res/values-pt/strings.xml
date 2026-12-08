@@ -491,7 +491,7 @@
     <string name="flows_onboarding_package_essential_name" formatted="false">Essencial</string>
     <string name="flows_onboarding_package_essential_body" formatted="false">Modelos de resposta e de busca, mais coleções básicas da Wikipédia.</string>
     <string name="flows_onboarding_package_encyclopedia_name" formatted="false">Enciclopédia</string>
-    <string name="flows_onboarding_package_encyclopedia_body" formatted="false">O Essencial mais 50 mil artigos da Wikipédia, para perguntas mais amplas.</string>
+    <string name="flows_onboarding_package_encyclopedia_body" formatted="false">50 mil artigos da Wikipédia em português, para perguntas mais amplas.</string>
     <string name="flows_onboarding_recommended" formatted="false">Recomendado</string>
     <string name="flows_onboarding_recommended_fast" formatted="false">Rápido</string>
     <string name="flows_onboarding_recommended_default" formatted="false">Recomendado</string>

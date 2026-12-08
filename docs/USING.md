@@ -14,7 +14,7 @@ the GitHub release `knowledge-packs` as a fallback:
   10 GB or more), Qwen3 1.7B (about 1.1 GB) below that. You can pick another one.
 - **The search model.** Granite Embedding R2 (115 MB), which reads English and Portuguese.
 - **A knowledge package.** The Encyclopedia when it fits: Wikipedia's Vital Articles in English
-  (about 414 MB), or the Portuguese core for a setup in Portuguese (about 352 MB). If the phone
+  (about 405 MB), or the Portuguese core for a setup in Portuguese (about 344 MB). If the phone
   is short on space, setup offers Essential (8.5 MB) instead. Topic packs (history, food, law
   and more) can be added on the same page, or later in Knowledge.
 

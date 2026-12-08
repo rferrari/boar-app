@@ -37,9 +37,11 @@ class EssentialPackTest {
         assertTrue(essential.single().sizeBytes in 1_000_000L..60_000_000L)
     }
 
-    @Test fun `the Encyclopedia is Essential plus the Vital Articles pack, or plus the Portuguese core for Portuguese users`() {
-        assertEquals(listOf("wiki-essential-en-5500c-r2", "wiki-vital5-en-5500c-r2"), packs("encyclopedia").map { it.id })
-        assertEquals(listOf("wiki-essential-en-5500c-r2", "wiki-core-pt-6000c-r2"), catalog.tier("encyclopedia")!!.corpusPackIdsByLanguage["pt"])
+    @Test fun `the Encyclopedia is the Vital Articles pack, or the Portuguese core for Portuguese users, without Essential`() {
+        // adam, Dec 8: all 999 Essential articles are in the Vital Articles pack, the same text, so the Encyclopedia
+        // downloaded and searched them twice; a Portuguese setup doesn't get the English Essential either.
+        assertEquals(listOf("wiki-vital5-en-5500c-r2"), packs("encyclopedia").map { it.id })
+        assertEquals(listOf("wiki-core-pt-6000c-r2"), catalog.tier("encyclopedia")!!.corpusPackIdsByLanguage["pt"])
     }
 
     @Test fun `corpus-full and corpus-standard are no longer offered or downloaded`() {

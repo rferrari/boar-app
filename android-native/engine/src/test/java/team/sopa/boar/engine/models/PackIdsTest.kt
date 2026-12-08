@@ -100,9 +100,9 @@ class PackIdsTest {
         assertEquals("sqlite-pack", core.format)
         assertFalse(core.required)
         val encyclopedia = catalog.tier("encyclopedia")!!
-        assertEquals(listOf("wiki-essential-en-5500c-r2", "wiki-core-pt-6000c-r2"), encyclopedia.packIdsFor("pt"))
+        assertEquals(listOf("wiki-core-pt-6000c-r2"), encyclopedia.packIdsFor("pt"))
         assertEquals(encyclopedia.packIdsFor("pt"), encyclopedia.packIdsFor("pt-BR"))
-        assertEquals(listOf("wiki-essential-en-5500c-r2", "wiki-vital5-en-5500c-r2"), encyclopedia.packIdsFor("en"))
+        assertEquals(listOf("wiki-vital5-en-5500c-r2"), encyclopedia.packIdsFor("en"))
         assertEquals(encyclopedia.packIdsFor("en"), encyclopedia.packIdsFor(null))
         // Essential stays the small English pack in every language.
         assertEquals(listOf("wiki-essential-en-5500c-r2"), catalog.tier("full")!!.packIdsFor("pt"))

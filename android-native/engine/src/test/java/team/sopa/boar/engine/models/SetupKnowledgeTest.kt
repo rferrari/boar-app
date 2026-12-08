@@ -41,7 +41,7 @@ class SetupKnowledgeTest {
     @Test fun `a package's size is its packs alone, without the models or the picked topics`() {
         val pt = catalog.tier("encyclopedia")!!.packIdsFor("pt").mapNotNull(catalog::byId)
         val withModels = pt + catalog.models.filter { it.kind != AssetKind.CORPUS }.take(2)
-        val expected = catalog.byId("wiki-essential-en-5500c-r2")!!.sizeBytes + catalog.byId("wiki-core-pt-6000c-r2")!!.sizeBytes
+        val expected = catalog.byId("wiki-core-pt-6000c-r2")!!.sizeBytes
         assertEquals(expected, SetupKnowledge.packsBytes(withModels))
     }
 
