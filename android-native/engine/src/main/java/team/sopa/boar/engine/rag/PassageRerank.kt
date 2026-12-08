@@ -22,7 +22,8 @@ class PassageRerank internal constructor(private val packs: List<OpenPack>, priv
         val score = scores(pool, queryVec)
         // A stable sort: equal cosines keep the search's order.
         val scored = pool.filter { it.chunkId in score }.sortedByDescending { score.getValue(it.chunkId) }
-        return (scored + pool.filter { it.chunkId !in score }).take(topK)
+        // At most MAX_PER_ARTICLE passages of one article, across packs (capPerArticle).
+        return capPerArticle(scored + pool.filter { it.chunkId !in score }, topK)
     }
 
     /** The cosine of each passage's stored vector to the question, for the passages that have one of the question's size. */
@@ -58,6 +59,28 @@ class PassageRerank internal constructor(private val packs: List<OpenPack>, priv
         /** Passages the search takes before the rerank keeps the answer's: "V24", 24 for the chat's 4. */
         const val POOL = 24
         private const val PREFIX = "pack:"
+
+        /** Passages of one article (by title) among the sources, across packs: as each pack's own search keeps. */
+        const val MAX_PER_ARTICLE = 2
+
+        /**
+         * The first [topK] of [ordered] with at most [max] passages of one article (same title, case and spaces
+         * ignored): the same article in several packs filled the sources and pushed out the one with the answer
+         * ("capital de Minas Gerais" with the 11 Portuguese packs, Dec 8). Passages over the cap fill places nothing
+         * else takes. A passage [later] says is in another language goes after every passage in the question's.
+         */
+        fun capPerArticle(ordered: List<Chunk>, topK: Int, max: Int = MAX_PER_ARTICLE, later: (Chunk) -> Boolean = { false }): List<Chunk> {
+            val count = HashMap<String, Int>()
+            val (kept, over) = ordered.partition { c ->
+                val key = c.title.trim().lowercase()
+                (count[key] ?: 0).let { n -> count[key] = n + 1; n < max }
+            }
+            // [later]: another language's passages (PackLanguageOrder) only fill what the question's language leaves, its
+            // passages over the cap included (CodeRabbit, PR 167).
+            val (keptLater, keptFirst) = kept.partition(later)
+            val (overLater, overFirst) = over.partition(later)
+            return (keptFirst + overFirst + keptLater + overLater).take(topK)
+        }
 
         /**
          * The rerank over these sources, or null when the search stays as it was: no format-2 pack installed, one without

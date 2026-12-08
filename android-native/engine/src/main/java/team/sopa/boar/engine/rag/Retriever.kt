@@ -153,7 +153,8 @@ class Retriever(
         val merged = (first.take(ceil(topK * 2 / 3.0).toInt()) + main + english).filter { !isDisambiguation(it) && seen.add(it.chunkId) }
             .let { order?.questionLanguageFirst(it) ?: it }
         fun byId(c: Chunk) = ids.any { Identifiers.titleHasIdentifier(c.title, it) }
-        return Dedupe.dedupeArticleCopies(merged.filter(::byId) + merged.filterNot(::byId)).take(topK)
+        // At most 2 passages of one article, across packs: the named article from every pack filled the pool (Dec 8).
+        return PassageRerank.capPerArticle(Dedupe.dedupeArticleCopies(merged.filter(::byId) + merged.filterNot(::byId)), topK) { order?.otherLanguage(it) == true }
     }
 
     private fun retrieveOne(
