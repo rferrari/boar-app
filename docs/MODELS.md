@@ -90,8 +90,11 @@ chosen answer model. They differ in the knowledge they add:
 | Encyclopedia | `encyclopedia` | the million most-read English articles (`wiki-top1m-en-5500c-r2`, 1,001,695); for a Portuguese user `wiki-all-pt-6000c-r2` (989,446) | about 7.2 GB (Portuguese: about 4.3 GB) |
 
 Setup recommends Essential when it fits in the free space, else Basic. It never picks the
-Encyclopedia for the user: the 1M packs are an option. The packs are release assets on
-[`knowledge-packs`](https://github.com/rferrari/boar-app/releases/tag/knowledge-packs), named `<catalog id>.sqlite`.
+Encyclopedia for the user: the 1M packs are an option. The packs download from the Hugging Face dataset
+[`BOAR-App/boar-knowledge-packs`](https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs), named
+`<catalog id>-<edition>.sqlite`. Packs up to 2 GB also have a copy on the GitHub release
+[`knowledge-packs`](https://github.com/rferrari/boar-app/releases/tag/knowledge-packs) as a fallback; the two
+Encyclopedia packs are bigger than a GitHub asset can be, so they are on Hugging Face only.
 How it is built: [KNOWLEDGE_PACKS.md](KNOWLEDGE_PACKS.md).
 
 The Basic pack (the old Essential) is the whole library of a phone without room for the Vital Articles. It holds

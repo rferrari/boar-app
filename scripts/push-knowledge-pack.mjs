@@ -54,7 +54,13 @@ const local = await streamHash(createReadStream(file));
 let remote = parseSha256sum(adbQuiet(serial, "shell", `run-as ${PACKAGE} sha256sum files/corpus/${name}`));
 if (!remote) {
   const child = spawn("adb", ["-s", serial, "exec-out", `run-as ${PACKAGE} cat files/corpus/${name}`]);
+  let stderr = "";
+  child.stderr.on("data", (b) => { stderr += b; });
+  const exited = new Promise((resolve) => child.on("close", resolve));
   remote = await streamHash(child.stdout);
+  // A failed read is not a checksum mismatch: say so instead of comparing a partial hash.
+  const code = await exited;
+  if (code !== 0) fail(`couldn't read the copy back from the phone (adb exit ${code}): ${stderr.trim() || "no message"}`);
 }
 if (local !== remote) fail("the copy on the phone doesn't match; try again");
 console.log(`✓ ${name} is on the phone (sha256 ${local.slice(0, 16)}…). Force-stop BOAR and open it again to search it.`);
