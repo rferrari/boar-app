@@ -80,8 +80,8 @@ class TruffleVault(private val context: Context, private val settings: AppSettin
         }
     }
 
-    /** After an answer that wrote something. */
-    fun answered(sourced: Boolean, deep: Boolean, portuguese: Boolean, tokPerSec: Double?, newChat: Boolean) {
+    /** After an answer that wrote something; [plugin]: the id of the plugin that answered or helped, null for none. */
+    fun answered(sourced: Boolean, deep: Boolean, portuguese: Boolean, tokPerSec: Double?, newChat: Boolean, plugin: String? = null) {
         // Offline as the chat's ONLINE pill sees it: no network with validated internet access.
         val offline = context.getSystemService(ConnectivityManager::class.java)?.let { cm ->
             val caps = cm.getNetworkCapabilities(cm.activeNetwork)
@@ -89,7 +89,8 @@ class TruffleVault(private val context: Context, private val settings: AppSettin
                 !caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)
         } ?: true
         val night = Vault.isNight(LocalTime.now().hour)
-        record { f ->
+        record { before ->
+            val f = Vault.pluginAnswered(before, plugin)
             f.copy(
                 answers = f.answers + 1,
                 sourcedAnswers = f.sourcedAnswers + if (sourced) 1 else 0,

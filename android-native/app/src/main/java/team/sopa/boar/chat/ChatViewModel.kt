@@ -1147,6 +1147,9 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                 if (text.isNotBlank() && tool?.tool != team.sopa.boar.engine.routing.LanguageGate.TOOL) services.vault.answered(
                     sourced = shown.isNotEmpty(), deep = deep, portuguese = team.sopa.boar.engine.rag.PtLexicon.looksPortuguese(q),
                     tokPerSec = receipt?.tokPerSec?.takeIf { instant == null }, newChat = isNewSession,
+                    // The plugin that answered or fed the model; not on "Ask BOAR instead", not Designer's "can't draw" lines.
+                    plugin = tool?.takeIf { it !== bypass }?.tool?.takeIf { team.sopa.boar.engine.vault.Vault.countsAsPlugin(it) }
+                        ?.let { team.sopa.boar.plugins.AnswerTools.speaker(it)?.id },
                 )
             } catch (e: Exception) {
                 // Not saved (disk full): the answer stays on screen with the error under it; the app keeps running.

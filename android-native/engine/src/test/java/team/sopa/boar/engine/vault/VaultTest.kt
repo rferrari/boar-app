@@ -20,18 +20,19 @@ class VaultTest {
         assertEquals(roster, Vault.RULES.keys.toList())
     }
 
-    @Test fun `a fresh install has only the default truffle`() {
+    // adam, Dec 8: nothing comes free; Tactical is a plugin's first answer now (AvatarRulesTest).
+    @Test fun `a fresh install has no avatar unlocked`() {
         val (state, fresh) = Vault.apply(Vault.State(), Vault.Facts(), today, 1L)
-        assertEquals(listOf("tactical"), fresh)
-        assertEquals(mapOf("tactical" to 1L), state.unlocked)
+        assertTrue(fresh.isEmpty())
+        assertTrue(state.unlocked.isEmpty())
     }
 
     @Test fun `thresholds unlock once and keep their first date`() {
         var (state, _) = Vault.apply(Vault.State(), Vault.Facts(), today, 1L)
-        val first = Vault.apply(state, Vault.Facts(answers = 10), today, 2L)
+        val first = Vault.apply(state, Vault.Facts(answers = 15), today, 2L)
         assertEquals(listOf("mascot", "cosmo", "solarpunk"), first.second)
         state = first.first
-        val again = Vault.apply(state, Vault.Facts(answers = 11), today, 3L)
+        val again = Vault.apply(state, Vault.Facts(answers = 16), today, 3L)
         assertTrue(again.second.isEmpty())
         assertEquals(2L, again.first.unlocked["cosmo"])
         assertFalse("planter" in again.first.unlocked)

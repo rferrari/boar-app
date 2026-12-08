@@ -61,6 +61,8 @@ object SdRunner {
                             // What it was drawn from, next to it: tapping it later puts these back (prompt history, seed lock).
                             ImageLab.writeRecipe(out, ImageLab.Recipe(subject.trim(), style.key, size.key, useSeed))
                             done = true; drawn = d
+                            // Boar Avatars: a finished picture, from the chat or Designer's page.
+                            runCatching { team.sopa.boar.app.BoarServices.get(ctx).vault.record { f -> f.copy(drawings = f.drawings + 1) } }
                         }
                     } finally { stopper.cancel() }
                 }

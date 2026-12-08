@@ -217,6 +217,8 @@ class ModelsViewModel(app: Application) : AndroidViewModel(app) {
                 services.settings.stampModel(AppSettings.MODEL_ADDED, a.id)
                 if (a.kind == AssetKind.CORPUS && a.format != "sqlite-pack") index(a)
                 if (a.kind == AssetKind.CORPUS) services.reloadPacks()
+                // Boar Avatars: a pack added after setup (setup downloads its own elsewhere); an update isn't a new pack.
+                if (a.kind == AssetKind.CORPUS && !wasOutdated) services.vault.record { f -> f.copy(addedPacks = f.addedPacks + 1) }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 // Cancelled by the user: the partial file goes too, so nothing is left half-downloaded; an update's partial
                 // bytes only, the pack in use stays (CodeRabbit).
