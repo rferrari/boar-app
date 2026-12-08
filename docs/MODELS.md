@@ -84,7 +84,7 @@ chosen answer model. They differ in the knowledge they add:
 | Package | Catalog tier | Knowledge | Extra download |
 |---|---|---|---|
 | Essential | `full` | the 300 built-in topics + the Essential pack (`wiki-essential-en-5500c-r2`, Wikipedia's 1,000 level-3 Vital Articles) | about 8.5 MB |
-| Encyclopedia | `encyclopedia` | Essential + the Wikipedia Vital Articles pack (`wiki-vital5-en-5500c-r2`, about 49,800 whole articles up to 5,500 characters); for a Portuguese user also the Portuguese core (`wiki-core-pt-6000c-r2`, about 50,900 articles up to 6,000 characters) | about 405 MB more (Portuguese: about 749 MB) |
+| Encyclopedia | `encyclopedia` | Essential + the Wikipedia Vital Articles pack (`wiki-vital5-en-5500c-r2`, about 49,800 whole articles up to 5,500 characters); for a Portuguese user Essential + the Portuguese core (`wiki-core-pt-6000c-r2`, about 50,900 articles up to 6,000 characters) in its place | about 405 MB more (Portuguese: about 344 MB more) |
 
 Setup recommends the biggest package that fits in the free space, so most phones get
 the Vital Articles pack at setup. The packs are release assets on
