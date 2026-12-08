@@ -222,7 +222,7 @@
     <string name="native_browse_kindMoe" formatted="false">Mixture of experts</string>
     <string name="native_browse_files" formatted="false">Files</string>
     <!-- Truffle Vault -->
-    <string name="native_truffle_mascot" formatted="false">BOAR Mascot</string>
+    <string name="native_truffle_mascot" formatted="false">Classic Boar</string>
     <string name="native_truffle_cosmo" formatted="false">Cosmo Boar</string>
     <string name="native_truffle_quantum" formatted="false">Quantum Boar</string>
     <string name="native_truffle_tactical" formatted="false">Tactical Boar</string>
@@ -282,6 +282,11 @@
     <string name="native_rule_FIRST_SOURCED" formatted="false">Get an answer that cites a source.</string>
     <string name="native_rule_ANSWERS_5" formatted="false">5 answers.</string>
     <string name="native_rule_ANSWERS_10" formatted="false">10 answers.</string>
+    <string name="native_rule_ANSWERS_15" formatted="false">15 answers.</string>
+    <string name="native_rule_ANSWERS_30" formatted="false">30 answers.</string>
+    <string name="native_rule_PLUGIN_FIRST" formatted="false">Let a plugin answer for you.</string>
+    <string name="native_rule_PLUGINS_3" formatted="false">Get answers from three different plugins.</string>
+    <string name="native_rule_DRAWING" formatted="false">Draw a picture with Designer.</string>
     <string name="native_rule_ANSWERS_50" formatted="false">50 answers.</string>
     <string name="native_rule_ANSWERS_100" formatted="false">100 answers.</string>
     <string name="native_rule_ANSWERS_500" formatted="false">500 answers.</string>
@@ -301,8 +306,8 @@
     <string name="native_rule_EXPORT" formatted="false">Export a collection.</string>
     <string name="native_rule_QUIZ_FIRST" formatted="false">Somewhere in Plugins, a question is waiting.</string>
     <string name="native_rule_QUIZ_DAYS_7" formatted="false">Answer the same plugin’s questions for a week.</string>
-    <string name="native_rule_PACK" formatted="false">Download a knowledge pack.</string>
-    <string name="native_rule_PACKS_2" formatted="false">Carry two knowledge packs.</string>
+    <string name="native_rule_PACK" formatted="false">Add a knowledge pack from Knowledge.</string>
+    <string name="native_rule_PACKS_2" formatted="false">Add two knowledge packs from Knowledge.</string>
     <string name="native_rule_HF_MODEL" formatted="false">Add a model from Hugging Face.</string>
     <string name="native_rule_FAST_8" formatted="false">Push local silicon past 8 tokens per second.</string>
     <string name="native_rule_FAST_15" formatted="false">Push local silicon past 15 tokens per second.</string>

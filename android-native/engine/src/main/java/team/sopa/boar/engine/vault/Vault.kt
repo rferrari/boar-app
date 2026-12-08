@@ -47,6 +47,14 @@ object Vault {
         val usedDays: List<String> = emptyList(),
         /** ISO dates the app was opened in airplane mode, newest last. */
         val airplaneDays: List<String> = emptyList(),
+        /** Knowledge packs downloaded after setup (Knowledge or the Model Catalog), not setup's own and not updates. */
+        val addedPacks: Int = 0,
+        /** Answers a plugin gave or helped with (its tool answered or fed the model). */
+        val pluginAnswers: Int = 0,
+        /** The plugins that answered, each once, by id. */
+        val plugins: List<String> = emptyList(),
+        /** Pictures Designer finished, in the chat or on its page. */
+        val drawings: Int = 0,
     )
 
     /** Unlock rules. Each truffle has one; the app shows the rule's clue while the truffle is locked. */
@@ -56,6 +64,8 @@ object Vault {
         ANSWERS_5({ f, _ -> f.answers >= 5 }),
         FIRST_SOURCED({ f, _ -> f.sourcedAnswers >= 1 }),
         ANSWERS_10({ f, _ -> f.answers >= 10 }),
+        ANSWERS_15({ f, _ -> f.answers >= 15 }),
+        ANSWERS_30({ f, _ -> f.answers >= 30 }),
         ANSWERS_50({ f, _ -> f.answers >= 50 }),
         ANSWERS_100({ f, _ -> f.answers >= 100 }),
         ANSWERS_500({ f, _ -> f.answers >= 500 }),
@@ -73,8 +83,12 @@ object Vault {
         CHATS_100({ f, _ -> f.chats >= 100 }),
         DOCUMENT({ f, _ -> f.documents >= 1 }),
         EXPORT({ f, _ -> f.exports >= 1 }),
-        PACK({ f, _ -> f.packs >= 1 }),
-        PACKS_2({ f, _ -> f.packs >= 2 }),
+        // Packs added after setup: setup downloads at least two, which unlocked these on the first open (adam, Dec 7).
+        PACK({ f, _ -> f.addedPacks >= 1 }),
+        PACKS_2({ f, _ -> f.addedPacks >= 2 }),
+        PLUGIN_FIRST({ f, _ -> f.pluginAnswers >= 1 }),
+        PLUGINS_3({ f, _ -> f.plugins.size >= 3 }),
+        DRAWING({ f, _ -> f.drawings >= 1 }),
         HF_MODEL({ f, _ -> f.hfModels >= 1 }),
         FAST_8({ f, _ -> f.bestTokPerSec >= 8.0 }),
         FAST_15({ f, _ -> f.bestTokPerSec > 15.0 }),
@@ -105,9 +119,10 @@ object Vault {
         "mascot" to Rule.FIRST_ANSWER,
         "cosmo" to Rule.ANSWERS_5,
         "quantum" to Rule.FAST_15,
-        "tactical" to Rule.ALWAYS,
+        // Nothing comes free since Dec 8 (adam): Tactical was ALWAYS, now a plugin's first answer.
+        "tactical" to Rule.PLUGIN_FIRST,
         "hacker" to Rule.SOURCE_BUILD,
-        "solarpunk" to Rule.ANSWERS_10,
+        "solarpunk" to Rule.ANSWERS_15,
         "nomad" to Rule.AIRPLANE_STREAK_7,
         "synthetic" to Rule.HF_MODEL,
         "senior" to Rule.DEEP_RESEARCH,
@@ -123,26 +138,26 @@ object Vault {
         // The Daily Quiz lab's (Oct 24); labs can unlock avatars of their own the same way.
         "knight" to Rule.QUIZ_FIRST,
         "void" to Rule.CHATS_10,
-        "atomic" to Rule.EVAL_RUNS_5,
+        "atomic" to Rule.DRAWING,
         "lunar" to Rule.NIGHT,
         "digital_nomad" to Rule.DOCUMENT,
         "chrono" to Rule.DAYS_30,
-        "ethereal" to Rule.ANSWERS_500,
-        "sovereign" to Rule.ANSWERS_1000,
+        "ethereal" to Rule.ANSWERS_100,
+        "sovereign" to Rule.ANSWERS_500,
         "guardian" to Rule.FIRST_SOURCED,
         "tactical_city" to Rule.PIN,
         "pixel_hacker" to Rule.THEME,
         "moe" to Rule.PACKS_2,
         "explorer" to Rule.FIRST_OFFLINE,
         "spirit" to Rule.DEEP_RESEARCH_10,
-        "planter" to Rule.ANSWERS_50,
+        "planter" to Rule.ANSWERS_30,
         "cloud" to Rule.OFFLINE_10,
         "elder" to Rule.QUIZ_DAYS_7,
         "fomo_unicorn" to Rule.ALL_OTHERS,
         "tactical_ii" to Rule.PIN_DARK,
         "totem" to Rule.PACK,
-        "hammock" to Rule.ANSWERS_100,
-        "snow" to Rule.AIRPLANE_DAYS_14,
+        "hammock" to Rule.ANSWERS_50,
+        "snow" to Rule.PLUGINS_3,
         "hacker_ii" to Rule.TWEAKS,
     )
 
@@ -183,6 +198,14 @@ object Vault {
             return n
         }
     }
+
+    /** [f] after an answer from plugin [id] (null: no plugin answered). */
+    fun pluginAnswered(f: Facts, id: String?): Facts =
+        if (id == null) f else f.copy(pluginAnswers = f.pluginAnswers + 1, plugins = (f.plugins + id).distinct())
+
+    /** True when the tool id is a plugin's answer; Designer's lines about not drawing don't count. */
+    fun countsAsPlugin(tool: String): Boolean =
+        !tool.startsWith("designer-") || tool == team.sopa.boar.engine.labs.DrawRequest.TOOL
 
     /** 02:00 to 04:00 local time. */
     fun isNight(hour: Int): Boolean = hour in 2..3

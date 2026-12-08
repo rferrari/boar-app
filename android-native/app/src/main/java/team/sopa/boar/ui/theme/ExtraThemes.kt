@@ -57,14 +57,15 @@ object Themes {
 
     /** Every theme is open to everyone, listed and selectable (adam, Dec 3): only the avatars are earned by usage. */
     val tacticalRed = derive("tactical_red", "Tactical Red", "🔴", Color(0xFFFF3B30), Color(0xFF000000))
+    // Paper, the one light theme, third after Campfire and Moonlight (adam, Dec 8).
     val extras: List<BoarColors> = listOf(
+        paper,
         tacticalRed,
         derive("hacker_green", "Hacker Green", "🟢", Color(0xFF00FF66), Color(0xFF0D1117)),
         derive("stealth_mono", "Stealth Mono", "🥷", Color(0xFFE5E5EA), Color(0xFF000000)),
         derive("nomad_moss", "Nomad Moss", "🏕️", Color(0xFFD4A373), Color(0xFF1C2826)),
         derive("quantum_cyan", "Quantum Cyan", "⚛️", Color(0xFF00E5FF), Color(0xFF0B0E14)),
         derive("solarpunk_gold", "Solarpunk Gold", "☀️", Color(0xFFFFB800), Color(0xFF121212)),
-        paper,
     )
 
     val all: List<BoarColors> = ThemeTokens.all + extras

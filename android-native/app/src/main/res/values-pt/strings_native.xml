@@ -222,7 +222,7 @@
     <string name="native_browse_kindMoe" formatted="false">Mistura de especialistas</string>
     <string name="native_browse_files" formatted="false">Arquivos</string>
     <!-- Truffle Vault -->
-    <string name="native_truffle_mascot" formatted="false">Mascote do BOAR</string>
+    <string name="native_truffle_mascot" formatted="false">Boar Clássico</string>
     <string name="native_truffle_cosmo" formatted="false">Boar Cósmico</string>
     <string name="native_truffle_quantum" formatted="false">Boar Quântico</string>
     <string name="native_truffle_tactical" formatted="false">Boar Tático</string>
@@ -282,6 +282,11 @@
     <string name="native_rule_FIRST_SOURCED" formatted="false">Receba uma resposta com uma fonte.</string>
     <string name="native_rule_ANSWERS_5" formatted="false">5 respostas.</string>
     <string name="native_rule_ANSWERS_10" formatted="false">10 respostas.</string>
+    <string name="native_rule_ANSWERS_15" formatted="false">15 respostas.</string>
+    <string name="native_rule_ANSWERS_30" formatted="false">30 respostas.</string>
+    <string name="native_rule_PLUGIN_FIRST" formatted="false">Deixe um plugin responder por você.</string>
+    <string name="native_rule_PLUGINS_3" formatted="false">Receba respostas de três plugins diferentes.</string>
+    <string name="native_rule_DRAWING" formatted="false">Desenhe uma imagem com o Designer.</string>
     <string name="native_rule_ANSWERS_50" formatted="false">50 respostas.</string>
     <string name="native_rule_ANSWERS_100" formatted="false">100 respostas.</string>
     <string name="native_rule_ANSWERS_500" formatted="false">500 respostas.</string>
@@ -301,8 +306,8 @@
     <string name="native_rule_EXPORT" formatted="false">Exporte uma coleção.</string>
     <string name="native_rule_QUIZ_FIRST" formatted="false">Em algum lugar dos Plugins, uma pergunta está esperando.</string>
     <string name="native_rule_QUIZ_DAYS_7" formatted="false">Responda às perguntas do mesmo plugin durante uma semana.</string>
-    <string name="native_rule_PACK" formatted="false">Baixe um pacote de conhecimento.</string>
-    <string name="native_rule_PACKS_2" formatted="false">Tenha dois pacotes de conhecimento.</string>
+    <string name="native_rule_PACK" formatted="false">Adicione um pacote em Conhecimento.</string>
+    <string name="native_rule_PACKS_2" formatted="false">Adicione dois pacotes em Conhecimento.</string>
     <string name="native_rule_HF_MODEL" formatted="false">Adicione um modelo do Hugging Face.</string>
     <string name="native_rule_FAST_8" formatted="false">Passe de 8 tokens por segundo no seu chip.</string>
     <string name="native_rule_FAST_15" formatted="false">Passe de 15 tokens por segundo no seu chip.</string>
