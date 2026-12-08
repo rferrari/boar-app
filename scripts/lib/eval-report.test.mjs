@@ -84,6 +84,22 @@ describe("statistics", () => {
   });
 });
 
+describe("rows whose timing doesn't count", () => {
+  // Dec 8: two Nov 29 X6 answers ran behind the lock screen (1,045 s and 1,130 s) and their medians were read as speed.
+  it("leaves timingValid false rows out of the times, and counts them", () => {
+    const s = configStats([
+      { configId: "a", outcome: "success", ttftMs: 1000, totalLatencyMs: 10000, tokPerSec: 10, timingValid: true },
+      { configId: "a", outcome: "success", ttftMs: 3000, totalLatencyMs: 30000, tokPerSec: 12 },
+      { configId: "a", outcome: "success", ttftMs: 900000, totalLatencyMs: 1045000, tokPerSec: 1, timingValid: false },
+    ]);
+    expect(s.ttft.p50).toBe(2000);
+    expect(s.total.p50).toBe(20000);
+    expect(s.tokPerSec.p50).toBe(11);
+    expect(s.untimed).toBe(1);
+    expect(s.n).toBe(3);
+  });
+});
+
 describe("formatting", () => {
   const rows = [
     row({ queryId: "a", modelResidency: "cold", modelLoadMs: 8000 }),

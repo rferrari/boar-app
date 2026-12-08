@@ -214,6 +214,18 @@ class DesktopRunner {
             val personalities = Personalities.parse(asset("personalities.json"))
             val runStyle = env("BOAR_DESKTOP_STYLE") ?: set.style ?: personalities.defaultId
             val maxTokens = AppSettings.autoMaxTokens(runStyle)
+            // What the run ran on (RunManifest), beside its rows: a desktop run is never read as a phone run.
+            RunManifest(
+                runId = runId, kind = RunManifest.DESKTOP, createdAt = System.currentTimeMillis(), appVersion = appVersion,
+                buildCommit = commit + if (dirty) "+" else "", device = "desktop " + System.getProperty("os.name") + (server?.let { " + llama-server" } ?: ""),
+                totalRamBytes = null,
+                models = listOf(RunManifest.Item(modelId, modelFile.path, modelFile.length())),
+                packs = packFiles.map { f -> RunManifest.Item("local-" + f.name.removeSuffix(".sqlite"), f.path, f.length()) },
+                searchModel = RunManifest.Item("search", embFile.path, embFile.length(), runCatching { sha256(embFile) }.getOrNull()),
+                styles = listOf(runStyle), questionSets = set.queries.map { it.setVersion }.distinct(),
+                creativity = team.sopa.boar.engine.answer.AnswerTemperature.levelInUse.id,
+                temperature = team.sopa.boar.engine.answer.AnswerTemperature.current,
+            ).write(out)
             val small = modelFile.length() < Personalities.SMALL_MODEL_BYTES
             val classify: (String) -> String = { q -> Classify.classifyTask(q).value }
             val irrelevant: (String) -> Boolean = { t -> Classify.isRetrievalIrrelevant(TaskType.of(t)) }
@@ -450,5 +462,11 @@ class DesktopRunner {
         is List<*> -> JsonArray(v.filterNotNull().map(::toJsonElement))
         is JsonElement -> v
         else -> JsonPrimitive(v.toString())
+    }
+
+    private fun sha256(f: File): String {
+        val md = java.security.MessageDigest.getInstance("SHA-256")
+        f.inputStream().use { i -> val b = ByteArray(1 shl 20); while (true) { val n = i.read(b); if (n < 0) break; md.update(b, 0, n) } }
+        return md.digest().joinToString("") { "%02x".format(it) }
     }
 }

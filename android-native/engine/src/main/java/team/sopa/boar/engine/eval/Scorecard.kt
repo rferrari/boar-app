@@ -178,8 +178,10 @@ object Scorecard {
         }
         val models = rows.groupBy { (it.str("modelId") ?: it.str("configId").orEmpty()) to BenchPresets.passKey(it) }.map { (k, rs) ->
             val done = rs.filter { it.str("outcome") == "success" }
-            ModelLine(k.first, k.second, rs.size, EvalScore.median(done.mapNotNull { it.num("ttftMs") }),
-                EvalScore.median(done.mapNotNull { it.num("totalLatencyMs") }), rs.mapNotNull { it.num("peakRssBytes") }.maxOrNull())
+            // Times only from rows whose timing counts (RowValidity): an answer behind the lock screen isn't a speed.
+            val timed = done.filter { (it["timingValid"] as? kotlinx.serialization.json.JsonPrimitive)?.content != "false" }
+            ModelLine(k.first, k.second, rs.size, EvalScore.median(timed.mapNotNull { it.num("ttftMs") }),
+                EvalScore.median(timed.mapNotNull { it.num("totalLatencyMs") }), rs.mapNotNull { it.num("peakRssBytes") }.maxOrNull())
         }
         return Card(lines, models, results)
     }

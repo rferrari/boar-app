@@ -76,6 +76,9 @@ export function configStats(group) {
   const count = (pred) => group.filter(pred).length;
   const loads = group.filter((r) => (r.modelLoadMs ?? 0) > 0).map((r) => r.modelLoadMs);
   const withKb = group.filter((r) => r.expectedKbHit === true || r.expectedKbHit === false);
+  // Times only from rows whose timing counts: a phone row says timingValid false when its screen was off or the phone
+  // was hot (RowValidity); older rows and desktop rows don't say, and count.
+  const timed = group.filter((r) => r.timingValid !== false);
   return {
     label: configName(group[0]),
     configId: group[0].configId,
@@ -85,10 +88,11 @@ export function configStats(group) {
     ok: count((r) => r.outcome === "success"),
     failed: count((r) => r.outcome === "failure"),
     cancelled: count((r) => r.outcome === "cancelled"),
-    ttft: { avg: mean(group.map((r) => r.ttftMs)), p50: median(group.map((r) => r.ttftMs)) },
+    untimed: group.length - timed.length,
+    ttft: { avg: mean(timed.map((r) => r.ttftMs)), p50: median(timed.map((r) => r.ttftMs)) },
     load: { avg: mean(loads), p50: median(loads), count: loads.length },
-    generation: { avg: mean(group.map((r) => r.generationLatencyMs)), p50: median(group.map((r) => r.generationLatencyMs)) },
-    total: { avg: mean(group.map((r) => r.totalLatencyMs)), p50: median(group.map((r) => r.totalLatencyMs)) },
+    generation: { avg: mean(timed.map((r) => r.generationLatencyMs)), p50: median(timed.map((r) => r.generationLatencyMs)) },
+    total: { avg: mean(timed.map((r) => r.totalLatencyMs)), p50: median(timed.map((r) => r.totalLatencyMs)) },
     // Only rows that retrieved: the search's own time, and the context before and after trimming.
     retrieval: (() => {
       const r = group.filter((x) => x.retrievalMs != null && x.retrievalUsed);
@@ -98,7 +102,7 @@ export function configStats(group) {
       const r = group.filter((x) => x.contextTokensBefore > 0);
       return { before: mean(r.map((x) => x.contextTokensBefore)), after: mean(r.map((x) => x.contextTokensAfter)), count: r.length };
     })(),
-    tokPerSec: { avg: mean(group.map((r) => r.tokPerSec)), p50: median(group.map((r) => r.tokPerSec)) },
+    tokPerSec: { avg: mean(timed.map((r) => r.tokPerSec)), p50: median(timed.map((r) => r.tokPerSec)) },
     peakRss: max(group.map((r) => r.peakRssBytes)),
     residency: {
       cold: count((r) => r.modelResidency === "cold"),
@@ -132,6 +136,7 @@ export function formatReport(rows) {
       out.push(`  Config:          ${s.configId}${s.formats.length ? ` · prompt ${s.formats.join("+")}` : ""}`);
       if (s.configId === "adaptive") out.push(`  Models used:     ${s.models.join(", ") || "—"}`);
       out.push(`  Queries:         ${s.ok} ok · ${s.failed} failed · ${s.cancelled} cancelled (of ${s.n})`);
+      if (s.untimed > 0) out.push(`  Times leave out: ${s.untimed} answer(s) with the screen off or the phone hot (timingValid false)`);
       out.push(`  TTFT:            ${avgP50(s.ttft, fmtSec)}`);
       const noLoad = s.residency.resident > 0 ? "none (already resident)" : "—";
       out.push(`  Model load:      ${s.load.count ? `${avgP50(s.load, fmtSec)} over ${s.load.count} load(s)` : noLoad}`);

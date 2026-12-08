@@ -115,9 +115,14 @@ RUN_ID=$(status_field "$status" runId)
 dest="$OUT/$RUN_ID"
 mkdir -p "$dest"
 # The app copies everything at the end too; the files are there once the status says done.
-for f in "$RUN_ID.jsonl" "$RUN_ID.meta.json" "$RUN_ID.scorecard.txt" "requests/$REQ_ID.status.json"; do
+for f in "$RUN_ID.jsonl" "$RUN_ID.meta.json" "$RUN_ID.manifest.json" "$RUN_ID.scorecard.txt" "requests/$REQ_ID.status.json"; do
   adb pull "$REMOTE/$f" "$dest/" >/dev/null 2>&1 || echo "could not pull $f"
 done
+# An app from before manifests (2.1) writes none: one from the rows and the phone, marked synthesized (eval-index.mjs).
+if [ ! -f "$dest/$RUN_ID.manifest.json" ] && [ -f "$dest/$RUN_ID.jsonl" ]; then
+  device="$(adb shell getprop ro.product.manufacturer | tr -d '\r') $(adb shell getprop ro.product.model | tr -d '\r')"
+  node "$(dirname "$0")/eval-index.mjs" --synthesize "$dest/$RUN_ID.jsonl" --device "$device" || true
+fi
 echo "pulled to $dest"
 echo
 echo "== scorecard: $PRESET ($RUN_ID) =="
