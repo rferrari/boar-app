@@ -145,7 +145,7 @@ class RetrievalProbe {
             val params = RetrievalMode.BALANCED.params()
 
             class Out(val sent: List<Chunk>, val retrieved: List<Chunk>, val note: Map<String, String>)
-            fun compress(q: String, found: List<Chunk>, task: String) = Compress.forAnswer(q, found, task).chunks
+            fun compress(q: String, found: List<Chunk>, task: String) = Compress.forAnswerTopWhole(q, found, task).chunks
             fun search(arm: String, q: String, task: String): Out = when (arm) {
                 "base", "app" -> {
                     retriever.passageRerank = arm == "app"

@@ -72,7 +72,7 @@ class AnswerPipeline(
     private val clock: () -> Double = { System.nanoTime() / 1e6 },
     /**
      * The passages the model reads, from what the search found (query, found, task type). Null: today's
-     * [Compress.forAnswer] (SearchArm.D). The chat sets it for S1 (MoreOfArticle.contextFor), as StagedAnswer's.
+     * [Compress.forAnswerTopWhole] (SearchArm.D). The chat sets it for S1 (MoreOfArticle.contextFor), as StagedAnswer's.
      */
     private val context: ((String, List<Chunk>, String) -> Compress.Result)? = null,
 ) {
@@ -97,7 +97,7 @@ class AnswerPipeline(
             // Only the sentences that answer: a shorter prompt brings the first word sooner. Personal Files sends the
             // user's parts whole while they fit (WholePassages).
             val c = if (req.filesOnly) WholePassages.fit(found.searchedFor, found.chunks, req.contextSize ?: FALLBACK_CONTEXT, promptTokens(req), req.maxTokens)
-            else context?.invoke(found.searchedFor, found.chunks, task) ?: Compress.forAnswer(found.searchedFor, found.chunks, task)
+            else context?.invoke(found.searchedFor, found.chunks, task) ?: Compress.forAnswerTopWhole(found.searchedFor, found.chunks, task)
             retrievalMs = clock() - t0
             sources = c.chunks
             before = c.tokensBefore

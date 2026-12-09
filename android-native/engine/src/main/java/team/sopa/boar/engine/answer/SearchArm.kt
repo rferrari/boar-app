@@ -3,7 +3,7 @@ package team.sopa.boar.engine.answer
 import team.sopa.boar.engine.models.SetupModel
 
 /**
- * Which sources an answer reads (adam, 1 Dec): "D", today's compressed sources (Compress.forAnswer, or Deep Research's
+ * Which sources an answer reads (adam, 1 Dec): "D", today's compressed sources (Compress.forAnswerTopWhole, or Deep Research's
  * own per sub-question), or "S1-1000", those and then more of the top 3 articles up to about 1,000 source tokens
  * (MoreOfArticle). S1 only on a phone that qualifies (12 GB, [qualifies]): in the chat when Settings › Read more sources
  * is on, and always in Deep Research. Everywhere else D, byte for byte as before. The receipt and the bench's rows say

@@ -201,6 +201,28 @@ object Compress {
      * articles (Comparison.pinnedSides): "Brasil e Rússia comparados" cut Brazil, whose English text shares no word
      * with the question (X6, Dec 3).
      */
+    /**
+     * The chat's sources (BOAR 2.3 item C): the search's best passage (the first of [chunks]) whole when it fits the answer's
+     * budget ([forAnswer]'s: 450 tokens for a lookup, 700 otherwise), the others compressed into what is left, a comparison's
+     * sides still pinned. A best passage over the budget: [forAnswer], as before. Compress keeps only sentences that share a
+     * word with the question, and the key fact's sentence often shares none. Desktop measurement (phase1-20261209, arm
+     * whole1, with items B and D): every key fact in the prompt 14 → 16 of 26 (Portuguese, Encyclopedia), 11 → 14 (Essential),
+     * held-out Portuguese 22 → 23 and 17 → 18 of 40, held-out English 32 → 32 and 29 → 28; median sources 425 → 538 tokens
+     * on the 26. [forAnswer] stays as it was (CompressGoldenTest pins it to the TypeScript port; Deep Research uses it).
+     */
+    fun forAnswerTopWhole(query: String, chunks: List<Chunk>, taskType: String): Result {
+        if (chunks.isEmpty()) return Result(chunks, emptyList(), 0, 0)
+        val budget = if (taskType == "lookup") FAST_LOOKUP_TOKENS else FAST_OTHER_TOKENS
+        val first = chunks.first()
+        val firstTokens = approxTokens("${first.title}\n${first.body}")
+        if (firstTokens >= budget) return forAnswer(query, chunks, taskType)
+        val tokensBefore = chunks.sumOf { approxTokens("${it.title}\n${it.body}") }
+        val rest = chunks.drop(1)
+        val r = if (rest.isEmpty()) Result(rest, emptyList(), 0, 0)
+            else compress(query, rest, tokenBudget = budget - firstTokens, pinned = Comparison.pinnedSides(query, chunks))
+        return Result(listOf(first) + r.chunks, listOf(0) + r.keptIndices.map { it + 1 }, tokensBefore, firstTokens + r.tokensAfter)
+    }
+
     fun forAnswer(query: String, chunks: List<Chunk>, taskType: String): Result =
         if (chunks.isEmpty()) Result(chunks, emptyList(), 0, 0)
         else compress(query, chunks, tokenBudget = if (taskType == "lookup") FAST_LOOKUP_TOKENS else FAST_OTHER_TOKENS,

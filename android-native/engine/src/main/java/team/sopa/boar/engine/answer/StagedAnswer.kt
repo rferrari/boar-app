@@ -101,7 +101,7 @@ class StagedAnswer(
     private val clock: () -> Double = { System.nanoTime() / 1e6 },
     /**
      * The passages the model reads, from what the search found (query, found, task type), as AnswerPipeline's. Null:
-     * today's [Compress.forAnswer] (SearchArm.D, the prompt byte for byte as before). S1: MoreOfArticle.contextFor.
+     * [Compress.forAnswerTopWhole] (SearchArm.D: the best passage whole, the rest compressed). S1: MoreOfArticle.contextFor.
      */
     private val context: ((String, List<Chunk>, String) -> Compress.Result)? = null,
 ) {
@@ -123,7 +123,7 @@ class StagedAnswer(
             val found = FollowUp.search(req.query, req.history, { c: Chunk -> "${c.title} ${c.body}" }) { retrieve(it, AnswerPipeline.ANSWER_CONTEXT_CHUNKS) }
             searchedFor = found.searchedFor
             foundNone = found.chunks.isEmpty()
-            sources = (context?.invoke(found.searchedFor, found.chunks, task) ?: Compress.forAnswer(found.searchedFor, found.chunks, task)).chunks
+            sources = (context?.invoke(found.searchedFor, found.chunks, task) ?: Compress.forAnswerTopWhole(found.searchedFor, found.chunks, task)).chunks
             keyFacts = keyFacts(found.searchedFor, sources)
             retrievalMs = now()
             times = times.copy(sourcesMs = retrievalMs)

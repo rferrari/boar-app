@@ -39,11 +39,11 @@ class MoreOfArticle(
 
     /**
      * The chat's context builder (StagedAnswer's and AnswerPipeline's `context`) for [arm]: today's sources
-     * ([Compress.forAnswer]) and then more of the top articles. Null for D, so the answer runs exactly as before.
+     * ([Compress.forAnswerTopWhole]) and then more of the top articles. Null for D, which reads only those.
      */
     fun contextFor(arm: String?): ((String, List<Chunk>, String) -> Compress.Result)? {
         val budget = team.sopa.boar.engine.answer.SearchArm.budget(arm) ?: return null
-        return { query, found, task -> extend(query, found, Compress.forAnswer(query, found, task), budget).result }
+        return { query, found, task -> extend(query, found, Compress.forAnswerTopWhole(query, found, task), budget).result }
     }
 
     /**
