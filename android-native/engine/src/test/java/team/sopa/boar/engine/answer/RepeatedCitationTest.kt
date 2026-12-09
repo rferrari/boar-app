@@ -28,4 +28,12 @@ class RepeatedCitationTest {
     @Test fun `the repeat inside the text is dropped too`() {
         assertEquals("Primeiro [1]. Segundo [2].", AnswerText.cleanCitations("Primeiro [1]. [1] Segundo [2].", 3))
     }
+
+    @Test fun `a space before the full stop doesn't hide the repeat (CodeRabbit)`() {
+        assertEquals("Um fato [1].", AnswerText.cleanCitations("Um fato [1] . [1]", 3))
+    }
+
+    @Test fun `the repeat takes its own full stop with it (CodeRabbit)`() {
+        assertEquals("Um fato [1].", AnswerText.cleanCitations("Um fato [1]. [1].", 3))
+    }
 }

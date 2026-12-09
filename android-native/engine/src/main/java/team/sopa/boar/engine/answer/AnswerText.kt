@@ -65,7 +65,7 @@ object AnswerText {
     private val DOUBLE_SEP = Regex("([,;])(${Js.WS}*[,;])+")
     private val SPACES = Regex("[ \\t]{2,}")
     // The same marker twice in a row, side by side or across a full stop: "aegypti [1]. [1]" (LFM3-BR, adam on the X6, Dec 8).
-    private val REPEAT_CITE = Regex("\\[(\\d+)\\]([.!?]?)[ \\t]*\\[\\1\\]")
+    private val REPEAT_CITE = Regex("\\[(\\d+)\\]([.!?]?)[ \\t]*\\[\\1\\](?:\\2)?")
 
     /**
      * cleanCitations (src/services/citations.ts): drops invented citations ("[n]", numbers past the sources, a trailing
@@ -83,6 +83,8 @@ object AnswerText {
                 if (i >= java.math.BigInteger.ONE && i <= sourceCount.toBigInteger()) m.value else ""
             }
         }
+        // Spaces before punctuation go first, or "[1] . [1]" hides the repeat.
+        out = out.replace(SPACE_PUNCT, "$1")
         while (REPEAT_CITE.containsMatchIn(out)) out = out.replace(REPEAT_CITE, "[$1]$2")
         return Js.trim(out.replace(SPACE_PUNCT, "$1").replace(DOUBLE_SEP, "$1").replace(SPACES, " "))
     }
