@@ -8,7 +8,7 @@
 // removal): force-stop BOAR and open it again to search the pushed pack.
 import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { createReadStream, existsSync } from "node:fs";
+import { createReadStream, existsSync, statSync } from "node:fs";
 import { basename } from "node:path";
 import { DEFAULT_PACKAGE, isDebuggable, isPackageListed, parseAdbDevices, parseSha256sum, selectDevice } from "./lib/adb-lib.mjs";
 
@@ -53,6 +53,9 @@ const local = await streamHash(createReadStream(file));
 // The phone hashes its own copy (toybox sha256sum); without one, the copy is read back through adb.
 let remote = parseSha256sum(adbQuiet(serial, "shell", `run-as ${PACKAGE} sha256sum files/corpus/${name}`));
 if (!remote) {
+  // adb exec-out doesn't pass back the remote command's exit status: check the copy is there, at full size, first.
+  const size = adbQuiet(serial, "shell", `run-as ${PACKAGE} stat -c %s files/corpus/${name}`).trim();
+  if (size !== String(statSync(file).size)) fail(`couldn't read the copy on the phone (size ${size || "unknown"}, expected ${statSync(file).size})`);
   const child = spawn("adb", ["-s", serial, "exec-out", `run-as ${PACKAGE} cat files/corpus/${name}`]);
   let stderr = "";
   child.stderr.on("data", (b) => { stderr += b; });

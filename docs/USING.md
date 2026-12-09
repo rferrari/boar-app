@@ -6,9 +6,9 @@ bad model load.
 
 ## Setup
 
-Setup downloads three things once, from [Hugging Face](https://huggingface.co/BOAR-App), with
-the GitHub release `knowledge-packs` as a fallback (not for the Encyclopedia packs, which are too big
-for GitHub and come from Hugging Face only):
+Setup downloads three things once, from Hugging Face. The search model and the knowledge packs up to
+2 GB also have a copy on the GitHub release `knowledge-packs`, used when Hugging Face fails; the answer
+models and the Encyclopedia packs come from Hugging Face only:
 
 - **The answer model.** In Portuguese, LFM3-1.7B-BR (about 1.1 GB), a model tuned for Brazilian
   Portuguese, on every phone. Otherwise Qwen3 4B (about 2.5 GB) on 12 GB phones (Android reports
