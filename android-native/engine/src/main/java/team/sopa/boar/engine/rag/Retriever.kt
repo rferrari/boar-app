@@ -61,13 +61,13 @@ class Retriever(
         private val kbSemantic = HashMap<Pair<Triple<String, Int, Double>, Boolean>, List<Chunk>>()
 
         fun given(text: String, vec: FloatArray?) { if (vec != null) vectors[text] = vec }
-        fun vec(text: String): FloatArray = vectors.getOrPut(text) { embed(text) }
+        fun vec(text: String): FloatArray = vectors.getOrPut(text) { SearchTiming.time("embed") { embed(text) } }
         /** [text]'s vector if this search already has it; never embeds. */
         fun cached(text: String): FloatArray? = vectors[text]
         fun lexical(text: String, vec: FloatArray, limit: Int, ownOnly: Boolean) =
-            kbLexical.getOrPut(Triple(text, limit, ownOnly)) { kb.lexicalSearch(text, vec, limit, ownOnly) }
+            kbLexical.getOrPut(Triple(text, limit, ownOnly)) { SearchTiming.time("kb") { kb.lexicalSearch(text, vec, limit, ownOnly) } }
         fun semantic(text: String, vec: FloatArray, limit: Int, floor: Double, ownOnly: Boolean) =
-            kbSemantic.getOrPut(Triple(text, limit, floor) to ownOnly) { kb.semanticSearch(vec, limit, floor, ownOnly) }
+            kbSemantic.getOrPut(Triple(text, limit, floor) to ownOnly) { SearchTiming.time("kb") { kb.semanticSearch(vec, limit, floor, ownOnly) } }
     }
 
     /** [params]: fusion weights and similarity floors; the default is the retrieval the golden tests pin. */
@@ -84,7 +84,8 @@ class Retriever(
                 val rerank = (if (passageRerank && includeWikiPacks) PassageRerank.of(packs(), kb, floors.modelSha256) else null)
                     ?: return nothingRelevant(query, OwnFiles.dropCoveredCards(retrieveAll(run, query, topK, queryVec, includeWikiPacks, params)), includeWikiPacks, run)
                 val pool = OwnFiles.dropCoveredCards(retrieveAll(run, query, maxOf(PassageRerank.POOL, topK), queryVec, includeWikiPacks, params))
-                return nothingRelevant(query, rerank.rerank(pool, run.vec(query), topK), includeWikiPacks, run)
+                val qv = run.vec(query)
+                return nothingRelevant(query, SearchTiming.time("rerank") { rerank.rerank(pool, qv, topK) }, includeWikiPacks, run)
             }
             val vec = run.vec(query)
             val lang = if (team.sopa.boar.engine.answer.AnswerLanguage.of(query) == team.sopa.boar.engine.answer.AnswerLanguage.Lang.PT) "pt" else "en"
@@ -109,7 +110,7 @@ class Retriever(
      * (an invented name gets its closest look-alike otherwise). [found] as it is when the switch is off.
      */
     private fun nothingRelevant(query: String, found: List<Chunk>, includeWikiPacks: Boolean, run: SearchRun): List<Chunk> =
-        declineOrKeep(query, found, includeWikiPacks).also { sent ->
+        SearchTiming.time("nothingRelevant") { declineOrKeep(query, found, includeWikiPacks) }.also { sent ->
             // Nothing sent: the answer's note may read the question as health by its meaning (HealthMeaning), from the
             // vector this search already computed (none is embedded for it).
             if (sent.isEmpty()) HealthMeaning.remember(query, run.cached(query), floors.modelSha256)
@@ -141,7 +142,9 @@ class Retriever(
         val names = ids + (sides + PtLexicon.englishNamesIn(query, lexicon())).distinct().filter { it !in ids }.take(maxOf(4, sides.size))
         if (names.isEmpty()) return main
         val action = WikiPackText.ACTION_INTENT.containsMatchIn(query)
-        val found = retrieveOne(run, names.joinToString(" "), topK, null, includeWikiPacks, names, action, Explain.EXPLAIN_INTENT.containsMatchIn(query), params, order)
+        val found = SearchTiming.time("englishNames") {
+            retrieveOne(run, names.joinToString(" "), topK, null, includeWikiPacks, names, action, Explain.EXPLAIN_INTENT.containsMatchIn(query), params, order)
+        }
         val named = names.map { it.lowercase() }.toSet()
         // What-to-do sections first in an action question, then articles named exactly; disambiguation lists never.
         fun rank(c: Chunk) = if (action && c.action) 0 else if (c.title.lowercase() in named) 1 else 2

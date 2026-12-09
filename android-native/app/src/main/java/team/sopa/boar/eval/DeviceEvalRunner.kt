@@ -612,9 +612,11 @@ class DeviceEvalRunner(
         var searchCalls = 0
         var memBefore: Long? = null
         var memBeforeMin: Long? = null
+        /** Each search stage's time over the row's searches (SearchTiming; stages nest, see there). */
+        val stageMs = HashMap<String, Double>()
         fun reset() {
             questionEmbedMs = null; embedMs = 0.0; embedCalls = 0; embedInSearchMs = 0.0; inSearch = false
-            firstSearchMs = null; searchMs = 0.0; searchCalls = 0; memBefore = null; memBeforeMin = null
+            firstSearchMs = null; searchMs = 0.0; searchCalls = 0; memBefore = null; memBeforeMin = null; stageMs.clear()
         }
         fun embedded(ms: Double) {
             if (embedCalls == 0) questionEmbedMs = ms
@@ -654,11 +656,13 @@ class DeviceEvalRunner(
         fun search(query: String, k: Int, params: team.sopa.boar.engine.rag.RetrievalParams): List<team.sopa.boar.engine.rag.Chunk> {
             val p = probe ?: return retriever.retrieve(query, k, params = params)
             p.searching(memAvailableBytes())
+            team.sopa.boar.engine.rag.SearchTiming.sink = p.stageMs
             val t0 = System.nanoTime()
             try {
                 return if (search.scanAll) MeaningScan.top(packs, embed(query), k) else retriever.retrieve(query, k, params = params)
             } finally {
                 p.searched((System.nanoTime() - t0) / 1e6)
+                team.sopa.boar.engine.rag.SearchTiming.sink = null
             }
         }
 
@@ -673,6 +677,7 @@ class DeviceEvalRunner(
                 "questionEmbedMs" to p.questionEmbedMs, "embedCalls" to p.embedCalls, "embedMs" to p.embedMs,
                 "searchCalls" to p.searchCalls, "firstSearchMs" to p.firstSearchMs, "searchMs" to p.searchMs.takeIf { p.searchCalls > 0 },
                 "searchExEmbedMs" to (p.searchMs - p.embedInSearchMs).takeIf { p.searchCalls > 0 },
+                "searchStageMs" to p.stageMs.toSortedMap().takeIf { p.searchCalls > 0 },
                 "memAvailableBeforeSearchBytes" to p.memBefore, "memAvailableBeforeSearchMinBytes" to p.memBeforeMin,
             ).entries.map { it.key to it.value }
         }
@@ -1043,6 +1048,7 @@ class DeviceEvalRunner(
         retrieval: Retrieval?, runId: String, config: EvalConfig.Model, q: EvalQuery, personalityId: String, maxTokens: Int,
         residency: String, loadMs: Double, mode: team.sopa.boar.engine.rag.RetrievalMode,
     ): JsonObject {
+        retrieval?.probe?.reset()
         val start = System.nanoTime()
         var error: String? = null
         val found = try {
@@ -1056,7 +1062,7 @@ class DeviceEvalRunner(
                 "kind" to JsonPrimitive(if (c.docId.startsWith("pack:")) "pack" else if (c.collectionId != null) "file" else "kb"),
             ))
         })
-        return json(
+        val row = json(
             "modelId" to config.modelId, "taskType" to classify(q.query), "adaptiveRoutingUsed" to false, "retrievalUsed" to found.isNotEmpty(),
             "modelResidency" to residency, "modelLoadMs" to loadMs, "totalLatencyMs" to ms, "retrievalMs" to ms, "tokensGenerated" to 0,
             "outcome" to if (error == null) "success" else "failure", "errorMessage" to error, "runId" to runId, "evalSetVersion" to q.setVersion,
@@ -1066,6 +1072,8 @@ class DeviceEvalRunner(
             "timedOut" to false, "createdAt" to System.currentTimeMillis(), "engine" to "native", "appVersion" to appVersion,
             "inferenceEngine" to config.engine, "retrievalMode" to mode.name.lowercase(), "path" to "search-only",
         )
+        // Debug builds: the search's timings, stage by stage (empty in a release build).
+        return JsonObject(row + (retrieval?.probeFields() ?: emptyList()))
     }
 
     private fun failureRow(runId: String, config: EvalConfig, q: EvalQuery, personalityId: String, maxTokens: Int, error: String) = json(

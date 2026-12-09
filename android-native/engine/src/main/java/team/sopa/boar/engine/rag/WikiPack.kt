@@ -441,8 +441,9 @@ class WikiPack private constructor(
     }
 
     private fun block(id: Long): ByteArray = blocks[id] ?: run {
-        val z = db.query("SELECT zdata FROM blocks WHERE id = ?", listOf(id)) { it.blob(0)!! }.firstOrNull() ?: throw IllegalStateException("pack block $id missing")
-        zstd.decompress(z).also { blocks[id] = it }
+        val z = SearchTiming.time("pack.blockRead") { db.query("SELECT zdata FROM blocks WHERE id = ?", listOf(id)) { it.blob(0)!! }.firstOrNull() }
+            ?: throw IllegalStateException("pack block $id missing")
+        SearchTiming.time("pack.blockUnzip") { zstd.decompress(z) }.also { blocks[id] = it }
     }
 
     /** article_meta has an attribution column (authors to credit, e.g. Stack Exchange Q&A packs; licence audit, Dec 5). */
@@ -450,7 +451,7 @@ class WikiPack private constructor(
         hasMeta && runCatching { db.query("SELECT name FROM pragma_table_info('article_meta')") { it.string(0) }.contains("attribution") }.getOrDefault(false)
     }
 
-    fun article(id: Long): PackArticle = articles[id] ?: run {
+    fun article(id: Long): PackArticle = articles[id] ?: SearchTiming.time("pack.article") {
         data class Row(val title: String, val source: Int, val views: Long, val blockId: Long, val off: Int, val len: Int)
         val a = db.query("SELECT title, source, views, block_id, off, len FROM articles WHERE id = ?", listOf(id)) {
             Row(it.string(0)!!, it.long(1).toInt(), it.long(2), it.long(3), it.long(4).toInt(), it.long(5).toInt())
@@ -665,16 +666,16 @@ class WikiPack private constructor(
 
     /** Named articles first (lead + best sections, round-robin), then BM25 hits covering at least half the topic. */
     fun searchDetailed(query: String, opts: PackSearchOptions = PackSearchOptions()): Result {
-        val stems = stems(query)
+        val stems = SearchTiming.time("pack.titles") { stems(query) }
         val gate = tuning.namedMinShare ?: WikiPackText.namedMinShare(articleCount)
-        var named = titlesInQuestion(query, stems).filter { it.share >= gate }
+        var named = SearchTiming.time("pack.titles") { titlesInQuestion(query, stems) }.filter { it.share >= gate }
         // A title named with less than the full-size gate's share must also be close to the question by meaning, when
         // the search model has a meaning floor: "ETH" names ETH Zurich in a question about staking ETH.
         val nameFloor = opts.meaningFloor
         if (nameFloor != null && opts.queryVec != null && hasLeadVecs) {
             val weak = named.filter { it.share < WikiPackText.NAMED_MIN_SHARE }.map { it.id }
             if (weak.isNotEmpty()) {
-                val sim = leadSimilarity(weak, opts.queryVec)
+                val sim = SearchTiming.time("pack.titles") { leadSimilarity(weak, opts.queryVec) }
                 named = named.filter { n -> n.share >= WikiPackText.NAMED_MIN_SHARE || (sim[n.id] ?: 1.0) >= nameFloor }
             }
         }
@@ -685,18 +686,18 @@ class WikiPack private constructor(
         }
         val action = opts.action ?: WikiPackText.ACTION_INTENT.containsMatchIn(query)
         var lay = 0
-        val hits = titleHits(ids, stems, 5, action, opts.explain ?: Explain.EXPLAIN_INTENT.containsMatchIn(query)).toMutableList()
+        val hits = SearchTiming.time("pack.titleHits") { titleHits(ids, stems, 5, action, opts.explain ?: Explain.EXPLAIN_INTENT.containsMatchIn(query)) }.toMutableList()
         val limit = maxOf(opts.k, ids.size * 2)
         val topic = if (opts.titles.isNotEmpty()) stems(opts.titles.joinToString(" ")) else stems
         val topicOrStems = if (topic.isNotEmpty()) topic else stems
         val seen = hits.map { it.chunkId }.toHashSet()
         var keyword: List<Candidate>? = null
         if (hits.size < limit) {
-            var kw = bm25Candidates(stems)
+            var kw = SearchTiming.time("pack.bm25") { bm25Candidates(stems) }
             val floor = opts.meaningFloor
             // The meaning path: the articles whose lead is closest to the question, merged with the keyword shortlist.
-            val meaning = if (floor != null && opts.queryVec != null && hasLeadVecs) nearestLeads(opts.queryVec, floor, MEANING_POOL) else emptyList()
-            val sem: Map<Long, Double>? = opts.queryVec?.let { leadSimilarity(kw.map { c -> c.articleId }, it) + meaning.toMap() }
+            val meaning = if (floor != null && opts.queryVec != null && hasLeadVecs) SearchTiming.time("pack.leadScan") { nearestLeads(opts.queryVec, floor, MEANING_POOL) } else emptyList()
+            val sem: Map<Long, Double>? = opts.queryVec?.let { SearchTiming.time("pack.leadSim") { leadSimilarity(kw.map { c -> c.articleId }, it) } + meaning.toMap() }
             val meaningOnly = HashSet<Long>()
             val meaningIds = meaning.map { it.first }.toHashSet()
             if (meaning.isNotEmpty()) kw = mergeByRank(kw, meaning, meaningOnly)
@@ -709,12 +710,13 @@ class WikiPack private constructor(
                 kw = kw.sortedByDescending { blended(it) }
             }
             keyword = kw
+            SearchTiming.time("pack.passages") {
             for (c in kw) {
                 if (hits.size >= limit) break
                 if (c.chunkId in seen) continue
-                val h = materialize(c).let { if (c.chunkId in meaningOnly) it.copy(via = "meaning") else it }
+                val h = SearchTiming.time("pack.materialize") { materialize(c) }.let { if (c.chunkId in meaningOnly) it.copy(via = "meaning") else it }
                 val s = sem?.get(c.articleId)
-                val covered = WikiPackText.coverage("${h.title} ${h.text}", topicOrStems) >= 0.5
+                val covered = SearchTiming.time("pack.coverage") { WikiPackText.coverage("${h.title} ${h.text}", topicOrStems) >= 0.5 }
                 // With a meaning floor: an article the meaning path found (at or over the floor) is relevant; a keyword hit
                 // whose article is far from the question is dropped even when its words match ("Quadratic function" for
                 // quadratic funding); an article without a lead vector keeps the old test.
@@ -722,9 +724,9 @@ class WikiPack private constructor(
                     else covered || (s ?: 0.0) >= opts.semanticKeep
                 val perArticle = hits.count { it.articleId == c.articleId }
                 if (action && perArticle >= 3) continue
-                if (relevant && hits.none { WikiPackText.nearDuplicate(it.text, h.text) }) {
+                if (relevant && SearchTiming.time("pack.nearDup") { hits.none { WikiPackText.nearDuplicate(it.text, h.text) } }) {
                     if (action) {
-                        val acts = articlePassages(c.articleId, stems, 3, true).filter { it.action && it.chunkId !in seen }
+                        val acts = SearchTiming.time("pack.actionPassages") { articlePassages(c.articleId, stems, 3, true) }.filter { it.action && it.chunkId !in seen }
                         if (acts.isNotEmpty() && acts[0].chunkId != h.chunkId) {
                             for (act in acts.take(3 - perArticle)) {
                                 hits += act.copy(via = "bm25", score = h.score)
@@ -736,6 +738,7 @@ class WikiPack private constructor(
                     hits += h
                     seen += c.chunkId
                 }
+            }
             }
         }
         if (action) {
