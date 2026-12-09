@@ -34,6 +34,12 @@ class Retriever(
      */
     @Volatile var passageRerank: Boolean = true
 
+    /**
+     * BOAR 2.3 item D, with [passageRerank]: after the rerank, the best passage's article also sends its passage closest to
+     * the question (PassageRerank.withArticleCompanion), in the second place. On by default; false only to compare.
+     */
+    @Volatile var articleCompanion: Boolean = true
+
     /** NothingRelevant applies once the question's language's packs hold this many articles (tests lower it). */
     @Volatile var nothingRelevantMinArticles: Long = NothingRelevant.MIN_ARTICLES
 
@@ -85,7 +91,9 @@ class Retriever(
                     ?: return nothingRelevant(query, OwnFiles.dropCoveredCards(retrieveAll(run, query, topK, queryVec, includeWikiPacks, params)), includeWikiPacks, run)
                 val pool = OwnFiles.dropCoveredCards(retrieveAll(run, query, maxOf(PassageRerank.POOL, topK), queryVec, includeWikiPacks, params))
                 val qv = run.vec(query)
-                return nothingRelevant(query, SearchTiming.time("rerank") { rerank.rerank(pool, qv, topK) }, includeWikiPacks, run)
+                // BOAR 2.3 item D: the best passage's article also sends its passage closest to the question.
+                val kept = SearchTiming.time("rerank") { rerank.rerank(pool, qv, topK) }.let { if (articleCompanion) rerank.withArticleCompanion(it, query, qv, topK) else it }
+                return nothingRelevant(query, kept, includeWikiPacks, run)
             }
             val vec = run.vec(query)
             val lang = if (team.sopa.boar.engine.answer.AnswerLanguage.of(query) == team.sopa.boar.engine.answer.AnswerLanguage.Lang.PT) "pt" else "en"

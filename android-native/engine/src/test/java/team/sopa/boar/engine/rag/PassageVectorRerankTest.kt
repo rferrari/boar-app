@@ -52,8 +52,9 @@ class PassageVectorRerankTest {
 
         private fun emptyKb() = KnowledgeBase(JdbcSqlite(File(tmp, "kb${n++}.sqlite").path))
 
+        /** The rerank alone: item D's article companion (ArticleCompanionTest) is switched off here. */
         private fun retriever(vararg packs: OpenPack, kb: KnowledgeBase = emptyKb(), floors: SearchModelFloors = SearchModelFloors.GRANITE_R2) =
-            Retriever(kb, { packs.toList() }, toward1, { emptyMap() }, floors)
+            Retriever(kb, { packs.toList() }, toward1, { emptyMap() }, floors).apply { articleCompanion = false }
 
         private fun ids(r: List<Chunk>) = r.map { it.chunkId }
         private fun packChunk(c: Chunk) = c.chunkId.substringAfterLast(':').toLong()

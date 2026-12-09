@@ -26,6 +26,28 @@ class PassageRerank internal constructor(private val packs: List<OpenPack>, priv
         return capPerArticle(scored + pool.filter { it.chunkId !in score }, topK)
     }
 
+    /**
+     * BOAR 2.3 item D: the first of [kept] (the best passage) and, second, its article's passage closest to the question
+     * (WikiPack.articlePassages by meaning: any of the article's passages, not only the pool's), then the rest of [kept], as
+     * many as [topK]. A key fact is often in the best article's other passage, and the 24→4 cut kept related articles'
+     * passages instead. Measured on the desktop (phase1-20261209): every key fact in the prompt 12 → 14 of 26 (Portuguese,
+     * Encyclopedia), 16 → 22 and 14 → 17 of 40 held-out Portuguese, +1 on each English set. [kept] as it is when the best
+     * passage isn't a format-2 pack's, or its article has no other passage with a stored vector.
+     */
+    fun withArticleCompanion(kept: List<Chunk>, query: String, queryVec: FloatArray, topK: Int): List<Chunk> {
+        val best = kept.firstOrNull() ?: return kept
+        if (!best.chunkId.startsWith(PREFIX)) return kept
+        val packId = best.chunkId.removePrefix(PREFIX).substringBeforeLast(':')
+        val wp = (packs.firstOrNull { it.id == packId } as? OpenPack.Format2)?.pack ?: return kept
+        val articleId = best.docId.substringAfterLast(":a").toLongOrNull() ?: return kept
+        val own = runCatching { wp.articlePassages(articleId, wp.stems(query), passageVec = queryVec) }.getOrDefault(emptyList())
+            .map { Packs.packHitToChunk(packId, it) }.filter { it.chunkId != best.chunkId }
+        val score = scores(own, queryVec)
+        // The first of the closest on a tie (the article's own order).
+        val companion = own.filter { it.chunkId in score }.maxByOrNull { score.getValue(it.chunkId) } ?: return kept
+        return (listOf(best, companion) + kept).distinctBy { it.chunkId }.take(topK)
+    }
+
     /** The cosine of each passage's stored vector to the question, for the passages that have one of the question's size. */
     fun scores(pool: List<Chunk>, queryVec: FloatArray): Map<String, Double> {
         val out = HashMap<String, Double>()
