@@ -735,4 +735,16 @@
     <string name="packs_wiki__sports__pt__topic__r2_label" formatted="false">Esportes (português)</string>
     <string name="packs_mixed__survival__en__topic__r2_label" formatted="false">Sobrevivência e preparação (inglês)</string>
     <string name="packs_wiki__vida__pratica__pt__topic__r2_label" formatted="false">Vida prática (português)</string>
+    <!-- Catalog models' descriptions, for setup and the Model Catalog (adam on the X6, Dec 8: English cards in a Portuguese setup). -->
+    <string name="packs_phi__3_5__mini__instruct__q4km_description" formatted="false">3.8B denso. As comparações e sínteses mais completas nos nossos testes no celular, mas lento.</string>
+    <string name="packs_granite__embedding__97m__multilingual__r2__q8_description" formatted="false">97M, embeddings de frases multilíngues (inglês e português no mesmo espaço) para o índice vetorial local e os pacotes de conhecimento. Padrão.</string>
+    <string name="packs_qwen3__4b__instruct__2507__q4km_description" formatted="false">4B denso, modelo instruct sem raciocínio. O modelo de respostas padrão: explicações e comparações muito melhores que as do 1.5B.</string>
+    <string name="packs_qwen3__1_7b__q4km_description" formatted="false">1.7B denso, leve, sem raciocínio. O modelo de respostas compacto para celulares com menos memória.</string>
+    <string name="packs_lfm3__1_7b__br__q4km_description" formatted="false">1.7B ajustado para o português do Brasil: o modelo de respostas para perguntas em português, leve e rápido. LFM3-1.7B-BR por Fabrício Carraro, a partir do LFM3-1.7B da Liquid AI, LFM Open License v1.0; quantização Q4_K_M por bartowski, feita com llama.cpp.</string>
+    <string name="packs_qwen2_5__1_5b__instruct__q4km_description" formatted="false">1.5B denso, rápido e leve. O modelo compacto anterior, ainda uma boa escolha para celulares com pouca RAM.</string>
+    <string name="packs_qwen2_5__7b__instruct__q4km_description" formatted="false">7B denso, raciocínio mais forte, usa mais memória, espaço e tempo.</string>
+    <string name="packs_hf__bartowski__llama__3__2__3b__instruct__gguf__llama__3__2__3b__instruct__q4__k__m__gguf_description" formatted="false">Modelo instruct denso de 3B da Meta. Built with Llama. Llama 3.2 is licensed under the Llama 3.2 Community License, Copyright © Meta Platforms, Inc. All Rights Reserved.</string>
+    <string name="packs_hf__bartowski__ling__3__0__tiny__gguf__ling__3__0__tiny__q4__0__gguf_description" formatted="false">Mistura de especialistas da inclusionAI: 7.9B no total, cerca de 1.3B ativos para cada palavra. Uma opção para celulares com 12 GB de memória. Ling-3.0-tiny por inclusionAI, licença MIT; quantização Q4_0 por bartowski, feita com llama.cpp.</string>
+    <string name="packs_lfm2_5__8b__a1b__q4km_description" formatted="false">Mistura de especialistas: 8B no total, mas só cerca de 1B acorda para cada palavra, por isso é rápido. Não é o boar mais esperto do bando, mas é animado: confira o que ele diz. Ele pensa antes de responder, então dê a ele um limite de resposta maior.</string>
+    <string name="packs_gemma__4__e4b__it__q4_0_description" formatted="false">O modelo da Google para rodar no aparelho, cerca de 4B parâmetros efetivos, Q4_0 treinado para a quantização.</string>
 </resources>
