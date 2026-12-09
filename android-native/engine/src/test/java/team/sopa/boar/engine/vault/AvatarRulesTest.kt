@@ -15,7 +15,7 @@ import java.time.LocalDate
 class AvatarRulesTest {
     private val day = LocalDate.of(2026, 12, 8)
 
-    private fun fresh(facts: Vault.Facts, state: Vault.State = Vault.State()) = Vault.apply(state, facts, day, 1L).second
+    private fun fresh(facts: Vault.Facts, state: Vault.State = Vault.State()) = drainApply(state, facts, day, 1L).second
 
     @Test fun `a fresh install unlocks no avatar`() {
         assertEquals(emptyList<String>(), fresh(Vault.Facts()))
@@ -28,13 +28,13 @@ class AvatarRulesTest {
         assertEquals(setOf("moe", "totem"), fresh(Vault.Facts(addedPacks = 2)).toSet())
     }
 
-    @Test fun `answers unlock at 1, 5, 15, 30, 50, 100 and 500`() {
-        val ladder = listOf(1 to "mascot", 5 to "cosmo", 15 to "solarpunk", 30 to "planter", 50 to "hammock", 100 to "ethereal", 500 to "sovereign")
+    @Test fun `answers unlock at 1, 5, 10, 15, 30, 50, 100 and 500`() {
+        val ladder = listOf(1 to "mascot", 5 to "cosmo", 10 to "retrowave", 15 to "solarpunk", 30 to "planter", 50 to "hammock", 100 to "ethereal", 500 to "sovereign")
         for ((n, id) in ladder) {
             assertTrue("$id at $n", id in fresh(Vault.Facts(answers = n)))
             assertFalse("$id before $n", id in fresh(Vault.Facts(answers = n - 1)))
         }
-        assertEquals(setOf("mascot", "cosmo", "solarpunk", "planter", "hammock", "ethereal", "sovereign"),
+        assertEquals(setOf("mascot", "cosmo", "retrowave", "solarpunk", "planter", "hammock", "ethereal", "sovereign"),
             fresh(Vault.Facts(answers = 500)).toSet())
     }
 

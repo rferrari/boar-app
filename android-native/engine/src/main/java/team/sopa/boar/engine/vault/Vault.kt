@@ -63,6 +63,7 @@ object Vault {
         FIRST_ANSWER({ f, _ -> f.answers >= 1 }),
         ANSWERS_5({ f, _ -> f.answers >= 5 }),
         FIRST_SOURCED({ f, _ -> f.sourcedAnswers >= 1 }),
+        SOURCED_10({ f, _ -> f.sourcedAnswers >= 10 }),
         ANSWERS_10({ f, _ -> f.answers >= 10 }),
         ANSWERS_15({ f, _ -> f.answers >= 15 }),
         ANSWERS_30({ f, _ -> f.answers >= 30 }),
@@ -129,7 +130,8 @@ object Vault {
         "mecha" to Rule.EVAL_RUN,
         "plasma" to Rule.VOICE,
         "steampunk" to Rule.DAYS_3,
-        "retrowave" to Rule.PORTUGUESE,
+        // Was PORTUGUESE: a Portuguese setup gave it on the first answer with four others (adam on the X6, Dec 8).
+        "retrowave" to Rule.ANSWERS_10,
         "ice" to Rule.AIRPLANE_STREAK_3,
         "volcanic" to Rule.FAST_8,
         "astronaut" to Rule.DAYS_7,
@@ -144,7 +146,8 @@ object Vault {
         "chrono" to Rule.DAYS_30,
         "ethereal" to Rule.ANSWERS_100,
         "sovereign" to Rule.ANSWERS_500,
-        "guardian" to Rule.FIRST_SOURCED,
+        // Was FIRST_SOURCED, the same first answer as the mascot (adam, Dec 8).
+        "guardian" to Rule.SOURCED_10,
         "tactical_city" to Rule.PIN,
         "pixel_hacker" to Rule.THEME,
         "moe" to Rule.PACKS_2,
@@ -167,15 +170,31 @@ object Vault {
         val facts: Facts = Facts(),
         val unlocked: Map<String, Long> = emptyMap(),
         val themes: Map<String, Long> = emptyMap(),
+        /** Earned but not shown yet: one boar comes out per event, oldest first. */
+        val pending: List<String> = emptyList(),
     )
 
-    /** [state] with [facts] and every truffle they newly unlock, stamped [now]; also the ids that are new. */
+    /** A boar whose rule holds still waits for another to be unlocked first: Quantum (15 tok/s) comes after Magma (8). */
+    val AFTER: Map<String, String> = mapOf("quantum" to "volcanic")
+
+    /**
+     * [state] with [facts]: boars whose rules now hold join [State.pending], and the oldest pending one is unlocked,
+     * stamped [now]. Returns it as the new id (at most one: a fast first answer in Portuguese used to unlock five in one
+     * message, adam on the X6, Dec 8). A pending boar comes out even if its rule stopped holding (a streak day passed).
+     */
     fun apply(state: State, facts: Facts, today: LocalDate, now: Long): Pair<State, List<String>> {
-        val found = RULES.filter { (id, rule) -> id !in state.unlocked && rule.test(facts, today) }.keys
-        val have = state.unlocked.keys + found
-        val legends = RULES.filter { (id, rule) -> rule == Rule.ALL_OTHERS && id !in have && RULES.keys.all { it == id || it in have } }.keys
-        val fresh = (found + legends).toList()
-        return state.copy(facts = facts, unlocked = state.unlocked + fresh.associateWith { now }) to fresh
+        val earned = state.unlocked.keys + state.pending
+        val found = RULES.filter { (id, rule) ->
+            id !in earned && rule.test(facts, today) && AFTER[id].let { it == null || it in state.unlocked }
+        }.keys
+        val queue = state.pending + found
+        val legends = RULES.filter { (id, rule) ->
+            rule == Rule.ALL_OTHERS && id !in earned && RULES.keys.all { it == id || it in state.unlocked || it in queue }
+        }.keys
+        val waiting = queue + legends
+        val next = waiting.firstOrNull()
+        val fresh = listOfNotNull(next)
+        return state.copy(facts = facts, unlocked = state.unlocked + fresh.associateWith { now }, pending = waiting.drop(1)) to fresh
     }
 
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false }

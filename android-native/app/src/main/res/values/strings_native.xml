@@ -280,6 +280,7 @@
     <string name="native_rule_ALWAYS" formatted="false">Night-vision gear, issued to everyone.</string>
     <string name="native_rule_FIRST_ANSWER" formatted="false">Ask BOAR your first question.</string>
     <string name="native_rule_FIRST_SOURCED" formatted="false">Get an answer that cites a source.</string>
+    <string name="native_rule_SOURCED_10" formatted="false">Get 10 answers that cite a source.</string>
     <string name="native_rule_ANSWERS_5" formatted="false">5 answers.</string>
     <string name="native_rule_ANSWERS_10" formatted="false">10 answers.</string>
     <string name="native_rule_ANSWERS_15" formatted="false">15 answers.</string>

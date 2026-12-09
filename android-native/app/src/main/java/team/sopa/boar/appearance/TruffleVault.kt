@@ -25,9 +25,9 @@ class TruffleVault(private val context: Context, private val settings: AppSettin
     // A channel, not a SharedFlow: a truffle unearthed at start (checkVault runs before the UI collects) waits for it.
     private val _fresh = kotlinx.coroutines.channels.Channel<List<String>>(kotlinx.coroutines.channels.Channel.UNLIMITED)
     /**
-     * Truffles unearthed since the app opened, for the "Unlocked" message: the ones one event unlocked together, in
-     * Vault.RULES order, so they share one message (the first answer gives the mascot and, with sources, the Solar
-     * Guardian: one message used to cover the other, adam on the F3, Dec 3).
+     * Truffles unearthed since the app opened, for the "Unlocked" message. Vault.apply unlocks at most one per event
+     * since Dec 8 (a fast first answer in Portuguese named five in one message, adam on the X6); the rest wait in
+     * Vault.State.pending for the next answers.
      */
     val fresh: kotlinx.coroutines.flow.Flow<List<String>> = _fresh.receiveAsFlow()
 

@@ -280,6 +280,7 @@
     <string name="native_rule_ALWAYS" formatted="false">Óculos de visão noturna, para todos.</string>
     <string name="native_rule_FIRST_ANSWER" formatted="false">Faça sua primeira pergunta ao BOAR.</string>
     <string name="native_rule_FIRST_SOURCED" formatted="false">Receba uma resposta com uma fonte.</string>
+    <string name="native_rule_SOURCED_10" formatted="false">Receba 10 respostas com fonte.</string>
     <string name="native_rule_ANSWERS_5" formatted="false">5 respostas.</string>
     <string name="native_rule_ANSWERS_10" formatted="false">10 respostas.</string>
     <string name="native_rule_ANSWERS_15" formatted="false">15 respostas.</string>
