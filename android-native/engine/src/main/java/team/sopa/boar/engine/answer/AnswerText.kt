@@ -67,7 +67,8 @@ object AnswerText {
     // The same marker twice in a row, side by side or across a full stop: "aegypti [1]. [1]" (LFM3-BR, adam on the X6, Dec 8).
     private val REPEAT_CITE = Regex("\\[(\\d+)\\]([.!?]?)[ \\t]*\\[\\1\\](?:\\2)?")
     // Markers left after the last full stop, at the very end: "no topo do menu [3]. [2]" (LFM3-BR, adam on the X6, Dec 9).
-    private val TRAILING_CITES = Regex("([.!?])((?:[ \\t]*\\[\\d+\\])+)[ \\t]*\\z")
+    // The whole run of marks moves with them: "Espera... [1]" gives "Espera [1]..." (CodeRabbit).
+    private val TRAILING_CITES = Regex("([.!?…]+)((?:[ \\t]*\\[\\d+\\])+)[ \\t]*\\z")
 
     /**
      * cleanCitations (src/services/citations.ts): drops invented citations ("[n]", numbers past the sources, a trailing

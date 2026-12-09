@@ -32,6 +32,11 @@ class RepeatedCitationTest {
         assertEquals("Um fato [1][2].", AnswerText.cleanCitations("Um fato [1]. [1]. [2]", 3))
     }
 
+    @Test fun `an ellipsis or mixed marks move with the marker as one run (CodeRabbit)`() {
+        assertEquals("Espera [1]...", AnswerText.cleanCitations("Espera... [1]", 3))
+        assertEquals("Sério [2]?!", AnswerText.cleanCitations("Sério?! [2]", 3))
+    }
+
     @Test fun `a marker after a full stop inside the text stays where it is`() {
         assertEquals("Primeiro fato. [1] Segundo fato [2].", AnswerText.cleanCitations("Primeiro fato. [1] Segundo fato [2].", 3))
     }
