@@ -9,8 +9,9 @@ package team.sopa.boar.engine.rag
  *
  * One implementation for every answer that reads more: the chat's (StagedAnswer and AnswerPipeline take [contextFor])
  * and Deep Research's, per sub-question ([researchFor]). Reads the stores the search already has open: the knowledge
- * base (its parts and their float embeddings) and the format-1 packs (their passages and int8 vectors). [embed] is the
- * search model.
+ * base (its parts and their float embeddings) and the packs: format 1 (their passages and int8 vectors) and format 2, every
+ * Wikipedia pack since 2.2 (their passages and stored chunk_vecs; BOAR 2.3 item A: before it, S1 added nothing with them).
+ * [embed] is the search model.
  */
 class MoreOfArticle(
     private val kb: KnowledgeBase,
@@ -72,11 +73,23 @@ class MoreOfArticle(
         return filled
     }
 
-    /** Every passage of [c]'s article, in article order (the lead first): a format-1 pack's by title, else the knowledge base's document. */
+    /**
+     * Every passage of [c]'s article, in article order (the lead first): a format-1 pack's by title, a format-2 pack's by
+     * article id (in the shape the search sends them, ranked by their stored vectors when those are the question's size),
+     * else the knowledge base's document.
+     */
     fun articleOf(c: Chunk, q: FloatArray): List<Passage> {
         val pack = packOf(c)
         if (pack != null) {
-            val db = packs().filterIsInstance<OpenPack.Format1>().firstOrNull { it.id == pack.first }?.db ?: return emptyList()
+            val open = packs().firstOrNull { it.id == pack.first } ?: return emptyList()
+            if (open is OpenPack.Format2) {
+                val articleId = c.docId.substringAfterLast(":a", "").toLongOrNull() ?: return emptyList()
+                return open.pack.allPassages(articleId, MAX_PASSAGES).map { (h, vec) ->
+                    Passage(Packs.packHitToChunk(open.id, h).copy(matchType = MatchType.SEMANTIC), h.chunkId,
+                        vec?.takeIf { it.size == q.size }?.let { RagPure.cosineInt8(q, it) } ?: 0.0)
+                }
+            }
+            val db = (open as OpenPack.Format1).db
             return db.query(
                 """SELECT c.id, c.body, c.source, c.vec FROM chunks_fts f JOIN chunks c ON c.id = f.rowid
                    WHERE chunks_fts MATCH ? AND c.title = ? ORDER BY c.id LIMIT $MAX_PASSAGES""",
@@ -99,7 +112,7 @@ class MoreOfArticle(
         /** At most this many passages of one pack article are read. */
         const val MAX_PASSAGES = 400
 
-        /** "pack:<pack id>:<row id>" of a format-1 pack passage, else null. */
+        /** "pack:<pack id>:<row id>" of a pack passage (either format), else null. */
         fun packOf(c: Chunk): Pair<String, Long>? {
             if (!c.chunkId.startsWith("pack:")) return null
             val rest = c.chunkId.removePrefix("pack:")
