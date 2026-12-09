@@ -28,6 +28,10 @@ class RepeatedCitationTest {
         assertEquals("Uma pergunta [1]?", AnswerText.cleanCitations("Uma pergunta? [1]", 3))
     }
 
+    @Test fun `a repeat and a trailing marker together end with one full stop (CodeRabbit)`() {
+        assertEquals("Um fato [1][2].", AnswerText.cleanCitations("Um fato [1]. [1]. [2]", 3))
+    }
+
     @Test fun `a marker after a full stop inside the text stays where it is`() {
         assertEquals("Primeiro fato. [1] Segundo fato [2].", AnswerText.cleanCitations("Primeiro fato. [1] Segundo fato [2].", 3))
     }

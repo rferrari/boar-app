@@ -87,6 +87,8 @@ object AnswerText {
         }
         // Spaces before punctuation go first, or "[1] . [1]" hides the repeat.
         out = out.replace(SPACE_PUNCT, "$1")
+        // Repeats go first, or "[1]. [1]. [2]" keeps two full stops (CodeRabbit), and again after the move.
+        while (REPEAT_CITE.containsMatchIn(out)) out = out.replace(REPEAT_CITE, "[$1]$2")
         // Markers after the last full stop belong to the sentence before it: they move inside ("menu [3][2]."). Only
         // when the sources are known, as the chat passes them: unknown leaves numbered citations alone.
         if (sourceCount != null) out = out.trimEnd().let { t ->
