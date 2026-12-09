@@ -29,4 +29,21 @@ class ModelDescriptionsTest {
         val line = xml.lines().single { it.contains("name=\"${resName(id)}\"") }
         assertTrue(line.contains("Built with Llama") && line.contains("Llama 3.2 Community License"))
     }
+
+    @Test fun `model descriptions speak to people, not engineers`() {
+        for (folder in listOf("values", "values-pt")) {
+            val xml = File("../app/src/main/res/$folder/strings.xml").readText()
+            for (id in modelIds) {
+                val text = Regex("""<string name="${resName(id)}" formatted="false">(.*?)</string>""").find(xml)!!.groupValues[1]
+                assertTrue("$folder $id names llama.cpp - $text", !text.contains("llama.cpp"))
+                assertTrue("$folder $id names a quantization - $text", !Regex("""Q\d_""").containsMatchIn(text))
+                assertTrue("$folder $id starts with a size - $text", !Regex("""^\d""").containsMatchIn(text))
+            }
+        }
+    }
+
+    @Test fun `the Portuguese LFM3 line starts with what it is for`() {
+        val xml = File("../app/src/main/res/values-pt/strings.xml").readText()
+        assertTrue(xml.contains("<string name=\"${resName("lfm3-1.7b-br-q4km")}\" formatted=\"false\">Ajustado para o português do Brasil"))
+    }
 }
