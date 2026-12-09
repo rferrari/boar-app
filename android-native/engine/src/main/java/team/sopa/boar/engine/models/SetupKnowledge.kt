@@ -10,6 +10,13 @@ object SetupKnowledge {
     /** No choice to make: the Encyclopedia fits the free space ([encyclopediaShortfall] 0). Unknown space asks. */
     fun skipChoice(encyclopediaShortfall: Long?): Boolean = encyclopediaShortfall == 0L
 
+    /**
+     * The package setup recommends, by package id ("basic", "essential", "encyclopedia") from each one's shortfall in
+     * bytes (0: it fits). adam, Dec 8: Essential when it fits, else Basic; the Encyclopedia (1M articles, several GB) is
+     * offered on its card, never picked for the user.
+     */
+    fun recommendedPackage(shortfalls: Map<String, Long>): String = if (shortfalls["essential"] == 0L) "essential" else "basic"
+
     /** What the Encyclopedia adds over Essential: its packs Essential doesn't have, by their catalog sizes. */
     fun extraBytes(essential: List<CatalogAsset>, encyclopedia: List<CatalogAsset>): Long =
         encyclopedia.filter { e -> essential.none { it.id == e.id } }.sumOf { it.sizeBytes }

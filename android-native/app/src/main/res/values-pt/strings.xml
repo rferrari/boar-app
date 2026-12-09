@@ -488,10 +488,12 @@
     <string name="flows_onboarding_step3Sub" formatted="false">Esta é a única vez que o BOAR usa a internet.</string>
     <string name="flows_onboarding_indexTitle" formatted="false">Organizando a biblioteca do BOAR</string>
     <string name="flows_onboarding_indexSub" formatted="false">O BOAR está organizando os artigos dos pacotes de conhecimento para achar tudo rápido. Ele só lê o que acabou de baixar, nunca suas fotos ou arquivos. Não precisa de internet.</string>
+    <string name="flows_onboarding_package_basic_name" formatted="false">Básico</string>
+    <string name="flows_onboarding_package_basic_body" formatted="false">Cerca de 1.000 artigos da Wikipédia em português, para celulares com pouco espaço.</string>
     <string name="flows_onboarding_package_essential_name" formatted="false">Essencial</string>
-    <string name="flows_onboarding_package_essential_body" formatted="false">Modelos de resposta e de busca, mais coleções básicas da Wikipédia.</string>
+    <string name="flows_onboarding_package_essential_body" formatted="false">50 mil artigos da Wikipédia em português, com mais detalhe sobre o mundo lusófono.</string>
     <string name="flows_onboarding_package_encyclopedia_name" formatted="false">Enciclopédia</string>
-    <string name="flows_onboarding_package_encyclopedia_body" formatted="false">O Essencial mais 50 mil artigos da Wikipédia, para perguntas mais amplas.</string>
+    <string name="flows_onboarding_package_encyclopedia_body" formatted="false">Cerca de 1 milhão de artigos da Wikipédia em português, para quase qualquer pergunta.</string>
     <string name="flows_onboarding_recommended" formatted="false">Recomendado</string>
     <string name="flows_onboarding_recommended_fast" formatted="false">Rápido</string>
     <string name="flows_onboarding_recommended_default" formatted="false">Recomendado</string>
@@ -689,8 +691,11 @@
     <string name="nav_knowledge" formatted="false">Conhecimento</string>
     <!-- Knowledge packs: packs.<catalog id>.description (adam, Dec 7). The catalog keeps the English as the fallback. -->
     <string name="packs_wiki__essential__en__5500c__r2_description" formatted="false">O núcleo do conhecimento humano, da história do mundo à ciência, saúde e artes. Cabe em qualquer celular.</string>
-    <string name="packs_wiki__vital5__en__5500c__r2_description" formatted="false">Uma enciclopédia inteira no bolso. História, ciência, pessoas, lugares e artes, escolhidos pelos editores da Wikipédia.</string>
-    <string name="packs_wiki__core__pt__6000c__r2_description" formatted="false">Uma enciclopédia inteira em português, com mais detalhe sobre o Brasil, Portugal e o mundo lusófono.</string>
+    <string name="packs_wiki__essential__pt__6000c__r2_description" formatted="false">O núcleo do conhecimento humano em português, da história do mundo à ciência, saúde e artes. Cabe em qualquer celular.</string>
+    <string name="packs_wiki__vital5__en__5500c__r2_description" formatted="false">Os artigos mais importantes da Wikipédia, escolhidos pelos seus editores. História, ciência, pessoas, lugares e artes.</string>
+    <string name="packs_wiki__top1m__en__5500c__r2_description" formatted="false">O 1 milhão de artigos mais lidos da Wikipédia em inglês, para quase qualquer pergunta.</string>
+    <string name="packs_wiki__core__pt__6000c__r2_description" formatted="false">Os artigos mais importantes da Wikipédia em português, com mais detalhe sobre o Brasil, Portugal e o mundo lusófono.</string>
+    <string name="packs_wiki__all__pt__6000c__r2_description" formatted="false">Um milhão de artigos da Wikipédia em português, para quase qualquer pergunta.</string>
     <string name="packs_wiki__arts__en__topic__r2_description" formatted="false">Filmes, bandas, livros, pintores e grandes construções. As histórias por trás dos artistas que você ama.</string>
     <string name="packs_wiki__arts__pt__topic__r2_description" formatted="false">Músicos, escritores, pintores e telenovelas do Brasil e do mundo, mais clássicos completos de Machado de Assis e José de Alencar.</string>
     <string name="packs_wiki__business__en__topic__r2_description" formatted="false">Como funcionam de verdade mercados, inflação, bancos e comércio, e as empresas e pessoas por trás deles.</string>
@@ -712,9 +717,12 @@
     <string name="packs_mixed__survival__en__topic__r2_description" formatted="false">Esteja pronto quando importa. Primeiros socorros, água, abrigo e técnicas ao ar livre para desastres. Em emergência, peça socorro primeiro.</string>
     <string name="packs_wiki__vida__pratica__pt__topic__r2_description" formatted="false">Defesa civil, jardinagem, apicultura, solo e a casa. Saber prático para o dia a dia.</string>
     <!-- Knowledge pack titles in the app's language: packs.<catalog id>.label (adam, Dec 7). The catalog label is the fallback. -->
-    <string name="packs_wiki__essential__en__5500c__r2_label" formatted="false">Artigos essenciais da Wikipédia (+1.000 artigos)</string>
+    <string name="packs_wiki__essential__en__5500c__r2_label" formatted="false">Wikipédia em inglês (+1.000 artigos)</string>
+    <string name="packs_wiki__essential__pt__6000c__r2_label" formatted="false">Wikipédia em português (+1.000 artigos)</string>
     <string name="packs_wiki__vital5__en__5500c__r2_label" formatted="false">Artigos Vitais da Wikipédia (+49.000 artigos)</string>
+    <string name="packs_wiki__top1m__en__5500c__r2_label" formatted="false">Wikipédia em inglês, os mais lidos (+1 milhão de artigos)</string>
     <string name="packs_wiki__core__pt__6000c__r2_label" formatted="false">Wikipédia em português (+50.000 artigos)</string>
+    <string name="packs_wiki__all__pt__6000c__r2_label" formatted="false">Wikipédia em português (+1 milhão de artigos)</string>
     <string name="packs_wiki__arts__en__topic__r2_label" formatted="false">Artes, literatura e música (inglês)</string>
     <string name="packs_wiki__arts__pt__topic__r2_label" formatted="false">Artes, literatura e música (português)</string>
     <string name="packs_wiki__business__en__topic__r2_label" formatted="false">Negócios e dinheiro (inglês)</string>

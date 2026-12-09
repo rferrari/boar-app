@@ -8,7 +8,7 @@ package team.sopa.boar.engine.models
  */
 object PackTopic {
     const val GENERAL = "general"
-    private val ENCYCLOPEDIA = setOf("essential", "vital5", "core")
+    private val ENCYCLOPEDIA = setOf("essential", "vital5", "core", "top1m", "all")
 
     /** "wiki-arts-en-topic-r2" → "arts", "mixed-home-diy-en-topic-r2" → "home-diy"; null for an id outside the scheme. */
     fun key(id: String): String? {

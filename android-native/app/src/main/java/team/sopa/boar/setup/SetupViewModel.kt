@@ -45,8 +45,12 @@ data class AssetProgress(
     val fraction get() = if (done) 1f else if (asset.sizeBytes > 0) (bytesDone.toFloat() / asset.sizeBytes).coerceIn(0f, 1f) else 0f
 }
 
-/** The two knowledge packages of the setup (port of src/ui/flows/packages.ts): each is a catalog tier. */
-enum class SetupPackage(val id: String, val tierId: String) { ESSENTIAL("essential", "full"), ENCYCLOPEDIA("encyclopedia", "encyclopedia") }
+/**
+ * The knowledge packages of the setup, each a catalog tier (adam, Dec 8): Basic, the 8.5 MB pack for phones short on
+ * space; Essential, the Vital Articles (or the Portuguese core); the Encyclopedia, a million articles.
+ */
+/** A setup package; its id is also its catalog tier's id. */
+enum class SetupPackage(val id: String) { BASIC("basic"), ESSENTIAL("essential"), ENCYCLOPEDIA("encyclopedia") }
 
 /** A package as its card shows it: what it adds, what is left to download, and whether it fits the free space. */
 data class PackagePlan(val pkg: SetupPackage, val assets: List<CatalogAsset>, val downloadBytes: Long, val installedBytes: Long, val shortfallBytes: Long)
@@ -64,7 +68,7 @@ data class SetupState(
     val chosenId: String? = null,
     val plans: List<PackagePlan> = emptyList(),
     val recommendedPackage: SetupPackage? = null,
-    val packageId: SetupPackage = SetupPackage.ESSENTIAL,
+    val packageId: SetupPackage = SetupPackage.BASIC,
     /** The topic packs offered as pills in the package step, in the setup language, and the ones picked (adam, Dec 7). */
     val topics: List<CatalogAsset> = emptyList(),
     val topicIds: Set<String> = emptySet(),
@@ -398,15 +402,15 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * Step 2's Continue (rc3, spec §7): with room for the Encyclopedia there's nothing to choose, so it downloads it
-     * straight away; without room, step 3 offers the packages, the difference spelled out.
+     * Step 2's Continue (rc3, spec §7): with room for Essential and no topic packs to offer there's nothing to choose,
+     * so it downloads it straight away; otherwise step 3 offers the packages (the Encyclopedia among them).
      */
     fun continueFromModel() {
         refreshPlans()
-        val encyclopedia = _state.value.plans.firstOrNull { it.pkg == SetupPackage.ENCYCLOPEDIA }
-        // Topic pills to pick: the package step shows even when the Encyclopedia fits.
-        if (team.sopa.boar.engine.models.SetupKnowledge.skipChoice(encyclopedia?.shortfallBytes) && _state.value.topics.isEmpty()) {
-            _state.update { it.copy(packageId = SetupPackage.ENCYCLOPEDIA) }
+        val essential = _state.value.plans.firstOrNull { it.pkg == SetupPackage.ESSENTIAL }
+        // Topic pills to pick: the package step shows even when Essential fits.
+        if (team.sopa.boar.engine.models.SetupKnowledge.skipChoice(essential?.shortfallBytes) && _state.value.topics.isEmpty()) {
+            _state.update { it.copy(packageId = SetupPackage.ESSENTIAL) }
             install()
         } else next()
     }
@@ -459,12 +463,12 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun packsOf(p: SetupPackage): List<CatalogAsset> =
-        services.catalog.tier(p.tierId)?.packIdsFor(setupLanguage()).orEmpty().mapNotNull(services.catalog::byId)
+        services.catalog.tier(p.id)?.packIdsFor(setupLanguage()).orEmpty().mapNotNull(services.catalog::byId)
 
     private fun assetsOf(p: SetupPackage): List<CatalogAsset> {
         val catalog = services.catalog
         val chosen = _state.value.chosenId?.let(catalog::byId)
-        val packs = catalog.tier(p.tierId)?.packIdsFor(setupLanguage()).orEmpty().mapNotNull(catalog::byId)
+        val packs = catalog.tier(p.id)?.packIdsFor(setupLanguage()).orEmpty().mapNotNull(catalog::byId)
         val topics = _state.value.topicIds.mapNotNull(catalog::byId)
         return (catalog.models.filter { it.required && it.kind != AssetKind.LLM } + listOfNotNull(chosen) + packs + topics).distinctBy { it.id }
     }
@@ -486,7 +490,8 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
             val download = pending.sumOf { it.sizeBytes }
             PackagePlan(p, assets, download, assets.sumOf { it.sizeBytes }, if (free >= 0) maxOf(0, download - free) else 0)
         }
-        val rec = (plans.lastOrNull { it.shortfallBytes == 0L } ?: plans.first()).pkg
+        val recId = team.sopa.boar.engine.models.SetupKnowledge.recommendedPackage(plans.associate { it.pkg.id to it.shortfallBytes })
+        val rec = SetupPackage.entries.first { it.id == recId }
         _state.update { s -> s.copy(freeDiskBytes = free, plans = plans, recommendedPackage = rec, packageId = if (packageChosen) s.packageId else rec) }
     }
 

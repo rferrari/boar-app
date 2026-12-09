@@ -6,16 +6,19 @@ comes in **knowledge packs**: one SQLite file each, with the article text, a key
 
 ## Using the ready-made packs
 
-Setup offers two packages (`tiers` in `android-native/app/src/main/assets/boar-data/catalog.json`, `SetupPackage` in
+Setup offers three packages (`tiers` in `android-native/app/src/main/assets/boar-data/catalog.json`, `SetupPackage` in
 the app):
 
-- **Essential** (tier `full`): the Essential pack, `wiki-essential-en-5500c-r2`, Wikipedia's level-3 Vital Articles
-  (about 1,000), about 8.5 MB.
-- **Encyclopedia** (tier `encyclopedia`): Essential plus the Wikipedia Vital Articles pack, `wiki-vital5-en-5500c-r2`
-  (about 405 MB; about 414 MB in all). For a Portuguese setup it is Essential plus the Portuguese core,
-  `wiki-core-pt-6000c-r2` (about 344 MB; about 352 MB in all), without the English Vital Articles.
+- **Basic** (tier `basic`): Wikipedia's level-3 Vital Articles, about 8.5 MB: `wiki-essential-en-5500c-r2` (999
+  articles), or for a Portuguese setup `wiki-essential-pt-6000c-r2` (989; 10 of the list have no Portuguese page).
+- **Essential** (tier `essential`): the Wikipedia Vital Articles pack, `wiki-vital5-en-5500c-r2` (about 405 MB). For a
+  Portuguese setup it is the Portuguese core, `wiki-core-pt-6000c-r2` (about 344 MB), without the English Vital Articles.
+- **Encyclopedia** (tier `encyclopedia`): the million most-read English articles, `wiki-top1m-en-5500c-r2` (about
+  7.2 GB), or for a Portuguese setup `wiki-all-pt-6000c-r2` (989,446 articles, about 4.3 GB). On Hugging Face only: a
+  GitHub release asset holds at most 2 GB, so these have no `fallbackUrl`.
 
-Setup picks the Encyclopedia when it fits in the free space, else Essential. On the same page, **Add topics** offers
+No package adds another one's pack. Setup picks Essential when it fits in the free space, else Basic; it never picks
+the Encyclopedia for the user. On the same page, **Add topics** offers
 the topic packs of the setup language. Packs download from the Hugging Face dataset `BOAR-App/boar-knowledge-packs`
 (`sourceUrl`), with the GitHub release `knowledge-packs` as the fallback (`fallbackUrl`).
 
@@ -195,7 +198,7 @@ download it:
    English fallback.
 3. To offer it in the setup wizard, add its id to a tier's `corpusPackIds` (`tiers` in the same file), or to
    `corpusPackIdsByLanguage`, the whole list for the users of one language, in place of `corpusPackIds` (the
-   Encyclopedia's `"pt"`: Essential and the Portuguese core, without the English core).
+   Essential's `"pt"`: the Portuguese core, without the English Vital Articles).
    A pack in a tier also records the search model it was embedded with, `"embeddingModelSha256"` (the pack's
    `meta.embeddingModelSha256`), and it must be the catalog's search model: the app skips a pack built with another
    one, so setup would download it for nothing (`EssentialPackTest` checks this).

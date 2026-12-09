@@ -16,7 +16,7 @@ class PackTopicWiringTest {
         assertTrue(vm.contains("_state.value.topicIds.mapNotNull(catalog::byId)"))
         // Kept across a restart, and the package step shows when there are topics to pick.
         assertTrue(vm.contains(".put(\"topicIds\", org.json.JSONArray(s.topicIds.toList()))"))
-        assertTrue(vm.contains("skipChoice(encyclopedia?.shortfallBytes) && _state.value.topics.isEmpty()"))
+        assertTrue(vm.contains("skipChoice(essential?.shortfallBytes) && _state.value.topics.isEmpty()"))
     }
 
     @Test fun `the package step shows the pills, title only`() {

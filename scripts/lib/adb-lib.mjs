@@ -44,3 +44,9 @@ export function isDebuggable(dumpsysOutput) {
 export function isPackageListed(pmOutput, pkg) {
   return pmOutput.split("\n").some((l) => l.trim() === `package:${pkg}`);
 }
+
+// The hash in a sha256sum line ("<64 hex>  <file>"), else null (no sha256sum on the phone, an error message).
+export function parseSha256sum(output) {
+  const m = /^([0-9a-f]{64})\s/.exec(String(output).trim() + " ");
+  return m ? m[1] : null;
+}

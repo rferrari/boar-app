@@ -6,16 +6,18 @@ bad model load.
 
 ## Setup
 
-Setup downloads three things once, from [Hugging Face](https://huggingface.co/BOAR-App), with
-the GitHub release `knowledge-packs` as a fallback:
+Setup downloads three things once, from Hugging Face. The search model and the knowledge packs up to
+2 GB also have a copy on the GitHub release `knowledge-packs`, used when Hugging Face fails; the answer
+models and the Encyclopedia packs come from Hugging Face only:
 
 - **The answer model.** In Portuguese, LFM3-1.7B-BR (about 1.1 GB), a model tuned for Brazilian
   Portuguese, on every phone. Otherwise Qwen3 4B (about 2.5 GB) on 12 GB phones (Android reports
   10 GB or more), Qwen3 1.7B (about 1.1 GB) below that. You can pick another one.
 - **The search model.** Granite Embedding R2 (115 MB), which reads English and Portuguese.
-- **A knowledge package.** The Encyclopedia when it fits: Wikipedia's Vital Articles in English
-  (about 414 MB), or the Portuguese core for a setup in Portuguese (about 352 MB). If the phone
-  is short on space, setup offers Essential (8.5 MB) instead. Topic packs (history, food, law
+- **A knowledge package.** Essential when it fits: Wikipedia's Vital Articles in English
+  (about 405 MB), or the Portuguese core for a setup in Portuguese (about 344 MB). If the phone
+  is short on space, setup offers Basic (about 1,000 articles, 8.5 MB) instead. Encyclopedia, about
+  a million articles (7.2 GB in English, 4.3 GB in Portuguese), is there to pick if you have the room. Topic packs (history, food, law
   and more) can be added on the same page, or later in Knowledge.
 
 While it downloads, setup walks you through BOAR's main choices, one page each: the look,

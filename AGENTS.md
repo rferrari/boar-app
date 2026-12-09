@@ -216,10 +216,11 @@ First launch shows a one-time setup that downloads:
   below that (`SetupModel.recommended` in the engine, by RAM and the setup language). The user can
   pick another one. On 12 GB phones LFM2.5 8B is also badged, as the fast pick.
 - Granite Embedding R2 (granite-embedding-97m-multilingual-r2, 115 MB), the search (embedding) model.
-- a knowledge package: Encyclopedia when it fits in the free space (Essential plus the Wikipedia Vital Articles pack,
-  about 414 MB; for a Portuguese setup Essential plus the Portuguese core instead, about 352 MB), else Essential
-  (8.5 MB). Plus any topic packs picked on the same page. Packs come from the Hugging Face dataset
-  `BOAR-App/boar-knowledge-packs`, with the GitHub release `knowledge-packs` as a fallback.
+- a knowledge package: Essential when it fits in the free space (the Wikipedia Vital Articles pack, about 405 MB; for a
+  Portuguese setup the Portuguese core, about 344 MB), else Basic (about 1,000 articles, 8.5 MB, in English or
+  Portuguese). Encyclopedia (about a million articles: 7.2 GB in English, 4.3 GB in Portuguese) is offered, never
+  picked for the user. Plus any topic packs picked on the same page. Packs come from the Hugging Face dataset
+  `BOAR-App/boar-knowledge-packs`, with the GitHub release `knowledge-packs` as a fallback for packs up to 2 GB.
 
 While it downloads, setup walks through its own pages (look, answer styles, your files, the
 PIN, notifications, privacy, plugins). The app is gated behind this download. After it, BOAR
