@@ -18,11 +18,18 @@ class RepeatedCitationTest {
 
     @Test fun `different markers stay`() {
         assertEquals("Um fato [1][2]. Outro fato [2].", AnswerText.cleanCitations("Um fato [1][2]. Outro fato [2].", 3))
-        assertEquals("Um fato [1]. [2]", AnswerText.cleanCitations("Um fato [1]. [2]", 3))
+        assertEquals("Um fato [1][2].", AnswerText.cleanCitations("Um fato [1]. [2]", 3))
     }
 
-    @Test fun `a marker after the full stop that is the only one stays`() {
-        assertEquals("Ela morreu em 1934. [1]", AnswerText.cleanCitations("Ela morreu em 1934. [1]", 3))
+    @Test fun `a marker left after the last full stop moves inside it`() {
+        assertEquals("Ela morreu em 1934 [1].", AnswerText.cleanCitations("Ela morreu em 1934. [1]", 3))
+        // adam on the X6 (Dec 9): "O que é o BOAR?" ended "…no topo do menu [3]. [2]".
+        assertEquals("No topo do menu [3][2].", AnswerText.cleanCitations("No topo do menu [3]. [2]", 3))
+        assertEquals("Uma pergunta [1]?", AnswerText.cleanCitations("Uma pergunta? [1]", 3))
+    }
+
+    @Test fun `a marker after a full stop inside the text stays where it is`() {
+        assertEquals("Primeiro fato. [1] Segundo fato [2].", AnswerText.cleanCitations("Primeiro fato. [1] Segundo fato [2].", 3))
     }
 
     @Test fun `the repeat inside the text is dropped too`() {

@@ -66,6 +66,8 @@ object AnswerText {
     private val SPACES = Regex("[ \\t]{2,}")
     // The same marker twice in a row, side by side or across a full stop: "aegypti [1]. [1]" (LFM3-BR, adam on the X6, Dec 8).
     private val REPEAT_CITE = Regex("\\[(\\d+)\\]([.!?]?)[ \\t]*\\[\\1\\](?:\\2)?")
+    // Markers left after the last full stop, at the very end: "no topo do menu [3]. [2]" (LFM3-BR, adam on the X6, Dec 9).
+    private val TRAILING_CITES = Regex("([.!?])((?:[ \\t]*\\[\\d+\\])+)[ \\t]*\\z")
 
     /**
      * cleanCitations (src/services/citations.ts): drops invented citations ("[n]", numbers past the sources, a trailing
@@ -85,6 +87,14 @@ object AnswerText {
         }
         // Spaces before punctuation go first, or "[1] . [1]" hides the repeat.
         out = out.replace(SPACE_PUNCT, "$1")
+        // Markers after the last full stop belong to the sentence before it: they move inside ("menu [3][2]."). Only
+        // when the sources are known, as the chat passes them: unknown leaves numbered citations alone.
+        if (sourceCount != null) out = out.trimEnd().let { t ->
+            t.replace(TRAILING_CITES) { m ->
+                val gap = if (m.range.first > 0 && t[m.range.first - 1] == ']') "" else " "
+                gap + m.groupValues[2].replace(Regex("[ \\t]+"), "") + m.groupValues[1]
+            }
+        }
         while (REPEAT_CITE.containsMatchIn(out)) out = out.replace(REPEAT_CITE, "[$1]$2")
         return Js.trim(out.replace(SPACE_PUNCT, "$1").replace(DOUBLE_SEP, "$1").replace(SPACES, " "))
     }
