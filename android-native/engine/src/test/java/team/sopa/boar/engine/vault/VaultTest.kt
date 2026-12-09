@@ -28,11 +28,11 @@ class VaultTest {
     }
 
     @Test fun `thresholds unlock once and keep their first date`() {
-        var (state, _) = Vault.apply(Vault.State(), Vault.Facts(), today, 1L)
-        val first = Vault.apply(state, Vault.Facts(answers = 15), today, 2L)
-        assertEquals(listOf("mascot", "cosmo", "solarpunk"), first.second)
+        var (state, _) = drainApply(Vault.State(), Vault.Facts(), today, 1L)
+        val first = drainApply(state, Vault.Facts(answers = 15), today, 2L)
+        assertEquals(listOf("mascot", "cosmo", "solarpunk", "retrowave"), first.second)
         state = first.first
-        val again = Vault.apply(state, Vault.Facts(answers = 16), today, 3L)
+        val again = drainApply(state, Vault.Facts(answers = 16), today, 3L)
         assertTrue(again.second.isEmpty())
         assertEquals(2L, again.first.unlocked["cosmo"])
         assertFalse("planter" in again.first.unlocked)
@@ -41,10 +41,10 @@ class VaultTest {
     @Test fun `the unicorn is legendary, the last one, once every other truffle is out`() {
         val allButUnicorn = Vault.RULES.keys.filter { it != "fomo_unicorn" }.associateWith { 1L }
         val almost = Vault.State(unlocked = allButUnicorn - "mascot")
-        val (s1, f1) = Vault.apply(almost, Vault.Facts(), today, 2L)
+        val (s1, f1) = drainApply(almost, Vault.Facts(), today, 2L)
         assertTrue(f1.isEmpty())
         assertFalse("fomo_unicorn" in s1.unlocked)
-        val (s2, f2) = Vault.apply(almost, Vault.Facts(answers = 1), today, 3L)
+        val (s2, f2) = drainApply(almost, Vault.Facts(answers = 1), today, 3L)
         assertEquals(listOf("mascot", "fomo_unicorn"), f2)
         assertEquals(3L, s2.unlocked["fomo_unicorn"])
     }
@@ -119,11 +119,11 @@ class VaultTest {
     // The Daily Quiz lab unlocks knight and elder (Oct 24).
     @Test fun `a first right quiz answer unlocks knight, seven quiz days elder`() {
         val d = LocalDate.of(2026, 10, 24)
-        val (one, fresh) = Vault.apply(Vault.State(), Vault.Facts(quizRight = 1), d, 1L)
+        val (one, fresh) = drainApply(Vault.State(), Vault.Facts(quizRight = 1), d, 1L)
         assertTrue(fresh.toString(), "knight" in fresh)
         assertFalse("elder" in one.unlocked)
         val days = (0L until 7).map { d.minusDays(it).toString() }
-        val (_, later) = Vault.apply(one, Vault.Facts(quizRight = 1, quizDays = days), d, 2L)
+        val (_, later) = drainApply(one, Vault.Facts(quizRight = 1, quizDays = days), d, 2L)
         assertTrue(later.toString(), "elder" in later)
     }
 

@@ -744,4 +744,16 @@
     <string name="packs_wiki__sports__pt__topic__r2_label" formatted="false">Sports (Portuguese)</string>
     <string name="packs_mixed__survival__en__topic__r2_label" formatted="false">Survival &amp; preparedness (English)</string>
     <string name="packs_wiki__vida__pratica__pt__topic__r2_label" formatted="false">Practical life (Portuguese)</string>
+    <!-- Catalog models' descriptions, for setup and the Model Catalog (adam on the X6, Dec 8: English cards in a Portuguese setup). -->
+    <string name="packs_phi__3_5__mini__instruct__q4km_description" formatted="false">3.8B dense. The most complete comparisons and syntheses in our device tests, but slow.</string>
+    <string name="packs_granite__embedding__97m__multilingual__r2__q8_description" formatted="false">97M, multilingual sentence embeddings (English and Portuguese in one space) for the local vector index and the knowledge packs. Default.</string>
+    <string name="packs_qwen3__4b__instruct__2507__q4km_description" formatted="false">4B dense, non-thinking instruct model. The default answer model: much better explanations and comparisons than the 1.5B.</string>
+    <string name="packs_qwen3__1_7b__q4km_description" formatted="false">1.7B dense, light, thinking off. The compact answer model for phones with less memory.</string>
+    <string name="packs_lfm3__1_7b__br__q4km_description" formatted="false">1.7B tuned for Brazilian Portuguese: the answer model for questions in Portuguese, light and quick. LFM3-1.7B-BR by Fabrício Carraro, from Liquid AI\'s LFM3-1.7B, LFM Open License v1.0; Q4_K_M quantization by bartowski, made with llama.cpp.</string>
+    <string name="packs_qwen2_5__1_5b__instruct__q4km_description" formatted="false">1.5B dense, fast and light. The earlier compact model, still a good pick for phones with little RAM.</string>
+    <string name="packs_qwen2_5__7b__instruct__q4km_description" formatted="false">7B dense, stronger reasoning, more RAM/storage/time.</string>
+    <string name="packs_hf__bartowski__llama__3__2__3b__instruct__gguf__llama__3__2__3b__instruct__q4__k__m__gguf_description" formatted="false">3B dense instruct model from Meta. Built with Llama. Llama 3.2 is licensed under the Llama 3.2 Community License, Copyright © Meta Platforms, Inc. All Rights Reserved.</string>
+    <string name="packs_hf__bartowski__ling__3__0__tiny__gguf__ling__3__0__tiny__q4__0__gguf_description" formatted="false">Mixture of experts from inclusionAI: 7.9B in total, about 1.3B active for each word. An option for phones with 12 GB of memory. Ling-3.0-tiny by inclusionAI, MIT License; Q4_0 quantization by bartowski, made with llama.cpp.</string>
+    <string name="packs_lfm2_5__8b__a1b__q4km_description" formatted="false">Mixture of experts: 8B in total, but only about 1B wakes up for each word, so it\'s quick. Not the sharpest boar in the sounder, but a cheerful one: double-check what it tells you. It thinks before answering, so give it a bigger answer budget.</string>
+    <string name="packs_gemma__4__e4b__it__q4_0_description" formatted="false">Google\'s on-device model, ~4B effective parameters, quantization-aware Q4_0.</string>
 </resources>
