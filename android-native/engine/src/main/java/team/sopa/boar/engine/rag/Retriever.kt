@@ -184,6 +184,7 @@ class Retriever(
                     PackSearchOptions(
                         titles = titles ?: emptyList(), k = topK, action = action, explain = explain, queryVec = vec,
                         semanticKeep = floors.packSemanticKeep, meaningFloor = floors.packMeaningFloor,
+                        passageVec = vec.takeIf { p.pack.hasChunkVectorsFrom(floors.modelSha256) },
                     ),
                 ).hits
             }.getOrNull()?.let { searched[p.id] = it }

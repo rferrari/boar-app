@@ -72,6 +72,11 @@ data class PackSearchOptions(
      * Null: keyword candidates only, as before.
      */
     val meaningFloor: Double? = null,
+    /**
+     * The question's vector, set only when this pack's passage vectors (chunk_vecs) are from the same search model: a
+     * named article's passages are then picked by meaning (articlePassages). Null: by their words, as before.
+     */
+    val passageVec: FloatArray? = null,
 )
 
 data class PackTuning(
@@ -527,12 +532,30 @@ class WikiPack private constructor(
     private data class Scored(val id: Long, val start: Int, val end: Int, val s: Double, val sec: String)
 
     /** The article's lead chunk plus its [nSections] chunks that best cover the question. */
-    fun articlePassages(articleId: Long, stems: List<Stem>, nSections: Int = 2, action: Boolean = false, explain: Boolean = false): List<PackHit> {
+    fun articlePassages(
+        articleId: Long, stems: List<Stem>, nSections: Int = 2, action: Boolean = false, explain: Boolean = false, passageVec: FloatArray? = null,
+    ): List<PackHit> {
         val a = article(articleId)
         data class Row(val id: Long, val start: Int, val end: Int)
         val rows = db.query("SELECT id, start, end FROM chunks WHERE article_id = ? ORDER BY id", listOf(articleId)) { Row(it.long(0), it.long(1).toInt(), it.long(2).toInt()) }
         if (rows.isEmpty()) return emptyList()
         val lead = if (a.text.startsWith("Key facts:", rows[0].start) && rows.size > 1) rows[1] else rows[0]
+        // BOAR 2.3 item B: with the question's vector (passage vectors from this search model), the lead plus the
+        // MEANING_PASSAGES passages closest to it, from any section, the "Key facts" passage included; ties by words, then
+        // article order. Not for what-to-do questions, whose sections are ranked by kind below. Passages without a stored
+        // vector of the question's size aren't candidates; with none at all, the pick by words below, as before.
+        if (passageVec != null && !action) {
+            val others = rows.filter { it !== lead }
+            val vecs = chunkVectors(others.map { it.id })
+            val near = others.mapNotNull { r -> vecs[r.id]?.takeIf { it.size == passageVec.size }?.let { r to RagPure.cosineInt8(passageVec, it) } }
+            if (near.isNotEmpty()) {
+                val lex = near.associate { (r, _) -> r.id to passageScore(a.text, r.start, r.end, stems) }
+                val best = near.sortedWith(compareByDescending<Pair<Row, Double>> { it.second }.thenByDescending { lex.getValue(it.first.id) }.thenBy { it.first.id })
+                    .take(maxOf(nSections, MEANING_PASSAGES))
+                return listOf(hit(articleId, lead.id, lead.start, lead.end, 1.0, "title", true)) +
+                    best.map { (r, _) -> hit(articleId, r.id, r.start, r.end, lex.getValue(r.id), "title") }
+            }
+        }
         val seenSec = HashSet<String>()
         val scored = rows.filter { it !== lead }.map { r ->
             val sec = WikiPackText.sectionAt(a.text, r.start)
@@ -693,7 +716,7 @@ class WikiPack private constructor(
         }
         val action = opts.action ?: WikiPackText.ACTION_INTENT.containsMatchIn(query)
         var lay = 0
-        val hits = SearchTiming.time("pack.titleHits") { titleHits(ids, stems, 5, action, opts.explain ?: Explain.EXPLAIN_INTENT.containsMatchIn(query)) }.toMutableList()
+        val hits = SearchTiming.time("pack.titleHits") { titleHits(ids, stems, 5, action, opts.explain ?: Explain.EXPLAIN_INTENT.containsMatchIn(query), opts.passageVec) }.toMutableList()
         val limit = maxOf(opts.k, ids.size * 2)
         val topic = if (opts.titles.isNotEmpty()) stems(opts.titles.joinToString(" ")) else stems
         val topicOrStems = if (topic.isNotEmpty()) topic else stems
@@ -788,8 +811,8 @@ class WikiPack private constructor(
         return Result(result.take(limit + lay), stems)
     }
 
-    private fun titleHits(ids: List<Long>, stems: List<Stem>, ranks: Int, action: Boolean, explain: Boolean): List<PackHit> {
-        val perTitle = ids.map { articlePassages(it, stems, 2, action, !action && explain) }
+    private fun titleHits(ids: List<Long>, stems: List<Stem>, ranks: Int, action: Boolean, explain: Boolean, passageVec: FloatArray? = null): List<PackHit> {
+        val perTitle = ids.map { articlePassages(it, stems, 2, action, !action && explain, passageVec) }
         val hits = ArrayList<PackHit>()
         val seen = HashSet<Long>()
         fun add(h: PackHit) { if (seen.add(h.chunkId)) hits += h }
@@ -1009,6 +1032,9 @@ class WikiPack private constructor(
     fun close() = db.close()
 
     companion object {
+        /** Passages besides the lead a named article sends when they're picked by meaning (articlePassages, item B). */
+        const val MEANING_PASSAGES = 3
+
         /** Index = articles.source code written by scripts/build-wiki-pack.mjs. */
         val SOURCES = listOf(
             PackSource.ENWIKI, PackSource.ENWIKIVOYAGE, PackSource.ENWIKIBOOKS, PackSource.APPROPEDIA, PackSource.USGOV,
