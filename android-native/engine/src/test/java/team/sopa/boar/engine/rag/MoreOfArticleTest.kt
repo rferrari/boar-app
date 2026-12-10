@@ -32,6 +32,15 @@ class MoreOfArticleTest {
         assertEquals(3, out.leadsAdded)
     }
 
+    @Test fun `a passage marked as the lead goes first, not the article's first passage (a Key facts box)`() {
+        // A Wikipedia article that opens with its infobox: chunk 0 is "Key facts", chunk 1 the prose lead the pack marks.
+        val facts = p(0, 0, 0.9)
+        val prose = MoreOfArticle.Passage(Chunk("c0-1", "d0", "A", "x".repeat(38)), 1, 0.1, lead = true)
+        val out = MoreOfArticle.fill(base(100), emptySet(), listOf(listOf(facts, prose)), 110)
+        assertEquals(listOf("c0-1"), out.added())
+        assertEquals(1, out.leadsAdded)
+    }
+
     @Test fun `a passage that doesn't fit is skipped, a smaller one after it still goes in, never over the budget`() {
         val a0 = listOf(p(0, 0, 0.1, tokens = 30), p(0, 1, 0.9, tokens = 5))
         val out = MoreOfArticle.fill(base(80), emptySet(), listOf(a0), 100)

@@ -67,6 +67,11 @@ class ReadMoreWikiPackTest {
         assertEquals(lead.copy(score = 0.0, matchType = MatchType.SEMANTIC), same.copy(score = 0.0))
     }
 
+    @Test fun `the passage the pack marks as the lead is the one marked`() {
+        val whole = more().articleOf(lead, toward1)
+        assertEquals(listOf(lead.chunkId), whole.filter { it.lead }.map { it.chunk.chunkId })
+    }
+
     @Test fun `read more sources adds the passage closest to the question from a Wikipedia pack`() {
         val base = Compress.Result(listOf(lead), listOf(0), 50, 50)
         val filled = more().extend(QUESTION, listOf(lead), base, budget = 1000)

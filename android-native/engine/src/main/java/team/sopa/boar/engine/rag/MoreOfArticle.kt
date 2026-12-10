@@ -19,7 +19,8 @@ class MoreOfArticle(
     private val embed: (String) -> FloatArray,
 ) {
     /** One passage of an article, with its place in the article and its similarity to the question. */
-    data class Passage(val chunk: Chunk, val order: Long, val sim: Double)
+    /** [lead]: the pack marked it as the article's lead (a Wikipedia article can open with its Key facts box). */
+    data class Passage(val chunk: Chunk, val order: Long, val sim: Double, val lead: Boolean = false)
 
     /** The sources, and what S1 did: the articles, how many passages each had and how many it added. */
     data class Filled(
@@ -86,7 +87,7 @@ class MoreOfArticle(
                 val articleId = c.docId.substringAfterLast(":a", "").toLongOrNull() ?: return emptyList()
                 return open.pack.allPassages(articleId, MAX_PASSAGES).map { (h, vec) ->
                     Passage(Packs.packHitToChunk(open.id, h).copy(matchType = MatchType.SEMANTIC), h.chunkId,
-                        vec?.takeIf { it.size == q.size }?.let { RagPure.cosineInt8(q, it) } ?: 0.0)
+                        vec?.takeIf { it.size == q.size }?.let { RagPure.cosineInt8(q, it) } ?: 0.0, lead = h.lead)
                 }
             }
             val db = (open as OpenPack.Format1).db
@@ -130,7 +131,7 @@ class MoreOfArticle(
          */
         fun fill(base: Compress.Result, sent: Set<String>, whole: List<List<Passage>>, budget: Int): Filled {
             // Each article's queue: its lead, then the rest by similarity to the question; what D found is already in.
-            val leads = whole.map { all -> all.minByOrNull { it.order } }
+            val leads = whole.map { all -> all.firstOrNull { it.lead } ?: all.minByOrNull { it.order } }
             val queues = whole.mapIndexed { i, all ->
                 val rest = all.filter { it.chunk.chunkId !in sent }
                 val lead = leads[i]?.takeIf { it in rest }
