@@ -278,13 +278,16 @@ object WikiPackText {
 
     private val WORDS = Regex("[\\p{L}\\p{N}]+")
 
-    fun nearDuplicate(a: String, b: String, threshold: Double = 0.5): Boolean {
-        fun grams(t: String): Set<String> {
-            val w = WORDS.findAll(t.lowercase()).map { it.value }.toList()
-            return (0..w.size - 5).map { w.subList(it, it + 5).joinToString(" ") }.toHashSet()
-        }
-        val ga = grams(a)
-        val gb = grams(b)
+    fun nearDuplicate(a: String, b: String, threshold: Double = 0.5): Boolean = nearDuplicate(shingles(a), shingles(b), threshold)
+
+    /** A text's word 5-grams, the sets [nearDuplicate] compares (a search computes each passage's once). */
+    fun shingles(t: String): Set<String> {
+        val w = WORDS.findAll(t.lowercase()).map { it.value }.toList()
+        return (0..w.size - 5).map { w.subList(it, it + 5).joinToString(" ") }.toHashSet()
+    }
+
+    /** [nearDuplicate] on 5-gram sets from [shingles]. */
+    fun nearDuplicate(ga: Set<String>, gb: Set<String>, threshold: Double = 0.5): Boolean {
         if (ga.isEmpty() || gb.isEmpty()) return false
         val both = ga.count { it in gb }
         return both.toDouble() / (ga.size + gb.size - both) >= threshold
@@ -666,6 +669,10 @@ class WikiPack private constructor(
 
     /** Named articles first (lead + best sections, round-robin), then BM25 hits covering at least half the topic. */
     fun searchDetailed(query: String, opts: PackSearchOptions = PackSearchOptions()): Result {
+        // Each passage's 5-grams computed once for this search's near-duplicate checks (BOAR-159: rebuilding them for every
+        // pair was 1.1 s of a 2 s search on the F3 with the 1M pack).
+        val shingleMemo = HashMap<String, Set<String>>()
+        fun shingles(t: String) = shingleMemo.getOrPut(t) { WikiPackText.shingles(t) }
         val stems = SearchTiming.time("pack.titles") { stems(query) }
         val gate = tuning.namedMinShare ?: WikiPackText.namedMinShare(articleCount)
         var named = SearchTiming.time("pack.titles") { titlesInQuestion(query, stems) }.filter { it.share >= gate }
@@ -724,7 +731,7 @@ class WikiPack private constructor(
                     else covered || (s ?: 0.0) >= opts.semanticKeep
                 val perArticle = hits.count { it.articleId == c.articleId }
                 if (action && perArticle >= 3) continue
-                if (relevant && SearchTiming.time("pack.nearDup") { hits.none { WikiPackText.nearDuplicate(it.text, h.text) } }) {
+                if (relevant && SearchTiming.time("pack.nearDup") { shingles(h.text).let { hs -> hits.none { WikiPackText.nearDuplicate(shingles(it.text), hs) } } }) {
                     if (action) {
                         val acts = SearchTiming.time("pack.actionPassages") { articlePassages(c.articleId, stems, 3, true) }.filter { it.action && it.chunkId !in seen }
                         if (acts.isNotEmpty() && acts[0].chunkId != h.chunkId) {
@@ -762,7 +769,7 @@ class WikiPack private constructor(
                     if (c.chunkId in seen) continue
                     val h = materialize(c)
                     if (h.source !in WikiPackText.LAY_SOURCES || WikiPackText.coverage("${h.title} ${h.text}", topicOrStems) < 0.5) continue
-                    if (hits.any { WikiPackText.nearDuplicate(it.text, h.text) }) continue
+                    if (shingles(h.text).let { hs -> hits.any { WikiPackText.nearDuplicate(shingles(it.text), hs) } }) continue
                     hits += h
                     seen += c.chunkId
                     lay++
