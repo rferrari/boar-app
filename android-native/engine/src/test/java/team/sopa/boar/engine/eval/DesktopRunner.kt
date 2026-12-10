@@ -175,7 +175,7 @@ class DesktopRunner {
                 val id = "local-${f.name.removeSuffix(".sqlite")}"
                 when (Packs.packFormat(meta, embSha)) {
                     1 -> OpenPack.Format1(id, db).also { closeables += db }
-                    2 -> OpenPack.Format2(id, WikiPack.open(db, NativeSqlite.zstd)).also { closeables += db }
+                    2 -> OpenPack.Format2(id, WikiPack.open(db, NativeSqlite.zstd, leadDots = NativeSqlite.leadDots.takeIf { System.getenv("BOAR_LEAD_DOTS") != "0" })).also { closeables += db }
                     else -> { db.close(); say("pack ${f.name} skipped (not a pack for this search model)"); null }
                 }
             }

@@ -43,7 +43,7 @@ target_compile_definitions(boar_zstd PRIVATE ZSTD_DISABLE_ASM ZSTD_MULTITHREAD=0
 target_compile_options(boar_zstd PRIVATE -O2 -w)
 set_target_properties(boar_zstd PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
-add_library(boar_engine SHARED boar_jni.cpp boar_sqlite.cpp)
+add_library(boar_engine SHARED boar_jni.cpp boar_sqlite.cpp boar_leads.cpp)
 target_include_directories(boar_engine PRIVATE
     ${LLAMA_SRC}/include ${LLAMA_SRC}/common ${LLAMA_SRC}/ggml/include ${LLAMA_SRC}/vendor
     ${CMAKE_CURRENT_LIST_DIR}/sqlite ${ZSTD_LIB})

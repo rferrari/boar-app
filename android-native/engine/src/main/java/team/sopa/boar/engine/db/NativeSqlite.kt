@@ -29,6 +29,7 @@ internal object SqliteNative {
     external fun columnText(st: Long, i: Int): ByteArray?
     external fun columnBlob(st: Long, i: Int): ByteArray?
     external fun zstdDecompress(src: ByteArray): ByteArray?
+    external fun leadDots(mapped: java.nio.ByteBuffer?, array: ByteArray?, rows: Int, dims: Int, q: ByteArray, out: IntArray): Boolean
 }
 
 /**
@@ -162,5 +163,10 @@ class NativeSqlite private constructor(private var db: Long) : SqlDatabase {
 
         val version: String get() = String(SqliteNative.version())
         val zstd = Zstd { src -> SqliteNative.zstdDecompress(src) ?: throw IllegalStateException("zstd: corrupt block") }
+
+        /** The lead scan's int8 dot products in native code (BOAR-159); false (the Kotlin scan runs) when the library has no such function. */
+        val leadDots = team.sopa.boar.engine.rag.LeadScan.LeadDots { mapped, array, rows, dims, q, out ->
+            runCatching { SqliteNative.leadDots(mapped, array, rows, dims, q, out) }.getOrDefault(false)
+        }
     }
 }

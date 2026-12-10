@@ -349,6 +349,8 @@ class WikiPack private constructor(
     private val leadCacheDir: java.io.File? = null,
     private val leadHeapMax: Long = LEAD_HEAP_MAX,
     private val leadPage: Int = LEAD_PAGE,
+    /** Native int8 dot products for the lead scan (the app's); null scans in Kotlin. */
+    private val leadDots: LeadScan.LeadDots? = null,
 ) {
     /** The lead vectors are mapped from a cache file (over [leadHeapMax]), not held in the heap. */
     val leadsMapped: Boolean get() = leadMatrix?.array == null && leadMatrix != null
@@ -791,19 +793,18 @@ class WikiPack private constructor(
      * [array]; a pack over [leadHeapMax] (the 1M packs: 380 MB, more than the app's heap) has them in [mapped], a cache
      * file mapped read-only, whose pages Android can drop and read again.
      */
-    private class LeadMatrix(val ids: LongArray, val norms: FloatArray, val dims: Int, val array: ByteArray?, val mapped: java.nio.ByteBuffer?)
 
     /** How many times the lead vectors were read (tests: a warm-up and the searches after it read them once). */
     @Volatile var leadMatrixLoads = 0
         private set
 
     /** Read once, on the warm-up or the first search, whichever comes first; the other waits for it (lazy is synchronized). */
-    private val leadMatrix: LeadMatrix? by lazy {
+    private val leadMatrix: LeadScan.Rows? by lazy {
         leadMatrixLoads++
         runCatching { loadLeads() }.getOrNull()
     }
 
-    private fun loadLeads(): LeadMatrix? {
+    private fun loadLeads(): LeadScan.Rows? {
         val count = db.query("SELECT COUNT(*) FROM lead_vecs") { it.long(0) }.firstOrNull() ?: 0L
         if (count == 0L) return null
         val dims = db.query("SELECT vec FROM lead_vecs LIMIT 1") { it.blob(0)!!.size }.first()
@@ -814,7 +815,7 @@ class WikiPack private constructor(
             val vecs = ByteArray(n * dims)
             val read = readLeads(dims) { i, id, v -> ids[i] = id; norms[i] = norm(v); System.arraycopy(v, 0, vecs, i * dims, dims) }
             if (read != n) return null
-            return LeadMatrix(ids, norms, dims, vecs, null)
+            return LeadScan.Rows(ids, norms, dims, vecs, null)
         }
         return mappedLeads(n, dims)
     }
@@ -847,7 +848,7 @@ class WikiPack private constructor(
      * pack this pack (its build time, articles, search model, rows), so a new edition gets a new file. Written to a
      * temporary name and renamed when complete; a file of the wrong length or header is written again.
      */
-    private fun mappedLeads(n: Int, dims: Int): LeadMatrix? {
+    private fun mappedLeads(n: Int, dims: Int): LeadScan.Rows? {
         val dir = leadCacheDir ?: java.io.File(System.getProperty("java.io.tmpdir"), "boar-pack-leads")
         dir.mkdirs()
         val key = listOf(meta["builtAt"], meta["articles"], meta["embeddingModelSha256"], n, dims).joinToString("|")
@@ -897,7 +898,7 @@ class WikiPack private constructor(
             buf.position((header + n * 8L).toInt())
             buf.asFloatBuffer().get(norms)
             buf.position((header + n * 12L).toInt())
-            LeadMatrix(ids, norms, dims, null, buf.slice())
+            LeadScan.Rows(ids, norms, dims, null, buf.slice())
         }
     }
 
@@ -933,42 +934,9 @@ class WikiPack private constructor(
     /** Loads what the first search would otherwise load (the lead vectors), so it can run when the app opens; idempotent. */
     fun warmUp() { if (hasLeadVecs) leadMatrix }
 
-    private fun scanLeads(m: LeadMatrix, queryVec: FloatArray, floor: Double, pool: Int): List<Pair<Long, Double>> {
-        if (queryVec.size != m.dims) return emptyList()
-        var qn = 0.0
-        for (x in queryVec) qn += x * x
-        val qNorm = kotlin.math.sqrt(qn)
-        if (qNorm == 0.0) return emptyList()
-        val best = java.util.PriorityQueue<Pair<Long, Double>>(pool + 1, compareBy { it.second })
-        fun rows(vecs: ByteArray, first: Int, count: Int) {
-            for (r in 0 until count) {
-                val i = first + r
-                if (m.norms[i] == 0f) continue
-                var dot = 0.0f
-                val off = r * m.dims
-                for (d in 0 until m.dims) dot += queryVec[d] * vecs[off + d]
-                val cos = dot / (m.norms[i] * qNorm)
-                if (cos < floor) continue
-                if (best.size < pool) best.add(m.ids[i] to cos)
-                else if (cos > best.peek().second) { best.poll(); best.add(m.ids[i] to cos) }
-            }
-        }
-        if (m.array != null) rows(m.array, 0, m.ids.size)
-        else {
-            // The mapped file, a block of rows at a time (its own view: searches can scan at the same time).
-            val view = m.mapped!!.duplicate()
-            val block = ByteArray(SCAN_BLOCK_ROWS * m.dims)
-            var first = 0
-            while (first < m.ids.size) {
-                val count = minOf(SCAN_BLOCK_ROWS, m.ids.size - first)
-                view.position(first * m.dims)
-                view.get(block, 0, count * m.dims)
-                rows(block, first, count)
-                first += count
-            }
-        }
-        return best.sortedByDescending { it.second }
-    }
+    /** The native two-stage scan when the app gave one ([LeadScan.twoStage]), else (or when it can't run) the exact Kotlin scan. */
+    private fun scanLeads(m: LeadScan.Rows, queryVec: FloatArray, floor: Double, pool: Int): List<Pair<Long, Double>> =
+        leadDots?.let { LeadScan.twoStage(m, queryVec, floor, pool, it) } ?: LeadScan.exact(m, queryVec, floor, pool)
 
     /**
      * The keyword shortlist and the meaning list merged by reciprocal rank (k = 60) per article. An article keeps its
@@ -1058,8 +1026,6 @@ class WikiPack private constructor(
         /** Lead vectors read per query while loading, so a million rows are never one list. */
         const val LEAD_PAGE = 20_000
         private const val LEADS_MAGIC = 0x424c5631 // "BLV1"
-        /** Rows copied from the mapped file per step of a scan (4,096 × 384 bytes = 1.5 MB). */
-        private const val SCAN_BLOCK_ROWS = 4096
 
         /**
          * [leadCacheDir]: where a pack whose lead vectors are over [leadHeapMax] keeps them as a mapped file (the app's
@@ -1068,6 +1034,7 @@ class WikiPack private constructor(
         fun open(
             db: SqlDatabase, zstd: Zstd, leadCacheDir: java.io.File? = null,
             leadHeapMax: Long = LEAD_HEAP_MAX, leadPage: Int = LEAD_PAGE,
+            leadDots: LeadScan.LeadDots? = null,
         ): WikiPack {
             val meta = db.query("SELECT key, value FROM meta") { it.string(0)!! to (it.string(1) ?: "") }.toMap()
             if (meta["format"] != "boar-knowledge-pack" || meta["formatVersion"] != "2") throw IllegalStateException("not a format-2 knowledge pack")
@@ -1089,7 +1056,7 @@ class WikiPack private constructor(
                 ?: db.query("SELECT COUNT(*) FROM articles") { it.long(0) }.firstOrNull() ?: 0L
             return WikiPack(
                 db, zstd, meta, indexed, "redirects" in tables, "df" in tables, "article_meta" in tables, topicSources, wikiSource,
-                articles, "lead_vecs" in tables, "chunk_vecs" in tables, leadCacheDir, leadHeapMax, leadPage,
+                articles, "lead_vecs" in tables, "chunk_vecs" in tables, leadCacheDir, leadHeapMax, leadPage, leadDots,
             )
         }
 
