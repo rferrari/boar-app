@@ -92,16 +92,24 @@ class PassageRerank internal constructor(private val packs: List<OpenPack>, priv
         }
 
         /**
-         * [pool] by cosine ([score]; a passage without one after, in the search's order), except that passages holding
-         * one of the question's [rare] words come first, each group in that order. The search model reads a rare name
-         * as a common one it resembles ("Glamsterdam" as Amsterdam, Dec 10); the passages that spell it are the answer.
+         * [pool] by cosine ([score]; a passage without one after, in the search's order), except that each of the
+         * question's [rare] words moves its best [RARE_LIFT] passages first, each group in that order. The search model
+         * reads a rare name as a common one it resembles ("Glamsterdam" as Amsterdam, Dec 10); the passages that spell it
+         * are the answer.
          */
         fun order(pool: List<Chunk>, score: Map<String, Double>, rare: List<String>): List<Chunk> {
             val ranked = pool.filter { it.chunkId in score }.sortedByDescending { score.getValue(it.chunkId) } + pool.filter { it.chunkId !in score }
             if (rare.isEmpty()) return ranked
-            val (spelled, rest) = ranked.partition { c -> rare.any { hasWord(c, it) } }
-            return spelled + rest
+            // Each rare word moves up only its best RARE_LIFT passages, so one word can't fill the top K and push the
+            // question's other subject out ("Burj Khalifa … Lake Baikal", Dec 10).
+            val lifted = LinkedHashSet<String>()
+            for (word in rare) ranked.filter { it.chunkId !in lifted && hasWord(it, word) }.take(RARE_LIFT).forEach { lifted += it.chunkId }
+            val (up, rest) = ranked.partition { it.chunkId in lifted }
+            return up + rest
         }
+
+        /** How many passages each rare word moves up, its best by cosine. */
+        const val RARE_LIFT = 2
 
         /** [c]'s title or text has [word] as a whole word (any case, accents ignored, a plural "s" allowed). */
         fun hasWord(c: Chunk, word: String): Boolean {

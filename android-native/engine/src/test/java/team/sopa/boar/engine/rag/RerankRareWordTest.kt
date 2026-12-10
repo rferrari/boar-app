@@ -12,7 +12,7 @@ import java.nio.file.Files
  * The V24 rerank orders the pool by each passage's vector alone. A rare name the search model reads as a common one
  * lost its own passages: "What is Glamsterdam…" (Ethereum's next upgrade) found the crypto pack's Glamsterdam page by
  * keyword, then the rerank put Amsterdam, Dam Square and Amstelveen first (cosines 0.88 and 0.87 against 0.82; adam,
- * Dec 10). A question word few passages hold, across every installed pack, now keeps the passages that have it first.
+ * Dec 10). A question word few passages hold, across every installed pack, now moves its best two passages first.
  */
 class RerankRareWordTest {
     private fun chunk(id: String, title: String, body: String) = Chunk(chunkId = id, docId = id, title = title, body = body)
@@ -23,9 +23,32 @@ class RerankRareWordTest {
     private val dam = chunk("pack:w:2", "Dam Square", "Dam Square lies in the historical centre of Amsterdam.")
     private val scores = mapOf(ams.chunkId to 0.88, dam.chunkId to 0.87, glam.chunkId to 0.82, glam2.chunkId to 0.76)
 
-    @Test fun `passages with the question's rare word go first, each group by its cosine`() {
+    @Test fun `the rare word's best passages go first, each group by its cosine`() {
         val got = PassageRerank.order(listOf(glam, glam2, ams, dam), scores, listOf("glamsterdam"))
         assertEquals(listOf(glam, glam2, ams, dam).map { it.chunkId }, got.map { it.chunkId })
+    }
+
+    @Test fun `a rare word moves up only its best two passages, so the question's other subject keeps its place`() {
+        // "If you stood the Burj Khalifa on the deepest point of Lake Baikal…": every passage that says "Burj" went first
+        // and Lake Baikal fell out of the top 4 (judged run, Dec 10).
+        val burj1 = chunk("pack:b:1", "Burj Khalifa", "The Burj Khalifa is 828 m tall.")
+        val burj2 = chunk("pack:b:2", "Burj Khalifa", "Construction of the Burj Khalifa began in 2004.")
+        val top = chunk("pack:t:1", "At the Top (Burj Khalifa)", "At the Top is the Burj's observation deck.")
+        val fountain = chunk("pack:f:1", "Dubai Fountain", "The fountain lies at the foot of the Burj Khalifa.")
+        val baikal1 = chunk("pack:l:1", "Lake Baikal", "Lake Baikal is 1,642 m deep at its deepest point.")
+        val baikal2 = chunk("pack:l:2", "Lake Baikal", "Baikal is the deepest lake in the world.")
+        val s = mapOf(baikal1.chunkId to 0.86, burj1.chunkId to 0.85, baikal2.chunkId to 0.84, burj2.chunkId to 0.83,
+            top.chunkId to 0.80, fountain.chunkId to 0.79)
+        val got = PassageRerank.order(listOf(burj1, burj2, top, fountain, baikal1, baikal2), s, listOf("burj"))
+        assertEquals(listOf(burj1, burj2, baikal1, baikal2, top, fountain).map { it.chunkId }, got.map { it.chunkId })
+    }
+
+    @Test fun `each rare word moves up its own best passages`() {
+        val e1 = chunk("pack:e:1", "EIP-7251", "EIP-7251 raises the max effective balance.")
+        val g3 = chunk("pack:c:3", "Glamsterdam (ethereum.org)", "Glamsterdam ships in 2026.")
+        val got = PassageRerank.order(listOf(glam, glam2, g3, ams, dam, e1),
+            scores + mapOf(g3.chunkId to 0.70, e1.chunkId to 0.60), listOf("glamsterdam", "7251"))
+        assertEquals(listOf(glam, glam2, e1, ams, dam, g3).map { it.chunkId }, got.map { it.chunkId })
     }
 
     @Test fun `without a rare word the order is the cosine's, as before`() {
