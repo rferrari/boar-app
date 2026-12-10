@@ -7,8 +7,8 @@ package team.sopa.boar.engine.rag
  * Two ways, the same answer:
  * - [exact]: the float question against every int8 row, as before.
  * - [twoStage]: the question rounded to int8 and dotted with every row by [LeadDots] (native, SIMD), then the
- *   [shortlist] best by that rough cosine scored again exactly, and the [pool] best of those kept. The rounding moves a
- *   cosine by far less than the gap between the pool's last and the shortlist's last, so the result matches [exact].
+ *   [shortlist] best by that rough cosine scored again exactly, then any other row whose rough cosine plus the
+ *   rounding's proven error bound could still make the pool, and the [pool] best kept: the result matches [exact].
  */
 object LeadScan {
     /** int8 dot products of [q] with every row of [array] or [mapped] (rows × dims, row-major) into [out]; false when it can't. */
@@ -91,19 +91,38 @@ object LeadScan {
         if (qNorm == 0.0) return emptyList()
         val n = m.size
         if (n == 0) return emptyList()
+        val qi = quantize(q)
         val raw = IntArray(n)
-        if (!dots.dots(m.mapped, m.array, n, m.dims, quantize(q), raw)) return null
-        // The rough cosine (the question's own norm is the same for every row, so it is left out).
-        val rough = FloatArray(n) { i -> if (m.norms[i] == 0f) Float.NEGATIVE_INFINITY else raw[i] / m.norms[i] }
+        if (!dots.dots(m.mapped, m.array, n, m.dims, qi, raw)) return null
+        // The rough cosine: the int8 question's dot over the row's norm, scaled back to the float question. It differs
+        // from the exact cosine by at most [slack]: with e = int8 question / scale - question, |e·v| <= |e| |v| (Cauchy-
+        // Schwarz), so the error is at most |e| / |question|, plus a margin for float rounding.
+        var maxAbs = 0.0
+        for (x in q) maxAbs = maxOf(maxAbs, kotlin.math.abs(x.toDouble()))
+        val scale = 127.0 / maxAbs
+        var e2 = 0.0
+        for (d in q.indices) { val e = qi[d] / scale - q[d]; e2 += e * e }
+        val slack = kotlin.math.sqrt(e2) / qNorm + 1e-6
+        val rough = DoubleArray(n) { i -> if (m.norms[i] == 0f) Double.NEGATIVE_INFINITY else raw[i] / (scale * qNorm * m.norms[i]) }
         val k = minOf(shortlist(pool), n)
-        val cut = kthLargest(rough.copyOf(), k)
+        val cut = kthLargest(FloatArray(n) { rough[it].toFloat() }, k).toDouble()
         val best = java.util.PriorityQueue<Pair<Long, Double>>(pool + 1, compareBy { it.second })
         val row = ByteArray(m.dims)
-        for (i in 0 until n) {
-            if (rough[i] < cut || rough[i] == Float.NEGATIVE_INFINITY) continue
+        val scored = BooleanArray(n)
+        fun score(i: Int) {
+            scored[i] = true
             m.read(i, row)
             val cos = cosine(q, qNorm, row, 0, m.norms[i])
             if (cos >= floor) keep(best, pool, m.ids[i], cos)
+        }
+        // The shortlist first: the best by the rough cosine.
+        for (i in 0 until n) if (rough[i] != Double.NEGATIVE_INFINITY && rough[i] >= cut) score(i)
+        // Then any other row the bound can't rule out: its exact cosine could still reach the floor or beat the pool's
+        // last. Usually none; a question whose small values round to 0 can have some.
+        for (i in 0 until n) {
+            if (scored[i] || rough[i] == Double.NEGATIVE_INFINITY) continue
+            val bar = if (best.size < pool) floor else maxOf(floor, best.peek().second)
+            if (rough[i] + slack >= bar) score(i)
         }
         return best.sortedByDescending { it.second }
     }

@@ -70,6 +70,22 @@ class LeadScanTest {
         assertNull(LeadScan.twoStage(m, question(m, 1), 0.0, 50) { _, _, _, _, _, _ -> false })
     }
 
+    @Test fun `an article the int8 question can't see is still found when it is the closest`() {
+        // The question: one large value and 383 small ones that round to 0 in int8. The article that matches the small
+        // ones has a rough score of 0, below 600 look-alikes that match only the large value and point away from the
+        // rest (a negative cosine). The exact scan finds that article; so must the two-stage scan.
+        val q = FloatArray(DIMS) { if (it == 0) 1f else 0.003f }
+        val n = 601
+        val vecs = ByteArray(n * DIMS)
+        for (i in 0 until 600) { vecs[i * DIMS] = 10; for (d in 1 until DIMS) vecs[i * DIMS + d] = -127 }
+        for (d in 1 until DIMS) vecs[600 * DIMS + d] = 127
+        val norms = FloatArray(n) { i -> kotlin.math.sqrt((0 until DIMS).sumOf { d -> vecs[i * DIMS + d].toDouble().let { it * it } }).toFloat() }
+        val m = LeadScan.Rows(LongArray(n) { it + 1L }, norms, DIMS, vecs, null)
+        val exact = LeadScan.exact(m, q, 0.0, 30)
+        assertEquals(listOf(601L), exact.map { it.first })
+        assertEquals(exact.map { it.first }, LeadScan.twoStage(m, q, 0.0, 30, LeadScan.kotlinDots)!!.map { it.first })
+    }
+
     @Test fun `no leads give no articles`() {
         val m = LeadScan.Rows(LongArray(0), FloatArray(0), DIMS, ByteArray(0), null)
         assertEquals(emptyList<Pair<Long, Double>>(), LeadScan.twoStage(m, FloatArray(DIMS) { 1f }, 0.0, 30, LeadScan.kotlinDots))
