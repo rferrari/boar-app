@@ -17,7 +17,7 @@ before it. Check that this tag is the last **published** release (`gh release li
 **1. The version.**
 - `versionCode` in `android-native/app/build.gradle.kts` must be **higher than the last published release**. The same
   number won't install over it for everyone.
-- `versionName` comes from `-Pboar.versionName`, or the default in the same file. It also names the APK.
+- `versionName` comes from `-Pboar.versionName`; without it, from `git describe` (`2.2.0-14-ga85125c` after the tag). The release build must pass it, so the APK is named `boar-<version>.apk`, not after a commit.
 
 **2. The build flags.**
 - The release is built with `-Pboar.experimentalFeatures=true`. Without it, the plugins are missing.
