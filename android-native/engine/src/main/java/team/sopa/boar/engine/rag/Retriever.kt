@@ -85,7 +85,7 @@ class Retriever(
                     ?: return nothingRelevant(query, OwnFiles.dropCoveredCards(retrieveAll(run, query, topK, queryVec, includeWikiPacks, params)), includeWikiPacks, run)
                 val pool = OwnFiles.dropCoveredCards(retrieveAll(run, query, maxOf(PassageRerank.POOL, topK), queryVec, includeWikiPacks, params))
                 val qv = run.vec(query)
-                return nothingRelevant(query, SearchTiming.time("rerank") { rerank.rerank(pool, qv, topK) }, includeWikiPacks, run)
+                return nothingRelevant(query, SearchTiming.time("rerank") { rerank.rerank(pool, qv, topK, query) }, includeWikiPacks, run)
             }
             val vec = run.vec(query)
             val lang = if (team.sopa.boar.engine.answer.AnswerLanguage.of(query) == team.sopa.boar.engine.answer.AnswerLanguage.Lang.PT) "pt" else "en"

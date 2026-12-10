@@ -18,13 +18,22 @@ package team.sopa.boar.engine.rag
 class PassageRerank internal constructor(private val packs: List<OpenPack>, private val kb: KnowledgeBase) {
 
     /** The [topK] passages of [pool] closest to [queryVec] by their stored vectors. */
-    fun rerank(pool: List<Chunk>, queryVec: FloatArray, topK: Int): List<Chunk> {
+    fun rerank(pool: List<Chunk>, queryVec: FloatArray, topK: Int, query: String? = null): List<Chunk> {
         val score = scores(pool, queryVec)
-        // A stable sort: equal cosines keep the search's order.
-        val scored = pool.filter { it.chunkId in score }.sortedByDescending { score.getValue(it.chunkId) }
+        // A stable sort: equal cosines keep the search's order. The question's rare words' passages first (order).
         // At most MAX_PER_ARTICLE passages of one article, across packs (capPerArticle).
-        return capPerArticle(scored + pool.filter { it.chunkId !in score }, topK)
+        return capPerArticle(order(pool, score, query?.let(::rareWordsOf).orEmpty()), topK)
     }
+
+    /** [query]'s content words that are rare across the installed format-2 packs (rareWords). A failing pack: none. */
+    fun rareWordsOf(query: String): List<String> = runCatching {
+        val wiki = packs.filterIsInstance<OpenPack.Format2>()
+        if (wiki.isEmpty()) return emptyList()
+        val words = Regex("[\\p{L}\\p{N}]+").findAll(query.lowercase()).map { it.value }
+            .filter { it.length >= 4 && it !in WikiPackText.STOPWORDS }.distinct().toList()
+        val counts = words.associateWith { w -> wiki.sumOf { it.pack.passageCount(w) } }
+        rareWords(words, counts, wiki.sumOf { it.pack.indexedPassages })
+    }.getOrDefault(emptyList())
 
     /** The cosine of each passage's stored vector to the question, for the passages that have one of the question's size. */
     fun scores(pool: List<Chunk>, queryVec: FloatArray): Map<String, Double> {
@@ -80,6 +89,39 @@ class PassageRerank internal constructor(private val packs: List<OpenPack>, priv
             val (keptLater, keptFirst) = kept.partition(later)
             val (overLater, overFirst) = over.partition(later)
             return (keptFirst + overFirst + keptLater + overLater).take(topK)
+        }
+
+        /**
+         * [pool] by cosine ([score]; a passage without one after, in the search's order), except that passages holding
+         * one of the question's [rare] words come first, each group in that order. The search model reads a rare name
+         * as a common one it resembles ("Glamsterdam" as Amsterdam, Dec 10); the passages that spell it are the answer.
+         */
+        fun order(pool: List<Chunk>, score: Map<String, Double>, rare: List<String>): List<Chunk> {
+            val ranked = pool.filter { it.chunkId in score }.sortedByDescending { score.getValue(it.chunkId) } + pool.filter { it.chunkId !in score }
+            if (rare.isEmpty()) return ranked
+            val (spelled, rest) = ranked.partition { c -> rare.any { hasWord(c, it) } }
+            return spelled + rest
+        }
+
+        /** [c]'s title or text has [word] as a whole word (any case, accents ignored, a plural "s" allowed). */
+        fun hasWord(c: Chunk, word: String): Boolean {
+            val w = Regex("(?<![\\p{L}\\p{N}])${Regex.escape(NothingRelevant.fold(word))}s?(?![\\p{L}\\p{N}])")
+            return w.containsMatchIn(NothingRelevant.fold(c.title)) || w.containsMatchIn(NothingRelevant.fold(c.body))
+        }
+
+        /** A word is rare in at most this many passages of every installed pack together, */
+        const val RARE_MAX = 500L
+        /** and in at most one in this many of them, so a small library calls fewer words rare. */
+        const val RARE_SHARE = 1000L
+
+        /**
+         * The question's [words] that are rare across the installed packs: in at least one passage ([counts], summed over
+         * the packs) and in no more than [RARE_MAX] nor one in [RARE_SHARE] of the [indexed] passages. A word no pack has
+         * is NothingRelevant's case, not this one.
+         */
+        fun rareWords(words: List<String>, counts: Map<String, Long>, indexed: Long): List<String> {
+            val cap = minOf(RARE_MAX, indexed / RARE_SHARE)
+            return words.filter { (counts[it] ?: 0L) in 1..cap }
         }
 
         /**
