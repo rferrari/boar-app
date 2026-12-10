@@ -91,7 +91,8 @@ extern "C" JNIEXPORT jboolean JNICALL Java_team_sopa_boar_engine_db_SqliteNative
         JNIEnv * env, jobject, jobject mapped, jbyteArray array, jint n, jint dims, jbyteArray jq, jintArray jout) {
     if (n <= 0 || dims <= 0 || !jq || !jout) return JNI_FALSE;
     if (env->GetArrayLength(jq) < dims || env->GetArrayLength(jout) < n) return JNI_FALSE;
-    std::vector<int8_t> q((size_t) dims);
+    std::vector<int8_t> q;
+    try { q.resize((size_t) dims); } catch (...) { return JNI_FALSE; }
     env->GetByteArrayRegion(jq, 0, dims, reinterpret_cast<jbyte *>(q.data()));
     const int8_t * rows = nullptr;
     void * critical = nullptr;
@@ -106,9 +107,17 @@ extern "C" JNIEXPORT jboolean JNICALL Java_team_sopa_boar_engine_db_SqliteNative
     } else {
         return JNI_FALSE;
     }
-    std::vector<int32_t> out((size_t) n);
-    dots(rows, n, dims, q.data(), out.data());
+    // No C++ exception may cross JNI: out of memory here gives false, and the caller scans in Kotlin instead.
+    bool ok = true;
+    std::vector<int32_t> out;
+    try {
+        out.resize((size_t) n);
+        dots(rows, n, dims, q.data(), out.data());
+    } catch (...) {
+        ok = false;
+    }
     if (critical) env->ReleasePrimitiveArrayCritical(array, critical, JNI_ABORT);
+    if (!ok) return JNI_FALSE;
     env->SetIntArrayRegion(jout, 0, n, out.data());
     return JNI_TRUE;
 }

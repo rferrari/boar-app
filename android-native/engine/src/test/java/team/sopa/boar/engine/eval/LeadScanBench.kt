@@ -18,7 +18,12 @@ class LeadScanBench {
         val cache = java.io.File(System.getProperty("java.io.tmpdir"), "boar-lead-bench").apply { mkdirs() }
         val db = NativeSqlite.open(path!!, readOnly = true)
         val plain = WikiPack.open(db, NativeSqlite.zstd, leadCacheDir = cache)
-        val fast = WikiPack.open(db, NativeSqlite.zstd, leadCacheDir = cache, leadDots = NativeSqlite.leadDots)
+        // The native scan must really run: a library without it would fall back to Kotlin and time Kotlin twice.
+        var nativeRuns = 0
+        val counted = team.sopa.boar.engine.rag.LeadScan.LeadDots { mapped, array, rows, dims, q, out ->
+            NativeSqlite.leadDots.dots(mapped, array, rows, dims, q, out).also { check(it) { "the native lead scan didn't run" }; nativeRuns++ }
+        }
+        val fast = WikiPack.open(db, NativeSqlite.zstd, leadCacheDir = cache, leadDots = counted)
         val t0 = System.nanoTime(); plain.warmUp(); fast.warmUp()
         println("leads loaded in ${(System.nanoTime() - t0) / 1_000_000} ms, mapped=${fast.leadsMapped}")
         val rnd = java.util.Random(11)
@@ -45,6 +50,7 @@ class LeadScanBench {
         fun med(x: List<Double>) = x.sorted()[x.size / 2]
         println("kotlin median ${"%.1f".format(med(tp))} ms, native two-stage median ${"%.1f".format(med(tf))} ms, " +
             "same top-${WikiPack.MEANING_POOL} order $same/${vecs.size}, overlap $overlap/${vecs.size * WikiPack.MEANING_POOL}")
+        check(nativeRuns > 0) { "the native lead scan never ran" }
         db.close()
     }
 }

@@ -90,6 +90,7 @@ object LeadScan {
         val qNorm = norm(q)
         if (qNorm == 0.0) return emptyList()
         val n = m.size
+        if (n == 0) return emptyList()
         val raw = IntArray(n)
         if (!dots.dots(m.mapped, m.array, n, m.dims, quantize(q), raw)) return null
         // The rough cosine (the question's own norm is the same for every row, so it is left out).

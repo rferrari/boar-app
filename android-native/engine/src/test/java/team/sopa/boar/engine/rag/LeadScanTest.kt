@@ -70,6 +70,11 @@ class LeadScanTest {
         assertNull(LeadScan.twoStage(m, question(m, 1), 0.0, 50) { _, _, _, _, _, _ -> false })
     }
 
+    @Test fun `no leads give no articles`() {
+        val m = LeadScan.Rows(LongArray(0), FloatArray(0), DIMS, ByteArray(0), null)
+        assertEquals(emptyList<Pair<Long, Double>>(), LeadScan.twoStage(m, FloatArray(DIMS) { 1f }, 0.0, 30, LeadScan.kotlinDots))
+    }
+
     @Test fun `the k-th largest value is found`() {
         val rnd = java.util.Random(4)
         val a = FloatArray(10_001) { rnd.nextFloat() }
