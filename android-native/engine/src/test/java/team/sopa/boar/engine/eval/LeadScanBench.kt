@@ -32,8 +32,12 @@ class LeadScanBench {
             return ms.sorted()[1] to p.nearestLeads(q, 0.0, WikiPack.MEANING_POOL).map { it.first }
         }
         var same = 0; var overlap = 0; val tp = ArrayList<Double>(); val tf = ArrayList<Double>()
-        for (q in vecs) {
-            val (a, ra) = time(plain, q); val (b, rb) = time(fast, q)
+        for ((i, q) in vecs.withIndex()) {
+            // Which scan runs first alternates, so cache and clock changes don't favour one of them.
+            val first = if (i % 2 == 0) time(plain, q) else time(fast, q)
+            val second = if (i % 2 == 0) time(fast, q) else time(plain, q)
+            val (a, ra) = if (i % 2 == 0) first else second
+            val (b, rb) = if (i % 2 == 0) second else first
             tp += a; tf += b
             if (ra == rb) same++
             overlap += ra.intersect(rb.toSet()).size

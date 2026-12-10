@@ -76,7 +76,10 @@ void dots(const int8_t * rows, int n, int dims, const int8_t * q, int32_t * out)
     const int per = (n + threads - 1) / threads;
     for (int t = 1; t < threads; t++) {
         int first = t * per, count = first >= n ? 0 : (first + per > n ? n - first : per);
-        if (count > 0) pool.emplace_back(k, rows, first, count, dims, q, out);
+        if (count <= 0) continue;
+        // A thread that can't start (low resources): its rows run here, so no exception crosses JNI.
+        try { pool.emplace_back(k, rows, first, count, dims, q, out); }
+        catch (...) { k(rows, first, count, dims, q, out); }
     }
     k(rows, 0, per < n ? per : n, dims, q, out);
     for (auto & th : pool) th.join();
