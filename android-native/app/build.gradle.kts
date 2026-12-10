@@ -144,9 +144,18 @@ android {
         // 2.0.0-rc2 was 5; the X6's Mesh test build used 6. rc3 is 7, 2.0.0 is 8, 2.1.0 is 9. 2.2.0, the .boar cutover
         // (team.sopa.boar, installed beside 2.1), is 10.
         versionCode = 10
-        // The release name comes from the build (-Pboar.versionName=2.0.0 for a release), the commit and date from git, so
-        // About always says exactly which code this APK is.
-        versionName = (findProperty("boar.versionName") as String?)?.takeIf { it.isNotBlank() } ?: "2.2.0"
+        // The release name comes from the build (-Pboar.versionName=2.2.0 for a release), the commit and date from git, so
+        // About always says exactly which code this APK is. Without it, git names the build from the last release tag:
+        // 2.2.0 exactly at v2.2.0, 2.2.0-14-ga85125c 14 commits after it, so a build from source never claims to be a
+        // release it isn't (adam, Dec 10); 2.2.0-dev with no git or no tags (a source zip, a shallow clone). A pre-release tag counts too (v2.3.0-rc1 gives
+        // 2.3.0-rc1-5-g1a2b3c4).
+        val describe = runCatching {
+            providers.exec { commandLine("git", "describe", "--tags", "--match", "v[0-9]*", "--abbrev=7"); isIgnoreExitValue = true }
+                .standardOutput.asText.get().trim()
+        }.getOrNull().orEmpty()
+        versionName = (findProperty("boar.versionName") as String?)?.takeIf { it.isNotBlank() }
+            ?: describe.removePrefix("v").takeIf { Regex("\\d+\\.\\d+\\.\\d+(-[A-Za-z][0-9A-Za-z.]*)?(-\\d+-g[0-9a-f]+)?").matches(it) }
+            ?: "2.2.0-dev"
         val gitSha = runCatching { providers.exec { commandLine("git", "rev-parse", "--short=8", "HEAD"); isIgnoreExitValue = true }.standardOutput.asText.get().trim() }.getOrNull().orEmpty()
         val gitDirty = runCatching { providers.exec { commandLine("git", "status", "--porcelain", "--untracked-files=no", "--ignore-submodules=all"); isIgnoreExitValue = true }.standardOutput.asText.get().isNotBlank() }.getOrDefault(false)
         buildConfigField("String", "GIT_SHA", "\"${gitSha}${if (gitDirty) "+" else ""}\"")
