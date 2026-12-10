@@ -1,0 +1,54 @@
+[
+ {
+  "type": "repo",
+  "shard": "eips",
+  "repo": "ethereum/EIPs",
+  "commit": "e8e98ae4fce5b6c632c8d25b73c0dfc26472e354",
+  "paths": [
+   "EIPS"
+  ],
+  "kind": "EIP",
+  "source": "eips"
+ },
+ {
+  "type": "repo",
+  "shard": "ercs",
+  "repo": "ethereum/ERCs",
+  "commit": "12421954397f6cc0c74f90d1d571bf9e6e2de8a4",
+  "paths": [
+   "ERCS"
+  ],
+  "kind": "ERC",
+  "source": "eips",
+  "idOffset": 100000
+ },
+ {
+  "type": "repo",
+  "shard": "bips",
+  "repo": "bitcoin/bips",
+  "commit": "c1adae92e056679a24d0849d46a9909e5f3cbf93",
+  "paths": [
+   "."
+  ],
+  "sparse": [
+   "/bip-*"
+  ],
+  "kind": "BIP",
+  "source": "bips"
+ },
+ {
+  "type": "repo",
+  "shard": "ethorg",
+  "repo": "ethereum/ethereum-org-website",
+  "commit": "617efce746509294fafb69574332fae59116fc9a",
+  "paths": [
+   "public/content"
+  ],
+  "sparse": [
+   "/public/content/",
+   "!/public/content/translations/"
+  ],
+  "kind": "ethorg",
+  "source": "ethorg"
+ }
+]
