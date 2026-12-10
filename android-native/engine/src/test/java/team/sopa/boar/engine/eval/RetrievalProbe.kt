@@ -25,6 +25,7 @@ import team.sopa.boar.engine.rag.RagPure
 import team.sopa.boar.engine.rag.RetrievalMode
 import team.sopa.boar.engine.rag.Retriever
 import team.sopa.boar.engine.rag.SearchModelFloors
+import team.sopa.boar.engine.rag.SearchTiming
 import team.sopa.boar.engine.rag.WikiPack
 import team.sopa.boar.engine.routing.Classify
 import team.sopa.boar.engine.routing.TaskType
@@ -117,7 +118,7 @@ class RetrievalProbe {
                 val id = "local-${f.name.removeSuffix(".sqlite")}"
                 when (Packs.packFormat(meta, embSha)) {
                     1 -> OpenPack.Format1(id, db).also { closeables += db }
-                    2 -> OpenPack.Format2(id, WikiPack.open(db, NativeSqlite.zstd)).also { closeables += db }
+                    2 -> OpenPack.Format2(id, WikiPack.open(db, NativeSqlite.zstd, leadDots = NativeSqlite.leadDots.takeIf { System.getenv("BOAR_LEAD_DOTS") != "0" })).also { closeables += db }
                     else -> { db.close(); say("pack ${f.name} skipped"); null }
                 }
             }
@@ -175,16 +176,22 @@ class RetrievalProbe {
                         val searches = !Classify.isRetrievalIrrelevant(TaskType.of(task)) || BoarPack.searchesAnyway(q.query)
                         var res: Out? = null
                         val ms = ArrayList<Double>()
+                        val stages = ArrayList<Map<String, Double>>()
                         repeat(repeat) {
                             embedCache.clear() // the question's embedding counts in the search time, as on the phone
                             // And the packs' scans and stems: each sample (and each arm) searches as a new question would.
                             for (p in packs) if (p is OpenPack.Format2) p.pack.forgetQueries()
                             embedMs = 0.0
+                            val sink = HashMap<String, Double>()
+                            SearchTiming.sink = sink
                             val t = System.nanoTime()
-                            res = if (searches) search(arm, q.query, task) else Out(emptyList(), emptyList(), emptyMap())
+                            res = try { if (searches) search(arm, q.query, task) else Out(emptyList(), emptyList(), emptyMap()) } finally { SearchTiming.sink = null }
                             ms += (System.nanoTime() - t) / 1e6
+                            stages += sink
                         }
                         val r = res!!
+                        // Each stage's time in the median sample (SearchTiming; stages nest, see there).
+                        val stageMs = stages[ms.indices.sortedBy { ms[it] }[ms.size / 2]]
                         val med = ms.sorted()[ms.size / 2]
                         times += med
                         // The rerank's own cost in the app arm: reading and scoring the pool's stored vectors (no embedding).
@@ -198,6 +205,7 @@ class RetrievalProbe {
                             put("queryId", JsonPrimitive(q.id)); put("query", JsonPrimitive(q.query)); put("category", JsonPrimitive(q.category ?: ""))
                             put("taskType", JsonPrimitive(task)); put("arm", JsonPrimitive(arm)); put("searchMs", JsonPrimitive(med))
                             put("embedMs", JsonPrimitive(embedMs))
+                            put("stageMs", JsonObject(stageMs.toSortedMap().mapValues { JsonPrimitive(it.value) }))
                             vecMs?.let { put("rerankMs", JsonPrimitive(it)) }
                             put("sourcesSent", JsonArray(r.sent.map { c -> JsonObject(mapOf("title" to JsonPrimitive(c.title), "body" to JsonPrimitive(c.body))) }))
                             put("sourceTokens", JsonPrimitive(r.sent.sumOf { Compress.approxTokens("${it.title}\n${it.body}") }))

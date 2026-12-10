@@ -1,5 +1,5 @@
 # Desktop (Linux x86_64) build of libboar_engine.so for the desktop runner (DesktopRunner in engine/src/test):
-# the same sources as ../src/main/cpp/CMakeLists.txt (boar_jni.cpp, boar_sqlite.cpp, the pinned llama.cpp, SQLite and
+# the same sources as ../src/main/cpp/CMakeLists.txt (boar_jni.cpp, boar_sqlite.cpp, boar_leads.cpp, the pinned llama.cpp, SQLite and
 # zstd), built for the host CPU. The Android build doesn't use this file. Build with ./build.sh.
 cmake_minimum_required(VERSION 3.22)
 project(boar_engine_desktop C CXX)
@@ -52,7 +52,7 @@ target_include_directories(boar_zstd PUBLIC ${ZSTD_LIB} ${ZSTD_LIB}/common)
 target_compile_definitions(boar_zstd PRIVATE ZSTD_DISABLE_ASM ZSTD_MULTITHREAD=0)
 target_compile_options(boar_zstd PRIVATE -O2 -w)
 
-add_library(boar_engine SHARED ${CPP}/boar_jni.cpp ${CPP}/boar_sqlite.cpp)
+add_library(boar_engine SHARED ${CPP}/boar_jni.cpp ${CPP}/boar_sqlite.cpp ${CPP}/boar_leads.cpp)
 target_include_directories(boar_engine PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}/include ${JNI_INCLUDE_DIRS}
     ${LLAMA_SRC}/include ${LLAMA_SRC}/common ${LLAMA_SRC}/ggml/include ${LLAMA_SRC}/vendor

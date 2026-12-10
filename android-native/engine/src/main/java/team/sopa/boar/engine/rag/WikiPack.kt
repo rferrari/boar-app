@@ -278,13 +278,16 @@ object WikiPackText {
 
     private val WORDS = Regex("[\\p{L}\\p{N}]+")
 
-    fun nearDuplicate(a: String, b: String, threshold: Double = 0.5): Boolean {
-        fun grams(t: String): Set<String> {
-            val w = WORDS.findAll(t.lowercase()).map { it.value }.toList()
-            return (0..w.size - 5).map { w.subList(it, it + 5).joinToString(" ") }.toHashSet()
-        }
-        val ga = grams(a)
-        val gb = grams(b)
+    fun nearDuplicate(a: String, b: String, threshold: Double = 0.5): Boolean = nearDuplicate(shingles(a), shingles(b), threshold)
+
+    /** A text's word 5-grams, the sets [nearDuplicate] compares (a search computes each passage's once). */
+    fun shingles(t: String): Set<String> {
+        val w = WORDS.findAll(t.lowercase()).map { it.value }.toList()
+        return (0..w.size - 5).map { w.subList(it, it + 5).joinToString(" ") }.toHashSet()
+    }
+
+    /** [nearDuplicate] on 5-gram sets from [shingles]. */
+    fun nearDuplicate(ga: Set<String>, gb: Set<String>, threshold: Double = 0.5): Boolean {
         if (ga.isEmpty() || gb.isEmpty()) return false
         val both = ga.count { it in gb }
         return both.toDouble() / (ga.size + gb.size - both) >= threshold
@@ -349,6 +352,8 @@ class WikiPack private constructor(
     private val leadCacheDir: java.io.File? = null,
     private val leadHeapMax: Long = LEAD_HEAP_MAX,
     private val leadPage: Int = LEAD_PAGE,
+    /** Native int8 dot products for the lead scan (the app's); null scans in Kotlin. */
+    private val leadDots: LeadScan.LeadDots? = null,
 ) {
     /** The lead vectors are mapped from a cache file (over [leadHeapMax]), not held in the heap. */
     val leadsMapped: Boolean get() = leadMatrix?.array == null && leadMatrix != null
@@ -439,8 +444,9 @@ class WikiPack private constructor(
     }
 
     private fun block(id: Long): ByteArray = blocks[id] ?: run {
-        val z = db.query("SELECT zdata FROM blocks WHERE id = ?", listOf(id)) { it.blob(0)!! }.firstOrNull() ?: throw IllegalStateException("pack block $id missing")
-        zstd.decompress(z).also { blocks[id] = it }
+        val z = SearchTiming.time("pack.blockRead") { db.query("SELECT zdata FROM blocks WHERE id = ?", listOf(id)) { it.blob(0)!! }.firstOrNull() }
+            ?: throw IllegalStateException("pack block $id missing")
+        SearchTiming.time("pack.blockUnzip") { zstd.decompress(z) }.also { blocks[id] = it }
     }
 
     /** article_meta has an attribution column (authors to credit, e.g. Stack Exchange Q&A packs; licence audit, Dec 5). */
@@ -448,7 +454,7 @@ class WikiPack private constructor(
         hasMeta && runCatching { db.query("SELECT name FROM pragma_table_info('article_meta')") { it.string(0) }.contains("attribution") }.getOrDefault(false)
     }
 
-    fun article(id: Long): PackArticle = articles[id] ?: run {
+    fun article(id: Long): PackArticle = articles[id] ?: SearchTiming.time("pack.article") {
         data class Row(val title: String, val source: Int, val views: Long, val blockId: Long, val off: Int, val len: Int)
         val a = db.query("SELECT title, source, views, block_id, off, len FROM articles WHERE id = ?", listOf(id)) {
             Row(it.string(0)!!, it.long(1).toInt(), it.long(2), it.long(3), it.long(4).toInt(), it.long(5).toInt())
@@ -663,16 +669,20 @@ class WikiPack private constructor(
 
     /** Named articles first (lead + best sections, round-robin), then BM25 hits covering at least half the topic. */
     fun searchDetailed(query: String, opts: PackSearchOptions = PackSearchOptions()): Result {
-        val stems = stems(query)
+        // Each passage's 5-grams computed once for this search's near-duplicate checks (BOAR-159: rebuilding them for every
+        // pair was 1.1 s of a 2 s search on the F3 with the 1M pack).
+        val shingleMemo = HashMap<String, Set<String>>()
+        fun shingles(t: String) = shingleMemo.getOrPut(t) { WikiPackText.shingles(t) }
+        val stems = SearchTiming.time("pack.titles") { stems(query) }
         val gate = tuning.namedMinShare ?: WikiPackText.namedMinShare(articleCount)
-        var named = titlesInQuestion(query, stems).filter { it.share >= gate }
+        var named = SearchTiming.time("pack.titles") { titlesInQuestion(query, stems) }.filter { it.share >= gate }
         // A title named with less than the full-size gate's share must also be close to the question by meaning, when
         // the search model has a meaning floor: "ETH" names ETH Zurich in a question about staking ETH.
         val nameFloor = opts.meaningFloor
         if (nameFloor != null && opts.queryVec != null && hasLeadVecs) {
             val weak = named.filter { it.share < WikiPackText.NAMED_MIN_SHARE }.map { it.id }
             if (weak.isNotEmpty()) {
-                val sim = leadSimilarity(weak, opts.queryVec)
+                val sim = SearchTiming.time("pack.titles") { leadSimilarity(weak, opts.queryVec) }
                 named = named.filter { n -> n.share >= WikiPackText.NAMED_MIN_SHARE || (sim[n.id] ?: 1.0) >= nameFloor }
             }
         }
@@ -683,18 +693,18 @@ class WikiPack private constructor(
         }
         val action = opts.action ?: WikiPackText.ACTION_INTENT.containsMatchIn(query)
         var lay = 0
-        val hits = titleHits(ids, stems, 5, action, opts.explain ?: Explain.EXPLAIN_INTENT.containsMatchIn(query)).toMutableList()
+        val hits = SearchTiming.time("pack.titleHits") { titleHits(ids, stems, 5, action, opts.explain ?: Explain.EXPLAIN_INTENT.containsMatchIn(query)) }.toMutableList()
         val limit = maxOf(opts.k, ids.size * 2)
         val topic = if (opts.titles.isNotEmpty()) stems(opts.titles.joinToString(" ")) else stems
         val topicOrStems = if (topic.isNotEmpty()) topic else stems
         val seen = hits.map { it.chunkId }.toHashSet()
         var keyword: List<Candidate>? = null
         if (hits.size < limit) {
-            var kw = bm25Candidates(stems)
+            var kw = SearchTiming.time("pack.bm25") { bm25Candidates(stems) }
             val floor = opts.meaningFloor
             // The meaning path: the articles whose lead is closest to the question, merged with the keyword shortlist.
-            val meaning = if (floor != null && opts.queryVec != null && hasLeadVecs) nearestLeads(opts.queryVec, floor, MEANING_POOL) else emptyList()
-            val sem: Map<Long, Double>? = opts.queryVec?.let { leadSimilarity(kw.map { c -> c.articleId }, it) + meaning.toMap() }
+            val meaning = if (floor != null && opts.queryVec != null && hasLeadVecs) SearchTiming.time("pack.leadScan") { nearestLeads(opts.queryVec, floor, MEANING_POOL) } else emptyList()
+            val sem: Map<Long, Double>? = opts.queryVec?.let { SearchTiming.time("pack.leadSim") { leadSimilarity(kw.map { c -> c.articleId }, it) } + meaning.toMap() }
             val meaningOnly = HashSet<Long>()
             val meaningIds = meaning.map { it.first }.toHashSet()
             if (meaning.isNotEmpty()) kw = mergeByRank(kw, meaning, meaningOnly)
@@ -707,12 +717,13 @@ class WikiPack private constructor(
                 kw = kw.sortedByDescending { blended(it) }
             }
             keyword = kw
+            SearchTiming.time("pack.passages") {
             for (c in kw) {
                 if (hits.size >= limit) break
                 if (c.chunkId in seen) continue
-                val h = materialize(c).let { if (c.chunkId in meaningOnly) it.copy(via = "meaning") else it }
+                val h = SearchTiming.time("pack.materialize") { materialize(c) }.let { if (c.chunkId in meaningOnly) it.copy(via = "meaning") else it }
                 val s = sem?.get(c.articleId)
-                val covered = WikiPackText.coverage("${h.title} ${h.text}", topicOrStems) >= 0.5
+                val covered = SearchTiming.time("pack.coverage") { WikiPackText.coverage("${h.title} ${h.text}", topicOrStems) >= 0.5 }
                 // With a meaning floor: an article the meaning path found (at or over the floor) is relevant; a keyword hit
                 // whose article is far from the question is dropped even when its words match ("Quadratic function" for
                 // quadratic funding); an article without a lead vector keeps the old test.
@@ -720,9 +731,9 @@ class WikiPack private constructor(
                     else covered || (s ?: 0.0) >= opts.semanticKeep
                 val perArticle = hits.count { it.articleId == c.articleId }
                 if (action && perArticle >= 3) continue
-                if (relevant && hits.none { WikiPackText.nearDuplicate(it.text, h.text) }) {
+                if (relevant && SearchTiming.time("pack.nearDup") { shingles(h.text).let { hs -> hits.none { WikiPackText.nearDuplicate(shingles(it.text), hs) } } }) {
                     if (action) {
-                        val acts = articlePassages(c.articleId, stems, 3, true).filter { it.action && it.chunkId !in seen }
+                        val acts = SearchTiming.time("pack.actionPassages") { articlePassages(c.articleId, stems, 3, true) }.filter { it.action && it.chunkId !in seen }
                         if (acts.isNotEmpty() && acts[0].chunkId != h.chunkId) {
                             for (act in acts.take(3 - perArticle)) {
                                 hits += act.copy(via = "bm25", score = h.score)
@@ -734,6 +745,7 @@ class WikiPack private constructor(
                     hits += h
                     seen += c.chunkId
                 }
+            }
             }
         }
         if (action) {
@@ -757,7 +769,7 @@ class WikiPack private constructor(
                     if (c.chunkId in seen) continue
                     val h = materialize(c)
                     if (h.source !in WikiPackText.LAY_SOURCES || WikiPackText.coverage("${h.title} ${h.text}", topicOrStems) < 0.5) continue
-                    if (hits.any { WikiPackText.nearDuplicate(it.text, h.text) }) continue
+                    if (shingles(h.text).let { hs -> hits.any { WikiPackText.nearDuplicate(shingles(it.text), hs) } }) continue
                     hits += h
                     seen += c.chunkId
                     lay++
@@ -791,19 +803,18 @@ class WikiPack private constructor(
      * [array]; a pack over [leadHeapMax] (the 1M packs: 380 MB, more than the app's heap) has them in [mapped], a cache
      * file mapped read-only, whose pages Android can drop and read again.
      */
-    private class LeadMatrix(val ids: LongArray, val norms: FloatArray, val dims: Int, val array: ByteArray?, val mapped: java.nio.ByteBuffer?)
 
     /** How many times the lead vectors were read (tests: a warm-up and the searches after it read them once). */
     @Volatile var leadMatrixLoads = 0
         private set
 
     /** Read once, on the warm-up or the first search, whichever comes first; the other waits for it (lazy is synchronized). */
-    private val leadMatrix: LeadMatrix? by lazy {
+    private val leadMatrix: LeadScan.Rows? by lazy {
         leadMatrixLoads++
         runCatching { loadLeads() }.getOrNull()
     }
 
-    private fun loadLeads(): LeadMatrix? {
+    private fun loadLeads(): LeadScan.Rows? {
         val count = db.query("SELECT COUNT(*) FROM lead_vecs") { it.long(0) }.firstOrNull() ?: 0L
         if (count == 0L) return null
         val dims = db.query("SELECT vec FROM lead_vecs LIMIT 1") { it.blob(0)!!.size }.first()
@@ -814,7 +825,7 @@ class WikiPack private constructor(
             val vecs = ByteArray(n * dims)
             val read = readLeads(dims) { i, id, v -> ids[i] = id; norms[i] = norm(v); System.arraycopy(v, 0, vecs, i * dims, dims) }
             if (read != n) return null
-            return LeadMatrix(ids, norms, dims, vecs, null)
+            return LeadScan.Rows(ids, norms, dims, vecs, null)
         }
         return mappedLeads(n, dims)
     }
@@ -847,7 +858,7 @@ class WikiPack private constructor(
      * pack this pack (its build time, articles, search model, rows), so a new edition gets a new file. Written to a
      * temporary name and renamed when complete; a file of the wrong length or header is written again.
      */
-    private fun mappedLeads(n: Int, dims: Int): LeadMatrix? {
+    private fun mappedLeads(n: Int, dims: Int): LeadScan.Rows? {
         val dir = leadCacheDir ?: java.io.File(System.getProperty("java.io.tmpdir"), "boar-pack-leads")
         dir.mkdirs()
         val key = listOf(meta["builtAt"], meta["articles"], meta["embeddingModelSha256"], n, dims).joinToString("|")
@@ -897,7 +908,7 @@ class WikiPack private constructor(
             buf.position((header + n * 8L).toInt())
             buf.asFloatBuffer().get(norms)
             buf.position((header + n * 12L).toInt())
-            LeadMatrix(ids, norms, dims, null, buf.slice())
+            LeadScan.Rows(ids, norms, dims, null, buf.slice())
         }
     }
 
@@ -933,42 +944,9 @@ class WikiPack private constructor(
     /** Loads what the first search would otherwise load (the lead vectors), so it can run when the app opens; idempotent. */
     fun warmUp() { if (hasLeadVecs) leadMatrix }
 
-    private fun scanLeads(m: LeadMatrix, queryVec: FloatArray, floor: Double, pool: Int): List<Pair<Long, Double>> {
-        if (queryVec.size != m.dims) return emptyList()
-        var qn = 0.0
-        for (x in queryVec) qn += x * x
-        val qNorm = kotlin.math.sqrt(qn)
-        if (qNorm == 0.0) return emptyList()
-        val best = java.util.PriorityQueue<Pair<Long, Double>>(pool + 1, compareBy { it.second })
-        fun rows(vecs: ByteArray, first: Int, count: Int) {
-            for (r in 0 until count) {
-                val i = first + r
-                if (m.norms[i] == 0f) continue
-                var dot = 0.0f
-                val off = r * m.dims
-                for (d in 0 until m.dims) dot += queryVec[d] * vecs[off + d]
-                val cos = dot / (m.norms[i] * qNorm)
-                if (cos < floor) continue
-                if (best.size < pool) best.add(m.ids[i] to cos)
-                else if (cos > best.peek().second) { best.poll(); best.add(m.ids[i] to cos) }
-            }
-        }
-        if (m.array != null) rows(m.array, 0, m.ids.size)
-        else {
-            // The mapped file, a block of rows at a time (its own view: searches can scan at the same time).
-            val view = m.mapped!!.duplicate()
-            val block = ByteArray(SCAN_BLOCK_ROWS * m.dims)
-            var first = 0
-            while (first < m.ids.size) {
-                val count = minOf(SCAN_BLOCK_ROWS, m.ids.size - first)
-                view.position(first * m.dims)
-                view.get(block, 0, count * m.dims)
-                rows(block, first, count)
-                first += count
-            }
-        }
-        return best.sortedByDescending { it.second }
-    }
+    /** The native two-stage scan when the app gave one ([LeadScan.twoStage]), else (or when it can't run) the exact Kotlin scan. */
+    private fun scanLeads(m: LeadScan.Rows, queryVec: FloatArray, floor: Double, pool: Int): List<Pair<Long, Double>> =
+        leadDots?.let { LeadScan.twoStage(m, queryVec, floor, pool, it) } ?: LeadScan.exact(m, queryVec, floor, pool)
 
     /**
      * The keyword shortlist and the meaning list merged by reciprocal rank (k = 60) per article. An article keeps its
@@ -1058,8 +1036,6 @@ class WikiPack private constructor(
         /** Lead vectors read per query while loading, so a million rows are never one list. */
         const val LEAD_PAGE = 20_000
         private const val LEADS_MAGIC = 0x424c5631 // "BLV1"
-        /** Rows copied from the mapped file per step of a scan (4,096 × 384 bytes = 1.5 MB). */
-        private const val SCAN_BLOCK_ROWS = 4096
 
         /**
          * [leadCacheDir]: where a pack whose lead vectors are over [leadHeapMax] keeps them as a mapped file (the app's
@@ -1068,6 +1044,7 @@ class WikiPack private constructor(
         fun open(
             db: SqlDatabase, zstd: Zstd, leadCacheDir: java.io.File? = null,
             leadHeapMax: Long = LEAD_HEAP_MAX, leadPage: Int = LEAD_PAGE,
+            leadDots: LeadScan.LeadDots? = null,
         ): WikiPack {
             val meta = db.query("SELECT key, value FROM meta") { it.string(0)!! to (it.string(1) ?: "") }.toMap()
             if (meta["format"] != "boar-knowledge-pack" || meta["formatVersion"] != "2") throw IllegalStateException("not a format-2 knowledge pack")
@@ -1089,7 +1066,7 @@ class WikiPack private constructor(
                 ?: db.query("SELECT COUNT(*) FROM articles") { it.long(0) }.firstOrNull() ?: 0L
             return WikiPack(
                 db, zstd, meta, indexed, "redirects" in tables, "df" in tables, "article_meta" in tables, topicSources, wikiSource,
-                articles, "lead_vecs" in tables, "chunk_vecs" in tables, leadCacheDir, leadHeapMax, leadPage,
+                articles, "lead_vecs" in tables, "chunk_vecs" in tables, leadCacheDir, leadHeapMax, leadPage, leadDots,
             )
         }
 
