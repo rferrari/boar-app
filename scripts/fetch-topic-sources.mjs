@@ -31,7 +31,7 @@ const jobs = JSON.parse(readFileSync(specPath, "utf8"));
 mkdirSync(out, { recursive: true });
 const log = (m) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`);
 // Page-id ranges per source, so documents of different sources never share an id (the builder dedupes by source:id).
-const CODE = { enwikivoyage: 1, enwikibooks: 2, appropedia: 3, usgov: 4, wikisource: 10, lawtext: 11, reference: 12, eips: 13, bips: 14, ethorg: 15 };
+const CODE = { enwikivoyage: 1, enwikibooks: 2, appropedia: 3, usgov: 4, wikisource: 10, lawtext: 11, reference: 12, eips: 5, ethereumorg: 7, bips: 8 };
 
 const emit = (shard, doc) => appendFileSync(join(out, `${shard}.jsonl`), `${JSON.stringify(doc)}\n`);
 
