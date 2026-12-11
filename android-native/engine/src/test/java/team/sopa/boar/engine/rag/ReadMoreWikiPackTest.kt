@@ -44,8 +44,8 @@ class ReadMoreWikiPackTest {
             WikiPack.open(db, jvmZstd)
         }
 
-        private fun more() = MoreOfArticle(KnowledgeBase(JdbcSqlite(File(tmp, "kb-${System.nanoTime()}.sqlite").path)),
-            { listOf(OpenPack.Format2("local-mini", pack)) }, { toward1 })
+        private fun more(searchModel: String? = SearchModelFloors.GRANITE_R2_SHA256) = MoreOfArticle(KnowledgeBase(JdbcSqlite(File(tmp, "kb-${System.nanoTime()}.sqlite").path)),
+            { listOf(OpenPack.Format2("local-mini", pack)) }, { toward1 }, { searchModel })
 
         /** The article's lead, as the search sends it. */
         private val lead by lazy { Packs.packHitToChunk("local-mini", pack.articlePassages(ARTICLE, pack.stems(QUESTION)).first()) }
@@ -59,6 +59,14 @@ class ReadMoreWikiPackTest {
     @Test fun `its passages are ranked by their stored vectors`() {
         val whole = more().articleOf(lead, toward1)
         assertEquals("pack:local-mini:$target", whole.maxByOrNull { it.sim }!!.chunk.chunkId)
+    }
+
+    @Test fun `stored vectors from another search model don't rank its passages`() {
+        for (other in listOf("0".repeat(64), null)) {
+            val whole = more(other).articleOf(lead, toward1)
+            assertEquals(ids.size, whole.size)
+            assertTrue(whole.all { it.sim == 0.0 })
+        }
     }
 
     @Test fun `its passages have the same shape as the search's`() {

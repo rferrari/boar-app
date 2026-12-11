@@ -235,7 +235,7 @@ class DesktopRunner {
             val retrievalParams = retrievalMode.params()
             val retrieve: (String, Int) -> List<Chunk> = { query, k -> retriever.retrieve(query, k, params = retrievalParams) }
             // Read more sources (S1) as the app builds it, over the same knowledge base, packs and search model.
-            val more = MoreOfArticle(kb, { packs }, embed)
+            val more = MoreOfArticle(kb, { packs }, embed, { embSha })
             val numbers = NumberArm(more, { packs }, embed)
             val (sources, searchArm) = when (arm) {
                 S1 -> more.contextFor(SearchArm.S1_1000) to SearchArm.S1_1000

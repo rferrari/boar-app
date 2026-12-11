@@ -339,7 +339,7 @@ class BoarServices private constructor(private val context: Context) {
      * model as [retriever]. Used only on a 12 GB phone: the chat with the switch on, and Deep Research.
      */
     val moreOfArticle: team.sopa.boar.engine.rag.MoreOfArticle by lazy {
-        team.sopa.boar.engine.rag.MoreOfArticle(knowledgeBase, { packs }, { text -> runBlocking { embed(text) } })
+        team.sopa.boar.engine.rag.MoreOfArticle(knowledgeBase, { packs }, { text -> runBlocking { embed(text) } }, { embeddingSha })
     }
 
     // --- The generation model ----------------------------------------------------------------------------------
