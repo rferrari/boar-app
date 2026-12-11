@@ -87,4 +87,17 @@ class RerankRareWordTest {
             assertTrue(pack.indexedPassages > 0)
         } finally { tmp.deleteRecursively() }
     }
+    @Test fun `an accented name gives the same whole words, its accents composed or not`() {
+        val composed = java.text.Normalizer.normalize("Quem foi João Gonçalves Zarco?", java.text.Normalizer.Form.NFC)
+        val decomposed = java.text.Normalizer.normalize(composed, java.text.Normalizer.Form.NFD)
+        assertEquals(PassageRerank.queryWords(composed), PassageRerank.queryWords(decomposed))
+        assertTrue(PassageRerank.queryWords(decomposed).containsAll(listOf("joao", "goncalves", "zarco")))
+    }
+
+    @Test fun `a plural question word matches its singular in a passage, still as a whole word`() {
+        val one = chunk("pack:x:4", "Nile crocodile", "The Nile crocodile is a large reptile.")
+        assertTrue(PassageRerank.hasWord(one, "crocodiles"))
+        assertTrue(PassageRerank.hasWord(chunk("pack:x:5", "Notes", "Two crocodiles."), "crocodiles"))
+        assertTrue(!PassageRerank.hasWord(chunk("pack:x:6", "Notes", "Crocodilesque talk."), "crocodiles"))
+    }
 }

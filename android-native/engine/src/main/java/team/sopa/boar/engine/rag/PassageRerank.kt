@@ -29,8 +29,7 @@ class PassageRerank internal constructor(private val packs: List<OpenPack>, priv
     fun rareWordsOf(query: String): List<String> = runCatching {
         val wiki = packs.filterIsInstance<OpenPack.Format2>()
         if (wiki.isEmpty()) return emptyList()
-        val words = Regex("[\\p{L}\\p{N}]+").findAll(query.lowercase()).map { it.value }
-            .filter { it.length >= 4 && it !in WikiPackText.STOPWORDS }.distinct().toList()
+        val words = queryWords(query)
         val counts = words.associateWith { w -> wiki.sumOf { it.pack.passageCount(w) } }
         rareWords(words, counts, wiki.sumOf { it.pack.indexedPassages })
     }.getOrDefault(emptyList())
@@ -110,12 +109,18 @@ class PassageRerank internal constructor(private val packs: List<OpenPack>, priv
             return up + rest
         }
 
+        /** [query]'s content words for the rarity check: folded first (lower case, no accents, composed or not: CodeRabbit), 4 letters or more, not a stopword. */
+        fun queryWords(query: String): List<String> = Regex("[\\p{L}\\p{N}]+").findAll(NothingRelevant.fold(query)).map { it.value }
+            .filter { it.length >= 4 && it !in WikiPackText.STOPWORDS }.distinct().toList()
+
         /** How many passages each rare word moves up, its best by cosine. */
         const val RARE_LIFT = 2
 
-        /** [c]'s title or text has [word] as a whole word (any case, accents ignored, a plural "s" allowed). */
+        /** [c]'s title or text has [word] as a whole word (any case, accents ignored, a plural "s" allowed either way). */
         fun hasWord(c: Chunk, word: String): Boolean {
-            val w = Regex("(?<![\\p{L}\\p{N}])${Regex.escape(NothingRelevant.fold(word))}s?(?![\\p{L}\\p{N}])")
+            // A plural question word ("crocodiles") also matches its singular ("crocodile"): the "s" is optional (CodeRabbit).
+            val stem = NothingRelevant.fold(word).let { if (it.length > 4 && it.endsWith("s") && !it.endsWith("ss")) it.dropLast(1) else it }
+            val w = Regex("(?<![\\p{L}\\p{N}])${Regex.escape(stem)}s?(?![\\p{L}\\p{N}])")
             return w.containsMatchIn(NothingRelevant.fold(c.title)) || w.containsMatchIn(NothingRelevant.fold(c.body))
         }
 
