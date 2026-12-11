@@ -187,4 +187,7 @@ describe("code and addresses (CodeRabbit, second review)", () => {
   it("protects an indented fence, as in a list", () => {
     expect(markdownText("- step:\n\n  ```\n  x = <value>\n  ```\n")).toContain("x = <value>");
   });
+  it("drops nested angle-bracket addresses too (CodeQL)", () => {
+    expect(markdownText("By Hal <<h@example.org>>.")).not.toMatch(/@|<|>/);
+  });
 });

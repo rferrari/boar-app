@@ -26,9 +26,13 @@ const putBack = (t, kept) => t.replace(KEEP, (_, i) => kept[Number(i)]);
 const INLINE = /^(?:a|abbr|b|code|em|i|kbd|s|small|span|strong|sub|sup|u)$/i;
 function dropTags(t) {
   // An address in angle brackets (<name@host>) goes too: the pack's notice says e-mail addresses are left out.
-  t = t.replace(/<[^<>\s@]+@[^<>\s]+>/g, "");
+  // Both repeat until nothing changes, so a nested one ("<<a@b>>") goes whole (CodeQL).
   let prev;
-  do { prev = t; t = t.replace(/<\/?([A-Za-z][\w:-]*)(?:\s[^<>]*)?\/?>/g, (_, name) => (INLINE.test(name) ? "" : " ")); } while (t !== prev);
+  do {
+    prev = t;
+    t = t.replace(/<+[^<>\s@]+@[^<>\s]+>+/g, "");
+    t = t.replace(/<\/?([A-Za-z][\w:-]*)(?:\s[^<>]*)?\/?>/g, (_, name) => (INLINE.test(name) ? "" : " "));
+  } while (t !== prev);
   return t;
 }
 
@@ -109,7 +113,7 @@ export function bipDocument(src, { url }) {
   // The copyright holders (BSD and MIT keep their notice with the text): the Authors (or older Author) field, every
   // continuation line, names only.
   const authorBlock = typeof pre === "string" ? pre.match(/^\s*Authors?:\s*([\s\S]*?)(?=^\s*[A-Z][\w-]*:)/m)?.[1] : pre.authors ?? pre.author;
-  const authors = (authorBlock ?? "").split(/\n|,/).map((x) => x.replace(/<[^>]*>|\([^)]*\)/g, "").trim()).filter(Boolean);
+  const authors = (authorBlock ?? "").split(/\n|,/).map((x) => x.replace(/<[^>]*>|\([^)]*\)/g, "").replace(/[<>]/g, "").trim()).filter(Boolean);
   const body = (fence ? src.slice(fence[0].length) : src).replace(/<pre>[\s\S]*?<\/pre>/, "").replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "");
   const text = /\.md$/.test(url) ? markdownText(body) : mediawikiText(body);
   return { number, title, text: `# ${title}\n\n${authors.length ? `Authors: ${authors.join(", ")}\n\n` : ""}${text}`, url, license: `${BIP_LICENSES[lic]}${code ? `; code: ${code}` : ""}` };
