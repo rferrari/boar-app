@@ -409,6 +409,12 @@ class WikiPack private constructor(
      * The words of [text] no passage of this pack has (FTS5's own terms, so stemmed and without accents; numbers alone
      * aside): "Glamsterveld", "pluronium". NothingRelevant's signal.
      */
+    /** Passages holding [word] (FTS5's term for it, so stemmed): the largest count among its terms, 0 for none. */
+    fun passageCount(word: String): Long = termDocs(word).maxOfOrNull { it.second ?: 0L } ?: 0L
+
+    /** Passages in the keyword index (meta.indexedChunks). */
+    val indexedPassages: Long get() = nIndexed.toLong()
+
     fun unknownTerms(text: String): List<String> =
         termDocs(text).filter { (term, doc) -> (doc == null || doc <= 0) && !term.all { it.isDigit() } }.map { it.first }
 
