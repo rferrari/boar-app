@@ -10,6 +10,8 @@
 //     "license": "Public domain", "titles": [...], "prefixes": [...], "categories": [...], "depth": 1, "minChars": 300,
 //     "maxDocs": 0, "label": "Wikisource" }
 //   { "type": "factbook", "shard": "factbook" }   the CIA World Factbook (archived; public domain) from factbook/factbook.json
+//   { "type": "repo", "shard": "eips", "repo": "ethereum/EIPs", "commit": "<sha>", "paths": ["EIPS"], "kind": "EIP", "source": "eips" }
+//     a specification repository at a pinned commit, each file kept only under its own allowed licence (see repo())
 // Each job rewrites its own shard, so one can be fetched again on its own (extra arguments: the shard names to fetch).
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -17,6 +19,8 @@ import { join } from "node:path";
 import { curlOnce } from "./lib/download.mjs";
 import { categoryPages, get, prefixPages, wikiText, wikitexts } from "./lib/mediawiki.mjs";
 import { htmlToText } from "./lib/prep-lib.mjs";
+import { bipDocument, eipDocument, ethOrgDocument } from "./lib/repo-docs.mjs";
+import { createHash } from "node:crypto";
 
 const [specPath, out, ...only] = process.argv.slice(2);
 if (!specPath || !out) {
@@ -27,7 +31,7 @@ const jobs = JSON.parse(readFileSync(specPath, "utf8"));
 mkdirSync(out, { recursive: true });
 const log = (m) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`);
 // Page-id ranges per source, so documents of different sources never share an id (the builder dedupes by source:id).
-const CODE = { enwikivoyage: 1, enwikibooks: 2, appropedia: 3, usgov: 4, wikisource: 10, lawtext: 11, reference: 12 };
+const CODE = { enwikivoyage: 1, enwikibooks: 2, appropedia: 3, usgov: 4, wikisource: 10, lawtext: 11, reference: 12, eips: 5, ethereumorg: 7, bips: 8 };
 
 const emit = (shard, doc) => appendFileSync(join(out, `${shard}.jsonl`), `${JSON.stringify(doc)}\n`);
 
@@ -201,6 +205,43 @@ async function openstax(job) {
   log(`${job.shard}: ${n} sections`);
 }
 
+// A specification repository at a pinned commit: { type: "repo", repo: "ethereum/EIPs", commit, paths: ["EIPS"],
+// kind: "EIP" | "ERC" | "BIP" | "ethorg", source, idOffset? }. Only [paths] are checked out (a sparse, blob-filtered
+// fetch). Each file's own licence decides (lib/repo-docs.mjs): EIPs and ERCs need the CC0 waiver, BIPs a licence from
+// BIP 2's lists that allows redistribution here, ethereum.org pages are MIT (English pages only, translations left out).
+async function repo(job) {
+  if (!/^[0-9a-f]{40}$/.test(job.commit ?? "")) throw new Error(`${job.shard}: commit must be a full SHA`);
+  const dir = join(out, "repos", job.repo.replace("/", "__"));
+  const git = (...a) => execFileSync("git", ["-C", dir, ...a], { stdio: ["ignore", "pipe", "inherit"], maxBuffer: 1 << 28 }).toString(); // ls-files of a big tree passes 1 MiB
+  if (!existsSync(join(dir, ".git"))) {
+    mkdirSync(dir, { recursive: true });
+    git("init", "-q");
+    git("remote", "add", "origin", `https://github.com/${job.repo}.git`);
+  }
+  // [sparse]: the checkout patterns when [paths] alone would fetch too much (ethereum.org's translations).
+  git("sparse-checkout", "set", "--no-cone", ...(job.sparse ?? job.paths.map((p) => `/${p}/`)));
+  git("fetch", "-q", "--depth", "1", "--filter=blob:none", "origin", job.commit);
+  git("checkout", "-q", "--force", job.commit);
+  const files = git("ls-files", ...job.paths).split("\n").filter((f) => /\.(md|mediawiki)$/.test(f) && !/\/translations\//.test(f));
+  let n = 0, refused = 0;
+  for (const f of files) {
+    // ls-files lists the whole tree; files outside the sparse patterns aren't on disk.
+    if (!existsSync(join(dir, f))) continue;
+    const src = readFileSync(join(dir, f), "utf8");
+    const url = `https://github.com/${job.repo}/blob/${job.commit}/${f}`;
+    const d = job.kind === "BIP" ? (/\/bip-\d+\.(mediawiki|md)$|^bip-\d+\.(mediawiki|md)$/.test(f) ? bipDocument(src, { url }) : undefined)
+      : job.kind === "ethorg" ? ethOrgDocument(src, { url })
+      : eipDocument(src, { kind: job.kind, url });
+    if (d === undefined) continue;
+    if (!d || d.text.length < (job.minChars ?? 400)) { refused++; continue; }
+    const local = d.number ?? (parseInt(createHash("sha256").update(f).digest("hex").slice(0, 8), 16) % 400000000);
+    emit(job.shard, { page_id: CODE[job.source] * 1e9 + (job.idOffset ?? 0) + local, title: d.title, text: d.text, source: job.source,
+      url: d.url, license: d.license });
+    n++;
+  }
+  log(`${job.shard}: ${n} documents, ${refused} refused (licence, or too short), ${job.repo}@${job.commit.slice(0, 12)}`);
+}
+
 for (const job of jobs) {
   if (only.length && !only.includes(job.shard)) continue;
   rmSync(join(out, `${job.shard}.jsonl`), { force: true });
@@ -208,6 +249,7 @@ for (const job of jobs) {
   else if (job.type === "factbook") await factbook(job);
   else if (job.type === "pdf") await pdf(job);
   else if (job.type === "openstax") await openstax(job);
+  else if (job.type === "repo") await repo(job);
   else throw new Error(`unknown job type ${job.type}`);
 }
 

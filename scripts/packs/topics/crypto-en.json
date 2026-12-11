@@ -1,0 +1,6 @@
+{ "lang": "en", "coreSkip": 5500, "groups": [
+  { "label": "wikiproject-cryptocurrency", "talk": true, "depth": 0, "minViews": 2, "cap": 8000, "remainderCap": 16000,
+    "categories": ["Top-importance WikiProject Cryptocurrency articles", "High-importance WikiProject Cryptocurrency articles", "Mid-importance WikiProject Cryptocurrency articles"] },
+  { "label": "wikipedia-crypto", "depth": 1, "minViews": 4, "cap": 8000, "remainderCap": 16000, "max": 1500,
+    "categories": ["Cryptocurrencies", "Bitcoin", "Ethereum", "Ethereum-based protocols", "Blockchains", "Decentralized finance", "Cryptocurrency scams", "Cryptocurrency theft", "Cryptocurrency exchanges", "Stablecoins", "Zero-knowledge proofs", "Smart contracts", "Non-fungible token"] }
+]}
