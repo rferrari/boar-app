@@ -113,7 +113,7 @@ export function bipDocument(src, { url }) {
   // The copyright holders (BSD and MIT keep their notice with the text): the Authors (or older Author) field, every
   // continuation line, names only.
   const authorBlock = typeof pre === "string" ? pre.match(/^\s*Authors?:\s*([\s\S]*?)(?=^\s*[A-Z][\w-]*:)/m)?.[1] : pre.authors ?? pre.author;
-  const authors = (authorBlock ?? "").split(/\n|,/).map((x) => x.replace(/<[^>]*>|\([^)]*\)/g, "").replace(/[<>]/g, "").trim()).filter(Boolean);
+  const authors = (authorBlock ?? "").split(/\n|,/).map((x) => x.split("<")[0].replace(/\([^)]*\)/g, "").trim()) // the name before any "<address>" (CodeQL).filter(Boolean);
   const body = (fence ? src.slice(fence[0].length) : src).replace(/<pre>[\s\S]*?<\/pre>/, "").replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "");
   const text = /\.md$/.test(url) ? markdownText(body) : mediawikiText(body);
   return { number, title, text: `# ${title}\n\n${authors.length ? `Authors: ${authors.join(", ")}\n\n` : ""}${text}`, url, license: `${BIP_LICENSES[lic]}${code ? `; code: ${code}` : ""}` };
