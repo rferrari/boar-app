@@ -220,6 +220,8 @@ class BoarServices private constructor(private val context: Context) {
     }
 
     @Volatile private var openPacks: List<OpenPack>? = null
+    /** The open format-2 packs by their file's canonical path, for [sharedWikiPack]. */
+    @Volatile private var openWikiFiles: Map<String, WikiPack> = emptyMap()
 
     /** Installed knowledge packs in knowledgePacks()'s order: catalog packs first, then other files by name. */
     val packs: List<OpenPack> get() = openPacks ?: synchronized(this) { openPacks ?: scanPacks().also { openPacks = it } }
@@ -229,6 +231,7 @@ class BoarServices private constructor(private val context: Context) {
         synchronized(this) {
             openPacks?.forEach { p -> runCatching { when (p) { is OpenPack.Format1 -> p.db.close(); is OpenPack.Format2 -> p.pack.close() } } }
             openPacks = null
+            openWikiFiles = emptyMap()
         }
         warmUpSearch()
     }
@@ -239,11 +242,27 @@ class BoarServices private constructor(private val context: Context) {
      * Portuguese search, most of the first English one's 2 s). When the app opens and after a pack is installed or removed.
      */
     fun warmUpSearch() {
-        lifeScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+        warmUpJob = lifeScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             val t0 = System.nanoTime()
             runCatching { retriever.warmUp() }
             android.util.Log.i("BOAR", "search warm-up ${(System.nanoTime() - t0) / 1_000_000} ms")
         }
+    }
+
+    @Volatile private var warmUpJob: kotlinx.coroutines.Job? = null
+
+    /** Waits for the search warm-up the app started, if any: a pack's statements must not run from two threads at once. */
+    suspend fun awaitSearchWarmUp() { warmUpJob?.join() }
+
+    /**
+     * The app's open copy of the pack in [file] when it was opened for the search model [searchSha], else null. The eval
+     * runner searches through it instead of opening a second copy: two copies of every pack's lead vectors and caches
+     * filled the 256 MB heap on the F3 with the English and Portuguese packs installed (Dec 11).
+     */
+    fun sharedWikiPack(file: File, searchSha: String): WikiPack? {
+        if (searchSha != embeddingSha) return null
+        packs
+        return openWikiFiles[runCatching { file.canonicalPath }.getOrNull() ?: return null]
     }
 
     private fun scanPacks(): List<OpenPack> {
@@ -255,17 +274,19 @@ class BoarServices private constructor(private val context: Context) {
         val catalogFiles = packs.mapNotNull { p -> store.usableFile(p)?.let { p.id to it } }
         val local = dir.listFiles { f -> f.name.endsWith(".sqlite") }.orEmpty().sortedBy { it.name }
             .filter { f -> packs.none { PackEdition.sameEdition(it.id, f.name) } }.map { "local-${it.name.removeSuffix(".sqlite")}" to it }
+        val wikiFiles = HashMap<String, WikiPack>()
         return (catalogFiles + local).filter { it.second.isFile }.mapNotNull { (id, f) ->
             runCatching {
                 val db = NativeSqlite.open(f.path, readOnly = true)
                 val meta = db.query("SELECT key, value FROM meta") { it.string(0)!! to (it.string(1) ?: "") }.toMap()
                 when (Packs.packFormat(meta, embeddingSha)) {
                     1 -> OpenPack.Format1(id, db)
-                    2 -> OpenPack.Format2(id, WikiPack.open(db, NativeSqlite.zstd, leadCacheDir = File(context.cacheDir, "pack-leads"), leadDots = NativeSqlite.leadDots))
+                    2 -> OpenPack.Format2(id, WikiPack.open(db, NativeSqlite.zstd, leadCacheDir = File(context.cacheDir, "pack-leads"), leadDots = NativeSqlite.leadDots)
+                        .also { p -> runCatching { wikiFiles[f.canonicalPath] = p } })
                     else -> { db.close(); null }
                 }
             }.getOrNull()
-        }
+        }.also { openWikiFiles = wikiFiles }
     }
 
     private val embedLock = Mutex()

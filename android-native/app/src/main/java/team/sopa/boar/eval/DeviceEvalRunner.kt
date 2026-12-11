@@ -774,13 +774,18 @@ class DeviceEvalRunner(
         val emptyKb = if (search.knowledgeBase) null else File(context.cacheDir, "bench-empty-kb.sqlite").also { it.delete() }
         val kbDb = NativeSqlite.open((emptyKb ?: dbFile).absolutePath)
         val closeables = mutableListOf<AutoCloseable>(kbDb)
+        // The app's own open packs and Portuguese names, not a second copy (the F3's heap, Dec 11); its warm-up finishes
+        // first, so no pack runs statements from two threads.
+        val services = team.sopa.boar.app.BoarServices.get(context)
+        services.awaitSearchWarmUp()
         // Local pack files in name order (knowledgePacks lists catalog packs first; same files, by name).
         val packs = File(files, "corpus").listFiles { f -> f.name.endsWith(".sqlite") }.orEmpty().sortedBy { it.name }
             .filter { f -> search.packs == null || f.name.removeSuffix(".sqlite") in search.packs }.mapNotNull { f ->
+            val id = "local-${f.name.removeSuffix(".sqlite")}"
+            services.sharedWikiPack(f, sha)?.let { return@mapNotNull OpenPack.Format2(id, it) }
             runCatching {
                 val db = NativeSqlite.open(f.absolutePath, readOnly = true)
                 val meta = db.query("SELECT key, value FROM meta") { it.string(0)!! to (it.string(1) ?: "") }.toMap()
-                val id = "local-${f.name.removeSuffix(".sqlite")}"
                 when (Packs.packFormat(meta, sha)) {
                     1 -> OpenPack.Format1(id, db).also { closeables += db }
                     2 -> OpenPack.Format2(id, WikiPack.open(db, NativeSqlite.zstd, leadCacheDir = java.io.File(context.cacheDir, "pack-leads"), leadDots = NativeSqlite.leadDots)).also { closeables += db }
@@ -788,10 +793,8 @@ class DeviceEvalRunner(
                 }
             }.getOrNull()
         }
-        // The Portuguese article names ship in the APK (assets/lexicon/pt-en.json), as the chat reads them.
-        val lexicon: Map<String, String> = runCatching {
-            context.assets.open("lexicon/pt-en.json").bufferedReader().use { r -> Json.parseToJsonElement(r.readText()).jsonObject.mapValues { it.value.jsonPrimitive.content } }
-        }.getOrDefault(emptyMap())
+        // The Portuguese article names ship in the APK (assets/lexicon/pt-en.json): the chat's own copy.
+        val lexicon: Map<String, String> = services.lexicon
         val kb = KnowledgeBase(kbDb)
         // Debug builds: every embedding is timed for the row's fields. Release: as before, no probe.
         val probe = if (team.sopa.boar.BuildConfig.DEBUG) SearchProbe() else null
