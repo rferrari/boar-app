@@ -27,15 +27,14 @@ class EvalSharedPacksTest {
         assertTrue(shared < body.indexOf("WikiPack.open("))
     }
 
-    @Test fun `the run holds the app's pack lock from before anything opens until its search closes`() {
+    @Test fun `the run takes the app's packs before it borrows one and gives them back when its search closes`() {
         val body = section(runner, "private suspend fun openRetrieval(")
-        val lock = body.indexOf("services.packSearchLock.lock()")
-        assertTrue(lock >= 0)
-        assertTrue(lock < body.indexOf("LlamaSession.load("))
-        assertTrue(body.contains("after = { emptyKb?.delete(); release() })"))
-        assertTrue(body.contains("if (!handedOver) release()"))
-        assertTrue(section(services, "fun warmUpSearch() {").contains("packSearchLock.withLock {"))
-        assertTrue(section(services, "fun reloadPacks() {").contains("if (!evalHoldsPacks) openPacks?.forEach"))
+        val take = body.indexOf("services.takePacksForEval()")
+        assertTrue(take in 0 until body.indexOf("services.sharedWikiPack(f, sha)"))
+        assertTrue(body.contains("after = { emptyKb?.delete(); services.returnPacksFromEval() })"))
+        assertTrue(body.contains("if (!handedOver) services.returnPacksFromEval()"))
+        assertTrue(section(services, "fun reloadPacks() {").contains("if (evalLeases > 0) openPacks?.let { retiredPacks += it }"))
+        assertTrue(section(services, "@Synchronized fun returnPacksFromEval() {").contains("retiredPacks.forEach(::closePack)"))
     }
 
     @Test fun `the runner reads the app's Portuguese names, never the asset again`() {
@@ -48,5 +47,6 @@ class EvalSharedPacksTest {
         val body = section(services, "fun sharedWikiPack(file: File, searchSha: String): WikiPack? {")
         assertTrue(body.contains("if (searchSha != embeddingSha) return null"))
         assertTrue(section(services, "fun reloadPacks() {").contains("openWikiFiles = emptyMap()"))
+        assertTrue(services.contains("@Synchronized fun sharedWikiPack("))
     }
 }

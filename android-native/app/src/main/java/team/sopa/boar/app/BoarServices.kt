@@ -229,8 +229,8 @@ class BoarServices private constructor(private val context: Context) {
     /** After a pack is downloaded or removed: the next search opens the current set, which is opened and warmed now. */
     fun reloadPacks() {
         synchronized(this) {
-            // An evaluation run searches these same packs until it ends: they are left open for it, not closed under it.
-            if (!evalHoldsPacks) openPacks?.forEach { p -> runCatching { when (p) { is OpenPack.Format1 -> p.db.close(); is OpenPack.Format2 -> p.pack.close() } } }
+            // An evaluation run searches these same packs until it ends: they are closed when it returns them, not under it.
+            if (evalLeases > 0) openPacks?.let { retiredPacks += it } else openPacks?.forEach(::closePack)
             openPacks = null
             openWikiFiles = emptyMap()
         }
@@ -244,30 +244,36 @@ class BoarServices private constructor(private val context: Context) {
      */
     fun warmUpSearch() {
         lifeScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            packSearchLock.withLock {
-                val t0 = System.nanoTime()
-                runCatching { retriever.warmUp() }
-                android.util.Log.i("BOAR", "search warm-up ${(System.nanoTime() - t0) / 1_000_000} ms")
-            }
+            val t0 = System.nanoTime()
+            runCatching { retriever.warmUp() }
+            android.util.Log.i("BOAR", "search warm-up ${(System.nanoTime() - t0) / 1_000_000} ms")
         }
     }
 
-    /**
-     * Held by the search warm-up while it runs, and by an evaluation run from opening its search until it closes it: the
-     * packs they share are never searched from two threads at once (a pack's caches and its tokenizing table are not
-     * thread-safe). A warm-up asked for during a run waits for it to end.
-     */
-    val packSearchLock = Mutex()
+    private fun closePack(p: OpenPack) { runCatching { when (p) { is OpenPack.Format1 -> p.db.close(); is OpenPack.Format2 -> p.pack.close() } } }
 
-    /** An evaluation run holds the shared packs ([packSearchLock]): reloadPacks leaves them open for it. */
-    @Volatile var evalHoldsPacks = false
+    /** Evaluation runs searching through the app's packs ([sharedWikiPack]), and the packs reloadPacks replaced meanwhile. */
+    private var evalLeases = 0
+    private val retiredPacks = mutableListOf<OpenPack>()
+
+    /**
+     * An evaluation run takes the app's open packs before it borrows any, and gives them back when its search closes:
+     * meanwhile reloadPacks keeps the packs it replaces open, and they close once no run holds them. A pack is safe to
+     * search from the chat and the run at once (WikiPack's entry points are synchronized).
+     */
+    @Synchronized fun takePacksForEval() { evalLeases++ }
+
+    @Synchronized fun returnPacksFromEval() {
+        if (evalLeases > 0) evalLeases--
+        if (evalLeases == 0) { retiredPacks.forEach(::closePack); retiredPacks.clear() }
+    }
 
     /**
      * The app's open copy of the pack in [file] when it was opened for the search model [searchSha], else null. The eval
      * runner searches through it instead of opening a second copy: two copies of every pack's lead vectors and caches
      * filled the 256 MB heap on the F3 with the English and Portuguese packs installed (Dec 11).
      */
-    fun sharedWikiPack(file: File, searchSha: String): WikiPack? {
+    @Synchronized fun sharedWikiPack(file: File, searchSha: String): WikiPack? {
         if (searchSha != embeddingSha) return null
         packs
         return openWikiFiles[runCatching { file.canonicalPath }.getOrNull() ?: return null]

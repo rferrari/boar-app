@@ -355,6 +355,9 @@ class WikiPack private constructor(
     /** Native int8 dot products for the lead scan (the app's); null scans in Kotlin. */
     private val leadDots: LeadScan.LeadDots? = null,
 ) {
+    // Thread safety: every entry point below that reads the pack is @Synchronized on the pack. Its caches are plain maps
+    // and its tokenizing table (temp.qtok) is one per connection, so two threads must never be inside at once: the chat
+    // and the startup warm-up, or the eval runner, which searches through the app's open packs (the F3's heap, Dec 11).
     /** The lead vectors are mapped from a cache file (over [leadHeapMax]), not held in the heap. */
     val leadsMapped: Boolean get() = leadMatrix?.array == null && leadMatrix != null
 
@@ -375,7 +378,7 @@ class WikiPack private constructor(
      * words' stems again and again (the question, each title candidate twice, the English-names pass's query and its
      * titles, which are the same text), and each ask is a few statements on the pack. The pack is read-only.
      */
-    fun stems(text: String): List<Stem> {
+    @Synchronized fun stems(text: String): List<Stem> {
         synchronized(stemsMemo) { stemsMemo[text] }?.let { return it }
         return stemsOf(text).also { synchronized(stemsMemo) { stemsMemo[text] = it } }
     }
@@ -410,19 +413,19 @@ class WikiPack private constructor(
      * aside): "Glamsterveld", "pluronium". NothingRelevant's signal.
      */
     /** Passages holding [word] (FTS5's term for it, so stemmed): the largest count among its terms, 0 for none. */
-    fun passageCount(word: String): Long = termDocs(word).maxOfOrNull { it.second ?: 0L } ?: 0L
+    @Synchronized fun passageCount(word: String): Long = termDocs(word).maxOfOrNull { it.second ?: 0L } ?: 0L
 
     /** Passages in the keyword index (meta.indexedChunks). */
     val indexedPassages: Long get() = nIndexed.toLong()
 
-    fun unknownTerms(text: String): List<String> =
+    @Synchronized fun unknownTerms(text: String): List<String> =
         termDocs(text).filter { (term, doc) -> (doc == null || doc <= 0) && !term.all { it.isDigit() } }.map { it.first }
 
     /**
      * Some passage of this pack has one of [words] (FTS5's terms for them, so stemmed and without accents): RealWords'
      * check that "cozinhei" is a form of "cozinhar". Not remembered, one tokenizing statement for all, stops at the first.
      */
-    fun hasAnyWord(words: Collection<String>): Boolean {
+    @Synchronized fun hasAnyWord(words: Collection<String>): Boolean {
         val ws = words.map { it.lowercase() }.filter { it.isNotEmpty() && WORD_ONLY.matches(it) }
         if (ws.isEmpty()) return false
         db.execute("DELETE FROM temp.qtok")
@@ -434,7 +437,7 @@ class WikiPack private constructor(
     private val WORD_ONLY = Regex("[\\p{L}\\p{N}]+")
 
     /** FTS5's terms for one [word] (none for an empty or non-word one), not remembered: NothingRelevant maps its unknown terms back to the question's words. */
-    fun termsOf(word: String): List<String> {
+    @Synchronized fun termsOf(word: String): List<String> {
         val w = word.lowercase()
         if (w.isEmpty() || !WORD_ONLY.matches(w)) return emptyList()
         db.execute("DELETE FROM temp.qtok")
@@ -460,7 +463,7 @@ class WikiPack private constructor(
         hasMeta && runCatching { db.query("SELECT name FROM pragma_table_info('article_meta')") { it.string(0) }.contains("attribution") }.getOrDefault(false)
     }
 
-    fun article(id: Long): PackArticle = articles[id] ?: SearchTiming.time("pack.article") {
+    @Synchronized fun article(id: Long): PackArticle = articles[id] ?: SearchTiming.time("pack.article") {
         data class Row(val title: String, val source: Int, val views: Long, val blockId: Long, val off: Int, val len: Int)
         val a = db.query("SELECT title, source, views, block_id, off, len FROM articles WHERE id = ?", listOf(id)) {
             Row(it.string(0)!!, it.long(1).toInt(), it.long(2), it.long(3), it.long(4).toInt(), it.long(5).toInt())
@@ -475,7 +478,7 @@ class WikiPack private constructor(
     }
 
     /** Article id for a title: exact (case-insensitive), then redirects, then (fuzzy) a title search. */
-    fun resolveTitle(title: String, fuzzy: Boolean = true, source: PackSource = wikiSource): Long? {
+    @Synchronized fun resolveTitle(title: String, fuzzy: Boolean = true, source: PackSource = wikiSource): Long? {
         val key = "${if (fuzzy) "f" else "x"}:${source.key}:$title"
         if (key in resolvedKeys && resolved.containsKey(key)) return resolved[key]
         val src = SOURCES.indexOf(source)
@@ -533,7 +536,7 @@ class WikiPack private constructor(
     private data class Scored(val id: Long, val start: Int, val end: Int, val s: Double, val sec: String)
 
     /** The article's lead chunk plus its [nSections] chunks that best cover the question. */
-    fun articlePassages(articleId: Long, stems: List<Stem>, nSections: Int = 2, action: Boolean = false, explain: Boolean = false): List<PackHit> {
+    @Synchronized fun articlePassages(articleId: Long, stems: List<Stem>, nSections: Int = 2, action: Boolean = false, explain: Boolean = false): List<PackHit> {
         val a = article(articleId)
         data class Row(val id: Long, val start: Int, val end: Int)
         val rows = db.query("SELECT id, start, end FROM chunks WHERE article_id = ? ORDER BY id", listOf(articleId)) { Row(it.long(0), it.long(1).toInt(), it.long(2).toInt()) }
@@ -570,7 +573,7 @@ class WikiPack private constructor(
      * Every passage of the article in article order, at most [max], each with its stored vector (chunk_vecs) when it has
      * one: what "Read more sources" reads (MoreOfArticle; BOAR 2.3 item A). The lead is marked as [articlePassages] marks it.
      */
-    fun allPassages(articleId: Long, max: Int): List<Pair<PackHit, ByteArray?>> {
+    @Synchronized fun allPassages(articleId: Long, max: Int): List<Pair<PackHit, ByteArray?>> {
         val a = article(articleId)
         data class Row(val id: Long, val start: Int, val end: Int)
         val rows = db.query("SELECT id, start, end FROM chunks WHERE article_id = ? ORDER BY id LIMIT $max", listOf(articleId)) { Row(it.long(0), it.long(1).toInt(), it.long(2).toInt()) }
@@ -581,7 +584,7 @@ class WikiPack private constructor(
     }
 
     /** bm25()'s ranking without reading article text; at most [perArticle] per article. */
-    fun bm25Candidates(stems: List<Stem>, pool: Int = tuning.pool, prior: Double = tuning.prior, perArticle: Int = 2): List<Candidate> {
+    @Synchronized fun bm25Candidates(stems: List<Stem>, pool: Int = tuning.pool, prior: Double = tuning.prior, perArticle: Int = 2): List<Candidate> {
         val terms = queryTerms(stems)
         if (terms.isEmpty()) return emptyList()
         val w = tuning.weights.joinToString(", ") { jsNumber(it) }
@@ -596,7 +599,7 @@ class WikiPack private constructor(
         return sorted.filter { c -> val n = per[c.articleId] ?: 0; per[c.articleId] = n + 1; n < perArticle }
     }
 
-    fun bm25(stems: List<Stem>): List<PackHit> = bm25Candidates(stems).map(::materialize)
+    @Synchronized fun bm25(stems: List<Stem>): List<PackHit> = bm25Candidates(stems).map(::materialize)
 
     private fun materialize(c: Candidate) = hit(c.articleId, c.chunkId, c.start, c.end, c.score, "bm25")
 
@@ -608,7 +611,7 @@ class WikiPack private constructor(
     data class Named(val id: Long, val share: Double)
 
     /** Articles the question names (its longest n-grams that are titles or redirects), with their share of its weight. */
-    fun titlesInQuestion(query: String, stems: List<Stem>, max: Int = 4): List<Named> {
+    @Synchronized fun titlesInQuestion(query: String, stems: List<Stem>, max: Int = 4): List<Named> {
         val rare = stems.filter { it.idf >= ln(1 / 0.002) }.map { it.stem }.toSet()
         val content = stems.filter { it.stem !in WikiPackText.FOREIGN_FUNCTION_WORDS && it.stem !in WikiPackText.ACTION_WORDS }
         val weight = content.associate { it.stem to it.idf }
@@ -685,10 +688,10 @@ class WikiPack private constructor(
         return null
     }
 
-    fun search(query: String, opts: PackSearchOptions = PackSearchOptions()): List<PackHit> = searchDetailed(query, opts).hits
+    @Synchronized fun search(query: String, opts: PackSearchOptions = PackSearchOptions()): List<PackHit> = searchDetailed(query, opts).hits
 
     /** Named articles first (lead + best sections, round-robin), then BM25 hits covering at least half the topic. */
-    fun searchDetailed(query: String, opts: PackSearchOptions = PackSearchOptions()): Result {
+    @Synchronized fun searchDetailed(query: String, opts: PackSearchOptions = PackSearchOptions()): Result {
         // Each passage's 5-grams computed once for this search's near-duplicate checks (BOAR-159: rebuilding them for every
         // pair was 1.1 s of a 2 s search on the F3 with the 1M pack).
         val shingleMemo = HashMap<String, Set<String>>()
@@ -936,7 +939,7 @@ class WikiPack private constructor(
      * The [pool] articles whose lead vector is closest to [queryVec], at or above [floor], closest first. A brute-force
      * scan of every lead (49 K × 384 int8 ≈ 19 MB for the Encyclopedia core); the vectors are read on the first call.
      */
-    fun nearestLeads(queryVec: FloatArray, floor: Double, pool: Int): List<Pair<Long, Double>> {
+    @Synchronized fun nearestLeads(queryVec: FloatArray, floor: Double, pool: Int): List<Pair<Long, Double>> {
         val m = leadMatrix ?: return emptyList()
         // The same vector scanned again (a search's second pass with the same text, the same question asked twice): the
         // scan's result is remembered for the last few vectors.
@@ -951,7 +954,7 @@ class WikiPack private constructor(
     private val scanMemo = ArrayDeque<Scan>()
 
     /** Forgets the remembered scans and stems (RetrievalProbe: each timing sample searches as a new question would). */
-    internal fun forgetQueries() {
+    @Synchronized internal fun forgetQueries() {
         synchronized(scanMemo) { scanMemo.clear() }
         synchronized(stemsMemo) { stemsMemo.clear() }
         synchronized(termsMemo) { termsMemo.clear() }
@@ -962,7 +965,7 @@ class WikiPack private constructor(
         private set
 
     /** Loads what the first search would otherwise load (the lead vectors), so it can run when the app opens; idempotent. */
-    fun warmUp() { if (hasLeadVecs) leadMatrix }
+    @Synchronized fun warmUp() { if (hasLeadVecs) leadMatrix }
 
     /** The native two-stage scan when the app gave one ([LeadScan.twoStage]), else (or when it can't run) the exact Kotlin scan. */
     private fun scanLeads(m: LeadScan.Rows, queryVec: FloatArray, floor: Double, pool: Int): List<Pair<Long, Double>> =
@@ -999,10 +1002,10 @@ class WikiPack private constructor(
     }
 
     /** Cosine of each article's lead embedding to the question (articles without one are left out). */
-    fun leadSimilarity(ids: List<Long>, queryVec: FloatArray): Map<Long, Double> =
+    @Synchronized fun leadSimilarity(ids: List<Long>, queryVec: FloatArray): Map<Long, Double> =
         leadVectors(ids.distinct()).mapValues { RagPure.cosineInt8(queryVec, it.value) }
 
-    fun leadVectors(ids: List<Long>): Map<Long, ByteArray> {
+    @Synchronized fun leadVectors(ids: List<Long>): Map<Long, ByteArray> {
         if (ids.isEmpty()) return emptyMap()
         return runCatching {
             db.query("SELECT article_id, vec FROM lead_vecs WHERE article_id IN (${ids.joinToString(",") { "?" }})", ids) { it.long(0) to it.blob(1)!! }.toMap()
@@ -1013,11 +1016,11 @@ class WikiPack private constructor(
      * The pack stores a vector for each passage (chunk_vecs) made by the search model with this GGUF SHA-256 (its
      * meta.embeddingModelSha256): then those vectors can be compared with a question that model embedded.
      */
-    fun hasChunkVectorsFrom(searchModelSha256: String?): Boolean =
+    @Synchronized fun hasChunkVectorsFrom(searchModelSha256: String?): Boolean =
         hasChunkVecs && !searchModelSha256.isNullOrEmpty() && meta["embeddingModelSha256"] == searchModelSha256
 
     /** The stored int8 vectors of these passages (chunks.id), for those that have one. Primary-key reads: 24 cost about a millisecond. */
-    fun chunkVectors(ids: List<Long>): Map<Long, ByteArray> {
+    @Synchronized fun chunkVectors(ids: List<Long>): Map<Long, ByteArray> {
         if (ids.isEmpty() || !hasChunkVecs) return emptyMap()
         val distinct = ids.distinct()
         return runCatching {
@@ -1026,7 +1029,7 @@ class WikiPack private constructor(
     }
 
     /** Closes the pack's database (after a pack is removed or replaced). */
-    fun close() = db.close()
+    @Synchronized fun close() = db.close()
 
     companion object {
         /** Index = articles.source code written by scripts/build-wiki-pack.mjs. */

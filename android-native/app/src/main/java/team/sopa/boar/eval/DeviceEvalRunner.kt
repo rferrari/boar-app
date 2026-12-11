@@ -763,14 +763,11 @@ class DeviceEvalRunner(
     private suspend fun openRetrieval(topology: CpuTopology, search: BenchSearch = BenchSearch(), model: Pair<File, String>? = null,
         /** The search model's threads: embedBench's own ("threads"), else 2 as for every evaluation. */
         threads: Int = EmbedBench.DEFAULT_THREADS): Retrieval? {
-        // The app's own open packs and Portuguese names, not a second copy (the F3's heap, Dec 11). The run holds the
-        // app's pack lock until its search closes, taken before anything opens: a warm-up running now ends first, one
-        // asked for during the run waits, and no pack is searched from two threads.
+        // The app's own open packs and Portuguese names, not a second copy (the F3's heap, Dec 11), taken until this
+        // search closes (BoarServices.takePacksForEval).
         val services = team.sopa.boar.app.BoarServices.get(context)
-        services.packSearchLock.lock()
-        services.evalHoldsPacks = true
+        services.takePacksForEval()
         var handedOver = false
-        fun release() { services.evalHoldsPacks = false; services.packSearchLock.unlock() }
         try {
         val dbFile = File(files, "SQLite/aoair_knowledge.db")
         // Release builds: the app's search model and the catalog's hash, as before (searchModel's switch is debug-only).
@@ -816,10 +813,10 @@ class DeviceEvalRunner(
         retriever.warmUp()
         log("[EVAL] search warm-up ${"%.0f".format((System.nanoTime() - warm) / 1e6)} ms")
         return Retrieval(retriever, embedder, closeables, team.sopa.boar.engine.rag.MoreOfArticle(kb, { packs }, embed, { sha }),
-            packs, probe, search, embedderLoadMs, embFile.relativeTo(files).path, sha, embed, after = { emptyKb?.delete(); release() })
+            packs, probe, search, embedderLoadMs, embFile.relativeTo(files).path, sha, embed, after = { emptyKb?.delete(); services.returnPacksFromEval() })
             .also { handedOver = true }
         } finally {
-            if (!handedOver) release()
+            if (!handedOver) services.returnPacksFromEval()
         }
     }
 
