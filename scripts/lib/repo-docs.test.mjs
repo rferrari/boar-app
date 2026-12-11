@@ -157,3 +157,23 @@ describe("ethOrgDocument", () => {
     expect(bipDocument(pre("GPL-3.0"), { url: "u.mediawiki" })).toBeNull();
   });
 });
+
+describe("code and addresses (CodeRabbit, second review)", () => {
+  it("keeps a code block's indentation", () => {
+    const md = "Text.\n\n```python\ndef f(x):\n    if x:\n        return 1\n```\n";
+    expect(markdownText(md)).toContain("def f(x):\n    if x:\n        return 1");
+  });
+  it("keeps an html comment written inside code", () => {
+    expect(markdownText("```html\n<!-- keep me -->\n<b>x</b>\n```\n")).toContain("<!-- keep me -->");
+    expect(mediawikiText("<pre>\n<!-- keep me -->\n</pre>")).toContain("<!-- keep me -->");
+  });
+  it("protects tilde fences and longer fences, closed only by a matching fence", () => {
+    expect(markdownText("~~~\nif a < b and c > d:\n~~~\n")).toContain("if a < b and c > d:");
+    expect(markdownText("````\n```\nx <y> z\n```\n````\n")).toContain("x <y> z");
+  });
+  it("drops mailto links in MediaWiki, the address with them", () => {
+    const t = mediawikiText("Author: Satoshi [mailto:s@example.org s@example.org] and Hal [mailto:h@example.org Hal F]");
+    expect(t).not.toMatch(/@|mailto/);
+    expect(t).toContain("Hal F");
+  });
+});

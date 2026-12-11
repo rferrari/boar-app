@@ -35,32 +35,38 @@ function dropTags(t) {
 /** Plain text of Markdown: link and emphasis words kept, images, comments and HTML tags dropped, code kept as text. */
 export function markdownText(md) {
   const kept = [];
-  let t = md.replace(/<!--[\s\S]*?-->/g, " ");
-  t = setAside(t, /```[^\n]*\n([\s\S]*?)```/g, (_, code) => code, kept);
+  // A fence closes only on a line of the same character, at least as long, with nothing after it (CommonMark).
+  let t = setAside(md, /^(([`~])\2{2,})[^\n]*\n([\s\S]*?)\n\1\2*[ \t]*$/gm, (_, _f, _c, code) => `${code}\n`, kept);
+  t = t.replace(/<!--[\s\S]*?-->/g, " ");
   t = setAside(t, /`([^`\n]+)`/g, (_, code) => code, kept);
   t = t.replace(/[ \t]*\{#[\w-]+\}[ \t]*$/gm, "");
   t = t.replace(/!\[[^\]]*\]\([^)]*\)/g, " ");
   t = t.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/\[([^\]]+)\]\[[^\]]*\]/g, "$1");
   t = t.replace(/(\*\*|__)(.+?)\1/g, "$2").replace(/(^|[^*\w])\*([^*\n]+)\*(?=[^*\w]|$)/g, "$1$2");
   t = dropTags(t);
+  return finish(t, kept);
+}
+
+/** Entities decoded and spaces tidied in the prose; the code set aside goes back as it was, its indentation kept (CodeRabbit). */
+function finish(t, kept) {
   t = t.replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
-  t = putBack(t, kept);
-  return t.split("\n").map((l) => l.replace(/[ \t]+/g, " ").trimEnd()).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  t = t.split("\n").map((l) => l.replace(/[ \t]+/g, " ").trimEnd()).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  return putBack(t, kept);
 }
 
 /** Plain text of MediaWiki markup (BIPs): headings as ##, links to their words, bold/italic marks and tags dropped. */
 export function mediawikiText(src) {
   const kept = [];
-  let t = src.replace(/<!--[\s\S]*?-->/g, " ");
-  t = setAside(t, /<(source|syntaxhighlight|pre|code)\b[^>]*>([\s\S]*?)<\/\1>/gi, (_, _tag, code) => code, kept);
+  let t = setAside(src, /<(source|syntaxhighlight|pre|code)\b[^>]*>([\s\S]*?)<\/\1>/gi, (_, _tag, code) => code, kept);
+  t = t.replace(/<!--[\s\S]*?-->/g, " ");
+  // A mailto link goes with its address; a name as its label stays (the notice: no e-mail addresses).
+  t = t.replace(/\[mailto:\S+(?:\s+([^\]]*))?\]/gi, (_, label) => (label && !label.includes("@") ? label : ""));
   t = t.replace(/^(={2,6})\s*(.*?)\s*\1\s*$/gm, (_, eq, h) => `\n${"#".repeat(Math.max(2, eq.length - 1))} ${h}\n`);
   t = t.replace(/\[\[(?:[^\]|]*\|)?([^\]]+)\]\]/g, "$1");
   t = t.replace(/\[(?:https?:)?\/\/\S+\s+([^\]]+)\]/g, "$1").replace(/\[(?:https?:)?\/\/(\S+)\]/g, "$1");
   t = t.replace(/'{2,5}/g, "");
   t = dropTags(t);
-  t = t.replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
-  t = putBack(t, kept);
-  return t.split("\n").map((l) => l.replace(/[ \t]+/g, " ").trimEnd()).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  return finish(t, kept);
 }
 
 const month = (d) => (/^\d{4}-\d{2}/.test(d ?? "") ? d.slice(0, 7) : "");
