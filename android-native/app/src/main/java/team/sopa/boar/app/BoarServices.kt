@@ -229,7 +229,8 @@ class BoarServices private constructor(private val context: Context) {
     /** After a pack is downloaded or removed: the next search opens the current set, which is opened and warmed now. */
     fun reloadPacks() {
         synchronized(this) {
-            openPacks?.forEach { p -> runCatching { when (p) { is OpenPack.Format1 -> p.db.close(); is OpenPack.Format2 -> p.pack.close() } } }
+            // An evaluation run searches these same packs until it ends: they are left open for it, not closed under it.
+            if (!evalHoldsPacks) openPacks?.forEach { p -> runCatching { when (p) { is OpenPack.Format1 -> p.db.close(); is OpenPack.Format2 -> p.pack.close() } } }
             openPacks = null
             openWikiFiles = emptyMap()
         }
@@ -242,17 +243,24 @@ class BoarServices private constructor(private val context: Context) {
      * Portuguese search, most of the first English one's 2 s). When the app opens and after a pack is installed or removed.
      */
     fun warmUpSearch() {
-        warmUpJob = lifeScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            val t0 = System.nanoTime()
-            runCatching { retriever.warmUp() }
-            android.util.Log.i("BOAR", "search warm-up ${(System.nanoTime() - t0) / 1_000_000} ms")
+        lifeScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            packSearchLock.withLock {
+                val t0 = System.nanoTime()
+                runCatching { retriever.warmUp() }
+                android.util.Log.i("BOAR", "search warm-up ${(System.nanoTime() - t0) / 1_000_000} ms")
+            }
         }
     }
 
-    @Volatile private var warmUpJob: kotlinx.coroutines.Job? = null
+    /**
+     * Held by the search warm-up while it runs, and by an evaluation run from opening its search until it closes it: the
+     * packs they share are never searched from two threads at once (a pack's caches and its tokenizing table are not
+     * thread-safe). A warm-up asked for during a run waits for it to end.
+     */
+    val packSearchLock = Mutex()
 
-    /** Waits for the search warm-up the app started, if any: a pack's statements must not run from two threads at once. */
-    suspend fun awaitSearchWarmUp() { warmUpJob?.join() }
+    /** An evaluation run holds the shared packs ([packSearchLock]): reloadPacks leaves them open for it. */
+    @Volatile var evalHoldsPacks = false
 
     /**
      * The app's open copy of the pack in [file] when it was opened for the search model [searchSha], else null. The eval

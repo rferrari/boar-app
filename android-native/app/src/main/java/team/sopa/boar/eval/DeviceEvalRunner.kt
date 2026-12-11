@@ -763,6 +763,15 @@ class DeviceEvalRunner(
     private suspend fun openRetrieval(topology: CpuTopology, search: BenchSearch = BenchSearch(), model: Pair<File, String>? = null,
         /** The search model's threads: embedBench's own ("threads"), else 2 as for every evaluation. */
         threads: Int = EmbedBench.DEFAULT_THREADS): Retrieval? {
+        // The app's own open packs and Portuguese names, not a second copy (the F3's heap, Dec 11). The run holds the
+        // app's pack lock until its search closes, taken before anything opens: a warm-up running now ends first, one
+        // asked for during the run waits, and no pack is searched from two threads.
+        val services = team.sopa.boar.app.BoarServices.get(context)
+        services.packSearchLock.lock()
+        services.evalHoldsPacks = true
+        var handedOver = false
+        fun release() { services.evalHoldsPacks = false; services.packSearchLock.unlock() }
+        try {
         val dbFile = File(files, "SQLite/aoair_knowledge.db")
         // Release builds: the app's search model and the catalog's hash, as before (searchModel's switch is debug-only).
         val (embFile, sha) = model ?: searchModel
@@ -774,10 +783,6 @@ class DeviceEvalRunner(
         val emptyKb = if (search.knowledgeBase) null else File(context.cacheDir, "bench-empty-kb.sqlite").also { it.delete() }
         val kbDb = NativeSqlite.open((emptyKb ?: dbFile).absolutePath)
         val closeables = mutableListOf<AutoCloseable>(kbDb)
-        // The app's own open packs and Portuguese names, not a second copy (the F3's heap, Dec 11); its warm-up finishes
-        // first, so no pack runs statements from two threads.
-        val services = team.sopa.boar.app.BoarServices.get(context)
-        services.awaitSearchWarmUp()
         // Local pack files in name order (knowledgePacks lists catalog packs first; same files, by name).
         val packs = File(files, "corpus").listFiles { f -> f.name.endsWith(".sqlite") }.orEmpty().sortedBy { it.name }
             .filter { f -> search.packs == null || f.name.removeSuffix(".sqlite") in search.packs }.mapNotNull { f ->
@@ -811,7 +816,11 @@ class DeviceEvalRunner(
         retriever.warmUp()
         log("[EVAL] search warm-up ${"%.0f".format((System.nanoTime() - warm) / 1e6)} ms")
         return Retrieval(retriever, embedder, closeables, team.sopa.boar.engine.rag.MoreOfArticle(kb, { packs }, embed, { sha }),
-            packs, probe, search, embedderLoadMs, embFile.relativeTo(files).path, sha, embed, after = { emptyKb?.delete() })
+            packs, probe, search, embedderLoadMs, embFile.relativeTo(files).path, sha, embed, after = { emptyKb?.delete(); release() })
+            .also { handedOver = true }
+        } finally {
+            if (!handedOver) release()
+        }
     }
 
     /**

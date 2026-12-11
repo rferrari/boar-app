@@ -25,7 +25,17 @@ class EvalSharedPacksTest {
         val shared = body.indexOf("services.sharedWikiPack(f, sha)")
         assertTrue(shared >= 0)
         assertTrue(shared < body.indexOf("WikiPack.open("))
-        assertTrue(body.indexOf("services.awaitSearchWarmUp()") in 0 until shared)
+    }
+
+    @Test fun `the run holds the app's pack lock from before anything opens until its search closes`() {
+        val body = section(runner, "private suspend fun openRetrieval(")
+        val lock = body.indexOf("services.packSearchLock.lock()")
+        assertTrue(lock >= 0)
+        assertTrue(lock < body.indexOf("LlamaSession.load("))
+        assertTrue(body.contains("after = { emptyKb?.delete(); release() })"))
+        assertTrue(body.contains("if (!handedOver) release()"))
+        assertTrue(section(services, "fun warmUpSearch() {").contains("packSearchLock.withLock {"))
+        assertTrue(section(services, "fun reloadPacks() {").contains("if (!evalHoldsPacks) openPacks?.forEach"))
     }
 
     @Test fun `the runner reads the app's Portuguese names, never the asset again`() {
