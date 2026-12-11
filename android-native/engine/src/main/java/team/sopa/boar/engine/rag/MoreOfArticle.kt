@@ -9,16 +9,20 @@ package team.sopa.boar.engine.rag
  *
  * One implementation for every answer that reads more: the chat's (StagedAnswer and AnswerPipeline take [contextFor])
  * and Deep Research's, per sub-question ([researchFor]). Reads the stores the search already has open: the knowledge
- * base (its parts and their float embeddings) and the format-1 packs (their passages and int8 vectors). [embed] is the
- * search model.
+ * base (its parts and their float embeddings) and the packs: format 1 (their passages and int8 vectors) and format 2, every
+ * Wikipedia pack since 2.2 (their passages and stored chunk_vecs; BOAR 2.3 item A: before it, S1 added nothing with them).
+ * [embed] is the search model.
  */
 class MoreOfArticle(
     private val kb: KnowledgeBase,
     private val packs: () -> List<OpenPack>,
     private val embed: (String) -> FloatArray,
+    /** The app's search model's SHA-256: a format-2 pack's stored vectors rank passages only when they're from it. */
+    private val searchModelSha256: () -> String? = { null },
 ) {
     /** One passage of an article, with its place in the article and its similarity to the question. */
-    data class Passage(val chunk: Chunk, val order: Long, val sim: Double)
+    /** [lead]: the pack marked it as the article's lead (a Wikipedia article can open with its Key facts box). */
+    data class Passage(val chunk: Chunk, val order: Long, val sim: Double, val lead: Boolean = false)
 
     /** The sources, and what S1 did: the articles, how many passages each had and how many it added. */
     data class Filled(
@@ -72,11 +76,25 @@ class MoreOfArticle(
         return filled
     }
 
-    /** Every passage of [c]'s article, in article order (the lead first): a format-1 pack's by title, else the knowledge base's document. */
+    /**
+     * Every passage of [c]'s article, in article order (the lead first): a format-1 pack's by title, a format-2 pack's by
+     * article id (in the shape the search sends them, ranked by their stored vectors when those are the question's size),
+     * else the knowledge base's document.
+     */
     fun articleOf(c: Chunk, q: FloatArray): List<Passage> {
         val pack = packOf(c)
         if (pack != null) {
-            val db = packs().filterIsInstance<OpenPack.Format1>().firstOrNull { it.id == pack.first }?.db ?: return emptyList()
+            val open = packs().firstOrNull { it.id == pack.first } ?: return emptyList()
+            if (open is OpenPack.Format2) {
+                val articleId = c.docId.substringAfterLast(":a", "").toLongOrNull() ?: return emptyList()
+                // Vectors from another search model (or an unknown one) rank nothing: every passage at 0, article order kept (CodeRabbit).
+                val ours = open.pack.hasChunkVectorsFrom(searchModelSha256())
+                return open.pack.allPassages(articleId, MAX_PASSAGES).map { (h, vec) ->
+                    Passage(Packs.packHitToChunk(open.id, h).copy(matchType = MatchType.SEMANTIC), h.chunkId,
+                        vec?.takeIf { ours && it.size == q.size }?.let { RagPure.cosineInt8(q, it) } ?: 0.0, lead = h.lead)
+                }
+            }
+            val db = (open as OpenPack.Format1).db
             return db.query(
                 """SELECT c.id, c.body, c.source, c.vec FROM chunks_fts f JOIN chunks c ON c.id = f.rowid
                    WHERE chunks_fts MATCH ? AND c.title = ? ORDER BY c.id LIMIT $MAX_PASSAGES""",
@@ -99,7 +117,7 @@ class MoreOfArticle(
         /** At most this many passages of one pack article are read. */
         const val MAX_PASSAGES = 400
 
-        /** "pack:<pack id>:<row id>" of a format-1 pack passage, else null. */
+        /** "pack:<pack id>:<row id>" of a pack passage (either format), else null. */
         fun packOf(c: Chunk): Pair<String, Long>? {
             if (!c.chunkId.startsWith("pack:")) return null
             val rest = c.chunkId.removePrefix("pack:")
@@ -117,7 +135,7 @@ class MoreOfArticle(
          */
         fun fill(base: Compress.Result, sent: Set<String>, whole: List<List<Passage>>, budget: Int): Filled {
             // Each article's queue: its lead, then the rest by similarity to the question; what D found is already in.
-            val leads = whole.map { all -> all.minByOrNull { it.order } }
+            val leads = whole.map { all -> all.firstOrNull { it.lead } ?: all.minByOrNull { it.order } }
             val queues = whole.mapIndexed { i, all ->
                 val rest = all.filter { it.chunk.chunkId !in sent }
                 val lead = leads[i]?.takeIf { it in rest }

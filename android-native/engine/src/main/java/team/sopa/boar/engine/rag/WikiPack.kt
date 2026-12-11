@@ -566,6 +566,20 @@ class WikiPack private constructor(
         return listOf(leadHit()) + picked.map { hit(articleId, it.id, it.start, it.end, it.s, "title") }
     }
 
+    /**
+     * Every passage of the article in article order, at most [max], each with its stored vector (chunk_vecs) when it has
+     * one: what "Read more sources" reads (MoreOfArticle; BOAR 2.3 item A). The lead is marked as [articlePassages] marks it.
+     */
+    fun allPassages(articleId: Long, max: Int): List<Pair<PackHit, ByteArray?>> {
+        val a = article(articleId)
+        data class Row(val id: Long, val start: Int, val end: Int)
+        val rows = db.query("SELECT id, start, end FROM chunks WHERE article_id = ? ORDER BY id LIMIT $max", listOf(articleId)) { Row(it.long(0), it.long(1).toInt(), it.long(2).toInt()) }
+        if (rows.isEmpty()) return emptyList()
+        val lead = if (a.text.startsWith("Key facts:", rows[0].start) && rows.size > 1) rows[1] else rows[0]
+        val vecs = chunkVectors(rows.map { it.id })
+        return rows.map { r -> hit(articleId, r.id, r.start, r.end, 0.0, "more", r === lead) to vecs[r.id] }
+    }
+
     /** bm25()'s ranking without reading article text; at most [perArticle] per article. */
     fun bm25Candidates(stems: List<Stem>, pool: Int = tuning.pool, prior: Double = tuning.prior, perArticle: Int = 2): List<Candidate> {
         val terms = queryTerms(stems)
