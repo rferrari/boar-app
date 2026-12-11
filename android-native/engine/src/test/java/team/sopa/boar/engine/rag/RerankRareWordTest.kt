@@ -41,6 +41,9 @@ class RerankRareWordTest {
             top.chunkId to 0.80, fountain.chunkId to 0.79)
         val got = PassageRerank.order(listOf(burj1, burj2, top, fountain, baikal1, baikal2), s, listOf("burj"))
         assertEquals(listOf(burj1, burj2, baikal1, baikal2, top, fountain).map { it.chunkId }, got.map { it.chunkId })
+        // Two rare words of the same name pick the same two passages, not four about it.
+        val both = PassageRerank.order(listOf(burj1, burj2, top, fountain, baikal1, baikal2), s, listOf("burj", "khalifa"))
+        assertEquals(listOf(burj1, burj2, baikal1, baikal2).map { it.chunkId }, both.take(4).map { it.chunkId })
     }
 
     @Test fun `each rare word moves up its own best passages`() {

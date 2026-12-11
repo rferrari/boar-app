@@ -103,7 +103,9 @@ class PassageRerank internal constructor(private val packs: List<OpenPack>, priv
             // Each rare word moves up only its best RARE_LIFT passages, so one word can't fill the top K and push the
             // question's other subject out ("Burj Khalifa … Lake Baikal", Dec 10).
             val lifted = LinkedHashSet<String>()
-            for (word in rare) ranked.filter { it.chunkId !in lifted && hasWord(it, word) }.take(RARE_LIFT).forEach { lifted += it.chunkId }
+            // Each word picks its own best, overlaps counted once: two rare words of one name ("burj", "khalifa") pick the
+            // same passages instead of four of that name (CodeRabbit).
+            for (word in rare) ranked.filter { hasWord(it, word) }.take(RARE_LIFT).forEach { lifted += it.chunkId }
             val (up, rest) = ranked.partition { it.chunkId in lifted }
             return up + rest
         }
