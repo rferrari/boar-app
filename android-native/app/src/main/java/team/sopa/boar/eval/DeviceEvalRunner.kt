@@ -418,12 +418,18 @@ class DeviceEvalRunner(
             plan?.preset?.level?.id, plan?.preset?.topics.orEmpty(), plan?.preset?.topics.orEmpty().mapNotNull { t -> topics?.get(t)?.let { t to it.version } }.toMap(),
             passes.map { it.key }, info.source, info.requestId, tweaks = info.tweaks)
         fun saveMeta(m: RunMeta) { meta = m; store.writeMeta(m); mirror(store.metaFile(runId)) }
-        saveMeta(meta)
-        // What the run ran on (RunManifest): eval-index.mjs compares only runs that match, and the conditions travel with the rows.
-        runCatching {
-            writeManifest(runId, configs, installed, passes.map { it.key }, queries.map { it.setVersion }.distinct(), retrieval, totalRam).also(::mirror)
-        }.onFailure { log("[EVAL] manifest not written: ${it.message}") }
-        listener.onStart(runId)
+        // The search (and the app's packs it holds) closes even when the run fails before its own try below.
+        try {
+            saveMeta(meta)
+            // What the run ran on (RunManifest): eval-index.mjs compares only runs that match, and the conditions travel with the rows.
+            runCatching {
+                writeManifest(runId, configs, installed, passes.map { it.key }, queries.map { it.setVersion }.distinct(), retrieval, totalRam).also(::mirror)
+            }.onFailure { log("[EVAL] manifest not written: ${it.message}") }
+            listener.onStart(runId)
+        } catch (e: Throwable) {
+            retrieval?.close()
+            throw e
+        }
         try {
             run@ for ((ci, config) in configs.withIndex()) {
                 var session: team.sopa.boar.engine.TextModel? = null

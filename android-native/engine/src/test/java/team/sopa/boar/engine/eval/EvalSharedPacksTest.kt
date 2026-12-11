@@ -37,6 +37,14 @@ class EvalSharedPacksTest {
         assertTrue(section(services, "@Synchronized fun returnPacksFromEval() {").contains("retiredPacks.forEach(::closePack)"))
     }
 
+    @Test fun `a run that fails before its own try still closes its search`() {
+        val marker = "// The search (and the app's packs it holds) closes even when the run fails before its own try below."
+        assertTrue(runner.contains(marker))
+        val guard = runner.substringAfter(marker).substringBefore("        try {\n            run@")
+        assertTrue(guard.contains("listener.onStart(runId)"))
+        assertTrue(guard.contains("retrieval?.close()\n            throw e"))
+    }
+
     @Test fun `the runner reads the app's Portuguese names, never the asset again`() {
         val body = section(runner, "private suspend fun openRetrieval(")
         assertTrue(body.contains("services.lexicon"))
