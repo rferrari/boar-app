@@ -28,7 +28,7 @@ class PackDescriptionsTest {
     fun `every pack has a v2 description in English and Portuguese`() {
         for (folder in listOf("values", "values-pt")) {
             val all = descriptions(folder)
-            assertEquals(folder, 26, all.size)
+            assertEquals(folder, 27, all.size)
             all.forEach { (id, text) -> checkRules(folder, id, text) }
         }
     }
@@ -37,7 +37,7 @@ class PackDescriptionsTest {
     fun `the catalog's pack descriptions follow the same rules`() {
         val src = File("../app/src/main/assets/boar-data/catalog.json").readText()
         val found = Regex(""""id": "([a-z0-9-]+-r2)",.*?"description": "((?:[^"\\]|\\.)*)"""", RegexOption.DOT_MATCHES_ALL).findAll(src).toList()
-        assertEquals(26, found.size)
+        assertEquals(27, found.size)
         found.forEach { checkRules("catalog", it.groupValues[1], it.groupValues[2]) }
     }
 

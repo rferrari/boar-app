@@ -83,6 +83,12 @@ class PackLicencesTest {
         assertTrue(PackLicences.licenceLinks(null).isEmpty())
     }
 
+    @Test fun `the crypto pack's sources are named, in English and Portuguese`() {
+        val json = """{"bips":{"documents":548,"licenses":{"BSD-2-Clause":208}},"eips":{"documents":3864,"licenses":{"CC0 1.0":3864}},"ethereumorg":{"documents":990,"licenses":{"MIT":990}},"selection":{"file":"crypto-en.tsv"}}"""
+        assertEquals(listOf("Bitcoin BIPs", "Ethereum EIPs and ERCs", "ethereum.org"), PackLicences.sources(json).map { it.name })
+        assertEquals(listOf("BIPs do Bitcoin", "EIPs e ERCs do Ethereum", "ethereum.org"), PackLicences.sources(json, pt = true).map { it.name })
+    }
+
     @Test fun `bad sources json reads as no sources`() {
         assertTrue(PackLicences.sources("not json").isEmpty())
         assertTrue(PackLicences.sources(null).isEmpty())

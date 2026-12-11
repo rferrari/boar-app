@@ -700,6 +700,7 @@
     <string name="packs_wiki__arts__en__topic__r2_description" formatted="false">Films, bands, books, painters and landmark buildings. The stories behind the artists you love.</string>
     <string name="packs_wiki__arts__pt__topic__r2_description" formatted="false">Musicians, writers, painters and telenovelas from Brazil and the world, plus classics by Machado de Assis and José de Alencar in full.</string>
     <string name="packs_wiki__business__en__topic__r2_description" formatted="false">How markets, inflation, banking and trade really work, and the companies and people behind them.</string>
+    <string name="packs_mixed__business__en__topic__r2_description" formatted="false">Bitcoin and Ethereum from the source. The BIPs, EIPs and ERCs that define them, ethereum.org guides and Wikipedia on crypto\'s history.</string>
     <string name="packs_wiki__business__pt__topic__r2_description" formatted="false">Inflation, the real, accounting and marketing, with the companies and business people of Brazil and Portugal.</string>
     <string name="packs_mixed__farming__en__topic__r2_description" formatted="false">Grow your own food. Crops, livestock and permaculture, with hands-on guides to small farms and keeping the harvest.</string>
     <string name="packs_mixed__food__pt__topic__r2_description" formatted="false">The flavours of Brazil and Portugal. Ingredients, dishes and nutrition, plus about 2,000 recipes to cook tonight.</string>
@@ -727,6 +728,7 @@
     <string name="packs_wiki__arts__en__topic__r2_label" formatted="false">Arts, literature &amp; music (English)</string>
     <string name="packs_wiki__arts__pt__topic__r2_label" formatted="false">Arts, literature &amp; music (Portuguese)</string>
     <string name="packs_wiki__business__en__topic__r2_label" formatted="false">Business &amp; money (English)</string>
+    <string name="packs_mixed__business__en__topic__r2_label" formatted="false">Crypto (English)</string>
     <string name="packs_wiki__business__pt__topic__r2_label" formatted="false">Business &amp; money (Portuguese)</string>
     <string name="packs_mixed__farming__en__topic__r2_label" formatted="false">Farming &amp; gardening (English)</string>
     <string name="packs_mixed__food__pt__topic__r2_label" formatted="false">Food &amp; cooking (Portuguese)</string>

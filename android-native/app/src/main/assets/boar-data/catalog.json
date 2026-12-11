@@ -350,6 +350,22 @@
       "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
     },
     {
+      "id": "mixed-business-en-topic-r2",
+      "kind": "corpus",
+      "language": "en",
+      "format": "sqlite-pack",
+      "label": "Crypto (English)",
+      "filename": "corpus/mixed-business-en-topic-r2-2026.12.sqlite",
+      "sizeBytes": 51191808,
+      "sha256": "90494a815b47dae8fee2097912af4c9cc632264f4d58eaad7eb1e021c2937643",
+      "sourceUrl": "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/mixed-business-en-topic-r2-2026.12.sqlite",
+      "fallbackUrl": "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/mixed-business-en-topic-r2-2026.12.sqlite",
+      "license": "CC BY-SA 4.0; CC0 1.0; MIT; BSD",
+      "description": "Bitcoin and Ethereum from the source. The BIPs, EIPs and ERCs that define them, ethereum.org guides and Wikipedia on crypto's history.",
+      "required": false,
+      "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
+    },
+    {
       "id": "wiki-business-pt-topic-r2",
       "kind": "corpus",
       "language": "pt",

@@ -60,6 +60,9 @@ object PackLicences {
         "usgov" to ("US government works" to "Obras do governo dos EUA"),
         "lawtext" to ("Official law texts" to "Textos oficiais de leis"),
         "reference" to ("Reference" to "Referência"),
+        "bips" to ("Bitcoin BIPs" to "BIPs do Bitcoin"),
+        "eips" to ("Ethereum EIPs and ERCs" to "EIPs e ERCs do Ethereum"),
+        "ethereumorg" to ("ethereum.org" to "ethereum.org"),
     )
 
     private val CDC = Regex("\\bCDC\\b|cdc\\.gov|Centers for Disease Control")

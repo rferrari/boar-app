@@ -78,11 +78,11 @@ class CatalogTest {
         assertTrue(SetupModel.heavyForPhone(ling, 7L * gb))
     }
 
-    @Test fun `the 20 topic packs download from the Hugging Face dataset, GitHub as the fallback, embedded with the search model`() {
+    @Test fun `the 21 topic packs download from the Hugging Face dataset, GitHub as the fallback, embedded with the search model`() {
         // adam, Dec 3: "ship all 20", downloadable from Hugging Face, not inside the APK; offered to every phone, none in setup's tiers.
         // Topic packs have caps per group of articles, set in their spec (NAMING.md: depth `topic`); the cores and Essential are not.
         val topics = catalog.corpusCatalog.filter { it.id.endsWith("-topic-r2") }
-        assertEquals(20, topics.size)
+        assertEquals(21, topics.size)
         val search = catalog.models.single { it.kind == AssetKind.EMBEDDING && it.required }
         val inTiers = catalog.tiers.flatMap { it.corpusPackIds + it.corpusPackIdsByLanguage.values.flatten() }.toSet()
         // The pack's search model is in the catalog's JSON (the app checks it against the pack's own meta).

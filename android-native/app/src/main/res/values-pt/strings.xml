@@ -699,6 +699,7 @@
     <string name="packs_wiki__arts__en__topic__r2_description" formatted="false">Filmes, bandas, livros, pintores e grandes construções. As histórias por trás dos artistas que você ama.</string>
     <string name="packs_wiki__arts__pt__topic__r2_description" formatted="false">Músicos, escritores, pintores e telenovelas do Brasil e do mundo, mais clássicos completos de Machado de Assis e José de Alencar.</string>
     <string name="packs_wiki__business__en__topic__r2_description" formatted="false">Como funcionam de verdade mercados, inflação, bancos e comércio, e as empresas e pessoas por trás deles.</string>
+    <string name="packs_mixed__business__en__topic__r2_description" formatted="false">Bitcoin e Ethereum direto da fonte. As BIPs, EIPs e ERCs que os definem, os guias do ethereum.org e a Wikipédia sobre a história das criptomoedas.</string>
     <string name="packs_wiki__business__pt__topic__r2_description" formatted="false">Inflação, o real, contabilidade e marketing, com as empresas e empresários do Brasil e de Portugal.</string>
     <string name="packs_mixed__farming__en__topic__r2_description" formatted="false">Plante sua própria comida. Lavouras, criação e permacultura, com guias práticos para pequenas roças e conservação da colheita.</string>
     <string name="packs_mixed__food__pt__topic__r2_description" formatted="false">Os sabores do Brasil e de Portugal. Ingredientes, pratos e nutrição, mais cerca de 2.000 receitas para fazer hoje.</string>
@@ -726,6 +727,7 @@
     <string name="packs_wiki__arts__en__topic__r2_label" formatted="false">Artes, literatura e música (inglês)</string>
     <string name="packs_wiki__arts__pt__topic__r2_label" formatted="false">Artes, literatura e música (português)</string>
     <string name="packs_wiki__business__en__topic__r2_label" formatted="false">Negócios e dinheiro (inglês)</string>
+    <string name="packs_mixed__business__en__topic__r2_label" formatted="false">Cripto (inglês)</string>
     <string name="packs_wiki__business__pt__topic__r2_label" formatted="false">Negócios e dinheiro (português)</string>
     <string name="packs_mixed__farming__en__topic__r2_label" formatted="false">Agricultura e jardinagem (inglês)</string>
     <string name="packs_mixed__food__pt__topic__r2_label" formatted="false">Comida e culinária (português)</string>
