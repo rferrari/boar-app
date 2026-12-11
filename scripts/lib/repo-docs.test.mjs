@@ -176,4 +176,15 @@ describe("code and addresses (CodeRabbit, second review)", () => {
     expect(t).not.toMatch(/@|mailto/);
     expect(t).toContain("Hal F");
   });
+  it("keeps an html comment written in inline code", () => {
+    expect(markdownText("Write `<!-- x -->` to hide text.")).toContain("<!-- x -->");
+  });
+  it("drops a Markdown link whose label is an e-mail address", () => {
+    const t = markdownText("Contact [s@example.org](mailto:s@example.org) or [Hal](mailto:h@example.org).");
+    expect(t).not.toMatch(/@|mailto/);
+    expect(t).toContain("Hal");
+  });
+  it("protects an indented fence, as in a list", () => {
+    expect(markdownText("- step:\n\n  ```\n  x = <value>\n  ```\n")).toContain("x = <value>");
+  });
 });

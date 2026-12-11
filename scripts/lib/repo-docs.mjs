@@ -35,13 +35,15 @@ function dropTags(t) {
 /** Plain text of Markdown: link and emphasis words kept, images, comments and HTML tags dropped, code kept as text. */
 export function markdownText(md) {
   const kept = [];
-  // A fence closes only on a line of the same character, at least as long, with nothing after it (CommonMark).
-  let t = setAside(md, /^(([`~])\2{2,})[^\n]*\n([\s\S]*?)\n\1\2*[ \t]*$/gm, (_, _f, _c, code) => `${code}\n`, kept);
-  t = t.replace(/<!--[\s\S]*?-->/g, " ");
+  // A fence closes only on a line of the same character, at least as long, with nothing after it (CommonMark); it may be
+  // indented, as in a list. Inline code too is set aside before comments go.
+  let t = setAside(md, /^[ \t]*(([`~])\2{2,})[^\n]*\n([\s\S]*?)\n[ \t]*\1\2*[ \t]*$/gm, (_, _f, _c, code) => `${code}\n`, kept);
   t = setAside(t, /`([^`\n]+)`/g, (_, code) => code, kept);
+  t = t.replace(/<!--[\s\S]*?-->/g, " ");
   t = t.replace(/[ \t]*\{#[\w-]+\}[ \t]*$/gm, "");
   t = t.replace(/!\[[^\]]*\]\([^)]*\)/g, " ");
-  t = t.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/\[([^\]]+)\]\[[^\]]*\]/g, "$1");
+  // A link to an e-mail address, or labelled with one, goes whole; any other keeps its words.
+  t = t.replace(/\[([^\]]+)\]\(([^)]*)\)/g, (_, label, href) => (/^mailto:/i.test(href) && label.includes("@") ? "" : label)).replace(/\[([^\]]+)\]\[[^\]]*\]/g, "$1");
   t = t.replace(/(\*\*|__)(.+?)\1/g, "$2").replace(/(^|[^*\w])\*([^*\n]+)\*(?=[^*\w]|$)/g, "$1$2");
   t = dropTags(t);
   return finish(t, kept);

@@ -212,7 +212,7 @@ async function openstax(job) {
 async function repo(job) {
   if (!/^[0-9a-f]{40}$/.test(job.commit ?? "")) throw new Error(`${job.shard}: commit must be a full SHA`);
   const dir = join(out, "repos", job.repo.replace("/", "__"));
-  const git = (...a) => execFileSync("git", ["-C", dir, ...a], { stdio: ["ignore", "pipe", "inherit"] }).toString();
+  const git = (...a) => execFileSync("git", ["-C", dir, ...a], { stdio: ["ignore", "pipe", "inherit"], maxBuffer: 1 << 28 }).toString(); // ls-files of a big tree passes 1 MiB
   if (!existsSync(join(dir, ".git"))) {
     mkdirSync(dir, { recursive: true });
     git("init", "-q");
