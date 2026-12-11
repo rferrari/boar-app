@@ -14,30 +14,52 @@ export function frontMatter(src) {
   return { meta, body: src.slice(m[0].length) };
 }
 
+// Code is set aside before tags are dropped and put back after: a "<" and a later ">" in code ("gas_used <= gas_limit",
+// "base_fee > 0") are comparisons, not a tag (CodeRabbit, EIP-1559's reference code).
+const KEEP = /\u0000(\d+)\u0000/g;
+function setAside(t, re, inner, kept) {
+  return t.replace(re, (...m) => `\u0000${kept.push(inner(...m)) - 1}\u0000`);
+}
+const putBack = (t, kept) => t.replace(KEEP, (_, i) => kept[Number(i)]);
+
+/** Inline tags go without a trace ("<b>bold</b>." stays "bold."); a block tag leaves a space. */
+const INLINE = /^(?:a|abbr|b|code|em|i|kbd|s|small|span|strong|sub|sup|u)$/i;
+function dropTags(t) {
+  // An address in angle brackets (<name@host>) goes too: the pack's notice says e-mail addresses are left out.
+  t = t.replace(/<[^<>\s@]+@[^<>\s]+>/g, "");
+  let prev;
+  do { prev = t; t = t.replace(/<\/?([A-Za-z][\w:-]*)(?:\s[^<>]*)?\/?>/g, (_, name) => (INLINE.test(name) ? "" : " ")); } while (t !== prev);
+  return t;
+}
+
 /** Plain text of Markdown: link and emphasis words kept, images, comments and HTML tags dropped, code kept as text. */
 export function markdownText(md) {
-  let t = md.replace(/<!--[\s\S]*?-->/g, " ").replace(/[ \t]*\{#[\w-]+\}[ \t]*$/gm, "");
+  const kept = [];
+  let t = md.replace(/<!--[\s\S]*?-->/g, " ");
+  t = setAside(t, /```[^\n]*\n([\s\S]*?)```/g, (_, code) => code, kept);
+  t = setAside(t, /`([^`\n]+)`/g, (_, code) => code, kept);
+  t = t.replace(/[ \t]*\{#[\w-]+\}[ \t]*$/gm, "");
   t = t.replace(/!\[[^\]]*\]\([^)]*\)/g, " ");
   t = t.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/\[([^\]]+)\]\[[^\]]*\]/g, "$1");
-  t = t.replace(/```[^\n]*\n([\s\S]*?)```/g, "$1");
-  t = t.replace(/`([^`]+)`/g, "$1");
   t = t.replace(/(\*\*|__)(.+?)\1/g, "$2").replace(/(^|[^*\w])\*([^*\n]+)\*(?=[^*\w]|$)/g, "$1$2");
-  let prev;
-  do { prev = t; t = t.replace(/<[^<>]*>/g, " "); } while (t !== prev);
+  t = dropTags(t);
   t = t.replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+  t = putBack(t, kept);
   return t.split("\n").map((l) => l.replace(/[ \t]+/g, " ").trimEnd()).join("\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 
 /** Plain text of MediaWiki markup (BIPs): headings as ##, links to their words, bold/italic marks and tags dropped. */
 export function mediawikiText(src) {
+  const kept = [];
   let t = src.replace(/<!--[\s\S]*?-->/g, " ");
+  t = setAside(t, /<(source|syntaxhighlight|pre|code)\b[^>]*>([\s\S]*?)<\/\1>/gi, (_, _tag, code) => code, kept);
   t = t.replace(/^(={2,6})\s*(.*?)\s*\1\s*$/gm, (_, eq, h) => `\n${"#".repeat(Math.max(2, eq.length - 1))} ${h}\n`);
   t = t.replace(/\[\[(?:[^\]|]*\|)?([^\]]+)\]\]/g, "$1");
   t = t.replace(/\[(?:https?:)?\/\/\S+\s+([^\]]+)\]/g, "$1").replace(/\[(?:https?:)?\/\/(\S+)\]/g, "$1");
   t = t.replace(/'{2,5}/g, "");
-  let prev;
-  do { prev = t; t = t.replace(/<[^<>]*>/g, " "); } while (t !== prev);
+  t = dropTags(t);
   t = t.replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+  t = putBack(t, kept);
   return t.split("\n").map((l) => l.replace(/[ \t]+/g, " ").trimEnd()).join("\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 
@@ -64,20 +86,25 @@ const BIP_LICENSES = { "CC0-1.0": "CC0 1.0", PD: "Public domain", "BSD-2-Clause"
 
 /** A BIP (.mediawiki or .md) → { number, title, text, license }, or null when its licence isn't in [BIP_LICENSES]. */
 export function bipDocument(src, { url }) {
-  const pre = src.match(/<pre>([\s\S]*?)<\/pre>/)?.[1] ?? frontMatter(src).meta;
+  // The preamble: <pre> (MediaWiki), a leading fenced block (Markdown BIPs, such as BIP 3), or front matter.
+  const fence = src.match(/^\s*```[^\n]*\n([\s\S]*?)\n```[ \t]*\n?/);
+  const pre = src.match(/<pre>([\s\S]*?)<\/pre>/)?.[1] ?? fence?.[1] ?? frontMatter(src).meta;
   const field = (k) => (typeof pre === "string" ? pre.match(new RegExp(`^\\s*${k}:\\s*(.+)$`, "mi"))?.[1]?.trim() : pre[k.toLowerCase()]);
   const number = Number(field("BIP"));
   const lic = field("License")?.split(/\s+/)[0];
   if (!number || !lic || !BIP_LICENSES[lic]) return null;
+  // BIP 2 lets the code carry its own licence (License-Code): one of its alternatives must be allowed here too.
+  const code = field("License-Code");
+  if (code && !code.split(/\s+OR\s+/i).some((c) => BIP_LICENSES[c.trim()])) return null;
   const head = tag(field("Status"), field("Created") ?? field("Assigned"));
   const title = `BIP-${number}: ${field("Title")}${head ? ` (${head})` : ""}`;
   // The copyright holders (BSD and MIT keep their notice with the text): the Authors (or older Author) field, every
   // continuation line, names only.
   const authorBlock = typeof pre === "string" ? pre.match(/^\s*Authors?:\s*([\s\S]*?)(?=^\s*[A-Z][\w-]*:)/m)?.[1] : pre.authors ?? pre.author;
   const authors = (authorBlock ?? "").split(/\n|,/).map((x) => x.replace(/<[^>]*>|\([^)]*\)/g, "").trim()).filter(Boolean);
-  const body = src.replace(/<pre>[\s\S]*?<\/pre>/, "").replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "");
+  const body = (fence ? src.slice(fence[0].length) : src).replace(/<pre>[\s\S]*?<\/pre>/, "").replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "");
   const text = /\.md$/.test(url) ? markdownText(body) : mediawikiText(body);
-  return { number, title, text: `# ${title}\n\n${authors.length ? `Authors: ${authors.join(", ")}\n\n` : ""}${text}`, url, license: BIP_LICENSES[lic] };
+  return { number, title, text: `# ${title}\n\n${authors.length ? `Authors: ${authors.join(", ")}\n\n` : ""}${text}`, url, license: `${BIP_LICENSES[lic]}${code ? `; code: ${code}` : ""}` };
 }
 
 /** An ethereum.org content page (Markdown, English only) → { title, text, license }, or null. */

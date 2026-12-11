@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { bipDocument, eipDocument, ethOrgDocument, markdownText } from "./repo-docs.mjs";
+import { bipDocument, eipDocument, ethOrgDocument, markdownText, mediawikiText } from "./repo-docs.mjs";
 
 const eip = `---
 eip: 7805
@@ -118,5 +118,42 @@ describe("ethOrgDocument", () => {
 
   it("skips a page that isn't English", () => {
     expect(ethOrgDocument(`---\ntitle: Prova\nlang: it\n---\n\ntesto`, { url: "u" })).toBeNull();
+  });
+
+  it("keeps comparisons in code: a < and a later > are not a tag (CodeRabbit, EIP-1559)", () => {
+    const md = "Text <b>bold</b>.\n\n```python\nassert gas_used <= gas_limit\nassert base_fee > 0\n```\n\nInline `a < b` and `c > d`.";
+    const t = markdownText(md);
+    expect(t).toContain("assert gas_used <= gas_limit\nassert base_fee > 0");
+    expect(t).toContain("a < b and c > d");
+    expect(t).toContain("Text bold.");
+  });
+
+  it("leaves e-mail addresses in angle brackets out", () => {
+    expect(markdownText("Ask Alice <alice@example.org> first.")).toBe("Ask Alice first.");
+    expect(mediawikiText("Ask Bob <bob@example.org>.")).toBe("Ask Bob .");
+  });
+
+  it("keeps comparisons in a MediaWiki code block", () => {
+    const t = mediawikiText("<source lang=\"cpp\">\nif (a < b && c > d) return;\n</source>\nDone <ref>x</ref>.");
+    expect(t).toContain("if (a < b && c > d) return;");
+    expect(t).not.toContain("<source");
+  });
+
+  it("reads a Markdown BIP whose preamble is a fenced block (BIP 3)", () => {
+    const md = "```\n  BIP: 3\n  Title: Updated BIP Process\n  Authors: Murch <murch@murch.one>\n  Status: Deployed\n  Type: Process\n  Assigned: 2025-01-09\n  License: BSD-2-Clause\n  Version: 1.4.0\n```\n\n## Abstract\n\nThis BIP updates the process.\n";
+    const d = bipDocument(md, { url: "https://github.com/bitcoin/bips/blob/x/bip-0003.md" });
+    expect(d).not.toBeNull();
+    expect(d.title).toBe("BIP-3: Updated BIP Process (Deployed, 2025-01)");
+    expect(d.license).toBe("BSD-2-Clause");
+    expect(d.text).toContain("Authors: Murch");
+    expect(d.text).not.toContain("murch@");
+    expect(d.text).toContain("This BIP updates the process.");
+    expect(d.text).not.toContain("License: BSD");
+  });
+
+  it("names a BIP's code licence, and refuses code under a licence not allowed here", () => {
+    const pre = (code) => `<pre>\n  BIP: 340\n  Title: Schnorr\n  Author: P <p@x>\n  Status: Final\n  Created: 2020-01-19\n  License: BSD-2-Clause\n  License-Code: ${code}\n</pre>\n\nText.`;
+    expect(bipDocument(pre("BSD-2-Clause OR MIT OR CC0-1.0"), { url: "u.mediawiki" }).license).toBe("BSD-2-Clause; code: BSD-2-Clause OR MIT OR CC0-1.0");
+    expect(bipDocument(pre("GPL-3.0"), { url: "u.mediawiki" })).toBeNull();
   });
 });
