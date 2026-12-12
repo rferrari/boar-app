@@ -32,7 +32,11 @@ class EvalSharedPacksTest {
         val take = body.indexOf("services.takePacksForEval()")
         assertTrue(take in 0 until body.indexOf("services.sharedWikiPack(f, sha)"))
         assertTrue(body.contains("after = { emptyKb?.delete(); services.returnPacksFromEval() })"))
-        assertTrue(body.contains("if (!handedOver) services.returnPacksFromEval()"))
+        val failed = body.substringAfter("if (!handedOver) {")
+        assertTrue(failed.contains("closeables.forEach { runCatching { it.close() } }"))
+        assertTrue(failed.contains("embedderOpened?.let { runCatching { it.close() } }"))
+        assertTrue(failed.contains("services.returnPacksFromEval()"))
+        assertTrue(body.contains("runCatching { services.sharedWikiPack(f, sha) }.getOrNull()"))
         assertTrue(section(services, "fun reloadPacks() {").contains("if (evalLeases > 0) openPacks?.let { retiredPacks += it }"))
         assertTrue(section(services, "@Synchronized fun returnPacksFromEval() {").contains("retiredPacks.forEach(::closePack)"))
     }
@@ -49,6 +53,12 @@ class EvalSharedPacksTest {
         val body = section(runner, "private suspend fun openRetrieval(")
         assertTrue(body.contains("services.lexicon"))
         assertFalse(body.contains("assets.open(\"lexicon/pt-en.json\")"))
+    }
+
+    @Test fun `a failed read of the Portuguese names is tried again, not kept as no names`() {
+        assertTrue(services.contains("@Volatile private var loadedLexicon: Map<String, String>? = null"))
+        assertTrue(services.contains(".getOrNull()?.also { loadedLexicon = it } ?: emptyMap()"))
+        assertFalse(services.contains("val lexicon: Map<String, String> by lazy"))
     }
 
     @Test fun `the app shares a pack only when it was opened for the same search model`() {

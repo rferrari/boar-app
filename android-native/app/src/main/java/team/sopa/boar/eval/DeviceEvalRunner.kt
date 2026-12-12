@@ -775,23 +775,26 @@ class DeviceEvalRunner(
         val services = team.sopa.boar.app.BoarServices.get(context)
         services.takePacksForEval()
         var handedOver = false
+        // What this search opened, closed below if it fails before the run gets it.
+        var embedderOpened: LlamaSession? = null
+        val closeables = mutableListOf<AutoCloseable>()
         try {
         val dbFile = File(files, "SQLite/aoair_knowledge.db")
         // Release builds: the app's search model and the catalog's hash, as before (searchModel's switch is debug-only).
         val (embFile, sha) = model ?: searchModel
         if ((search.knowledgeBase && !dbFile.isFile) || !embFile.isFile) { log("[EVAL] no knowledge base or embedding model: answers without retrieval"); return null }
         val loadStart = System.nanoTime()
-        val embedder = LlamaSession.load(embFile.absolutePath, EngineParams(nCtx = EmbedBench.N_CTX, threads = threads, embeddings = true)) ?: return null
+        val embedder = LlamaSession.load(embFile.absolutePath, EngineParams(nCtx = EmbedBench.N_CTX, threads = threads, embeddings = true))?.also { embedderOpened = it } ?: return null
         val embedderLoadMs = (System.nanoTime() - loadStart) / 1e6
         // Debug, "knowledgeBase": false: an empty knowledge base in the cache (its schema only), deleted after the run.
         val emptyKb = if (search.knowledgeBase) null else File(context.cacheDir, "bench-empty-kb.sqlite").also { it.delete() }
-        val kbDb = NativeSqlite.open((emptyKb ?: dbFile).absolutePath)
-        val closeables = mutableListOf<AutoCloseable>(kbDb)
+        val kbDb = NativeSqlite.open((emptyKb ?: dbFile).absolutePath).also { closeables += it }
         // Local pack files in name order (knowledgePacks lists catalog packs first; same files, by name).
         val packs = File(files, "corpus").listFiles { f -> f.name.endsWith(".sqlite") }.orEmpty().sortedBy { it.name }
             .filter { f -> search.packs == null || f.name.removeSuffix(".sqlite") in search.packs }.mapNotNull { f ->
             val id = "local-${f.name.removeSuffix(".sqlite")}"
-            services.sharedWikiPack(f, sha)?.let { return@mapNotNull OpenPack.Format2(id, it) }
+            // The app's open copy; a failed lookup opens the pack here instead.
+            runCatching { services.sharedWikiPack(f, sha) }.getOrNull()?.let { return@mapNotNull OpenPack.Format2(id, it) }
             runCatching {
                 val db = NativeSqlite.open(f.absolutePath, readOnly = true)
                 val meta = db.query("SELECT key, value FROM meta") { it.string(0)!! to (it.string(1) ?: "") }.toMap()
@@ -823,7 +826,11 @@ class DeviceEvalRunner(
             packs, probe, search, embedderLoadMs, embFile.relativeTo(files).path, sha, embed, after = { emptyKb?.delete(); services.returnPacksFromEval() })
             .also { handedOver = true }
         } finally {
-            if (!handedOver) services.returnPacksFromEval()
+            if (!handedOver) {
+                closeables.forEach { runCatching { it.close() } }
+                embedderOpened?.let { runCatching { it.close() } }
+                services.returnPacksFromEval()
+            }
         }
     }
 

@@ -139,10 +139,17 @@ class BoarServices private constructor(private val context: Context) {
 
     private fun asset(path: String) = context.assets.open(path).bufferedReader().use { it.readText() }
 
-    /** Portuguese article names for PT questions (assets/lexicon/pt-en.json), loaded on first use. */
-    val lexicon: Map<String, String> by lazy {
-        runCatching { Json.parseToJsonElement(asset("lexicon/pt-en.json")).jsonObject.mapValues { it.value.jsonPrimitive.content } }.getOrDefault(emptyMap())
+    @Volatile private var loadedLexicon: Map<String, String>? = null
+
+    /**
+     * Portuguese article names for PT questions (assets/lexicon/pt-en.json), loaded on first use and kept once loaded.
+     * A failed read gives no names for that search and is tried again on the next, not kept as an empty list.
+     */
+    val lexicon: Map<String, String> get() = loadedLexicon ?: synchronized(lexiconLock) {
+        loadedLexicon ?: runCatching { Json.parseToJsonElement(asset("lexicon/pt-en.json")).jsonObject.mapValues { it.value.jsonPrimitive.content } }
+            .getOrNull()?.also { loadedLexicon = it } ?: emptyMap()
     }
+    private val lexiconLock = Any()
 
     /** Where [asset] is on the phone: under the app's files, or its [CatalogAsset.externalPath] (placed over USB). */
     fun fileOf(asset: CatalogAsset) = asset.externalPath?.let(::File) ?: File(files, asset.filename)
