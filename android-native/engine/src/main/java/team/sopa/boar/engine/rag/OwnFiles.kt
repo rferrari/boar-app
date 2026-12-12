@@ -132,6 +132,13 @@ object OwnFiles {
     }
 
     /** A card is there to find its file: once a part of the same file is among the passages, it only repeats it. */
+    /**
+     * [found] with [part] in the last of its [topK] places (after them all when there are fewer). What the search keeps past
+     * [topK] (an action question's lay sources) stays.
+     */
+    fun withPlace(found: List<Chunk>, part: Chunk, topK: Int): List<Chunk> =
+        if (found.size < topK) found + part else found.take(topK - 1) + part + found.drop(topK)
+
     fun dropCoveredCards(chunks: List<Chunk>): List<Chunk> {
         val withPart = chunks.filter { !isCard(it) }.map { it.docId }.toHashSet()
         return chunks.filter { !isCard(it) || it.docId !in withPart }

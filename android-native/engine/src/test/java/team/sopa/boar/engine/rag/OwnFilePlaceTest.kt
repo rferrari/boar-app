@@ -51,6 +51,24 @@ class OwnFilePlaceTest {
         assertEquals(1, found.count { it.collectionId != null })
     }
 
+    @Test fun `files' cards closer to the question don't keep the text part out`() {
+        val kb = kb(0.83).apply {
+            (1..3).forEach { i ->
+                createCollection("custom-${i + 1}-f$i", "f$i", "f$i.pdf", 1, 1, 1_000, now = 1)
+                insertChunk(Chunk("custom-${i + 1}-f$i-doc0${OwnFiles.CARD_SUFFIX}", "custom-${i + 1}-f$i-doc0", "f$i (about this file)", "A file.", collectionId = "custom-${i + 1}-f$i"), at(0.99 - i * 0.01))
+            }
+        }
+        val found = retriever(kb, SearchModelFloors.GRANITE_R2).retrieve(question, 4, questionVec)
+        assertTrue(found.map { it.chunkId }.toString(), found.any { it.chunkId == "custom-1-labs-doc0-c0" })
+    }
+
+    @Test fun `the file part takes one place only, and what the search keeps past the places stays`() {
+        fun c(id: String) = Chunk(id, id, id, id)
+        val part = c("own")
+        assertEquals(listOf("a", "b", "c", "own", "lay1", "lay2"), OwnFiles.withPlace(listOf("a", "b", "c", "d", "lay1", "lay2").map(::c), part, 4).map { it.chunkId })
+        assertEquals(listOf("a", "b", "own"), OwnFiles.withPlace(listOf("a", "b").map(::c), part, 4).map { it.chunkId })
+    }
+
     @Test fun `a file's meaning hit says which collection it came from`() {
         val hits = kb(0.83).semanticSearch(questionVec, 10, 0.5, ownOnly = true)
         assertEquals(listOf("custom-1-labs"), hits.map { it.collectionId })

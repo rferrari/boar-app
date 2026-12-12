@@ -113,9 +113,11 @@ class Retriever(
      */
     private fun withOwnFilePlace(run: SearchRun, query: String, found: List<Chunk>, topK: Int): List<Chunk> {
         val floor = floors.ownFilePlace ?: return found
-        if (topK <= 0 || found.any { it.collectionId != null }) return found
-        val best = run.semantic(query, run.vec(query), OWN_FILE_CANDIDATES, floor, true).firstOrNull { !OwnFiles.isCard(it) } ?: return found
-        return found.take(topK - 1) + best
+        if (topK <= 0 || found.any { it.collectionId != null && !OwnFiles.isCard(it) }) return found
+        // Each file has a card (OwnFiles.card), which can be closer to the question than any of its parts: read past them all.
+        val cards = runCatching { kb.ownFiles().size }.getOrDefault(0)
+        val best = run.semantic(query, run.vec(query), cards + 1, floor, true).firstOrNull { !OwnFiles.isCard(it) } ?: return found
+        return OwnFiles.withPlace(found, best, topK)
     }
 
     /**
@@ -281,8 +283,6 @@ class Retriever(
         const val SELF_CANDIDATES = 1000
         /** A self-question's BOAR passages: the pinned sections (what BOAR is, the plugins, how to turn them on) and the search's best. */
         const val SELF_MAX = 5
-        /** The user's files' best meaning hits read for the place an answer keeps for them (a file's card is skipped). */
-        private const val OWN_FILE_CANDIDATES = 3
         private val DISAMBIG_TITLE = Regex("(?i)\\(disambiguation\\)\\z")
         private val REFERS = Regex("(?i)${Js.B0}may (also )?refer to${Js.B1}")
 
