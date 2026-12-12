@@ -107,7 +107,7 @@ class Retriever(
 
     /**
      * An imported file in every style: the best part of the user's files at the search model's
-     * [SearchModelFloors.ownFilePlace] or more takes the place of a weaker part of the same import in [found], else the last of the
+     * [SearchModelFloors.ownFilePlace] or more (one with the question's words first) takes the place of a weaker part of the same import in [found], else the last of the
      * [topK] places. Library articles the question
      * names took all of them, so "What was my LDL cholesterol?" never reached the blood test that held it (12 Dec,
      * OwnFilesProbe). Before NothingRelevant, so a word only the file has doesn't decline the question.
@@ -117,7 +117,11 @@ class Retriever(
         if (topK <= 0) return found
         // Each file has a card (OwnFiles.card), which can be closer to the question than any of its parts: read past them all.
         val cards = runCatching { kb.ownFiles().size }.getOrDefault(0)
-        val best = run.semantic(query, run.vec(query), cards + 1, floor, true).firstOrNull { !OwnFiles.isCard(it) } ?: return found
+        val vec = run.vec(query)
+        // A part that has the question's words goes first, when it is close enough too: the trip's opening (0.890) was
+        // closer by meaning than the part with the flight number (0.859), which the keyword search found (12 Dec).
+        val best = run.lexical(query, vec, cards + 1, true).firstOrNull { !OwnFiles.isCard(it) && (it.similarity ?: 0.0) >= floor }
+            ?: run.semantic(query, vec, cards + 1, floor, true).firstOrNull { !OwnFiles.isCard(it) } ?: return found
         if (found.any { it.chunkId == best.chunkId }) return found
         // Its file's card leaves: the part covers it (dropCoveredCards), and one file doesn't take two places.
         val rest = found.filterNot { OwnFiles.isCard(it) && it.docId == best.docId }

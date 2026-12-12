@@ -82,6 +82,16 @@ class OwnFilePlaceTest {
         assertEquals(4, found.size)
     }
 
+    @Test fun `a part with the question's words goes before a closer part without them`() {
+        // "What is our flight number to Lisbon?" (OwnFilesProbe): the trip's opening (0.890) was closer by meaning than the
+        // part with the flight (0.859), which only the keyword search found.
+        val kb = kb(0.90).apply {
+            insertChunk(Chunk("custom-1-labs-doc1-c0", "custom-1-labs-doc1", "blood-test (part 2/2)", "My cholesterol result: LDL 162.", collectionId = "custom-1-labs"), at(0.85))
+        }
+        val found = retriever(kb, SearchModelFloors.GRANITE_R2).retrieve(question, 4, questionVec)
+        assertTrue(found.map { it.chunkId }.toString(), found.any { it.chunkId == "custom-1-labs-doc1-c0" })
+    }
+
     @Test fun `the file part takes one place only, and what the search keeps past the places stays`() {
         fun c(id: String) = Chunk(id, id, id, id)
         val part = c("own")
