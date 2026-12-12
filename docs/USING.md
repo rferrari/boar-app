@@ -71,7 +71,7 @@ Deep Research is for big questions. Turn it on from the style button in the chat
 - Small talk ("hi", "thanks") never starts a Deep Research.
 - On a phone with 12 GB of memory and a context of at least 4,096 tokens, each smaller question reads more of its top articles
   (the same reading more, S1-1000, up to about 1,000 tokens per smaller question),
-  whatever the Settings switch. On smaller phones it reads what it did before.
+  in every style. On smaller phones it reads what it did before.
 
 ## Ask BOAR instead
 
