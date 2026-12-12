@@ -85,7 +85,7 @@ class Retriever(
                     ?: return nothingRelevant(query, withOwnFilePlace(run, query, OwnFiles.dropCoveredCards(retrieveAll(run, query, topK, queryVec, includeWikiPacks, params)), topK), includeWikiPacks, run)
                 val pool = OwnFiles.dropCoveredCards(retrieveAll(run, query, maxOf(PassageRerank.POOL, topK), queryVec, includeWikiPacks, params))
                 val qv = run.vec(query)
-                return nothingRelevant(query, withOwnFilePlace(run, query, SearchTiming.time("rerank") { rerank.rerank(pool, qv, topK, query) }, topK), includeWikiPacks, run)
+                return nothingRelevant(query, withOwnFilePlace(run, query, SearchTiming.time("rerank") { Comparison.keepBothSides(query, rerank.rerank(pool, qv, topK, query), pool) }, topK), includeWikiPacks, run)
             }
             val vec = run.vec(query)
             val lang = if (team.sopa.boar.engine.answer.AnswerLanguage.of(query) == team.sopa.boar.engine.answer.AnswerLanguage.Lang.PT) "pt" else "en"
@@ -178,7 +178,9 @@ class Retriever(
             .let { order?.questionLanguageFirst(it) ?: it }
         fun byId(c: Chunk) = ids.any { Identifiers.titleHasIdentifier(c.title, it) }
         // At most 2 passages of one article, across packs: the named article from every pack filled the pool (Dec 8).
-        return PassageRerank.capPerArticle(Dedupe.dedupeArticleCopies(merged.filter(::byId) + merged.filterNot(::byId)), topK) { order?.otherLanguage(it) == true }
+        val capped = PassageRerank.capPerArticle(Dedupe.dedupeArticleCopies(merged.filter(::byId) + merged.filterNot(::byId)), topK) { order?.otherLanguage(it) == true }
+        // BOAR-168: the English names lead the merge, so a side only the question's own words found can fall past the cut.
+        return Comparison.keepBothSides(query, capped, main)
     }
 
     private fun retrieveOne(

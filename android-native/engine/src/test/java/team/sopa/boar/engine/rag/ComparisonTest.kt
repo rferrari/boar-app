@@ -66,4 +66,36 @@ class ComparisonTest {
         )
         assertEquals(Compress.compress(q, found, tokenBudget = Compress.FAST_LOOKUP_TOKENS), Compress.forAnswer(q, found, "lookup"))
     }
+
+    // BOAR-168 item 1 (Biel): "Diferença entre leão e tigre" sent Leão-asiático, Leão and Leão. The Portuguese pack found
+    // Tigre first, by its title; the English names' search ("Lion Tiger", which matches the same Portuguese pack by
+    // meaning) led the merge and the cut to the search's places dropped it.
+    private val leaoTigre = listOf(
+        chunk("l1", "Leão-asiático", "O leão asiático vive na Índia."),
+        chunk("l2", "Leão", "O leão é um grande felino da África."),
+        chunk("p1", "Panthera", "Panthera é o gênero dos grandes felinos."),
+        chunk("l3", "Leão", "O leão vive em grupos."),
+    )
+    private val tigre = chunk("t1", "Tigre", "O tigre é o maior felino do mundo.")
+
+    @Test fun `a side the cut dropped comes back in place of a second passage of the other side`() {
+        val kept = Comparison.keepBothSides("Diferença entre leão e tigre", leaoTigre, leaoTigre + tigre)
+        assertEquals(listOf("l1", "l2", "p1", "t1"), kept.map { it.chunkId })
+    }
+
+    @Test fun `both sides already there, another question, or no passage of the side, nothing changes`() {
+        val both = listOf(leaoTigre[1], tigre, leaoTigre[3])
+        assertEquals(both, Comparison.keepBothSides("Diferença entre leão e tigre", both, both + leaoTigre))
+        assertEquals(leaoTigre, Comparison.keepBothSides("Fale sobre o leão", leaoTigre, leaoTigre + tigre))
+        assertEquals(leaoTigre, Comparison.keepBothSides("Diferença entre leão e tigre", leaoTigre, leaoTigre))
+    }
+
+    @Test fun `the Portuguese search keeps both sides after the English names' merge`() {
+        val src = java.io.File("src/main/java/team/sopa/boar/engine/rag/Retriever.kt").readText()
+        assertTrue(src.contains("private fun retrieveAll("))
+        val all = src.substringAfter("private fun retrieveAll(").substringBefore("private fun retrieveOne(")
+        assertTrue(all.contains("Comparison.keepBothSides(query,"))
+        // The passage rerank cuts its pool by meaning again: the guarantee holds after it too.
+        assertTrue(src.contains("Comparison.keepBothSides(query, rerank.rerank(pool, qv, topK, query), pool)"))
+    }
 }
