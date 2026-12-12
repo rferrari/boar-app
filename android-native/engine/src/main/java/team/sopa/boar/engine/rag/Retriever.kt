@@ -106,19 +106,27 @@ class Retriever(
     }
 
     /**
-     * An imported file in every style: when none of [found] is a part of the user's files, their best part at the search
-     * model's [SearchModelFloors.ownFilePlace] or more takes the last of the [topK] places. Library articles the question
+     * An imported file in every style: the best part of the user's files at the search model's
+     * [SearchModelFloors.ownFilePlace] or more takes the place of a weaker part of the same import in [found], else the last of the
+     * [topK] places. Library articles the question
      * names took all of them, so "What was my LDL cholesterol?" never reached the blood test that held it (12 Dec,
      * OwnFilesProbe). Before NothingRelevant, so a word only the file has doesn't decline the question.
      */
     private fun withOwnFilePlace(run: SearchRun, query: String, found: List<Chunk>, topK: Int): List<Chunk> {
         val floor = floors.ownFilePlace ?: return found
-        if (topK <= 0 || found.any { it.collectionId != null && !OwnFiles.isCard(it) }) return found
+        if (topK <= 0) return found
         // Each file has a card (OwnFiles.card), which can be closer to the question than any of its parts: read past them all.
         val cards = runCatching { kb.ownFiles().size }.getOrDefault(0)
         val best = run.semantic(query, run.vec(query), cards + 1, floor, true).firstOrNull { !OwnFiles.isCard(it) } ?: return found
+        if (found.any { it.chunkId == best.chunkId }) return found
         // Its file's card leaves: the part covers it (dropCoveredCards), and one file doesn't take two places.
-        return OwnFiles.withPlace(found.filterNot { OwnFiles.isCard(it) && it.docId == best.docId }, best, topK)
+        val rest = found.filterNot { OwnFiles.isCard(it) && it.docId == best.docId }
+        // A weaker part of the same import already in the places gives its place to the best one: part 1 of a trip came in by
+        // the usual search and kept part 2, the flight number, out (OwnFilesProbe, 12 Dec). Another import's part, which the
+        // question's own words may have brought, stays.
+        val weaker = rest.indexOfLast { it.collectionId == best.collectionId && !OwnFiles.isCard(it) }
+        if (weaker >= 0) return rest.toMutableList().also { it[weaker] = best }
+        return OwnFiles.withPlace(rest, best, topK)
     }
 
     /**
