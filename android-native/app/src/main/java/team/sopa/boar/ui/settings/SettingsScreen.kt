@@ -112,28 +112,13 @@ fun SettingsScreen(services: BoarServices, prefs: DisplayPrefs, onPin: (String) 
             Section(t("native.settings.chats"), team.sopa.boar.R.drawable.ic_settings_memory, summary = {
                 if (s.maxSavedSessions <= 0) t("native.settings.summary.memoryAll") else t("native.settings.summary.memory", "max" to s.maxSavedSessions)
             }) {
-                // Haptics and the live speed are about the chat while BOAR answers: here, not in Display & theme (adam, Dec 3).
-                var haptics by remember { mutableStateOf(s.hapticsEnabled) }
-                SwitchRow(t("interfaceSettings.hapticFeedbackLabel"), t("native.interfaceSettings.hapticFeedbackValue"), haptics) { haptics = it; s.hapticsEnabled = it }
-                // The live tok/s while BOAR answers, off by default (adam, 16 Nov).
-                var speed by remember { mutableStateOf(s.showLiveSpeed) }
-                SwitchRow(t("native.settings.liveSpeed"), t("native.settings.liveSpeedNote"), speed) { speed = it; s.showLiveSpeed = it }
-                // Read more sources (adam, 1 Dec), only on a phone that qualifies (12 GB, SearchArm.qualifies): S1-1000 in the chat.
-                // Off by default; Deep Research reads more there anyway. In Chats since Dec 6 (adam): no Answers section.
-                if (team.sopa.boar.engine.answer.SearchArm.qualifies(services.totalRamBytes)) {
-                    var readMore by remember { mutableStateOf(s.readMoreSources) }
-                    SwitchRow(t("native.settings.readMoreSources"), t("native.settings.readMoreSourcesNote"), readMore) { readMore = it; s.readMoreSources = it }
-                }
+                // adam, 12 Dec: the two choices first (Creativity, then Chats to keep), the switches after, Delete last.
                 // Creativity (adam, Dec 8): the answers' temperature, Balanced by default (AnswerTemperature).
                 var creativity by remember { mutableStateOf(team.sopa.boar.engine.answer.AnswerTemperature.Level.of(s.answerCreativity).id) }
                 ValueRow(t("native.settings.creativity"), t("native.settings.creativityNote"),
                     team.sopa.boar.engine.answer.AnswerTemperature.Level.entries.map { it.id to t("native.settings.creativity_${it.id}") }, creativity) {
                     creativity = it; s.answerCreativity = it
                 }
-                var auto by remember { mutableStateOf(s.autoSummarize) }
-                SwitchRow(t("memorySettings.autoSummarizeLabel"), t("memorySettings.autoSummarizeValue"), auto) { auto = it; s.autoSummarize = it }
-                var titles by remember { mutableStateOf(s.autoGenerateTitles) }
-                SwitchRow(t("memorySettings.autoTitlesLabel"), t("memorySettings.autoTitlesValue"), titles) { titles = it; s.autoGenerateTitles = it }
                 // No "Ask before deleting a chat" since Nov 12: deleting has Undo instead. Turns before summarising: Device setup.
                 var max by remember { mutableStateOf(s.maxSavedSessions) }
                 // A limit under the chats there are asks first, naming the oldest (validator R-A4; adam, Nov 15: "ok").
@@ -158,6 +143,16 @@ fun SettingsScreen(services: BoarServices, prefs: DisplayPrefs, onPin: (String) 
                         }) { Text(t("native.settings.lower.delete"), color = Boar.colors.crimson400) } },
                         containerColor = Boar.colors.bgCard, titleContentColor = Boar.colors.textHeading, textContentColor = Boar.colors.textSecondary)
                 }
+                // Haptics and the live speed are about the chat while BOAR answers: here, not in Display & theme (adam, Dec 3).
+                var haptics by remember { mutableStateOf(s.hapticsEnabled) }
+                SwitchRow(t("interfaceSettings.hapticFeedbackLabel"), t("native.interfaceSettings.hapticFeedbackValue"), haptics) { haptics = it; s.hapticsEnabled = it }
+                // The live tok/s while BOAR answers, off by default (adam, 16 Nov).
+                var speed by remember { mutableStateOf(s.showLiveSpeed) }
+                SwitchRow(t("native.settings.liveSpeed"), t("native.settings.liveSpeedNote"), speed) { speed = it; s.showLiveSpeed = it }
+                var auto by remember { mutableStateOf(s.autoSummarize) }
+                SwitchRow(t("memorySettings.autoSummarizeLabel"), t("memorySettings.autoSummarizeValue"), auto) { auto = it; s.autoSummarize = it }
+                var titles by remember { mutableStateOf(s.autoGenerateTitles) }
+                SwitchRow(t("memorySettings.autoTitlesLabel"), t("memorySettings.autoTitlesValue"), titles) { titles = it; s.autoGenerateTitles = it }
                 ClearChats(services)
             }
             SecuritySection(services, onPin)
@@ -205,7 +200,8 @@ private fun PluginsSection(onOpen: (String) -> Unit) {
     Section(t("native.settings.plugins"), team.sopa.boar.R.drawable.ic_settings_experimental) {
         // The Boar Labs switch, its note adam's line ("Extra tools in the menu and under answers…"), then (when on) restart after a crash, the waiting animation and the storage limit.
         team.sopa.boar.labs.LabHooks.SettingsRow()
-        if (team.sopa.boar.labs.LabPrefs.labsOn) LinkButton(t("native.labs.openList")) { onOpen("labs") }
+        // A row with Open, as the other rows that lead to a page (adam, 12 Dec).
+        if (team.sopa.boar.labs.LabPrefs.labsOn) SettingRow(t("native.labs.manage")) { RowButton(t("native.settings.open")) { onOpen("labs") } }
     }
 }
 
@@ -216,13 +212,8 @@ private fun VoiceRows(services: BoarServices, language: String) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val available = remember { team.sopa.boar.voice.VoiceInput.available(ctx) }
     var on by remember { mutableStateOf(services.settings.voiceInputEnabled) }
-    SwitchRow(t("voiceSettings.enabledLabel"), t("voiceSettings.enabledValue"), on) { on = it; services.settings.voiceInputEnabled = it }
-    // A read-only status on the right; the note says where the audio goes and which language it listens in. Voice follows
-    // the app's language; with System, the phone's.
-    SettingRow(t("voiceSettings.speechEngineLabel"),
-        if (available) t(if (language == "system") "native.settings.sttNotePhone" else "native.settings.sttNoteApp") else t("voiceSettings.unavailableNote")) {
-        RowValue(if (available) t("native.settings.sttOnDevice") else t("voiceSettings.unavailable"), accent = available)
-    }
+    // The switch only (adam, 12 Dec: the speech engine row had nothing to change); a phone without a recognizer says so here.
+    SwitchRow(t("voiceSettings.enabledLabel"), t(if (available) "voiceSettings.enabledValue" else "voiceSettings.unavailableNote"), on) { on = it; services.settings.voiceInputEnabled = it }
 }
 
 @Composable

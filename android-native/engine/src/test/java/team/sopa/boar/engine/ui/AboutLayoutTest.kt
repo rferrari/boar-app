@@ -25,7 +25,7 @@ class AboutLayoutTest {
 
     @Test fun `the sections in order`() {
         val order = listOf("native.about.section.what", "native.about.section.privacy", "native.about.section.measure", "native.about.section.links",
-            "native.about.section.plugins", "native.about.packsTitle", "native.about.teamTitle", "native.about.section.credits", "native.about.holdToCopy")
+            "native.about.section.plugins", "native.about.packsTitle", "native.about.section.credits", "native.about.holdToCopy")
         val at = order.map { screen.indexOf(it) }
         assertTrue(at.toString(), at.all { it >= 0 } && at == at.sorted())
     }
@@ -33,7 +33,7 @@ class AboutLayoutTest {
     @Test fun `addresses are copy rows, tap and press and hold both copy, nothing opens`() {
         for (a in listOf("\"boarapp.com\"", "\"github.com/rferrari/boar-app\"", "\"x.com/boar_app\"", "\"farcaster.xyz/boarapp\"", "\"huggingface.co/datasets/r4topunk/boar-packs\""))
             assertTrue(a, Regex("CopyRow\\([^\\n]*$a").containsMatchIn(screen))
-        val row = about.substringAfter("private fun CopyRow(").substringBefore("private fun TeamRow(")
+        val row = about.substringAfter("private fun CopyRow(").substringBefore("private fun NavRow(")
         assertTrue(row.contains("onClick = { copy(ctx, copyText, copied) }, onLongClick = { copy(ctx, copyText, copied) }"))
         assertTrue(row.contains("contentDescription = desc") && row.contains("native.about.copyAddress"))
         for (opens in listOf("Intent.ACTION_VIEW", "LocalUriHandler", "openUri", "startActivity")) assertFalse(opens, about.contains(opens))
@@ -41,10 +41,16 @@ class AboutLayoutTest {
         assertTrue(copy.contains("setPrimaryClip") && copy.contains("team.sopa.boar.ui.Toasts.show(copied)"))
     }
 
-    @Test fun `the core team keeps its six handles, each a copy row`() {
-        assertTrue(about.contains("private val TEAM = listOf(\"Bielcx\" to \"bielthegoat\", \"Jasper\" to \"btcjasper\", \"r4to\" to \"r4topunk\", \"Sopa\" to \"sopaagency\",\n    \"vaipraonde\" to \"arferrari\", \"vlad\" to \"sk8ordao\")"))
-        val team = about.substringAfter("private fun TeamRow(").substringBefore("private fun PluginsRow(")
-        assertTrue(team.contains("val address = \"x.com/\$handle\"") && team.contains("onLongClick = { copy(ctx, address, copied) }"))
+    @Test fun `no core team section (adam, 12 Dec)`() {
+        for (gone in listOf("native.about.teamTitle", "private val TEAM", "private fun TeamRow(")) assertFalse(gone, about.contains(gone))
+        for (d in listOf("values", "values-pt")) assertFalse(d, res(d).contains("name=\"native_about_teamTitle\""))
+    }
+
+    @Test fun `a credit's name keeps its width next to a long licence list (Crypto, 12 Dec)`() {
+        val credits = about.substringAfter("private fun Credits(").substringBefore("\n}\n")
+        // The licence wraps under its share of the row; the name never squeezes to one letter a line.
+        assertTrue(credits.contains("Text(name, style = Boar.type.subtext.copy(fontSize = 13.5.sp), color = c.textPrimary, modifier = Modifier.weight(1f))"))
+        assertTrue(credits.contains("Text(license, style = Boar.type.subtext.copy(fontSize = 13.5.sp), color = c.textSecondary, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f, fill = false).widthIn(max = 160.dp))"))
     }
 
     @Test fun `the version block copies the bug report, and plugins have their own section`() {
@@ -59,7 +65,7 @@ class AboutLayoutTest {
         val keys = listOf("section_what", "section_privacy", "section_measure", "section_links", "section_plugins", "section_credits",
             "privacy_model", "privacy_modelNote", "privacy_offline", "privacy_offlineNote", "privacy_connection", "privacy_connectionNote",
             "measure_receipt", "measure_receiptNote", "measure_eval", "measure_evalNote", "measure_budget", "measure_budgetNote",
-            "sourceTitle", "sourceNote", "versionHold", "copyAddress", "siteTitle", "packsTitle", "packsBody", "teamTitle")
+            "sourceTitle", "sourceNote", "versionHold", "copyAddress", "siteTitle", "packsTitle", "packsBody")
         for (d in listOf("values", "values-pt")) {
             val s = res(d)
             for (k in keys) assertTrue("$d $k", s.contains("name=\"native_about_$k\""))

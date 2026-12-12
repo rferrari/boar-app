@@ -49,8 +49,8 @@ node scripts/eval-summary.mjs --answers eval-results/eval-out/<runId>.jsonl   # 
   switched on in the app answer. Run the same questions with and without a lab to compare.
 - Answer, staged and Deep Research rows have `searchArm`, the sources they read: `D` (today's) or `S1-1000` (Read more
   sources: more of the top 3 articles up to about 1,000 tokens). A run follows the app, `S1-1000`
-  only on a 12 GB phone (10 GiB as Android reports it), in the chat's answers when Settings →
-  Chats → Read more sources is on, and in Deep Research rows always. `"searchArm": "D"` or
+  only on a 12 GB phone (10 GiB as Android reports it), in the Detailed style's answers, and in
+  Deep Research rows always. `"searchArm": "D"` or
   `"S1-1000"` in the request overrides that for those rows, on any phone, to compare the two.
   Personal Files rows (the parts go whole) and instant tool answers (no search) have no `searchArm`,
   override or not. S1 also needs a context of at least 4,096 tokens; under it the row reads D.

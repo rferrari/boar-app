@@ -405,8 +405,6 @@ class DeviceEvalRunner(
         val totalRam = runCatching {
             android.app.ActivityManager.MemoryInfo().also { context.getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(it) }.totalMem
         }.getOrDefault(0L)
-        // Read more sources as the chat decides it (adam, 1 Dec), unless the request names the arm; every row says it.
-        val readMore = runCatching { team.sopa.boar.app.BoarServices.get(context).let { services -> services.settings.readMoreSources } }.getOrDefault(false)
         // The context every model is opened with here (Auto), which Personal Files' whole parts must fit.
         runTweaks = info.tweaks ?: EngineTweaks()
         // What the Bench runner shows, read-only: an adb run loads Auto unless the request brings a setup (adam, 1 Dec).
@@ -481,7 +479,8 @@ class DeviceEvalRunner(
                                     else answerRow(s, retrieval, runId, config, q, style, systemPrompt, styleReminder, limit, residency, loadMs, retrievalMode,
                                         if (personal) contextSize else null,
                                         // Personal Files sends the user's parts whole: no arm.
-                                        if (personal) null else searchArm ?: team.sopa.boar.engine.answer.SearchArm.forChat(readMore, totalRam, contextSize))
+                                        // Read more sources as the chat decides it (the Detailed style), unless the request names the arm; every row says it.
+                                        if (personal) null else searchArm ?: team.sopa.boar.engine.answer.SearchArm.forChat(style, totalRam, contextSize))
                                     running = null
                                     if (stopRequested) JsonObject(r + ("outcome" to JsonPrimitive("cancelled"))) else r
                                 }

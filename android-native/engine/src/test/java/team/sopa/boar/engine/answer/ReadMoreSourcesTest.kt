@@ -87,19 +87,19 @@ class ReadMoreSourcesTest {
     }
 
     @Test fun `switch on and a 12 GB phone read S1-1000, an 8 GB phone or the switch off stay D`() {
-        assertEquals(SearchArm.S1_1000, SearchArm.forChat(true, twelve))
-        assertEquals(SearchArm.D, SearchArm.forChat(true, eight))
-        assertEquals(SearchArm.D, SearchArm.forChat(false, twelve))
-        assertEquals(SearchArm.D, SearchArm.forChat(false, eight))
+        assertEquals(SearchArm.S1_1000, SearchArm.forChat("detailed", twelve))
+        assertEquals(SearchArm.D, SearchArm.forChat("detailed", eight))
+        assertEquals(SearchArm.D, SearchArm.forChat("succinct", twelve))
+        assertEquals(SearchArm.D, SearchArm.forChat("succinct", eight))
         assertEquals(1000, SearchArm.budget(SearchArm.S1_1000))
         assertNull(SearchArm.budget(SearchArm.D))
     }
 
     // CodeRabbit: about 1,300 prompt tokens plus a 1,024-token answer don't fit a 2,048-token context.
     @Test fun `a context under 4096 tokens stays D, in the chat and in Deep Research`() {
-        assertEquals(SearchArm.D, SearchArm.forChat(true, twelve, contextTokens = 2048))
+        assertEquals(SearchArm.D, SearchArm.forChat("detailed", twelve, contextTokens = 2048))
         assertEquals(SearchArm.D, SearchArm.forDeepResearch(twelve, contextTokens = 3072))
-        assertEquals(SearchArm.S1_1000, SearchArm.forChat(true, twelve, contextTokens = 4096))
+        assertEquals(SearchArm.S1_1000, SearchArm.forChat("detailed", twelve, contextTokens = 4096))
         assertEquals(SearchArm.S1_1000, SearchArm.forDeepResearch(twelve, contextTokens = 8192))
     }
 
@@ -114,7 +114,7 @@ class ReadMoreSourcesTest {
         assertNull(more.contextFor(SearchArm.D))
         assertNull(more.researchFor(SearchArm.D))
         val (today, todayDone) = plainStaged()
-        for (arm in listOf(SearchArm.forChat(false, twelve), SearchArm.forChat(true, eight), SearchArm.forChat(false, eight))) {
+        for (arm in listOf(SearchArm.forChat("succinct", twelve), SearchArm.forChat("detailed", eight), SearchArm.forChat("succinct", eight))) {
             val (model, done) = staged(arm, more)
             assertEquals(today.prompts, model.prompts)
             assertEquals(todayDone.sources, done.sources)
@@ -124,7 +124,7 @@ class ReadMoreSourcesTest {
 
     @Test fun `switch on, 12 GB - the staged answer reads more of the top article after today's sources`() {
         val (today, todayDone) = plainStaged()
-        val (model, done) = staged(SearchArm.forChat(true, twelve))
+        val (model, done) = staged(SearchArm.forChat("detailed", twelve))
         // Today's sources first, then the article's other parts (the closest to the question first in the fill, in article order in the prompt).
         assertEquals(todayDone.sources, done.sources.take(todayDone.sources.size))
         assertEquals(listOf("v1", "v2"), done.sources.drop(todayDone.sources.size).map { it.chunkId })
@@ -135,7 +135,7 @@ class ReadMoreSourcesTest {
 
     @Test fun `switch on, 12 GB - the plain pipeline reads the same more sources`() = runBlocking {
         val model = Model()
-        val events = AnswerPipeline(model, { _, _ -> listOf(lead) }, { "explanation" }, { false }, context = more().contextFor(SearchArm.forChat(true, twelve)))
+        val events = AnswerPipeline(model, { _, _ -> listOf(lead) }, { "explanation" }, { false }, context = more().contextFor(SearchArm.forChat("detailed", twelve)))
             .answer(AnswerRequest(q, "You are BOAR.", "Be thorough.", 512)).toList()
         val sources = events.filterIsInstance<AnswerEvent.Sources>().single().chunks
         assertEquals(listOf("v1", "v2"), sources.map { it.chunkId }.filter { it != "v0" })

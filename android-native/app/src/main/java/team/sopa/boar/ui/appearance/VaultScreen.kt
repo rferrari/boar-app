@@ -63,9 +63,8 @@ fun ThemePicker(vault: TruffleVault, themeId: String?, onTheme: (String) -> Unit
         Text(t("native.vault.themes"), style = Boar.type.caption, color = c.textSecondary, fontWeight = FontWeight.SemiBold)
         // Every theme, always: none is locked or tied to Boar Avatars (adam, Dec 3). Only the avatars are earned by usage.
         val selected = Themes.byId(themeId).id
-        // Wraps like Settings' other choices: scrolling sideways cut the third theme at the edge (Large text, Oct 15).
-        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        // One row that scrolls sideways, as the avatars below (adam, 12 Dec); a theme cut at the edge shows there is more.
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             for (th in Themes.all) Chip("${th.icon} ${th.name}", th.id == selected) { onTheme(th.id) }
         }
     }

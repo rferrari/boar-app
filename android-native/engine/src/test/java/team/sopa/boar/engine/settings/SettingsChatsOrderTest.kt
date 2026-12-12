@@ -1,0 +1,52 @@
+package team.sopa.boar.engine.settings
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/** Settings (adam, 12 Dec): Chats' two choices first, then its switches, Delete last; Plugins' Open row; themes in a row. */
+class SettingsChatsOrderTest {
+    private val app = "../app/src/main"
+    private val settings = File("$app/java/team/sopa/boar/ui/settings/SettingsScreen.kt").readText()
+
+    @Test fun `Chats - Creativity, Chats to keep, the switches, then the history's Delete`() {
+        val mark = "Section(t(\"native.settings.chats\")"
+        assertTrue(settings.contains(mark) && settings.contains("SecuritySection(services, onPin)"))
+        val chats = settings.substringAfter(mark).substringBefore("SecuritySection(services, onPin)")
+        val order = listOf("t(\"native.settings.creativity\")", "t(\"native.settings.chatsToKeep\")", "t(\"interfaceSettings.hapticFeedbackLabel\")",
+            "t(\"native.settings.liveSpeed\")", "t(\"memorySettings.autoSummarizeLabel\")", "t(\"memorySettings.autoTitlesLabel\")", "ClearChats(services)")
+        val at = order.map { k -> chats.indexOf(k).also { assertTrue(k, it >= 0) } }
+        assertEquals(at.sorted(), at)
+        assertTrue(chats.trimEnd().removeSuffix("}").trimEnd().endsWith("ClearChats(services)"))
+    }
+
+    @Test fun `Plugins - a row with Open, in both languages`() {
+        val plugins = settings.substringAfter("private fun PluginsSection(").substringBefore("\n}\n")
+        assertTrue(plugins.contains("SettingRow(t(\"native.labs.manage\")) { RowButton(t(\"native.settings.open\")) { onOpen(\"labs\") } }"))
+        assertTrue(!plugins.contains("LinkButton("))
+        assertTrue(File("$app/res/values/strings_native.xml").readText().contains("name=\"native_settings_open\" formatted=\"false\">Open<"))
+        assertTrue(File("$app/res/values-pt/strings_native.xml").readText().contains("name=\"native_settings_open\" formatted=\"false\">Abrir<"))
+    }
+
+    @Test fun `Plugins' waiting animation and storage limit are value rows, as the other choices`() {
+        val hooks = File("../app/src/labs/java/team/sopa/boar/labs/LabHooks.kt").readText()
+        assertTrue(hooks.contains("fun SettingsRow()"))
+        val rows = hooks.substringAfter("fun SettingsRow()").substringBefore("\n    }\n")
+        assertTrue(rows.contains("ValueRow(team.sopa.boar.ui.t(\"native.labs.wait.setting\")"))
+        assertTrue(rows.contains("ValueRow(team.sopa.boar.ui.t(\"native.labs.storage.setting\"), team.sopa.boar.ui.t(\"native.labs.storage.settingNote\")"))
+        assertTrue(!rows.contains("ChipRow("))
+    }
+
+    @Test fun `voice - the switch only, its note says when the phone has no recognizer`() {
+        val voice = settings.substringAfter("private fun VoiceRows(").substringBefore("\n}\n")
+        assertTrue(!voice.contains("voiceSettings.speechEngineLabel"))
+        assertTrue(voice.contains("SwitchRow(t(\"voiceSettings.enabledLabel\"), t(if (available) \"voiceSettings.enabledValue\" else \"voiceSettings.unavailableNote\"), on)"))
+    }
+
+    @Test fun `themes scroll sideways, as the avatars do`() {
+        val picker = File("$app/java/team/sopa/boar/ui/appearance/VaultScreen.kt").readText().substringAfter("fun ThemePicker(").substringBefore("\n}\n")
+        assertTrue(picker.contains("Row(Modifier.horizontalScroll(rememberScrollState())"))
+        assertTrue(!picker.contains("FlowRow"))
+    }
+}

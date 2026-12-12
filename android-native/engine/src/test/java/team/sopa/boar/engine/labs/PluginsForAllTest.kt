@@ -21,7 +21,7 @@ class PluginsForAllTest {
     @Test fun `Settings › Plugins has Boar Labs' own settings and opens the list, for everyone (2_1_0)`() {
         val plugins = settings.substringAfter("private fun PluginsSection(").substringBefore("\n}\n")
         assertTrue(plugins.contains("team.sopa.boar.labs.LabHooks.SettingsRow()"))
-        assertTrue(plugins.contains("        if (team.sopa.boar.labs.LabPrefs.labsOn) LinkButton(t(\"native.labs.openList\")) { onOpen(\"labs\") }"))
+        assertTrue(plugins.contains("        if (team.sopa.boar.labs.LabPrefs.labsOn) SettingRow(t(\"native.labs.manage\")) { RowButton(t(\"native.settings.open\")) { onOpen(\"labs\") } }"))
     }
 
     @Test fun `turning Cohazard off asks first, whatever the profile`() {

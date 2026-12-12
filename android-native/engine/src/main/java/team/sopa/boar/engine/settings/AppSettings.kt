@@ -142,6 +142,7 @@ class AppSettings(private val file: File) {
             "adaptiveRoutingEnabled", "routingPreset", "engineTweaks", "showLiveStats", "showLiveSpeed", "voiceInputEnabled", "hapticsEnabled",
             "hidePromptIdeas", "autoSummarize", "historyTurnThreshold", "maxSavedSessions", "autoGenerateTitles", "confirmChatDelete",
             "freeMemoryInBackground", "freeMemoryAfterMinutes", "modelCatalogSort", "modelCatalogFilter", "sourcesLayout", "stagedQuotes",
+            // "readMoreSources": the 2.2 switch (12 Dec: the Detailed style instead); reset still clears a stored value.
             "readMoreSources", "answerCreativity",
         )
         /** Where 2.0.0 kept the profile; read once by [retireProfiles], then removed. */
@@ -207,11 +208,6 @@ class AppSettings(private val file: File) {
     var ratingNoteShown: Boolean get() = bool("ratingNoteShown") ?: false; set(v) = set("ratingNoteShown", JsonPrimitive(v))
     /** Fastest's heat and battery card was shown and accepted once: picking it again doesn't ask. */
     var runPresetWarned: Boolean get() = bool("runPresetWarned") ?: false; set(v) = set("runPresetWarned", JsonPrimitive(v))
-    /**
-     * Settings › Chats › Read more sources (adam, 1 Dec; in Chats since Dec 6): the chat reads more of the top articles (SearchArm.S1_1000),
-     * off by default and shown only on a phone that qualifies (SearchArm.qualifies, 12 GB); ignored on any other.
-     */
-    var readMoreSources: Boolean get() = bool("readMoreSources") ?: false; set(v) = set("readMoreSources", JsonPrimitive(v))
     var adaptiveRoutingEnabled: Boolean get() = bool("adaptiveRoutingEnabled") ?: false; set(v) = set("adaptiveRoutingEnabled", JsonPrimitive(v))
 
     /**
