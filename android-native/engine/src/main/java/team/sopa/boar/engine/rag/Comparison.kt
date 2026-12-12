@@ -67,4 +67,29 @@ object Comparison {
         for (i in picks.indices) if (picks[i] == null) picks[i] = leading.firstOrNull { c -> picks.none { it?.title == c.title } }
         return picks.filterNotNull().map { it.chunkId }.toSet()
     }
+
+    /**
+     * BOAR-168: each side of a comparison keeps a passage when the search found one. A side the cut dropped (Tigre, behind
+     * three passages of Leão) takes the place of the last second passage of an article already kept; the order and the
+     * count stay. Any other question, or a side no found passage is titled for, is unchanged.
+     */
+    fun keepBothSides(query: String, kept: List<Chunk>, pool: List<Chunk>): List<Chunk> {
+        val (a, b) = sides(query) ?: return kept
+        val out = kept.toMutableList()
+        for (side in listOf(a, b)) {
+            if (out.any { sideTitled(side, it) }) continue
+            val add = pool.firstOrNull { sideTitled(side, it) && !Retriever.isDisambiguation(it) && out.none { o -> o.chunkId == it.chunkId } } ?: continue
+            val titles = out.map { it.title.trim().lowercase() }
+            val spare = out.indices.lastOrNull { i -> titles.subList(0, i).contains(titles[i]) } ?: continue
+            out.removeAt(spare)
+            out += add
+        }
+        return out
+    }
+
+    private fun sideTitled(side: String, c: Chunk): Boolean {
+        val want = Compress.tokenizeTerms(side).toSet()
+        val have = Compress.tokenizeTerms(c.title).toSet()
+        return want.isNotEmpty() && have.isNotEmpty() && (have.containsAll(want) || want.containsAll(have))
+    }
 }
