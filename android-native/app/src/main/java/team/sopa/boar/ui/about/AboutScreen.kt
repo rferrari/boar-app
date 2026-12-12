@@ -258,8 +258,8 @@ private fun Credits() {
         all.forEach { (name, license) ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(name, style = Boar.type.subtext.copy(fontSize = 13.5.sp), color = c.textPrimary, modifier = Modifier.weight(1f))
-                // A long list (the Crypto pack's six licences) wraps under its share: the name squeezed to one letter a line (12 Dec).
-                Text(license, style = Boar.type.subtext.copy(fontSize = 13.5.sp), color = c.textSecondary, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f, fill = false).widthIn(max = 160.dp))
+                // A long list (the Crypto pack's six licences) wraps at 160 dp, at the right edge as the short ones: the name squeezed to one letter a line (12 Dec).
+                Text(license, style = Boar.type.subtext.copy(fontSize = 13.5.sp), color = c.textSecondary, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.widthIn(max = 160.dp))
             }
         }
         if (llama) Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {

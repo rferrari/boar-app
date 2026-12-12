@@ -46,7 +46,8 @@ class SettingsChatsOrderTest {
 
     @Test fun `themes scroll sideways, as the avatars do`() {
         val picker = File("$app/java/team/sopa/boar/ui/appearance/VaultScreen.kt").readText().substringAfter("fun ThemePicker(").substringBefore("\n}\n")
-        assertTrue(picker.contains("Row(Modifier.horizontalScroll(rememberScrollState())"))
+        assertTrue(picker.contains("LazyRow(state = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = start)"))
+        assertTrue(picker.contains("val start = maxOf(0, Themes.all.indexOfFirst { it.id == selected } - 1)"))
         assertTrue(!picker.contains("FlowRow"))
     }
 }
