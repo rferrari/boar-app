@@ -43,6 +43,7 @@ of documents from sources other than Wikipedia; `law-lusophone-pt` holds officia
 | `wiki-arts-pt-topic-r2` | PT | 70 MB | Arts, literature & music |
 | `wiki-business-en-topic-r2` | EN | 30 MB | Business & money |
 | `wiki-business-pt-topic-r2` | PT | 13 MB | Business & money |
+| `mixed-business-en-topic-r2` | EN | 51 MB | Business & money: Crypto (Bitcoin and Ethereum specs, ethereum.org, Wikipedia) |
 | `mixed-farming-en-topic-r2` | EN | 56 MB | Farming & gardening |
 | `mixed-food-pt-topic-r2` | PT | 8.9 MB | Food & cooking |
 | `wiki-geography-en-topic-r2` | EN | 89 MB | Geography & countries |

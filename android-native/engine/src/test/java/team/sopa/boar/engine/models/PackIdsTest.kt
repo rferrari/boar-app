@@ -29,7 +29,7 @@ class PackIdsTest {
             setOf(
                 "wiki-essential-en-5500c-r2", "wiki-vital5-en-5500c-r2", "wiki-core-pt-6000c-r2",
                 "wiki-top1m-en-5500c-r2", "wiki-all-pt-6000c-r2", "wiki-essential-pt-6000c-r2",
-                "wiki-arts-en-topic-r2", "wiki-arts-pt-topic-r2", "wiki-business-en-topic-r2", "wiki-business-pt-topic-r2",
+                "wiki-arts-en-topic-r2", "wiki-arts-pt-topic-r2", "wiki-business-en-topic-r2", "mixed-business-en-topic-r2", "wiki-business-pt-topic-r2",
                 "mixed-farming-en-topic-r2", "mixed-food-pt-topic-r2", "wiki-geography-en-topic-r2", "wiki-geography-pt-topic-r2",
                 "wiki-history-en-topic-r2", "wiki-history-pt-topic-r2", "mixed-home-diy-en-topic-r2", "law-lusophone-pt-topic-r2",
                 "wiki-nature-en-topic-r2", "wiki-nature-pt-topic-r2", "mixed-school-en-topic-r2", "mixed-school-pt-topic-r2",
