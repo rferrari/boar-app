@@ -405,7 +405,6 @@ class DeviceEvalRunner(
         val totalRam = runCatching {
             android.app.ActivityManager.MemoryInfo().also { context.getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(it) }.totalMem
         }.getOrDefault(0L)
-        val retrieval = openRetrieval(topology, search)
         // Read more sources as the chat decides it (adam, 1 Dec), unless the request names the arm; every row says it.
         val readMore = runCatching { team.sopa.boar.app.BoarServices.get(context).let { services -> services.settings.readMoreSources } }.getOrDefault(false)
         // The context every model is opened with here (Auto), which Personal Files' whole parts must fit.
@@ -418,12 +417,20 @@ class DeviceEvalRunner(
             plan?.preset?.level?.id, plan?.preset?.topics.orEmpty(), plan?.preset?.topics.orEmpty().mapNotNull { t -> topics?.get(t)?.let { t to it.version } }.toMap(),
             passes.map { it.key }, info.source, info.requestId, tweaks = info.tweaks)
         fun saveMeta(m: RunMeta) { meta = m; store.writeMeta(m); mirror(store.metaFile(runId)) }
-        saveMeta(meta)
-        // What the run ran on (RunManifest): eval-index.mjs compares only runs that match, and the conditions travel with the rows.
-        runCatching {
-            writeManifest(runId, configs, installed, passes.map { it.key }, queries.map { it.setVersion }.distinct(), retrieval, totalRam).also(::mirror)
-        }.onFailure { log("[EVAL] manifest not written: ${it.message}") }
-        listener.onStart(runId)
+        // Opened only now, after the run's setup, so a failure there has nothing to close.
+        val retrieval = openRetrieval(topology, search)
+        // The search (and the app's packs it holds) closes even when the run fails before its own try below.
+        try {
+            saveMeta(meta)
+            // What the run ran on (RunManifest): eval-index.mjs compares only runs that match, and the conditions travel with the rows.
+            runCatching {
+                writeManifest(runId, configs, installed, passes.map { it.key }, queries.map { it.setVersion }.distinct(), retrieval, totalRam).also(::mirror)
+            }.onFailure { log("[EVAL] manifest not written: ${it.message}") }
+            listener.onStart(runId)
+        } catch (e: Throwable) {
+            retrieval?.close()
+            throw e
+        }
         try {
             run@ for ((ci, config) in configs.withIndex()) {
                 var session: team.sopa.boar.engine.TextModel? = null
@@ -763,24 +770,34 @@ class DeviceEvalRunner(
     private suspend fun openRetrieval(topology: CpuTopology, search: BenchSearch = BenchSearch(), model: Pair<File, String>? = null,
         /** The search model's threads: embedBench's own ("threads"), else 2 as for every evaluation. */
         threads: Int = EmbedBench.DEFAULT_THREADS): Retrieval? {
+        // The app's own open packs and Portuguese names, not a second copy (the F3's heap, Dec 11), taken until this
+        // search closes (BoarServices.takePacksForEval).
+        val services = team.sopa.boar.app.BoarServices.get(context)
+        services.takePacksForEval()
+        var handedOver = false
+        // What this search opened, closed below if it fails before the run gets it.
+        var embedderOpened: LlamaSession? = null
+        val closeables = mutableListOf<AutoCloseable>()
+        try {
         val dbFile = File(files, "SQLite/aoair_knowledge.db")
         // Release builds: the app's search model and the catalog's hash, as before (searchModel's switch is debug-only).
         val (embFile, sha) = model ?: searchModel
         if ((search.knowledgeBase && !dbFile.isFile) || !embFile.isFile) { log("[EVAL] no knowledge base or embedding model: answers without retrieval"); return null }
         val loadStart = System.nanoTime()
-        val embedder = LlamaSession.load(embFile.absolutePath, EngineParams(nCtx = EmbedBench.N_CTX, threads = threads, embeddings = true)) ?: return null
+        val embedder = LlamaSession.load(embFile.absolutePath, EngineParams(nCtx = EmbedBench.N_CTX, threads = threads, embeddings = true))?.also { embedderOpened = it } ?: return null
         val embedderLoadMs = (System.nanoTime() - loadStart) / 1e6
         // Debug, "knowledgeBase": false: an empty knowledge base in the cache (its schema only), deleted after the run.
         val emptyKb = if (search.knowledgeBase) null else File(context.cacheDir, "bench-empty-kb.sqlite").also { it.delete() }
-        val kbDb = NativeSqlite.open((emptyKb ?: dbFile).absolutePath)
-        val closeables = mutableListOf<AutoCloseable>(kbDb)
+        val kbDb = NativeSqlite.open((emptyKb ?: dbFile).absolutePath).also { closeables += it }
         // Local pack files in name order (knowledgePacks lists catalog packs first; same files, by name).
         val packs = File(files, "corpus").listFiles { f -> f.name.endsWith(".sqlite") }.orEmpty().sortedBy { it.name }
             .filter { f -> search.packs == null || f.name.removeSuffix(".sqlite") in search.packs }.mapNotNull { f ->
+            val id = "local-${f.name.removeSuffix(".sqlite")}"
+            // The app's open copy; a failed lookup opens the pack here instead.
+            runCatching { services.sharedWikiPack(f, sha) }.getOrNull()?.let { return@mapNotNull OpenPack.Format2(id, it) }
             runCatching {
                 val db = NativeSqlite.open(f.absolutePath, readOnly = true)
                 val meta = db.query("SELECT key, value FROM meta") { it.string(0)!! to (it.string(1) ?: "") }.toMap()
-                val id = "local-${f.name.removeSuffix(".sqlite")}"
                 when (Packs.packFormat(meta, sha)) {
                     1 -> OpenPack.Format1(id, db).also { closeables += db }
                     2 -> OpenPack.Format2(id, WikiPack.open(db, NativeSqlite.zstd, leadCacheDir = java.io.File(context.cacheDir, "pack-leads"), leadDots = NativeSqlite.leadDots)).also { closeables += db }
@@ -788,10 +805,8 @@ class DeviceEvalRunner(
                 }
             }.getOrNull()
         }
-        // The Portuguese article names ship in the APK (assets/lexicon/pt-en.json), as the chat reads them.
-        val lexicon: Map<String, String> = runCatching {
-            context.assets.open("lexicon/pt-en.json").bufferedReader().use { r -> Json.parseToJsonElement(r.readText()).jsonObject.mapValues { it.value.jsonPrimitive.content } }
-        }.getOrDefault(emptyMap())
+        // The Portuguese article names ship in the APK (assets/lexicon/pt-en.json): the chat's own copy.
+        val lexicon: Map<String, String> = services.lexicon
         val kb = KnowledgeBase(kbDb)
         // Debug builds: every embedding is timed for the row's fields. Release: as before, no probe.
         val probe = if (team.sopa.boar.BuildConfig.DEBUG) SearchProbe() else null
@@ -808,7 +823,15 @@ class DeviceEvalRunner(
         retriever.warmUp()
         log("[EVAL] search warm-up ${"%.0f".format((System.nanoTime() - warm) / 1e6)} ms")
         return Retrieval(retriever, embedder, closeables, team.sopa.boar.engine.rag.MoreOfArticle(kb, { packs }, embed, { sha }),
-            packs, probe, search, embedderLoadMs, embFile.relativeTo(files).path, sha, embed, after = { emptyKb?.delete() })
+            packs, probe, search, embedderLoadMs, embFile.relativeTo(files).path, sha, embed, after = { emptyKb?.delete(); services.returnPacksFromEval() })
+            .also { handedOver = true }
+        } finally {
+            if (!handedOver) {
+                closeables.forEach { runCatching { it.close() } }
+                embedderOpened?.let { runCatching { it.close() } }
+                services.returnPacksFromEval()
+            }
+        }
     }
 
     /**

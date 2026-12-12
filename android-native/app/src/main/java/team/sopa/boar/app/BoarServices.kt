@@ -139,10 +139,17 @@ class BoarServices private constructor(private val context: Context) {
 
     private fun asset(path: String) = context.assets.open(path).bufferedReader().use { it.readText() }
 
-    /** Portuguese article names for PT questions (assets/lexicon/pt-en.json), loaded on first use. */
-    val lexicon: Map<String, String> by lazy {
-        runCatching { Json.parseToJsonElement(asset("lexicon/pt-en.json")).jsonObject.mapValues { it.value.jsonPrimitive.content } }.getOrDefault(emptyMap())
+    @Volatile private var loadedLexicon: Map<String, String>? = null
+
+    /**
+     * Portuguese article names for PT questions (assets/lexicon/pt-en.json), loaded on first use and kept once loaded.
+     * A failed read gives no names for that search and is tried again on the next, not kept as an empty list.
+     */
+    val lexicon: Map<String, String> get() = loadedLexicon ?: synchronized(lexiconLock) {
+        loadedLexicon ?: runCatching { Json.parseToJsonElement(asset("lexicon/pt-en.json")).jsonObject.mapValues { it.value.jsonPrimitive.content } }
+            .getOrNull()?.also { loadedLexicon = it } ?: emptyMap()
     }
+    private val lexiconLock = Any()
 
     /** Where [asset] is on the phone: under the app's files, or its [CatalogAsset.externalPath] (placed over USB). */
     fun fileOf(asset: CatalogAsset) = asset.externalPath?.let(::File) ?: File(files, asset.filename)
@@ -220,6 +227,8 @@ class BoarServices private constructor(private val context: Context) {
     }
 
     @Volatile private var openPacks: List<OpenPack>? = null
+    /** The open format-2 packs by their file's canonical path, for [sharedWikiPack]. */
+    @Volatile private var openWikiFiles: Map<String, WikiPack> = emptyMap()
 
     /** Installed knowledge packs in knowledgePacks()'s order: catalog packs first, then other files by name. */
     val packs: List<OpenPack> get() = openPacks ?: synchronized(this) { openPacks ?: scanPacks().also { openPacks = it } }
@@ -227,8 +236,10 @@ class BoarServices private constructor(private val context: Context) {
     /** After a pack is downloaded or removed: the next search opens the current set, which is opened and warmed now. */
     fun reloadPacks() {
         synchronized(this) {
-            openPacks?.forEach { p -> runCatching { when (p) { is OpenPack.Format1 -> p.db.close(); is OpenPack.Format2 -> p.pack.close() } } }
+            // An evaluation run searches these same packs until it ends: they are closed when it returns them, not under it.
+            if (evalLeases > 0) openPacks?.let { retiredPacks += it } else openPacks?.forEach(::closePack)
             openPacks = null
+            openWikiFiles = emptyMap()
         }
         warmUpSearch()
     }
@@ -246,6 +257,35 @@ class BoarServices private constructor(private val context: Context) {
         }
     }
 
+    private fun closePack(p: OpenPack) { runCatching { when (p) { is OpenPack.Format1 -> p.db.close(); is OpenPack.Format2 -> p.pack.close() } } }
+
+    /** Evaluation runs searching through the app's packs ([sharedWikiPack]), and the packs reloadPacks replaced meanwhile. */
+    private var evalLeases = 0
+    private val retiredPacks = mutableListOf<OpenPack>()
+
+    /**
+     * An evaluation run takes the app's open packs before it borrows any, and gives them back when its search closes:
+     * meanwhile reloadPacks keeps the packs it replaces open, and they close once no run holds them. A pack is safe to
+     * search from the chat and the run at once (WikiPack's entry points are synchronized).
+     */
+    @Synchronized fun takePacksForEval() { evalLeases++ }
+
+    @Synchronized fun returnPacksFromEval() {
+        if (evalLeases > 0) evalLeases--
+        if (evalLeases == 0) { retiredPacks.forEach(::closePack); retiredPacks.clear() }
+    }
+
+    /**
+     * The app's open copy of the pack in [file] when it was opened for the search model [searchSha], else null. The eval
+     * runner searches through it instead of opening a second copy: two copies of every pack's lead vectors and caches
+     * filled the 256 MB heap on the F3 with the English and Portuguese packs installed (Dec 11).
+     */
+    @Synchronized fun sharedWikiPack(file: File, searchSha: String): WikiPack? {
+        if (searchSha != embeddingSha) return null
+        packs
+        return openWikiFiles[runCatching { file.canonicalPath }.getOrNull() ?: return null]
+    }
+
     private fun scanPacks(): List<OpenPack> {
         val dir = File(files, "corpus")
         // A pack's own file, else its older edition until the new one is in (adam, Dec 7); an edition of a catalog pack is
@@ -255,17 +295,19 @@ class BoarServices private constructor(private val context: Context) {
         val catalogFiles = packs.mapNotNull { p -> store.usableFile(p)?.let { p.id to it } }
         val local = dir.listFiles { f -> f.name.endsWith(".sqlite") }.orEmpty().sortedBy { it.name }
             .filter { f -> packs.none { PackEdition.sameEdition(it.id, f.name) } }.map { "local-${it.name.removeSuffix(".sqlite")}" to it }
+        val wikiFiles = HashMap<String, WikiPack>()
         return (catalogFiles + local).filter { it.second.isFile }.mapNotNull { (id, f) ->
             runCatching {
                 val db = NativeSqlite.open(f.path, readOnly = true)
                 val meta = db.query("SELECT key, value FROM meta") { it.string(0)!! to (it.string(1) ?: "") }.toMap()
                 when (Packs.packFormat(meta, embeddingSha)) {
                     1 -> OpenPack.Format1(id, db)
-                    2 -> OpenPack.Format2(id, WikiPack.open(db, NativeSqlite.zstd, leadCacheDir = File(context.cacheDir, "pack-leads"), leadDots = NativeSqlite.leadDots))
+                    2 -> OpenPack.Format2(id, WikiPack.open(db, NativeSqlite.zstd, leadCacheDir = File(context.cacheDir, "pack-leads"), leadDots = NativeSqlite.leadDots)
+                        .also { p -> runCatching { wikiFiles[f.canonicalPath] = p } })
                     else -> { db.close(); null }
                 }
             }.getOrNull()
-        }
+        }.also { openWikiFiles = wikiFiles }
     }
 
     private val embedLock = Mutex()
