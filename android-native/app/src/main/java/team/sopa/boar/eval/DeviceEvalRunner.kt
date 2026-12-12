@@ -405,7 +405,6 @@ class DeviceEvalRunner(
         val totalRam = runCatching {
             android.app.ActivityManager.MemoryInfo().also { context.getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(it) }.totalMem
         }.getOrDefault(0L)
-        val retrieval = openRetrieval(topology, search)
         // Read more sources as the chat decides it (adam, 1 Dec), unless the request names the arm; every row says it.
         val readMore = runCatching { team.sopa.boar.app.BoarServices.get(context).let { services -> services.settings.readMoreSources } }.getOrDefault(false)
         // The context every model is opened with here (Auto), which Personal Files' whole parts must fit.
@@ -418,6 +417,8 @@ class DeviceEvalRunner(
             plan?.preset?.level?.id, plan?.preset?.topics.orEmpty(), plan?.preset?.topics.orEmpty().mapNotNull { t -> topics?.get(t)?.let { t to it.version } }.toMap(),
             passes.map { it.key }, info.source, info.requestId, tweaks = info.tweaks)
         fun saveMeta(m: RunMeta) { meta = m; store.writeMeta(m); mirror(store.metaFile(runId)) }
+        // Opened only now, after the run's setup, so a failure there has nothing to close.
+        val retrieval = openRetrieval(topology, search)
         // The search (and the app's packs it holds) closes even when the run fails before its own try below.
         try {
             saveMeta(meta)
