@@ -12,7 +12,22 @@ object Summarize {
     private val EDGE_QUOTE = Regex("^[\"']|[\"']\\z")
 
     /** generateSessionTitle's clean-up: first line, edge quotes removed, at most 60 characters; "New chat" when empty. */
-    fun cleanTitle(text: String): String = unglued(Js.trim(text).replace(EDGE_QUOTE, "").split("\n")[0]).take(60).ifEmpty { "New chat" }
+    fun cleanTitle(text: String): String = unglued(unmarked(Js.trim(text).replace(EDGE_QUOTE, "").split("\n")[0])).take(60).ifEmpty { "New chat" }
+
+    private val MARKS = Regex("\\*\\*|__|`|^#+\\s*")
+
+    /** BOAR-168: LFM3 titled a chat "**Leão e tigre**". Bold, code and heading marks come off; the words stay. */
+    fun unmarked(title: String): String = Js.trim(title.replace(MARKS, ""))
+
+    private val ANSWER_START = Regex("^(?:sim|não|nao|yes|no)\\s*[,.!:]", RegexOption.IGNORE_CASE)
+    private const val MAX_TITLE_WORDS = 8
+
+    /**
+     * BOAR-168: a small model answered instead of naming the chat ("Não, não é recomendado..."). A title that opens with
+     * a yes or a no, or runs past a name's length, is an answer: the chat takes the start of the question instead.
+     */
+    fun answersInstead(title: String): Boolean =
+        ANSWER_START.containsMatchIn(title) || title.split(Regex("\\s+")).count { it.isNotEmpty() } > MAX_TITLE_WORDS
 
     private val GLUED_WORDS = Regex("^(?:\\p{Lu}\\p{Ll}+){3,}$")
     private val WORD_START = Regex("(?<=\\p{Ll})(?=\\p{Lu})")
@@ -29,7 +44,8 @@ object Summarize {
      */
     suspend fun title(generator: StageGenerator, firstUserMessage: String, timeoutMs: Long? = null): String {
         val answer = AnswerText.stripThinking(generator.generate(TITLE_INSTRUCTION, titleInput(firstUserMessage), 16, 0.3f, timeoutMs, null).text)
-        return cleanTitle(answer.ifBlank { fallbackTitle(firstUserMessage) })
+        val title = cleanTitle(answer.ifBlank { fallbackTitle(firstUserMessage) })
+        return if (answersInstead(unmarked(Js.trim(answer).split("\n")[0]))) cleanTitle(fallbackTitle(firstUserMessage)) else title
     }
 
     /**
