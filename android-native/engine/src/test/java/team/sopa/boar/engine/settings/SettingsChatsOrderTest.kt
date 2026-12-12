@@ -50,4 +50,28 @@ class SettingsChatsOrderTest {
         assertTrue(picker.contains("val start = maxOf(0, Themes.all.indexOfFirst { it.id == selected } - 1)"))
         assertTrue(!picker.contains("FlowRow"))
     }
+
+    // CodeRabbit, PR 193: Manage plugins shows only while Plugins is on, and the guides say so.
+    @Test fun `the guides say Manage plugins shows once Plugins is on`() {
+        assertTrue(File("$app/assets/boar-guide/en.md").readText().contains("and Manage plugins with Open, once Plugins is on)"))
+        assertTrue(File("$app/assets/boar-guide/pt.md").readText().contains("e Gerenciar plugins com Abrir, com os Plugins ligados)"))
+    }
+
+    // CodeRabbit, PR 193: the search runs before the model loads, so the arm reads the context the next answer runs with,
+    // not the one the last load opened (an engine change in Evaluation reloads the model with another one).
+    @Test fun `the chat picks its sources by the context the next answer runs with`() {
+        val vm = File("$app/java/team/sopa/boar/chat/ChatViewModel.kt").readText()
+        assertTrue(vm.contains("SearchArm.forChat(style, totalRamBytes(), services.host.nextContext())"))
+        assertTrue(vm.contains("SearchArm.forDeepResearch(totalRamBytes(), services.host.nextContext())"))
+        val host = File("$app/java/team/sopa/boar/app/BoarServices.kt").readText()
+        assertTrue(host.contains("fun nextContext(): Int ="))
+        val next = host.substringAfter("fun nextContext(): Int =").substringBefore("\n\n")
+        assertTrue(next, next.contains("staleSettings") && next.contains("settings.engineTweaks.resolve(topology, totalRamBytes).params.nCtx"))
+    }
+
+    @Test fun `USING says format-2 packs read more of their articles too`() {
+        val using = File("../../docs/USING.md").readText()
+        assertTrue(using.contains("**Read more sources**") || using.contains("Detailed"))
+        assertTrue(!using.contains("aren't extended yet"))
+    }
 }

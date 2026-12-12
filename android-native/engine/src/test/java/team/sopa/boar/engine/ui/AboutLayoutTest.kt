@@ -50,7 +50,9 @@ class AboutLayoutTest {
         val credits = about.substringAfter("private fun Credits(").substringBefore("\n}\n")
         // The licence wraps under its share of the row; the name never squeezes to one letter a line.
         assertTrue(credits.contains("Text(name, style = Boar.type.subtext.copy(fontSize = 13.5.sp), color = c.textPrimary, modifier = Modifier.weight(1f))"))
-        assertTrue(credits.contains("Text(license, style = Boar.type.subtext.copy(fontSize = 13.5.sp), color = c.textSecondary, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.widthIn(max = 160.dp))"))
+        assertTrue(credits.contains("Text(license, style = Boar.type.subtext.copy(fontSize = 13.5.sp), color = c.textSecondary, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.widthIn(max = cap))"))
+        // CodeRabbit, PR 193: at most half the row, so a narrow screen with large text keeps room for the name.
+        assertTrue(credits.contains("val cap = minOf(maxWidth / 2, 160.dp)"))
     }
 
     @Test fun `the version block copies the bug report, and plugins have their own section`() {

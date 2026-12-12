@@ -48,7 +48,7 @@ the passage. The receipt shows the model, the speed and the time.
 reports as 10 GiB or more, with a model context of at least 4,096 tokens, the default there): in the Detailed style, after the
 passages BOAR sends, it adds whole passages of the top 3 articles, the opening first, until the sources reach about 1,000
 tokens. The answer can hold more detail; the first word takes longer. Other styles, or a smaller phone, read the passages
-alone. Articles from a FineWiki pack (format 2) aren't extended yet: they keep today's passages. The receipt and the evaluation rows record which ran
+alone. Articles from either pack format are extended, read from the pack itself. The receipt and the evaluation rows record which ran
 (`searchArm`: `D` or `S1-1000`).
 
 **Creativity** (Settings → Chats): how freely the model writes. Precise (temperature 0.2), Balanced (0.3, the

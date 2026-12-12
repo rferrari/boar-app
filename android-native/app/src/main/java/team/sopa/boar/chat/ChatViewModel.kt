@@ -956,8 +956,8 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             var stagedTimes: Map<String, Double>? = null
             // Read more sources (adam, 1 Dec; 12 Dec: no switch, the Detailed style): S1-1000 (more of the top articles,
             // MoreOfArticle) only on a 12 GB phone, in Detailed and in Deep Research; else D, the prompt as before. The receipt says which.
-            val chatArm = team.sopa.boar.engine.answer.SearchArm.forChat(style, totalRamBytes(), services.host.openedContext)
-            val deepArm = team.sopa.boar.engine.answer.SearchArm.forDeepResearch(totalRamBytes(), services.host.openedContext)
+            val chatArm = team.sopa.boar.engine.answer.SearchArm.forChat(style, totalRamBytes(), services.host.nextContext())
+            val deepArm = team.sopa.boar.engine.answer.SearchArm.forDeepResearch(totalRamBytes(), services.host.nextContext())
             var searchArm: String? = null
             try {
                 // An instant answer doesn't load the model.

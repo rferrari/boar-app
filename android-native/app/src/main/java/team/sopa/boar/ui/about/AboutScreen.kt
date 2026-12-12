@@ -254,18 +254,22 @@ private fun Credits() {
         team.sopa.boar.app.BoarServices.get(ctx).catalog.models.any { !it.hidden && it.license.startsWith("Llama") }
     }
     // Name and license pairs at 13.5 sp, no dividers (lifted from 10 sp mono; t9 1840).
+    // The licence takes at most half the row, or 160 dp: a narrow screen with large text keeps room for the name (CodeRabbit).
+    androidx.compose.foundation.layout.BoxWithConstraints {
+    val cap = minOf(maxWidth / 2, 160.dp)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         all.forEach { (name, license) ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(name, style = Boar.type.subtext.copy(fontSize = 13.5.sp), color = c.textPrimary, modifier = Modifier.weight(1f))
-                // A long list (the Crypto pack's six licences) wraps at 160 dp, at the right edge as the short ones: the name squeezed to one letter a line (12 Dec).
-                Text(license, style = Boar.type.subtext.copy(fontSize = 13.5.sp), color = c.textSecondary, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.widthIn(max = 160.dp))
+                // A long list (the Crypto pack's six licences) wraps at its cap, at the right edge as the short ones: the name squeezed to one letter a line (12 Dec).
+                Text(license, style = Boar.type.subtext.copy(fontSize = 13.5.sp), color = c.textSecondary, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.widthIn(max = cap))
             }
         }
         if (llama) Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(t("native.about.builtWithLlama"), style = Boar.type.body.copy(fontSize = 15.sp), color = c.textPrimary, fontWeight = FontWeight.SemiBold)
             Text(t("native.about.builtWithLlamaNote"), style = Boar.type.subtext.copy(fontSize = 13.sp), color = c.textMuted)
         }
+    }
     }
 }
 

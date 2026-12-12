@@ -126,9 +126,9 @@ kill "$(cat "${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/boar-serve-18080.pid")"
 
 | Arm | What it runs | In the app? |
 |---|---|---|
-| `A` (default) | The chat's path today: `StagedAnswer`, one generation, the style's prompt and Auto length, today's sources (`Compress.forAnswer`, SearchArm `D`) | Yes, what every phone does by default |
+| `A` (default) | The chat's path today: `StagedAnswer`, one generation, the style's prompt and Auto length, today's sources (`Compress.forAnswer`, SearchArm `D`) | Yes: Succinct, and Detailed on a phone under 12 GB or with a context under 4,096 tokens |
 | `D` | The same prompt and sources as one answer through `AnswerPipeline` (staged off) | Yes, with Staged Answers off |
-| `S1-1000` | `A`, then more of the top 3 articles up to about 1,000 source tokens (`MoreOfArticle`, the app's own code) | Yes: the Detailed style on a 12 GB phone |
+| `S1-1000` | `A`, then more of the top 3 articles up to about 1,000 source tokens (`MoreOfArticle`, the app's own code) | Yes: the Detailed style (the default) on a 12 GB phone with a context of at least 4,096 tokens. Pick it to match such a phone |
 | `N` | `A`, with the sentences that carry the figure the question asks for (height, population, dates…) added inside the sources' own budget (`NumberArm`) | No, a measurement (engine test code) |
 | `N-1000` | `N`, the figures filling up to 1,000 source tokens | No, a measurement |
 
