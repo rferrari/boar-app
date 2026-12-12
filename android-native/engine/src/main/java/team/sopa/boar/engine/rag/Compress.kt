@@ -121,19 +121,26 @@ object Compress {
     fun compress(
         query: String, chunks: List<Chunk>, tokenBudget: Int = 1200, maxSentencesPerChunk: Int = 4, pinned: Set<String> = emptySet(),
         count: (String) -> Int = ::approxTokens, openingMustFitWithMatch: Boolean = true, withRelevance: Boolean = false,
+        /** Pinned too, and its sentences without the question's words can be kept, by position after the matching ones. */
+        pinnedWhole: Set<String> = emptySet(),
     ): Result {
         val tokensBefore = chunks.sumOf { count("${it.title}\n${it.body}") }
         val scored = scoreSentences(query, chunks)
         val anyMatch = scored.any { it.score > 0 }
         val chunkBest = chunks.indices.map { ci -> maxOf(0.0, scored.filter { it.chunkIndex == ci }.maxOfOrNull { it.score } ?: 0.0) }
         val topBest = maxOf(0.0, chunkBest.maxOrNull() ?: 0.0)
-        val pinnedIdx = chunks.indices.filter { chunks[it].chunkId in pinned }.toSet()
+        val pinnedIdx = chunks.indices.filter { chunks[it].chunkId in pinned || chunks[it].chunkId in pinnedWhole }.toSet()
+        val wholeIdx = chunks.indices.filter { chunks[it].chunkId in pinnedWhole }.toSet()
         fun relevant(ci: Int) = ci in pinnedIdx || !anyMatch || chunkBest[ci] >= RELATIVE_RELEVANCE_FLOOR * topBest
         val byRank = compareByDescending<ScoredSentence> { it.score }.thenBy { it.chunkIndex }.thenBy { it.position }
         var ranked = (if (anyMatch) scored.filter { it.score > 0 && relevant(it.chunkIndex) } else scored.filter { it.position == 0 }).sortedWith(byRank)
         if (pinnedIdx.isNotEmpty()) {
             val opening = scored.filter { it.chunkIndex in pinnedIdx && it.position == 0 }
-            ranked = opening + ranked.filter { it.chunkIndex in pinnedIdx && it.position != 0 } + ranked.filter { it.chunkIndex !in pinnedIdx }
+            // A whole-pinned passage's other sentences, matching first, then by position: a file's date with no word of the
+            // question ("Term: ... to 28 February 2027") after an opening that has them.
+            val whole = scored.filter { it.chunkIndex in wholeIdx && it.position != 0 }.sortedWith(byRank)
+            ranked = opening + ranked.filter { it.chunkIndex in pinnedIdx && it.chunkIndex !in wholeIdx && it.position != 0 } + whole +
+                ranked.filter { it.chunkIndex !in pinnedIdx }
         }
 
         val picked = LinkedHashMap<Int, LinkedHashSet<Int>>()
@@ -204,7 +211,7 @@ object Compress {
     fun forAnswer(query: String, chunks: List<Chunk>, taskType: String): Result =
         if (chunks.isEmpty()) Result(chunks, emptyList(), 0, 0)
         else compress(query, chunks, tokenBudget = if (taskType == "lookup") FAST_LOOKUP_TOKENS else FAST_OTHER_TOKENS,
-            pinned = Comparison.pinnedSides(query, chunks) + ownBesideLibrary(chunks))
+            pinned = Comparison.pinnedSides(query, chunks), pinnedWhole = ownBesideLibrary(chunks))
 
     /**
      * The parts of the user's files among library passages: they stay in the answer. "When does my lease end?" found the

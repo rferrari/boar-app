@@ -92,6 +92,29 @@ class OwnFilePlaceTest {
         assertTrue(found.map { it.chunkId }.toString(), found.any { it.chunkId == "custom-1-labs-doc1-c0" })
     }
 
+    @Test fun `a keyword part over the floor is found past keyword parts under it`() {
+        val kb = kb(0.70).apply {
+            insertChunk(Chunk("custom-1-labs-doc0-c1", "custom-1-labs-doc0", "blood-test (part 2/6)", "Reference ranges for adults.", collectionId = "custom-1-labs"), at(0.90))
+            (2..4).forEach { i ->
+                insertChunk(Chunk("custom-1-labs-doc0-c$i", "custom-1-labs-doc0", "blood-test (part ${i + 1}/6)", "Cholesterol result cholesterol result cholesterol result, see page $i.", collectionId = "custom-1-labs"), at(0.50))
+            }
+            insertChunk(Chunk("custom-1-labs-doc0-c5", "custom-1-labs-doc0", "blood-test (part 6/6)", "My cholesterol result: LDL 162 mg/dL in a long report about many other measurements taken that day.", collectionId = "custom-1-labs"), at(0.85))
+        }
+        val found = retriever(kb, SearchModelFloors.GRANITE_R2).retrieve(question, 4, questionVec)
+        assertTrue(found.map { it.chunkId }.toString(), found.any { it.chunkId == "custom-1-labs-doc0-c5" })
+        // The keyword search's own limit counts only the hits at the floor.
+        val hits = kb.lexicalSearch(question, questionVec, 1, ownOnly = true, minSimilarity = 0.82)
+        assertEquals(listOf("custom-1-labs-doc0-c5"), hits.map { it.chunkId })
+    }
+
+    @Test fun `the part takes its own card's place, so the sources past the places stay`() {
+        fun c(id: String, doc: String = id) = Chunk(id, doc, id, id)
+        val card = c("custom-1-a-doc0${OwnFiles.CARD_SUFFIX}", "custom-1-a-doc0").copy(collectionId = "custom-1-a")
+        val part = c("custom-1-a-doc0-c1", "custom-1-a-doc0").copy(collectionId = "custom-1-a")
+        val placed = OwnFiles.place(listOf(card) + listOf("b", "c", "d", "lay1", "lay2").map { c(it) }, part, 4)
+        assertEquals(listOf(part.chunkId, "b", "c", "d", "lay1", "lay2"), placed.map { it.chunkId })
+    }
+
     @Test fun `the file part takes one place only, and what the search keeps past the places stays`() {
         fun c(id: String) = Chunk(id, id, id, id)
         val part = c("own")
@@ -113,5 +136,13 @@ class OwnFilePlaceTest {
         val own = Chunk("custom-2-home-doc0-c0", "custom-2-home-doc0", "apartment (part 3/5)", "Term: 1 March 2025 to 28 February 2027. Rent 2,400.", collectionId = "custom-2-home")
         val kept = Compress.forAnswer(q, listOf(lib[0], own, lib[1], lib[2]), "lookup").chunks
         assertTrue(kept.map { it.chunkId }.toString(), kept.any { it.chunkId == own.chunkId })
+    }
+
+    @Test fun `the kept file part keeps a sentence without the question's words after its opening`() {
+        val q = "When does my lease end?"
+        val lib = Chunk("wiki-l1", "lease-1", "Lease", (1..12).joinToString(" ") { "A lease ends when its term ends, and a lease can end early by agreement ($it)." })
+        val own = Chunk("custom-2-home-doc0-c0", "custom-2-home-doc0", "apartment (part 1/5)", "Residential lease for flat 3B, Rua das Flores 12. Term: 1 March 2025 to 28 February 2027.", collectionId = "custom-2-home")
+        val kept = Compress.forAnswer(q, listOf(lib, own), "lookup").chunks.first { it.chunkId == own.chunkId }
+        assertTrue(kept.body, kept.body.contains("28 February 2027"))
     }
 }

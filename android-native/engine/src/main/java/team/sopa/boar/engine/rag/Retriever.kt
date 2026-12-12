@@ -120,17 +120,10 @@ class Retriever(
         val vec = run.vec(query)
         // A part that has the question's words goes first, when it is close enough too: the trip's opening (0.890) was
         // closer by meaning than the part with the flight number (0.859), which the keyword search found (12 Dec).
-        val best = run.lexical(query, vec, cards + 1, true).firstOrNull { !OwnFiles.isCard(it) && (it.similarity ?: 0.0) >= floor }
+        // Only hits at the floor count toward the limit: parts under it with the question's words can't use it up.
+        val best = SearchTiming.time("kb") { kb.lexicalSearch(query, vec, cards + 1, true, floor) }.firstOrNull { !OwnFiles.isCard(it) }
             ?: run.semantic(query, vec, cards + 1, floor, true).firstOrNull { !OwnFiles.isCard(it) } ?: return found
-        if (found.any { it.chunkId == best.chunkId }) return found
-        // Its file's card leaves: the part covers it (dropCoveredCards), and one file doesn't take two places.
-        val rest = found.filterNot { OwnFiles.isCard(it) && it.docId == best.docId }
-        // A weaker part of the same import already in the places gives its place to the best one: part 1 of a trip came in by
-        // the usual search and kept part 2, the flight number, out (OwnFilesProbe, 12 Dec). Another import's part, which the
-        // question's own words may have brought, stays.
-        val weaker = rest.indexOfLast { it.collectionId == best.collectionId && !OwnFiles.isCard(it) }
-        if (weaker >= 0) return rest.toMutableList().also { it[weaker] = best }
-        return OwnFiles.withPlace(rest, best, topK)
+        return OwnFiles.place(found, best, topK)
     }
 
     /**

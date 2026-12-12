@@ -157,7 +157,7 @@ class KnowledgeBase(private val db: SqlDatabase) {
      * its scale depends on the corpus). Hits carry their real similarity when they have an embedding. [ownOnly]: the
      * user's collections only.
      */
-    fun lexicalSearch(query: String, queryVec: FloatArray, limit: Int, ownOnly: Boolean = false): List<Chunk> {
+    fun lexicalSearch(query: String, queryVec: FloatArray, limit: Int, ownOnly: Boolean = false, minSimilarity: Double? = null): List<Chunk> {
         val lq = RagPure.buildLexicalQuery(query) ?: return emptyList()
         val rows = db.query(
             """SELECT f.chunk_id, f.doc_id, f.title, f.body, bm25(chunks_fts) AS rank, e.embedding, c.collection_id
@@ -176,7 +176,8 @@ class KnowledgeBase(private val db: SqlDatabase) {
                 similarity = emb?.let { b -> RagPure.cosine(queryVec, fromBlob(b)) },
             )
         }
-        return RagPure.filterByTermCoverage(rows, lq.terms).take(limit)
+        // [minSimilarity]: only hits at least this close count toward [limit] (the place an answer keeps for a file, Retriever).
+        return RagPure.filterByTermCoverage(rows, lq.terms).let { r -> if (minSimilarity == null) r else r.filter { (it.similarity ?: 0.0) >= minSimilarity } }.take(limit)
     }
 
     /**
