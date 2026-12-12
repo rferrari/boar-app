@@ -22,6 +22,7 @@ class TitleShapeTest {
         assertEquals("É bom tomar café à noite", Summarize.title(gen("Não, não é recomendado tomar café"), "É bom tomar café à noite?"))
         assertEquals("Is it safe to swim after", Summarize.title(gen("Yes, it is safe to swim"), "Is it safe to swim after eating?"))
         assertEquals("O Brasil é grande", Summarize.title(gen("**Sim.** O Brasil é o maior país"), "O Brasil é grande?"))
+        assertEquals("Is it safe to swim after", Summarize.title(gen("\"Yes, it is safe to swim\""), "Is it safe to swim after eating?"))
     }
 
     @Test fun `a title longer than a name falls back to the question`() = runBlocking {

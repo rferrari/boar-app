@@ -45,7 +45,7 @@ object Summarize {
     suspend fun title(generator: StageGenerator, firstUserMessage: String, timeoutMs: Long? = null): String {
         val answer = AnswerText.stripThinking(generator.generate(TITLE_INSTRUCTION, titleInput(firstUserMessage), 16, 0.3f, timeoutMs, null).text)
         val title = cleanTitle(answer.ifBlank { fallbackTitle(firstUserMessage) })
-        return if (answersInstead(unmarked(Js.trim(answer).split("\n")[0]))) cleanTitle(fallbackTitle(firstUserMessage)) else title
+        return if (answersInstead(unmarked(Js.trim(answer).replace(EDGE_QUOTE, "").split("\n")[0].replace(EDGE_QUOTE, "")))) cleanTitle(fallbackTitle(firstUserMessage)) else title
     }
 
     /**
