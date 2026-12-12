@@ -62,6 +62,14 @@ class OwnFilePlaceTest {
         assertTrue(found.map { it.chunkId }.toString(), found.any { it.chunkId == "custom-1-labs-doc0-c0" })
     }
 
+    @Test fun `the part's own file card leaves when the part takes the place`() {
+        val kb = kb(0.83).apply {
+            insertChunk(Chunk("custom-1-labs-doc0${OwnFiles.CARD_SUFFIX}", "custom-1-labs-doc0", "blood-test (about this file)", "A blood test.", collectionId = "custom-1-labs"), at(0.99))
+        }
+        val found = retriever(kb, SearchModelFloors.GRANITE_R2).retrieve(question, 4, questionVec)
+        assertEquals(found.map { it.chunkId }.toString(), listOf("custom-1-labs-doc0-c0"), found.filter { it.collectionId != null }.map { it.chunkId })
+    }
+
     @Test fun `the file part takes one place only, and what the search keeps past the places stays`() {
         fun c(id: String) = Chunk(id, id, id, id)
         val part = c("own")

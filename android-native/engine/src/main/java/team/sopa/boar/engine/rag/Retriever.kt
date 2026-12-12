@@ -117,7 +117,8 @@ class Retriever(
         // Each file has a card (OwnFiles.card), which can be closer to the question than any of its parts: read past them all.
         val cards = runCatching { kb.ownFiles().size }.getOrDefault(0)
         val best = run.semantic(query, run.vec(query), cards + 1, floor, true).firstOrNull { !OwnFiles.isCard(it) } ?: return found
-        return OwnFiles.withPlace(found, best, topK)
+        // Its file's card leaves: the part covers it (dropCoveredCards), and one file doesn't take two places.
+        return OwnFiles.withPlace(found.filterNot { OwnFiles.isCard(it) && it.docId == best.docId }, best, topK)
     }
 
     /**
