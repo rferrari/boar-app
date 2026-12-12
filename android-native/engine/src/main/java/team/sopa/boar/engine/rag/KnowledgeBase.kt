@@ -216,11 +216,10 @@ class KnowledgeBase(private val db: SqlDatabase) {
         val kept = scored.sortedByDescending { it.second }.filter { it.second >= minSimilarity }.take(limit)
         if (kept.isEmpty()) return emptyList()
         val rows = db.query(
-            "SELECT chunk_id, doc_id, title, body FROM chunks WHERE chunk_id IN (${kept.joinToString(",") { "?" }})", kept.map { it.first },
-        ) { it.string(0)!! to Triple(it.string(1)!!, it.string(2) ?: "", it.string(3) ?: "") }.toMap()
-        return kept.mapNotNull { (id, sim) ->
-            rows[id]?.let { (doc, title, body) -> Chunk(id, doc, title, body, score = sim, similarity = sim, matchType = MatchType.SEMANTIC) }
-        }
+            "SELECT chunk_id, doc_id, title, body, collection_id FROM chunks WHERE chunk_id IN (${kept.joinToString(",") { "?" }})", kept.map { it.first },
+        ) { it.string(0)!! to Chunk(it.string(0)!!, it.string(1)!!, it.string(2) ?: "", it.string(3) ?: "", collectionId = it.string(4)) }.toMap()
+        // A part of the user's files says its collection, as a keyword hit does (OwnFiles, Compress.forAnswer, the eval's fileSources).
+        return kept.mapNotNull { (id, sim) -> rows[id]?.copy(score = sim, similarity = sim, matchType = MatchType.SEMANTIC) }
     }
 
     /** Every passage's embedding (BOAR's own left out, as the search leaves them out), in the order the search reads them. */

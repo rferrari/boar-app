@@ -23,6 +23,11 @@ data class SearchModelFloors(
      * compared with the question's only when they come from this model (Retriever, V24).
      */
     val modelSha256: String? = null,
+    /**
+     * The best part of the user's imported files at this meaning similarity or more takes one of an answer's places in
+     * every style (Retriever), next to the library. Null: no place kept (a model it was never measured for).
+     */
+    val ownFilePlace: Double? = null,
 ) {
     companion object {
         /** bge-small-en-v1.5 Q8_0, the app's search model: today's floors, unchanged. */
@@ -53,6 +58,10 @@ data class SearchModelFloors(
             packSemanticKeep = 0.88,
             packMeaningFloor = 0.84,
             modelSha256 = GRANITE_R2_SHA256,
+            // 12 Dec 2026 (OwnFilesProbe, desktop, 6 synthetic files, 17 questions about them): the part holding the
+            // answer scored 0.826 to 0.930. Library questions' best file part: 2 of the 60 English ones and none of the
+            // 60 ENEM ones reach 0.82; questions on the files' own topics reached 0.858, so the ranges overlap.
+            ownFilePlace = 0.82,
         )
 
         private val BY_SHA = mapOf(BGE_SMALL_SHA256 to BGE_SMALL, GRANITE_R2_SHA256 to GRANITE_R2)

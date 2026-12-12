@@ -204,5 +204,15 @@ object Compress {
     fun forAnswer(query: String, chunks: List<Chunk>, taskType: String): Result =
         if (chunks.isEmpty()) Result(chunks, emptyList(), 0, 0)
         else compress(query, chunks, tokenBudget = if (taskType == "lookup") FAST_LOOKUP_TOKENS else FAST_OTHER_TOKENS,
-            pinned = Comparison.pinnedSides(query, chunks))
+            pinned = Comparison.pinnedSides(query, chunks) + ownBesideLibrary(chunks))
+
+    /**
+     * The parts of the user's files among library passages: they stay in the answer. "When does my lease end?" found the
+     * lease at rank 2, and the budget went to the library's sentences that share the question's words (12 Dec). Only
+     * files (Personal Files): none pinned, the usual ranking.
+     */
+    private fun ownBesideLibrary(chunks: List<Chunk>): Set<String> {
+        val (own, library) = chunks.partition { it.collectionId != null }
+        return if (own.isEmpty() || library.isEmpty()) emptySet() else own.map { it.chunkId }.toSet()
+    }
 }

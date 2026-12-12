@@ -1,0 +1,69 @@
+package team.sopa.boar.engine.rag
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import team.sopa.boar.engine.db.JdbcSqlite
+
+/**
+ * An imported file in the normal answer styles (12 Dec, OwnFilesProbe): library articles the question names took all 4
+ * places, so "What was my LDL cholesterol?" never reached the file that held it. With the Granite r2 search model, the
+ * best part of the user's files at meaning similarity 0.82 or more takes one of the places.
+ */
+class OwnFilePlaceTest {
+    private val question = "What was my cholesterol result?"
+    private val questionVec = floatArrayOf(1f, 0f, 0f)
+
+    /** A unit vector at cosine [cos] with the question. */
+    private fun at(cos: Double) = floatArrayOf(cos.toFloat(), kotlin.math.sqrt(1 - cos * cos).toFloat(), 0f)
+
+    private fun kb(ownCos: Double) = KnowledgeBase(JdbcSqlite()).apply {
+        // Four library articles, closer to the question than the file is.
+        listOf("Cholesterol", "Lipoprotein", "Hypercholesterolemia", "Statin").forEachIndexed { i, t ->
+            insertChunk(Chunk("wiki-$i", "doc-$i", t, "$t is discussed in medicine and biochemistry."), at(0.95 - i * 0.01))
+        }
+        createCollection("custom-1-labs", "labs", "blood-test.pdf", 1, 1, 9_000, now = 1)
+        insertChunk(Chunk("custom-1-labs-doc0-c0", "custom-1-labs-doc0", "blood-test (part 1/1)", "LDL 162 mg/dL, HDL 48 mg/dL.", collectionId = "custom-1-labs"), at(ownCos))
+    }
+
+    private fun retriever(kb: KnowledgeBase, floors: SearchModelFloors) = Retriever(kb, { emptyList() }, { questionVec }, { emptyMap() }, floors)
+
+    @Test fun `with Granite r2 the file's best part takes one of the 4 places`() {
+        val found = retriever(kb(0.83), SearchModelFloors.GRANITE_R2).retrieve(question, 4, questionVec)
+        assertEquals(found.map { it.chunkId }.toString(), 4, found.size)
+        assertTrue(found.map { it.chunkId }.toString(), found.any { it.chunkId == "custom-1-labs-doc0-c0" })
+    }
+
+    @Test fun `a file part under 0 82 doesn't take a place`() {
+        val found = retriever(kb(0.81), SearchModelFloors.GRANITE_R2).retrieve(question, 4, questionVec)
+        assertTrue(found.map { it.chunkId }.toString(), found.none { it.collectionId != null })
+    }
+
+    @Test fun `with bge-small, never calibrated for it, no place is kept for the files`() {
+        assertEquals(null, SearchModelFloors.BGE_SMALL.ownFilePlace)
+        val found = retriever(kb(0.83), SearchModelFloors.BGE_SMALL).retrieve(question, 4, questionVec)
+        assertTrue(found.map { it.chunkId }.toString(), found.none { it.collectionId != null })
+    }
+
+    @Test fun `a file part already in the places isn't added again`() {
+        val found = retriever(kb(0.99), SearchModelFloors.GRANITE_R2).retrieve(question, 4, questionVec)
+        assertEquals(4, found.size)
+        assertEquals(1, found.count { it.collectionId != null })
+    }
+
+    @Test fun `a file's meaning hit says which collection it came from`() {
+        val hits = kb(0.83).semanticSearch(questionVec, 10, 0.5, ownOnly = true)
+        assertEquals(listOf("custom-1-labs"), hits.map { it.collectionId })
+    }
+
+    @Test fun `the answer's compression keeps the file part next to library articles`() {
+        // "When does my lease end?" (OwnFilesProbe): found at rank 2, cut by Compress.forAnswer for the library's sentences.
+        val q = "When does my lease end?"
+        val lib = (1..3).map { i ->
+            Chunk("wiki-l$i", "lease-$i", "Lease $i", (1..12).joinToString(" ") { "A lease ends when its term ends, and a lease can end early by agreement of the parties ($i.$it)." })
+        }
+        val own = Chunk("custom-2-home-doc0-c0", "custom-2-home-doc0", "apartment (part 3/5)", "Term: 1 March 2025 to 28 February 2027. Rent 2,400.", collectionId = "custom-2-home")
+        val kept = Compress.forAnswer(q, listOf(lib[0], own, lib[1], lib[2]), "lookup").chunks
+        assertTrue(kept.map { it.chunkId }.toString(), kept.any { it.chunkId == own.chunkId })
+    }
+}

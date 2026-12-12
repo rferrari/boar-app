@@ -82,10 +82,10 @@ class Retriever(
             if (!BoarPack.aboutBoar(query)) {
                 // V24: a wider search ranked by each passage's own vector, when the packs store them (else null: as before).
                 val rerank = (if (passageRerank && includeWikiPacks) PassageRerank.of(packs(), kb, floors.modelSha256) else null)
-                    ?: return nothingRelevant(query, OwnFiles.dropCoveredCards(retrieveAll(run, query, topK, queryVec, includeWikiPacks, params)), includeWikiPacks, run)
+                    ?: return nothingRelevant(query, withOwnFilePlace(run, query, OwnFiles.dropCoveredCards(retrieveAll(run, query, topK, queryVec, includeWikiPacks, params)), topK), includeWikiPacks, run)
                 val pool = OwnFiles.dropCoveredCards(retrieveAll(run, query, maxOf(PassageRerank.POOL, topK), queryVec, includeWikiPacks, params))
                 val qv = run.vec(query)
-                return nothingRelevant(query, SearchTiming.time("rerank") { rerank.rerank(pool, qv, topK, query) }, includeWikiPacks, run)
+                return nothingRelevant(query, withOwnFilePlace(run, query, SearchTiming.time("rerank") { rerank.rerank(pool, qv, topK, query) }, topK), includeWikiPacks, run)
             }
             val vec = run.vec(query)
             val lang = if (team.sopa.boar.engine.answer.AnswerLanguage.of(query) == team.sopa.boar.engine.answer.AnswerLanguage.Lang.PT) "pt" else "en"
@@ -103,6 +103,19 @@ class Retriever(
         val found = OwnFiles.dropCoveredCards(retrieveAll(run, query, topK, vec, includeWikiPacks, params))
         if (!OwnFiles.aboutTheFiles(query)) return found
         return OwnFiles.withOpenings(found, kb.openingParts(files.map { it.docId }), topK, maxOf(topK, OwnFiles.OVERVIEW_MAX_FILES))
+    }
+
+    /**
+     * An imported file in every style: when none of [found] is a part of the user's files, their best part at the search
+     * model's [SearchModelFloors.ownFilePlace] or more takes the last of the [topK] places. Library articles the question
+     * names took all of them, so "What was my LDL cholesterol?" never reached the blood test that held it (12 Dec,
+     * OwnFilesProbe). Before NothingRelevant, so a word only the file has doesn't decline the question.
+     */
+    private fun withOwnFilePlace(run: SearchRun, query: String, found: List<Chunk>, topK: Int): List<Chunk> {
+        val floor = floors.ownFilePlace ?: return found
+        if (topK <= 0 || found.any { it.collectionId != null }) return found
+        val best = run.semantic(query, run.vec(query), OWN_FILE_CANDIDATES, floor, true).firstOrNull { !OwnFiles.isCard(it) } ?: return found
+        return found.take(topK - 1) + best
     }
 
     /**
@@ -268,6 +281,8 @@ class Retriever(
         const val SELF_CANDIDATES = 1000
         /** A self-question's BOAR passages: the pinned sections (what BOAR is, the plugins, how to turn them on) and the search's best. */
         const val SELF_MAX = 5
+        /** The user's files' best meaning hits read for the place an answer keeps for them (a file's card is skipped). */
+        private const val OWN_FILE_CANDIDATES = 3
         private val DISAMBIG_TITLE = Regex("(?i)\\(disambiguation\\)\\z")
         private val REFERS = Regex("(?i)${Js.B0}may (also )?refer to${Js.B1}")
 
