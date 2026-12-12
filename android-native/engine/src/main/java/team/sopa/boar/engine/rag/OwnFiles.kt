@@ -132,6 +132,28 @@ object OwnFiles {
     }
 
     /** A card is there to find its file: once a part of the same file is among the passages, it only repeats it. */
+    /**
+     * [found] with [part] in the last of its [topK] places (after them all when there are fewer). What the search keeps past
+     * [topK] (an action question's lay sources) stays.
+     */
+    fun withPlace(found: List<Chunk>, part: Chunk, topK: Int): List<Chunk> =
+        if (found.size < topK) found + part else found.take(topK - 1) + part + found.drop(topK)
+
+    /**
+     * [found] with [best], a part of the user's files, in it: in its own file's card's place (the part covers the card,
+     * dropCoveredCards), else a weaker part of the same import's place (part 1 of a trip came in by the usual search and
+     * kept part 2, the flight number, out: OwnFilesProbe, 12 Dec), else the last of the [topK] places ([withPlace]).
+     * Each takes a place where it is, so what the search keeps past [topK] stays. Another import's part stays.
+     */
+    fun place(found: List<Chunk>, best: Chunk, topK: Int): List<Chunk> {
+        if (found.any { it.chunkId == best.chunkId }) return found
+        val card = found.indexOfFirst { isCard(it) && it.docId == best.docId }
+        if (card >= 0) return found.toMutableList().also { it[card] = best }
+        val weaker = found.indexOfLast { it.collectionId == best.collectionId && !isCard(it) }
+        if (weaker >= 0) return found.toMutableList().also { it[weaker] = best }
+        return withPlace(found, best, topK)
+    }
+
     fun dropCoveredCards(chunks: List<Chunk>): List<Chunk> {
         val withPart = chunks.filter { !isCard(it) }.map { it.docId }.toHashSet()
         return chunks.filter { !isCard(it) || it.docId !in withPart }

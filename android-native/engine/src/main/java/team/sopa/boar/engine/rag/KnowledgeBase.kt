@@ -157,7 +157,7 @@ class KnowledgeBase(private val db: SqlDatabase) {
      * its scale depends on the corpus). Hits carry their real similarity when they have an embedding. [ownOnly]: the
      * user's collections only.
      */
-    fun lexicalSearch(query: String, queryVec: FloatArray, limit: Int, ownOnly: Boolean = false): List<Chunk> {
+    fun lexicalSearch(query: String, queryVec: FloatArray, limit: Int, ownOnly: Boolean = false, minSimilarity: Double? = null): List<Chunk> {
         val lq = RagPure.buildLexicalQuery(query) ?: return emptyList()
         val rows = db.query(
             """SELECT f.chunk_id, f.doc_id, f.title, f.body, bm25(chunks_fts) AS rank, e.embedding, c.collection_id
@@ -176,7 +176,8 @@ class KnowledgeBase(private val db: SqlDatabase) {
                 similarity = emb?.let { b -> RagPure.cosine(queryVec, fromBlob(b)) },
             )
         }
-        return RagPure.filterByTermCoverage(rows, lq.terms).take(limit)
+        // [minSimilarity]: only hits at least this close count toward [limit] (the place an answer keeps for a file, Retriever).
+        return RagPure.filterByTermCoverage(rows, lq.terms).let { r -> if (minSimilarity == null) r else r.filter { (it.similarity ?: 0.0) >= minSimilarity } }.take(limit)
     }
 
     /**
@@ -216,11 +217,10 @@ class KnowledgeBase(private val db: SqlDatabase) {
         val kept = scored.sortedByDescending { it.second }.filter { it.second >= minSimilarity }.take(limit)
         if (kept.isEmpty()) return emptyList()
         val rows = db.query(
-            "SELECT chunk_id, doc_id, title, body FROM chunks WHERE chunk_id IN (${kept.joinToString(",") { "?" }})", kept.map { it.first },
-        ) { it.string(0)!! to Triple(it.string(1)!!, it.string(2) ?: "", it.string(3) ?: "") }.toMap()
-        return kept.mapNotNull { (id, sim) ->
-            rows[id]?.let { (doc, title, body) -> Chunk(id, doc, title, body, score = sim, similarity = sim, matchType = MatchType.SEMANTIC) }
-        }
+            "SELECT chunk_id, doc_id, title, body, collection_id FROM chunks WHERE chunk_id IN (${kept.joinToString(",") { "?" }})", kept.map { it.first },
+        ) { it.string(0)!! to Chunk(it.string(0)!!, it.string(1)!!, it.string(2) ?: "", it.string(3) ?: "", collectionId = it.string(4)) }.toMap()
+        // A part of the user's files says its collection, as a keyword hit does (OwnFiles, Compress.forAnswer, the eval's fileSources).
+        return kept.mapNotNull { (id, sim) -> rows[id]?.copy(score = sim, similarity = sim, matchType = MatchType.SEMANTIC) }
     }
 
     /** Every passage's embedding (BOAR's own left out, as the search leaves them out), in the order the search reads them. */

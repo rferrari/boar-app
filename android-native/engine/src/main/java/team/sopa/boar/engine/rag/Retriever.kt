@@ -82,10 +82,10 @@ class Retriever(
             if (!BoarPack.aboutBoar(query)) {
                 // V24: a wider search ranked by each passage's own vector, when the packs store them (else null: as before).
                 val rerank = (if (passageRerank && includeWikiPacks) PassageRerank.of(packs(), kb, floors.modelSha256) else null)
-                    ?: return nothingRelevant(query, OwnFiles.dropCoveredCards(retrieveAll(run, query, topK, queryVec, includeWikiPacks, params)), includeWikiPacks, run)
+                    ?: return nothingRelevant(query, withOwnFilePlace(run, query, OwnFiles.dropCoveredCards(retrieveAll(run, query, topK, queryVec, includeWikiPacks, params)), topK), includeWikiPacks, run)
                 val pool = OwnFiles.dropCoveredCards(retrieveAll(run, query, maxOf(PassageRerank.POOL, topK), queryVec, includeWikiPacks, params))
                 val qv = run.vec(query)
-                return nothingRelevant(query, SearchTiming.time("rerank") { rerank.rerank(pool, qv, topK, query) }, includeWikiPacks, run)
+                return nothingRelevant(query, withOwnFilePlace(run, query, SearchTiming.time("rerank") { rerank.rerank(pool, qv, topK, query) }, topK), includeWikiPacks, run)
             }
             val vec = run.vec(query)
             val lang = if (team.sopa.boar.engine.answer.AnswerLanguage.of(query) == team.sopa.boar.engine.answer.AnswerLanguage.Lang.PT) "pt" else "en"
@@ -103,6 +103,27 @@ class Retriever(
         val found = OwnFiles.dropCoveredCards(retrieveAll(run, query, topK, vec, includeWikiPacks, params))
         if (!OwnFiles.aboutTheFiles(query)) return found
         return OwnFiles.withOpenings(found, kb.openingParts(files.map { it.docId }), topK, maxOf(topK, OwnFiles.OVERVIEW_MAX_FILES))
+    }
+
+    /**
+     * An imported file in every style: the best part of the user's files at the search model's
+     * [SearchModelFloors.ownFilePlace] or more (one with the question's words first) takes the place of a weaker part of the same import in [found], else the last of the
+     * [topK] places. Library articles the question
+     * names took all of them, so "What was my LDL cholesterol?" never reached the blood test that held it (12 Dec,
+     * OwnFilesProbe). Before NothingRelevant, so a word only the file has doesn't decline the question.
+     */
+    private fun withOwnFilePlace(run: SearchRun, query: String, found: List<Chunk>, topK: Int): List<Chunk> {
+        val floor = floors.ownFilePlace ?: return found
+        if (topK <= 0) return found
+        // Each file has a card (OwnFiles.card), which can be closer to the question than any of its parts: read past them all.
+        val cards = runCatching { kb.ownFiles().size }.getOrDefault(0)
+        val vec = run.vec(query)
+        // A part that has the question's words goes first, when it is close enough too: the trip's opening (0.890) was
+        // closer by meaning than the part with the flight number (0.859), which the keyword search found (12 Dec).
+        // Only hits at the floor count toward the limit: parts under it with the question's words can't use it up.
+        val best = SearchTiming.time("kb") { kb.lexicalSearch(query, vec, cards + 1, true, floor) }.firstOrNull { !OwnFiles.isCard(it) }
+            ?: run.semantic(query, vec, cards + 1, floor, true).firstOrNull { !OwnFiles.isCard(it) } ?: return found
+        return OwnFiles.place(found, best, topK)
     }
 
     /**
