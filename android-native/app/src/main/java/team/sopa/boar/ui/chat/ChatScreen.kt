@@ -621,11 +621,11 @@ private fun Bubble(m: UiMessage, state: ChatState, onRate: (String, String) -> U
             // One sources design for everyone (adam, Nov 12): the block above the answer, or Staged's quote cards when Staged
             // shows them. A tap on a source, a quote or an [n] opens the article at the passage that backs the answer.
             fun read(n: Int) { m.sources.getOrNull(n - 1)?.let(onReadSource) }
-            val above = m.sources.isNotEmpty() && m.staged == null
-            if (above) SourcesAbove(m.id, question, m.sources) { read(it) }
-            // Boar Staged answers: what the sources say comes first, before and above the answer's text (with B+ the block
-            // above says it, so Staged's quote cards don't show).
-            if (!above) m.staged?.let { StagedCard(it, streaming, m.text.isNotEmpty(), onReadSource, key = m.id) }
+            // Boar Staged answers: what the sources say comes first, before and above the answer's text. An answer without a
+            // staged view (My imports, Deep Research, Staged off, older chats) gets the same cards from its own sources
+            // (adam, Dec 13: one cards style for every answer).
+            val cards = m.staged ?: if (m.sources.isNotEmpty()) remember(m.id, m.sources, question) { team.sopa.boar.chat.sourceCards(question, m.sources) } else null
+            cards?.let { StagedCard(it, streaming, m.text.isNotEmpty(), onReadSource, key = m.id) }
             when {
                 m.text.isEmpty() && streaming -> ProcessingIndicator(if (state.stopping) t("native.chat.stopping") else activityLabel(state.activity),
                     if (state.stopping) null else activityDetail(state.activity), startedAt)

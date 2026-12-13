@@ -209,6 +209,16 @@ class StagedAnswer(
             return if (text.length > KEY_FACT_CHARS) text.take(KEY_FACT_CHARS).trimEnd() + "…" else text
         }
 
+        /**
+         * The quote cards for any answer's sources (adam, Dec 13: one cards style for every answer): the [keyFacts], then every
+         * other source behind "+N sources" with its best sentence ([factOf]). Staged builds the same from its own sources.
+         */
+        fun cards(query: String, sources: List<Chunk>): Pair<List<KeyFact>, List<KeyFact>> {
+            val facts = keyFacts(query, sources)
+            val shown = facts.map { it.source }.toSet()
+            return facts to sources.indices.filter { it !in shown }.map { KeyFact(it, factOf(query, sources[it])) }
+        }
+
         /** The best answering sentence of each source, best first, at most [KEY_FACTS]; none when no word of the question is in it. */
         fun keyFacts(query: String, sources: List<Chunk>): List<KeyFact> =
             Compress.scoreSentences(query, sources).filter { it.score > 0 }
