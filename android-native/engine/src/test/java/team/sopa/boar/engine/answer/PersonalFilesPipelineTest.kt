@@ -50,7 +50,7 @@ class PersonalFilesPipelineTest {
         assertFalse(done.notFound)
         assertEquals(listOf(part), done.sources)
         assertTrue(model.prompts.single().contains(part.body))
-        assertTrue(model.prompts.single().contains("I couldn't find this in your Personal Files."))
+        assertTrue(model.prompts.single().contains("I couldn't find this in your imports."))
     }
 
     // F3, Oct 22: "How is my blood?" opened with the not-found line, then answered from the blood test.

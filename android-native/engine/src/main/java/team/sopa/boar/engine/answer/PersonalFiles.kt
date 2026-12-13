@@ -12,10 +12,10 @@ object PersonalFiles {
     const val STYLE = "personal"
 
     /** The answer when nothing in the user's files matched (the chat shows its own language's line). */
-    const val NOT_FOUND = "I couldn't find this in your Personal Files."
+    const val NOT_FOUND = "I couldn't find this in your imports."
 
     /** The same line in Portuguese (t9 0420), as the chat's own native.personal.notFound says it. */
-    const val NOT_FOUND_PT = "Não encontrei isso nos seus Arquivos locais."
+    const val NOT_FOUND_PT = "Não encontrei isso nas suas importações."
 
     fun isOn(style: String?): Boolean = style == STYLE
 

@@ -300,8 +300,8 @@
     <string name="personalities_succinct_description" formatted="false">Mais rápido — 2–3 parágrafos curtos ou tópicos, sem introdução. Padrão para celular.</string>
     <string name="personalities_detailed_label" formatted="false">Completo e Detalhado</string>
     <string name="personalities_detailed_description" formatted="false">Explicações estruturadas e completas, com comparações e raciocínio.</string>
-    <string name="personalities_personal_label" formatted="false">Arquivos locais</string>
-    <string name="personalities_personal_description" formatted="false">Responde só a partir dos seus arquivos: notas, PDFs, planilhas.</string>
+    <string name="personalities_personal_label" formatted="false">Minhas importações</string>
+    <string name="personalities_personal_description" formatted="false">Responde só com o que você importou: notas, PDFs, planilhas.</string>
     <string name="personalities_custom_label" formatted="false">Personalizado</string>
     <string name="personalities_custom_description" formatted="false">Escreva seu próprio prompt de sistema.</string>
     <string name="executionTelemetry_title" formatted="false">Telemetria de Execução</string>
