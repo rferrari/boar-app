@@ -55,7 +55,6 @@ import team.sopa.boar.ui.theme.Boar
 fun DocumentsScreen(state: DocumentsState, vm: DocumentsViewModel, focus: String = "", packs: @Composable () -> Unit = {}, onAskFiles: () -> Unit = {}, onBack: () -> Unit) {
     val c = Boar.colors
     var name by remember { mutableStateOf("") }
-    var nameMissing by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<KnowledgeBase.Collection?>(null) }
     // Open when Settings' "Open Personal Files" brought the user here; folded or opened, it stays so while on the screen.
     var personalOpen by rememberSaveable(focus) { mutableStateOf(focus == "personal") }
@@ -82,8 +81,7 @@ fun DocumentsScreen(state: DocumentsState, vm: DocumentsViewModel, focus: String
                 Text(t("personalDocumentsManager.pickButton"), style = Boar.type.title, color = if (busy) c.textDim else c.textInverse,
                     modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (busy) c.bgCard else c.emerald600)
                         .clickable(enabled = !busy) {
-                            if (name.isBlank()) nameMissing = true
-                            else picker.launch(arrayOf("text/plain", "text/markdown", "text/csv", "text/comma-separated-values", "application/json", "application/pdf", "text/*"))
+                            picker.launch(arrayOf("text/plain", "text/markdown", "text/csv", "text/comma-separated-values", "application/json", "application/pdf", "text/*"))
                         }.padding(14.dp))
                 state.stage?.let { stage ->
                     val label = when (stage) {
@@ -142,9 +140,6 @@ fun DocumentsScreen(state: DocumentsState, vm: DocumentsViewModel, focus: String
             }
         }
     }
-    if (nameMissing) AlertDialog({ nameMissing = false }, confirmButton = { TextButton({ nameMissing = false }) { Text(t("native.common.ok")) } },
-        title = { Text(t("personalDocumentsManager.nameRequiredTitle")) }, text = { Text(t("personalDocumentsManager.nameRequiredMessage")) },
-        containerColor = c.bgCard, titleContentColor = c.textHeading, textContentColor = c.textSecondary)
     removing?.let { col ->
         AlertDialog({ removing = null },
             confirmButton = { TextButton({ vm.remove(col.id); removing = null }) { Text(t("common.remove"), color = c.crimson400) } },

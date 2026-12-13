@@ -581,6 +581,7 @@
     <string name="native_personal_notFoundHint" formatted="false">Check that the collection is switched on in Knowledge → My imports.</string>
     <string name="native_personal_notFoundAskHint" formatted="false">Try asking about something your files say, in their words, or ask for a summary of your files.</string>
     <string name="native_documents_personalTitle" formatted="false">My imports</string>
+    <string name="native_documents_importBase" formatted="false">Import</string>
     <string name="native_documents_personalNote" formatted="false">Ask about them with the My imports style.</string>
     <string name="native_documents_personalFolded_one" formatted="false">My imports · {{count}} collection</string>
     <string name="native_documents_personalFolded_other" formatted="false">My imports · {{count}} collections</string>

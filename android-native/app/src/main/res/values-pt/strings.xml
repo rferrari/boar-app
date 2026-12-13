@@ -196,13 +196,11 @@
     <string name="corpusSettingsTab_downloadablePacks" formatted="false">Pacotes de conhecimento para download</string>
     <string name="corpusSettingsTab_yourDocuments" formatted="false">Seus documentos</string>
     <string name="personalDocumentsManager_hint" formatted="false">Importe suas próprias notas em .txt, .md, .csv, .json ou .pdf — indexadas apenas neste dispositivo, nunca enviadas a lugar nenhum. PDFs precisam de texto selecionável (páginas digitalizadas/somente imagem não são extraídas — não há OCR), e PDFs protegidos por senha não são suportados.</string>
-    <string name="personalDocumentsManager_nameRequiredTitle" formatted="false">Nome obrigatório</string>
-    <string name="personalDocumentsManager_nameRequiredMessage" formatted="false">Dê um nome a esta coleção antes de importar.</string>
     <string name="personalDocumentsManager_importFailedTitle" formatted="false">Falha na importação</string>
     <string name="personalDocumentsManager_exportFailedTitle" formatted="false">Falha na exportação</string>
     <string name="personalDocumentsManager_removeConfirmTitle" formatted="false">Remover esta coleção?</string>
     <string name="personalDocumentsManager_removeConfirmMessage" formatted="false">Isso exclui \"{{name}}\" ({{count}} trechos) da sua base de conhecimento local. Isso não pode ser desfeito.</string>
-    <string name="personalDocumentsManager_namePlaceholder" formatted="false">Nome da coleção (ex.: Especificações do Projeto)</string>
+    <string name="personalDocumentsManager_namePlaceholder" formatted="false">Nome da coleção (opcional)</string>
     <string name="personalDocumentsManager_pickButton" formatted="false">Selecionar Arquivos e Importar</string>
     <string name="personalDocumentsManager_stageReading" formatted="false">Lendo arquivos…</string>
     <string name="personalDocumentsManager_stageChunking" formatted="false">Dividindo em trechos…</string>

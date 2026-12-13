@@ -45,8 +45,14 @@ class DocumentsViewModel(app: Application) : AndroidViewModel(app) {
     private val queue = team.sopa.boar.engine.rag.ImportQueue<List<Uri>>()
 
     /** While a collection is being added, another waits its turn (up to five); otherwise it starts now. */
-    fun import(uris: List<Uri>, name: String) {
+    fun import(uris: List<Uri>, typed: String) {
         if (uris.isEmpty()) return
+        // The name is optional (adam, Dec 13): left empty, the next "Import N" after the saved and waiting ones.
+        val name = typed.trim().ifEmpty {
+            val s = _state.value
+            team.sopa.boar.engine.rag.ImportNames.next(s.collections.map { it.name } + s.waiting.map { it.second } + listOfNotNull(s.running),
+                team.sopa.boar.ui.I18n.t(getApplication(), "native.documents.importBase"))
+        }
         // Also while one waits: between an import's end and the next start, a new one joins the end instead of running
         // beside the waiting one (validator D-3).
         if (_state.value.stage != null || !queue.waiting.isEmpty()) {

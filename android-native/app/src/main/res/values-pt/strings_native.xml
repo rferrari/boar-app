@@ -581,6 +581,7 @@
     <string name="native_personal_notFoundHint" formatted="false">Confira se a coleção está ligada em Conhecimento → Minhas importações.</string>
     <string name="native_personal_notFoundAskHint" formatted="false">Tente perguntar sobre algo que seus arquivos dizem, com as palavras deles, ou peça um resumo dos seus arquivos.</string>
     <string name="native_documents_personalTitle" formatted="false">Minhas importações</string>
+    <string name="native_documents_importBase" formatted="false">Importação</string>
     <string name="native_documents_personalNote" formatted="false">Pergunte sobre eles com o estilo Minhas importações.</string>
     <string name="native_documents_personalFolded_one" formatted="false">Minhas importações · {{count}} coleção</string>
     <string name="native_documents_personalFolded_other" formatted="false">Minhas importações · {{count}} coleções</string>
