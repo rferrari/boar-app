@@ -41,4 +41,19 @@ class SourceCardsTest {
         val cards = File("../app/src/main/java/team/sopa/boar/chat/SourceCards.kt").readText()
         assertTrue(cards.contains("StagedAnswer.cards("))
     }
+
+    // F3, Dec 13: a PDF's "Objectives" heading became the whole card. A heading of one or two words takes the next
+    // sentence of its passage with it.
+    @Test fun `a heading alone is never the card, it takes its next sentence`() {
+        val pdf = c("sample-5-page-pdf-a4-size", "Objectives\n1. To introduce the SmartHome Hub and its key features.\n2. To present market research findings.")
+        val (facts, _) = StagedAnswer.cards("whats the objectives?", listOf(pdf))
+        val card = facts.single().sentence
+        assertTrue(card, card.startsWith("Objectives") && card.contains("SmartHome Hub"))
+        assertTrue(StagedAnswer.factOf("whats the objectives?", pdf).contains("SmartHome Hub"))
+    }
+
+    @Test fun `a real sentence stays as it is`() {
+        val src = c("Flight", "The flight number to Lisbon is TP 1234.")
+        assertEquals("The flight number to Lisbon is TP 1234.", StagedAnswer.cards("flight number to Lisbon", listOf(src)).first.single().sentence)
+    }
 }
