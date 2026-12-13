@@ -37,7 +37,7 @@ class SimpleSettingsTest {
         assertTrue(plugins.contains("team.sopa.boar.labs.LabHooks.SettingsRow()"))
         val hooks = java.io.File("../app/src/labs/java/team/sopa/boar/labs/LabHooks.kt").readText()
         assertTrue(hooks.contains("SwitchRow(team.sopa.boar.ui.t(\"native.labs.settingsTitle\"), team.sopa.boar.ui.t(\"native.labs.settingsNote\"), LabPrefs.labsOn)"))
-        assertTrue(plugins.contains("LinkButton(t(\"native.labs.openList\")) { onOpen(\"labs\") }"))
+        assertTrue(plugins.contains("if (team.sopa.boar.labs.LabPrefs.labsOn) SettingRow(t(\"native.labs.manage\")) { RowButton(t(\"native.settings.open\")) { onOpen(\"labs\") } }"))
         // Only in a build with Boar Labs.
         assertTrue(page.contains("if (team.sopa.boar.BuildConfig.EXPERIMENTAL_FEATURES) PluginsSection(onOpen)"))
         assertTrue(java.io.File("../app/src/labs/res/values/strings_labs.xml").readText().contains(">Extra tools in the menu and under answers. Each one can be switched on or off.<"))

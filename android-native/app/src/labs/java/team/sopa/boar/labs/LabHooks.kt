@@ -141,19 +141,19 @@ object LabHooks {
         // The same switch row as the rest of Settings (UX review D2).
         team.sopa.boar.ui.settings.SwitchRow(team.sopa.boar.ui.t("native.labs.settingsTitle"), team.sopa.boar.ui.t("native.labs.settingsNote"), LabPrefs.labsOn) { LabPrefs.labsOn = it }
         if (LabPrefs.labsOn) team.sopa.boar.ui.settings.SwitchRow(team.sopa.boar.ui.t("native.labs.crash.setting"), team.sopa.boar.ui.t("native.labs.crash.settingNote"), LabPrefs.autoRestart) { LabPrefs.autoRestart = it }
-        if (LabPrefs.labsOn) Column(androidx.compose.ui.Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            androidx.compose.material3.Text(team.sopa.boar.ui.t("native.labs.wait.setting"), style = team.sopa.boar.ui.theme.Boar.type.body, color = c.textPrimary)
-            team.sopa.boar.ui.models.ChipRow("", listOf(LabPrefs.WAIT_TRAIL to team.sopa.boar.ui.t("native.labs.wait.trail"), LabPrefs.WAIT_MATRIX to team.sopa.boar.ui.t("native.labs.wait.matrix")),
-                LabPrefs.waitAnimation) { LabPrefs.waitAnimation = it }
+        // Value rows that open a picker, as Settings' other choices (adam, 12 Dec).
+        if (LabPrefs.labsOn) {
+            var wait by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(LabPrefs.waitAnimation) }
+            team.sopa.boar.ui.settings.ValueRow(team.sopa.boar.ui.t("native.labs.wait.setting"), null,
+                listOf(LabPrefs.WAIT_TRAIL to team.sopa.boar.ui.t("native.labs.wait.trail"), LabPrefs.WAIT_MATRIX to team.sopa.boar.ui.t("native.labs.wait.matrix")),
+                wait) { wait = it; LabPrefs.waitAnimation = it }
         }
-        if (LabPrefs.labsOn) Column(androidx.compose.ui.Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            androidx.compose.material3.Text(team.sopa.boar.ui.t("native.labs.storage.setting"), style = team.sopa.boar.ui.theme.Boar.type.body, color = c.textPrimary)
+        if (LabPrefs.labsOn) {
             var limit by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(LabPrefs.string(STORAGE_LIMIT) ?: "auto") }
-            team.sopa.boar.ui.models.ChipRow("", listOf(
+            team.sopa.boar.ui.settings.ValueRow(team.sopa.boar.ui.t("native.labs.storage.setting"), team.sopa.boar.ui.t("native.labs.storage.settingNote"), listOf(
                 "auto" to team.sopa.boar.ui.t("native.labs.storage.auto"), "25" to "25 GB", "100" to "100 GB", "200" to "200 GB",
                 "none" to team.sopa.boar.ui.t("native.labs.storage.none"),
             ), limit) { limit = it; LabPrefs.putString(STORAGE_LIMIT, it) }
-            androidx.compose.material3.Text(team.sopa.boar.ui.t("native.labs.storage.settingNote"), style = team.sopa.boar.ui.theme.Boar.type.subtext, color = c.textMuted)
         }
     }
 

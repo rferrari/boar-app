@@ -5,8 +5,8 @@ import team.sopa.boar.engine.models.SetupModel
 /**
  * Which sources an answer reads (adam, 1 Dec): "D", today's compressed sources (Compress.forAnswer, or Deep Research's
  * own per sub-question), or "S1-1000", those and then more of the top 3 articles up to about 1,000 source tokens
- * (MoreOfArticle). S1 only on a phone that qualifies (12 GB, [qualifies]): in the chat when Settings › Read more sources
- * is on, and always in Deep Research. Everywhere else D, byte for byte as before. The receipt and the bench's rows say
+ * (MoreOfArticle). S1 only on a phone that qualifies (12 GB, [qualifies]): in the chat's Detailed style (no switch since
+ * 12 Dec, adam: "transparent, only on detailed"), and always in Deep Research. Everywhere else D, byte for byte as before. The receipt and the bench's rows say
  * which ran ("searchArm").
  */
 object SearchArm {
@@ -17,12 +17,15 @@ object SearchArm {
     /** A 12 GB phone (Android reports about 10.7 GB): the same rule as Ling's "fine from" RAM (SetupModel.twelveGbPhone). */
     fun qualifies(totalRamBytes: Long): Boolean = SetupModel.twelveGbPhone(totalRamBytes)
 
+    /** The answer style that reads more (Personalities' id). */
+    const val READS_MORE_STYLE = "detailed"
+
     /**
-     * The chat's answer (Staged, or the plain pipeline): S1 when the switch is on and the phone qualifies, and the model's
-     * context ([contextTokens], the opened one; null: unknown) has room for it.
+     * The chat's answer (Staged, or the plain pipeline): S1 in the Detailed style ([style], the style the answer runs in) when
+     * the phone qualifies and the model's context ([contextTokens], the opened one; null: unknown) has room for it.
      */
-    fun forChat(readMoreSources: Boolean, totalRamBytes: Long, contextTokens: Int? = null): String =
-        if (readMoreSources && qualifies(totalRamBytes) && fits(contextTokens)) S1_1000 else D
+    fun forChat(style: String?, totalRamBytes: Long, contextTokens: Int? = null): String =
+        if (style == READS_MORE_STYLE && qualifies(totalRamBytes) && fits(contextTokens)) S1_1000 else D
 
     /** Deep Research: S1 on a phone that qualifies, whatever the switch. */
     fun forDeepResearch(totalRamBytes: Long, contextTokens: Int? = null): String =

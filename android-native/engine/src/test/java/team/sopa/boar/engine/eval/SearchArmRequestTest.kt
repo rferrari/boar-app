@@ -18,9 +18,9 @@ class SearchArmRequestTest {
     @Test fun `the runner passes it on, and every answer's row says which sources it read`() {
         val runner = java.io.File("../app/src/main/java/team/sopa/boar/eval/DeviceEvalRunner.kt").readText()
         assertTrue(runner.contains("searchArm = request.searchArm)"))
-        // The app's choice unless the request overrides it: the switch on a 12 GB phone, Deep Research there.
-        assertTrue(runner.contains("services.settings.readMoreSources"))
-        assertTrue(runner.contains("searchArm ?: team.sopa.boar.engine.answer.SearchArm.forChat(readMore, totalRam, contextSize)"))
+        // The app's choice unless the request overrides it: the Detailed style on a 12 GB phone, Deep Research there.
+        assertTrue(!runner.contains("readMoreSources"))
+        assertTrue(runner.contains("searchArm ?: team.sopa.boar.engine.answer.SearchArm.forChat(style, totalRam, contextSize)"))
         assertTrue(runner.contains("searchArm ?: team.sopa.boar.engine.answer.SearchArm.forDeepResearch(totalRam, contextSize)"))
         for (row in listOf("private suspend fun deepRow(", "private suspend fun answerRow(", "private suspend fun stagedRow(")) {
             assertTrue(row, runner.contains(row))

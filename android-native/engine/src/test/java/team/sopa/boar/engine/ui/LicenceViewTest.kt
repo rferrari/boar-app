@@ -47,7 +47,7 @@ class LicenceViewTest {
         assertTrue(card.contains("native.licences.title") && card.contains("onLicence(item.id)"))
         assertTrue(section(models, "fun KnowledgePacks(", "\n}\n").contains("onLicence = onLicence"))
         assertTrue(main.contains("KnowledgePacks(modelsState, models, startOpen = focus == \"packs\", onLicence = { id -> licencesFrom = \"documents:packs\"; screen = \"licences:\$id\" })"))
-        val packs = section(about, "AboutSection(R.drawable.ic_settings_knowledge, t(\"native.about.packsTitle\"))", "AboutSection(R.drawable.ic_people")
+        val packs = section(about, "AboutSection(R.drawable.ic_settings_knowledge, t(\"native.about.packsTitle\"))", "AboutSection(R.drawable.ic_credits")
         assertTrue(packs.contains("native.licences.title") && packs.contains("onLicences()"))
         assertTrue(main.contains("AboutScreen(onLicences = { licencesFrom = screen; screen = \"licences\" })"))
         val route = section(main, "if (screen.startsWith(\"licences\")) {", "return")

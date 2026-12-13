@@ -46,6 +46,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.widthIn
 import team.sopa.boar.R
 import team.sopa.boar.engine.BoarEngine
 import team.sopa.boar.ui.t
@@ -55,7 +56,7 @@ import team.sopa.boar.ui.theme.wash
 /**
  * About BOAR as a page of sections and rows (adam approved the mock-up, Nov 12; t9 1840): the mark, the tagline and the
  * version block at the top (press and hold copies it for a bug report), then what BOAR is, privacy, measuring, the
- * addresses, the plugins on, the knowledge packs, the core team and the credits. Addresses copy on tap or press and hold;
+ * addresses, the plugins on, the knowledge packs and the credits. Addresses copy on tap or press and hold;
  * nothing opens a browser from here.
  */
 @Composable
@@ -103,9 +104,6 @@ fun AboutScreen(onLicences: () -> Unit = {}, onClose: () -> Unit) {
                 CopyRow(t("native.about.packsBody"), "huggingface.co/datasets/r4topunk/boar-packs", first = true)
                 // Each installed pack's licence, sources and notice (licence audit, Dec 5).
                 NavRow(t("native.licences.title"), t("native.about.licencesNote")) { onLicences() }
-            }
-            AboutSection(R.drawable.ic_people, t("native.about.teamTitle")) {
-                TEAM.forEachIndexed { i, (name, handle) -> TeamRow(name, handle, first = i == 0) }
             }
             AboutSection(R.drawable.ic_credits, t("native.about.section.credits")) {
                 Text(t("native.about.post.credits"), style = Boar.type.subtext, color = c.textMuted, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
@@ -222,26 +220,6 @@ private fun NavRow(title: String, note: String, onClick: () -> Unit) {
     }
 }
 
-/** A core team member: the name left, the @handle right, a copy icon; tap or hold copies x.com/<handle>. */
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Composable
-private fun TeamRow(name: String, handle: String, first: Boolean) {
-    val c = Boar.colors
-    val ctx = LocalContext.current
-    val copied = t("native.about.copied")
-    val address = "x.com/$handle"
-    val desc = t("native.about.copyAddress", "address" to address)
-    if (!first) Hairline()
-    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp)
-        .combinedClickable(onClickLabel = desc, onClick = { copy(ctx, address, copied) }, onLongClick = { copy(ctx, address, copied) })
-        .semantics(mergeDescendants = true) { contentDescription = desc }
-        .padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(name, style = Boar.type.body.copy(fontSize = 15.sp), color = c.textPrimary, modifier = Modifier.weight(1f))
-        Text("@$handle", style = Boar.type["mono.sm"], color = c.textSecondary)
-        team.sopa.boar.ui.PackIcon(R.drawable.ic_copy, 16.dp, c.textDim)
-    }
-}
-
 /** The plugins switched on: the count as the title, the list under it; "None on" without any. */
 @Composable
 private fun PluginsRow() {
@@ -276,17 +254,22 @@ private fun Credits() {
         team.sopa.boar.app.BoarServices.get(ctx).catalog.models.any { !it.hidden && it.license.startsWith("Llama") }
     }
     // Name and license pairs at 13.5 sp, no dividers (lifted from 10 sp mono; t9 1840).
+    // The licence takes at most half the row, or 160 dp: a narrow screen with large text keeps room for the name (CodeRabbit).
+    androidx.compose.foundation.layout.BoxWithConstraints {
+    val cap = minOf(maxWidth / 2, 160.dp)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         all.forEach { (name, license) ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(name, style = Boar.type.subtext.copy(fontSize = 13.5.sp), color = c.textPrimary, modifier = Modifier.weight(1f))
-                Text(license, style = Boar.type.subtext.copy(fontSize = 13.5.sp), color = c.textSecondary)
+                // A long list (the Crypto pack's six licences) wraps at its cap, at the right edge as the short ones: the name squeezed to one letter a line (12 Dec).
+                Text(license, style = Boar.type.subtext.copy(fontSize = 13.5.sp), color = c.textSecondary, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.widthIn(max = cap))
             }
         }
         if (llama) Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(t("native.about.builtWithLlama"), style = Boar.type.body.copy(fontSize = 15.sp), color = c.textPrimary, fontWeight = FontWeight.SemiBold)
             Text(t("native.about.builtWithLlamaNote"), style = Boar.type.subtext.copy(fontSize = 13.sp), color = c.textMuted)
         }
+    }
     }
 }
 
@@ -326,6 +309,3 @@ private fun versionName(ctx: android.content.Context): String = listOfNotNull(
     team.sopa.boar.BuildConfig.BUILD_DATE,
 ).joinToString(" · ")
 
-/** BOAR's core team on X, alphabetical by name. */
-private val TEAM = listOf("Bielcx" to "bielthegoat", "Jasper" to "btcjasper", "r4to" to "r4topunk", "Sopa" to "sopaagency",
-    "vaipraonde" to "arferrari", "vlad" to "sk8ordao")

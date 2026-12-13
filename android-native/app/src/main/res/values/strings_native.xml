@@ -111,7 +111,6 @@
     <string name="native_about_creditFaq" formatted="false">The BOAR FAQ, written by Amandita (@AAmandita_) from her Zebra Talks interview</string>
     <string name="native_about_packsTitle" formatted="false">Knowledge packs</string>
     <string name="native_about_packsBody" formatted="false">Packs from R4to\'s R&amp;D Labs</string>
-    <string name="native_about_teamTitle" formatted="false">Core team, on X</string>
     <string name="native_drawer_evaluation" formatted="false">🧪 Evaluation</string>
     <string name="native_eval_modelsTitle" formatted="false">Models ({{chosen}} of {{count}} chosen)</string>
     <string name="native_eval_answersTitle" formatted="false">Answers ({{count}})</string>
@@ -876,8 +875,6 @@
     <string name="native_labs_safetyOff_confirm" formatted="false">Turn off</string>
     <string name="native_settings_liveSpeed" formatted="false">Show speed while answering</string>
     <string name="native_settings_liveSpeedNote" formatted="false">Tokens per second, at the top of the chat while BOAR writes.</string>
-    <string name="native_settings_readMoreSources" formatted="false">Read more sources</string>
-    <string name="native_settings_readMoreSourcesNote" formatted="false">Reads more of the top articles, so the first word takes longer.</string>
     <string name="native_settings_creativity" formatted="false">Creativity</string>
     <string name="native_settings_creativityNote" formatted="false">Higher gives more varied answers, and more made-up details.</string>
     <string name="native_settings_creativity_precise" formatted="false">Precise</string>
@@ -913,6 +910,7 @@
     <string name="native_settings_sttNotePhone" formatted="false">Audio stays on the phone. Listens in your phone\'s speech language.</string>
     <string name="native_settings_onboarding" formatted="false">Onboarding</string>
     <string name="native_settings_onboardingNote" formatted="false">Run the first-time setup again: scan the phone, pick a model.</string>
+    <string name="native_settings_open" formatted="false">Open</string>
     <string name="native_settings_launch" formatted="false">Launch</string>
     <string name="native_settings_resetNote" formatted="false">Display, answer style and engine back to defaults. Models, chats and PIN stay.</string>
     <string name="native_settings_reset" formatted="false">Reset</string>

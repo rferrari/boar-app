@@ -111,7 +111,6 @@
     <string name="native_about_creditFaq" formatted="false">O FAQ do BOAR, escrito pela Amandita (@AAmandita_) a partir da entrevista dela no Zebra Talks</string>
     <string name="native_about_packsTitle" formatted="false">Pacotes de conhecimento</string>
     <string name="native_about_packsBody" formatted="false">Pacotes feitos pelo R&amp;D Labs, de R4to</string>
-    <string name="native_about_teamTitle" formatted="false">Equipe principal, no X</string>
     <string name="native_drawer_evaluation" formatted="false">🧪 Avaliação</string>
     <string name="native_eval_modelsTitle" formatted="false">Modelos ({{chosen}} de {{count}} escolhidos)</string>
     <string name="native_eval_answersTitle" formatted="false">Respostas ({{count}})</string>
@@ -876,8 +875,6 @@
     <string name="native_labs_safetyOff_confirm" formatted="false">Desligar</string>
     <string name="native_settings_liveSpeed" formatted="false">Mostrar a velocidade ao responder</string>
     <string name="native_settings_liveSpeedNote" formatted="false">Tokens por segundo, no topo da conversa enquanto o BOAR escreve.</string>
-    <string name="native_settings_readMoreSources" formatted="false">Ler mais fontes</string>
-    <string name="native_settings_readMoreSourcesNote" formatted="false">Lê mais dos principais artigos, então a primeira palavra demora mais.</string>
     <string name="native_settings_creativity" formatted="false">Criatividade</string>
     <string name="native_settings_creativityNote" formatted="false">Mais alto dá respostas mais variadas, e mais detalhes inventados.</string>
     <string name="native_settings_creativity_precise" formatted="false">Preciso</string>
@@ -913,6 +910,7 @@
     <string name="native_settings_sttNotePhone" formatted="false">O áudio fica no celular. Ouve no idioma de fala do seu celular.</string>
     <string name="native_settings_onboarding" formatted="false">Configuração inicial</string>
     <string name="native_settings_onboardingNote" formatted="false">Rode a configuração inicial de novo: examinar o celular, escolher um modelo.</string>
+    <string name="native_settings_open" formatted="false">Abrir</string>
     <string name="native_settings_launch" formatted="false">Abrir</string>
     <string name="native_settings_resetNote" formatted="false">Exibição, estilo de resposta e motor voltam ao padrão. Modelos, conversas e PIN ficam.</string>
     <string name="native_settings_reset" formatted="false">Redefinir</string>

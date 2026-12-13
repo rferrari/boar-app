@@ -462,6 +462,13 @@ class BoarServices private constructor(private val context: Context) {
         /** An engine setting changed (reloadForTweaks): marked first, so a model kept by an answer still reloads later. */
         fun settingsChanged() { staleSettings = true }
 
+        /**
+         * The context the next answer runs with (CodeRabbit, PR 193): the search picks its sources before the model loads,
+         * and an engine change in Evaluation reloads it with the context the settings give now.
+         */
+        fun nextContext(): Int =
+            openedContext?.takeIf { session != null && !staleSettings } ?: settings.engineTweaks.resolve(topology, totalRamBytes).params.nCtx
+
         override fun residentFilename(): String? = filename
         fun residentId(): String? = residentId
         override fun filenameOf(modelId: String): String? = catalog.byId(modelId)?.takeIf(::isInstalled)?.filename

@@ -954,10 +954,10 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                 !aboutConversation(q, history, conversation) && !team.sopa.boar.engine.routing.ShortAnswer.isSmallTalk(q)
             var stagedView: StagedView? = null
             var stagedTimes: Map<String, Double>? = null
-            // Read more sources (adam, 1 Dec): S1-1000 (more of the top articles, MoreOfArticle) only on a 12 GB phone, in
-            // the chat when Settings' switch is on, and in Deep Research; else D, the prompt as before. The receipt says which.
-            val chatArm = team.sopa.boar.engine.answer.SearchArm.forChat(settings.readMoreSources, totalRamBytes(), services.host.openedContext)
-            val deepArm = team.sopa.boar.engine.answer.SearchArm.forDeepResearch(totalRamBytes(), services.host.openedContext)
+            // Read more sources (adam, 1 Dec; 12 Dec: no switch, the Detailed style): S1-1000 (more of the top articles,
+            // MoreOfArticle) only on a 12 GB phone, in Detailed and in Deep Research; else D, the prompt as before. The receipt says which.
+            val chatArm = team.sopa.boar.engine.answer.SearchArm.forChat(style, totalRamBytes(), services.host.nextContext())
+            val deepArm = team.sopa.boar.engine.answer.SearchArm.forDeepResearch(totalRamBytes(), services.host.nextContext())
             var searchArm: String? = null
             try {
                 // An instant answer doesn't load the model.
