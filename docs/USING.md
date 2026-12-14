@@ -130,7 +130,7 @@ app uses everywhere, and ask about them with the My imports style:
   than a part is sliced as below). Files imported before this keep their old parts.
 - Each other import is cut into chunks of about 500 tokens with a 50-token overlap, embedded on
   the phone with the search model, and saved as its own import, named after the file (pick several
-  files and each is one import). Turn an import off without deleting it, or delete it.
+  files and each is one import). Tap an import to read its stored text, or delete it.
 - **Export** writes a collection as `{title, source, body}` JSON and hands it to the
   Android share sheet. It is not a `.sqlite` file, because the stored vectors only match
   this phone's search model. The recipient imports the JSON and embeds it again.

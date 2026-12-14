@@ -20,8 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -114,7 +112,7 @@ fun DocumentsScreen(state: DocumentsState, vm: DocumentsViewModel, focus: String
                 }
                 if (state.collections.isEmpty()) Text(t("personalDocumentsManager.empty"), style = Boar.type.body, color = c.textMuted)
                 for (col in state.collections) Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.bgCardElevated).border(1.dp, if (col.active) c.emeraldBorder else c.borderDefault, RoundedCornerShape(12.dp)).padding(12.dp),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.bgCardElevated).border(1.dp, c.emeraldBorder, RoundedCornerShape(12.dp)).padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -129,9 +127,7 @@ fun DocumentsScreen(state: DocumentsState, vm: DocumentsViewModel, focus: String
                                 names.take(3).forEach { Text(it, style = Boar.type.micro, color = c.textDim, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
                                 if (names.size > 3) Text(t("native.documents.moreFiles", "count" to names.size - 3), style = Boar.type.micro, color = c.textDim)
                             }
-                            Text(t("native.documents.viewText"), style = Boar.type.caption, color = c.textAccentCyan, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
                         }
-                        Switch(col.active, { vm.setActive(col.id, it) }, colors = SwitchDefaults.colors(checkedTrackColor = c.emerald500, checkedThumbColor = c.textInverse))
                         // The bin alone removes it (adam, Dec 14), after the confirmation; "Remove" is its TalkBack name.
                         team.sopa.boar.ui.PackIcon(team.sopa.boar.R.drawable.ic_delete, 20.dp, c.crimson400,
                             Modifier.padding(start = 4.dp).clip(RoundedCornerShape(50)).clickable { removing = col }.padding(10.dp), description = t("common.remove"))

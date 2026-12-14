@@ -533,7 +533,6 @@
     <string name="native_drawer_closeConfirm" formatted="false">An answer is still being written. Close anyway?</string>
     <string name="native_drawer_deleteConfirm" formatted="false">Delete this chat?</string>
     <string name="native_drawer_deleteButton" formatted="false">Delete</string>
-    <string name="native_documents_viewText" formatted="false">View text ›</string>
     <string name="native_documents_passagesNote_one" formatted="false">{{count}} passage. This is the text BOAR stored from the file, and what it searches.</string>
     <string name="native_documents_passagesNote_other" formatted="false">{{count}} passages. This is the text BOAR stored from the file, and what it searches.</string>
     <string name="native_documents_noPassages" formatted="false">No text is stored for this import.</string>

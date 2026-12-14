@@ -26,6 +26,9 @@ class KnowledgeBase(private val db: SqlDatabase) {
         // A file's parts and a collection's chunks are looked up by these (the files' cards, a source read whole, a
         // collection removed): without an index each is a scan of every chunk. After the ALTER, which adds the column.
         db.exec("CREATE INDEX IF NOT EXISTS idx_chunks_doc ON chunks(doc_id); CREATE INDEX IF NOT EXISTS idx_chunks_collection ON chunks(collection_id);")
+        // The imports' on/off switch is gone (adam, Dec 14): one switched off before is searched again, since nothing
+        // could switch it back on.
+        db.exec("UPDATE custom_collections SET active = 1 WHERE active = 0")
     }
 
     fun insertChunk(chunk: Chunk, embedding: FloatArray) = db.transaction {

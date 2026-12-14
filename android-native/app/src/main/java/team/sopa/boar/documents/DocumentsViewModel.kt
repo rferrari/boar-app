@@ -29,7 +29,7 @@ data class DocumentsState(
     val waiting: List<Triple<Long, String, Int>> = emptyList(),
 )
 
-/** My imports (port of PersonalDocumentsManager.tsx): import files, each as its own import; switch one on or off, remove it. */
+/** My imports (port of PersonalDocumentsManager.tsx): import files, each as its own import; read its stored text, remove it. */
 class DocumentsViewModel(app: Application) : AndroidViewModel(app) {
     private val services = BoarServices.get(app)
     private val reader = DocumentReader(app)
@@ -107,11 +107,6 @@ class DocumentsViewModel(app: Application) : AndroidViewModel(app) {
                 kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable + Dispatchers.Main) { runNextImport() }
             }
         }
-    }
-
-    fun setActive(id: String, on: Boolean) {
-        services.knowledgeBase.setCollectionActive(id, on)
-        refresh()
     }
 
     /** exportCollection: the collection's passages as JSON, handed to the share sheet. */

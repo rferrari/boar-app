@@ -69,7 +69,7 @@ class ImportNamesTest {
     // adam, Dec 14: tap an import to read the text BOAR stored from it, passage by passage.
     @Test fun `a tap on an import opens its stored text`() {
         val row = screen.substringAfter("for (col in state.collections)").substringBefore("removing?.let")
-        assertTrue(row, row.contains("clickable { inspecting = col }") && row.contains("t(\"native.documents.viewText\")"))
+        assertTrue(row, row.contains("clickable { inspecting = col }"))
         assertTrue(screen.contains("ImportPassages(col, vm) { inspecting = null }"))
         val page = File("$main/java/team/sopa/boar/ui/documents/ImportPassages.kt").readText()
         assertTrue(page.contains("BackHandler { onBack() }") && page.contains("vm.passages(col.id)") && page.contains("LazyColumn") && page.contains("SelectionContainer"))
@@ -77,8 +77,20 @@ class ImportNamesTest {
         assertTrue(vm.substringAfter("suspend fun passages(id: String)").substringBefore("\n    }").let { it.contains("Dispatchers.IO") && it.contains("collectionPassages(id)") })
         for (f in listOf("values/strings_native.xml", "values-pt/strings_native.xml")) {
             val xml = File("$main/res/$f").readText()
-            for (k in listOf("native_documents_viewText", "native_documents_passagesNote_one", "native_documents_passagesNote_other", "native_documents_noPassages"))
+            for (k in listOf("native_documents_passagesNote_one", "native_documents_passagesNote_other", "native_documents_noPassages"))
                 assertTrue("$f $k", xml.contains("name=\"$k\""))
         }
+    }
+
+    // adam, Dec 14: no on/off switch and no "View text" line on an import. Every import is searched; one switched off
+    // before is on again, since nothing could switch it back.
+    @Test fun `an import has no switch and no View text line, and none stays off`() {
+        val row = screen.substringAfter("for (col in state.collections)").substringBefore("removing?.let")
+        assertFalse(row, row.contains("Switch(") || row.contains("viewText"))
+        assertFalse(screen.contains("material3.Switch") || vm.contains("fun setActive"))
+        for (f in listOf("values/strings_native.xml", "values-pt/strings_native.xml")) assertFalse(f, File("$main/res/$f").readText().contains("native_documents_viewText"))
+        val db = team.sopa.boar.engine.db.JdbcSqlite()
+        KnowledgeBase(db).apply { createCollection("c1", "a.pdf", "a.pdf", 1, 1, 10); setCollectionActive("c1", false) }
+        assertTrue(KnowledgeBase(db).collections().single().active)
     }
 }
