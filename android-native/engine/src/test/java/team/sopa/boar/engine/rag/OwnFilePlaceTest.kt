@@ -157,4 +157,37 @@ class OwnFilePlaceTest {
         val kept = Compress.forAnswer(q, listOf(lib, own), "lookup").chunks.first { it.chunkId == own.chunkId }
         assertTrue(kept.body, kept.body.contains("28 February 2027"))
     }
+
+    // F3, Dec 13: a PDF's text comes as short lines and each line is a sentence, so the 4 sentences a passage keeps were
+    // "Innovative Tech", "Solutions, Inc.", "Product Launch Report:", "SmartHome Hub": the phone's line never reached the model.
+    private val pdf = Chunk("custom-3-import-1-doc0-c0", "custom-3-import-1-doc0", "sample-5-page-pdf-a4-size",
+        "Innovative Tech\nSolutions, Inc.\nProduct Launch Report:\nSmartHome Hub\nPrepared by:\nAlex Johnson\nsample-files.com\n+1-555-123-4567\nIntroduction\n" +
+            "This report outlines the launch strategy for\nour new SmartHome Hub, a central device\ndesigned to connect and control all smart\nhome devices seamlessly.",
+        collectionId = "custom-3-import-1")
+    private val phones = Chunk("wiki-p1", "phone-1", "Telephone number", (1..12).joinToString(" ") { "A telephone number is a phone number assigned to a line of a company ($it)." })
+
+    @Test fun `a file part of short lines keeps more than 4 of them`() {
+        val kept = Compress.forAnswer("whats the Innovative Tech Solutions phone number?", listOf(phones, pdf), "lookup").chunks
+        val own = kept.first { it.chunkId == pdf.chunkId }
+        assertTrue(own.body, own.body.contains("+1-555-123-4567"))
+        // The library passage is still there.
+        assertTrue(kept.map { it.chunkId }.toString(), kept.any { it.chunkId == phones.chunkId })
+    }
+
+    @Test fun `a file part of full sentences keeps its 4 as before`() {
+        val prose = Chunk("custom-2-home-doc0-c0", "custom-2-home-doc0", "apartment (part 1/5)",
+            (1..9).joinToString(" ") { "Clause $it of the lease says the tenant and the landlord agree on the term, the rent and the deposit as written here." }, collectionId = "custom-2-home")
+        val own = Compress.forAnswer("When does my lease end?", listOf(phones, prose), "lookup").chunks.first { it.chunkId == prose.chunkId }
+        assertEquals(own.body, 4, Compress.splitSentences(own.body).size)
+    }
+
+    // The same PDF's first pages as imported (F3): a heading's line ("Prepared by:", "Objectives") has the question's word,
+    // the line after it has the answer and none of the question's words.
+    private val pages = pdf.copy(body = "Innovative Tech\nSolutions, Inc.\nProduct Launch Report:\nSmartHome Hub\nPrepared by:\nAlex Johnson\nsample-files.com\n+1-555-123-4567\nIntroduction\nThis report outlines the launch strategy for\nour new SmartHome Hub, a central device\ndesigned to connect and control all smart\nhome devices seamlessly. Our goal is to\nrevolutionize home automation and\nestablish ourselves as market leaders in this\ngrowing sector.\n2\nObjectives\n1. To introduce the SmartHome Hub and its\nkey features.\n2. To present market research findings and\ncompetitor analysis.\n3. To outline our marketing strategy and\nsales projections.\n3\nKey Features\n1. Universal Compatibility: Works with all\nmajor smart home brands.\n2. AI-Powered Assistant: Learns user habits\nfor proactive home management.\n3. Enhanced Security: Military-grade\nencryption for data protection.")
+
+    @Test fun `a heading line of a file part brings the line after it`() {
+        fun sent(q: String) = Compress.forAnswer(q, listOf(phones, pages), "lookup").chunks.first { it.chunkId == pages.chunkId }.body
+        assertTrue(sent("Who prepared the SmartHome Hub report?"), sent("Who prepared the SmartHome Hub report?").contains("Prepared by: Alex Johnson"))
+        assertTrue(sent("whats the objectives?"), sent("whats the objectives?").contains("Objectives 1. To introduce the SmartHome Hub"))
+    }
 }
