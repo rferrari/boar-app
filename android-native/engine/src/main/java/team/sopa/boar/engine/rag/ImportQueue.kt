@@ -22,6 +22,13 @@ class ImportQueue<T>(val limit: Int = LIMIT) {
 
     fun next(): Item<T>? = if (items.isEmpty()) null else items.removeAt(0)
     fun remove(id: Long): Boolean = items.removeAll { it.id == id }
+    /** A waiting pick's name, once read (off the main thread); its place in the queue stays. */
+    fun rename(id: Long, name: String): Boolean {
+        val i = items.indexOfFirst { it.id == id }
+        if (i < 0) return false
+        items[i] = items[i].copy(name = name)
+        return true
+    }
 
     companion object { const val LIMIT = 5 }
 }

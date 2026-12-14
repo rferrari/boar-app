@@ -53,9 +53,18 @@ class DocumentsViewModel(app: Application) : AndroidViewModel(app) {
         // Also while one waits: between an import's end and the next start, a new one joins the end instead of running
         // beside the waiting one (validator D-3).
         if (_state.value.stage != null || !queue.waiting.isEmpty()) {
-            val first = runCatching { reader.nameAndSize(uris.first()).first }.getOrDefault("document")
-            if (!queue.add(first, uris.size, uris)) _state.update { it.copy(error = team.sopa.boar.ui.I18n.t(getApplication(), "native.docs.queueFull")) }
+            // It joins the queue now, in order; its first file's name is read from the provider on IO, then shown
+            // (CodeRabbit on PR 195: never a provider query on the main thread).
+            if (!queue.add("…", uris.size, uris)) {
+                _state.update { it.copy(error = team.sopa.boar.ui.I18n.t(getApplication(), "native.docs.queueFull")) }
+                return
+            }
+            val id = queue.waiting.last().id
             publishQueue()
+            safeScope.launch(Dispatchers.IO) {
+                val first = runCatching { reader.nameAndSize(uris.first()).first }.getOrDefault("document")
+                kotlinx.coroutines.withContext(Dispatchers.Main) { if (queue.rename(id, first)) publishQueue() }
+            }
             return
         }
         start(uris)
