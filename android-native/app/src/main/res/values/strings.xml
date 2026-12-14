@@ -200,16 +200,16 @@
     <string name="personalDocumentsManager_importFailedTitle" formatted="false">Import failed</string>
     <string name="personalDocumentsManager_exportFailedTitle" formatted="false">Export failed</string>
     <string name="personalDocumentsManager_removeConfirmTitle" formatted="false">Remove this import?</string>
-    <string name="personalDocumentsManager_removeConfirmMessage" formatted="false">This deletes \"{{name}}\" ({{count}} chunks) from your local knowledge base. This can\'t be undone.</string>
+    <string name="personalDocumentsManager_removeConfirmMessage" formatted="false">This deletes \"{{name}}\" and its text from this phone. This can\'t be undone.</string>
     <string name="personalDocumentsManager_pickButton" formatted="false">Pick Files &amp; Import</string>
     <string name="personalDocumentsManager_stageReading" formatted="false">Reading files…</string>
-    <string name="personalDocumentsManager_stageChunking" formatted="false">Splitting into chunks…</string>
+    <string name="personalDocumentsManager_stageChunking" formatted="false">Splitting into passages…</string>
     <string name="personalDocumentsManager_stageEmbedding" formatted="false">Embedding {{current}}/{{total}}…</string>
     <string name="personalDocumentsManager_empty" formatted="false">Nothing imported yet.</string>
     <string name="personalDocumentsManager_docCount_one" formatted="false">{{count}} doc</string>
     <string name="personalDocumentsManager_docCount_other" formatted="false">{{count}} docs</string>
-    <string name="personalDocumentsManager_chunkCount_one" formatted="false">{{count}} chunk</string>
-    <string name="personalDocumentsManager_chunkCount_other" formatted="false">{{count}} chunks</string>
+    <string name="personalDocumentsManager_chunkCount_one" formatted="false">{{count}} passage</string>
+    <string name="personalDocumentsManager_chunkCount_other" formatted="false">{{count}} passages</string>
     <string name="personalDocumentsManager_exportButton" formatted="false">Export / Share</string>
     <string name="personalDocumentsManager_exporting" formatted="false">Exporting…</string>
     <string name="memorySettings_title" formatted="false">Chat history &amp; memory</string>

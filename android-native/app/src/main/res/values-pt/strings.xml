@@ -199,7 +199,7 @@
     <string name="personalDocumentsManager_importFailedTitle" formatted="false">Falha na importação</string>
     <string name="personalDocumentsManager_exportFailedTitle" formatted="false">Falha na exportação</string>
     <string name="personalDocumentsManager_removeConfirmTitle" formatted="false">Remover esta importação?</string>
-    <string name="personalDocumentsManager_removeConfirmMessage" formatted="false">Isso exclui \"{{name}}\" ({{count}} trechos) da sua base de conhecimento local. Isso não pode ser desfeito.</string>
+    <string name="personalDocumentsManager_removeConfirmMessage" formatted="false">Isso exclui \"{{name}}\" e o texto guardado neste celular. Isso não pode ser desfeito.</string>
     <string name="personalDocumentsManager_pickButton" formatted="false">Selecionar Arquivos e Importar</string>
     <string name="personalDocumentsManager_stageReading" formatted="false">Lendo arquivos…</string>
     <string name="personalDocumentsManager_stageChunking" formatted="false">Dividindo em trechos…</string>

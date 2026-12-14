@@ -119,7 +119,7 @@ fun DocumentsScreen(state: DocumentsState, vm: DocumentsViewModel, focus: String
                         // A tap on the import opens the text BOAR stored from it.
                         Column(Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).clickable { inspecting = col }) {
                             Text(col.name, style = Boar.type.titleSm, color = c.textHeading)
-                            Text(t("personalDocumentsManager.docCount", "count" to col.docCount) + " · " + t("personalDocumentsManager.chunkCount", "count" to col.chunkCount),
+                            Text(t("personalDocumentsManager.chunkCount", "count" to col.passages),
                                 style = Boar.type["mono.xs"], color = c.textDim)
                             // An import made before Dec 14 can hold several files: up to three (DocumentImport joins them with ", "), then how
                             // many more. An import named after its one file shows the name once.
@@ -141,7 +141,7 @@ fun DocumentsScreen(state: DocumentsState, vm: DocumentsViewModel, focus: String
             confirmButton = { TextButton({ vm.remove(col.id); removing = null }) { Text(t("common.remove"), color = c.crimson400) } },
             dismissButton = { TextButton({ removing = null }) { Text(t("common.cancel")) } },
             title = { Text(t("personalDocumentsManager.removeConfirmTitle")) },
-            text = { Text(t("personalDocumentsManager.removeConfirmMessage", "name" to col.name, "count" to col.chunkCount)) },
+            text = { Text(t("personalDocumentsManager.removeConfirmMessage", "name" to col.name)) },
             containerColor = c.bgCard, titleContentColor = c.textHeading, textContentColor = c.textSecondary)
     }
 }

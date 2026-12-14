@@ -93,4 +93,21 @@ class ImportNamesTest {
         KnowledgeBase(db).apply { createCollection("c1", "a.pdf", "a.pdf", 1, 1, 10); setCollectionActive("c1", false) }
         assertTrue(KnowledgeBase(db).collections().single().active)
     }
+
+    // adam, Dec 14: an import's row says only "N passages" (it is always one file), counted as its text page counts
+    // them: without the file's card. No "chunk" in the app's words.
+    @Test fun `an import's row says only its passages, counted without the card`() {
+        val row = screen.substringAfter("for (col in state.collections)").substringBefore("removing?.let")
+        assertFalse(row, row.contains("docCount"))
+        assertTrue(row, row.contains("t(\"personalDocumentsManager.chunkCount\", \"count\" to col.passages)"))
+        val en = File("$main/res/values/strings.xml").readText()
+        assertTrue(en.contains("chunkCount_one\" formatted=\"false\">{{count}} passage<") && en.contains("chunkCount_other\" formatted=\"false\">{{count}} passages<"))
+        for (f in listOf("values/strings.xml", "values/strings_native.xml")) assertFalse(f, File("$main/res/$f").readLines().any { "personalDocumentsManager" in it && "chunk" in it.substringAfter(">") })
+        val kb = KnowledgeBase(team.sopa.boar.engine.db.JdbcSqlite())
+        kb.createCollection("c1", "a.pdf", "a.pdf", 1, 3, 10)
+        for (i in 0 until 2) kb.insertChunk(Chunk("c1-doc0-a-c$i", "c1-doc0-a", "a", "body $i", collectionId = "c1"), floatArrayOf(1f))
+        kb.insertChunk(Chunk("c1-doc0-a" + OwnFiles.CARD_SUFFIX, "c1-doc0-a", "a", "card", collectionId = "c1"), floatArrayOf(1f))
+        assertEquals(2L, kb.collections().single().passages)
+        assertEquals(kb.collectionPassages("c1").size.toLong(), kb.collections().single().passages)
+    }
 }

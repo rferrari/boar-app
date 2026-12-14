@@ -15,6 +15,8 @@ class KnowledgeBase(private val db: SqlDatabase) {
     data class Collection(
         val id: String, val name: String, val sourceFilename: String?, val docCount: Long, val chunkCount: Long,
         val sizeBytes: Long, val active: Boolean, val createdAt: Long,
+        /** Its passages as the text page lists them: the stored parts without the file's card ([collectionPassages]). */
+        val passages: Long = chunkCount,
     )
 
     init { migrate() }
@@ -71,9 +73,11 @@ class KnowledgeBase(private val db: SqlDatabase) {
         }.also { changed() }
     }
 
-    fun collections(): List<Collection> = db.query("SELECT * FROM custom_collections ORDER BY created_at DESC") {
+    fun collections(): List<Collection> = db.query(
+        """SELECT cc.*, (SELECT COUNT(*) FROM chunks c WHERE c.collection_id = cc.id AND c.chunk_id NOT LIKE '%${OwnFiles.CARD_SUFFIX}') AS passages
+           FROM custom_collections cc ORDER BY cc.created_at DESC""") {
         Collection(it.string("id")!!, it.string("name")!!, it.string("source_filename"), it.long("doc_count"), it.long("chunk_count"),
-            it.long("size_bytes"), it.long("active") == 1L, it.long("created_at"))
+            it.long("size_bytes"), it.long("active") == 1L, it.long("created_at"), it.long("passages"))
     }
 
     fun createCollection(id: String, name: String, sourceFilename: String?, docCount: Long, chunkCount: Long, sizeBytes: Long, now: Long = System.currentTimeMillis()) {
