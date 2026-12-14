@@ -6,49 +6,61 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** adam, Dec 13: a collection's name is optional. Left empty, it is the next "Import N" ("Importação N"). */
+/**
+ * adam, Dec 14: no collection name. Each picked file is its own import, named after the file; several picked at once are
+ * several imports. A name already taken gets a number.
+ */
 class ImportNamesTest {
-    @Test fun `the first unnamed import is Import 1`() {
-        assertEquals("Import 1", ImportNames.next(emptyList(), "Import"))
-        assertEquals("Importação 1", ImportNames.next(listOf("Receitas"), "Importação"))
+    private val main = "../app/src/main"
+    private val vm by lazy { File("$main/java/team/sopa/boar/documents/DocumentsViewModel.kt").readText() }
+    private val screen by lazy { File("$main/java/team/sopa/boar/ui/documents/DocumentsScreen.kt").readText() }
+
+    @Test fun `a free file name is the import's name`() {
+        assertEquals("trip.pdf", ImportNames.unique("trip.pdf", emptyList()))
+        assertEquals("trip.pdf", ImportNames.unique("trip.pdf", listOf("notes.md", "trip.pdf.bak")))
     }
 
-    @Test fun `the next number follows the highest taken, whatever the case`() {
-        assertEquals("Import 4", ImportNames.next(listOf("Import 1", "import 3", "Trip notes"), "Import"))
+    @Test fun `the same file name again gets the next number, whatever the case`() {
+        assertEquals("trip.pdf (2)", ImportNames.unique("trip.pdf", listOf("Trip.PDF")))
+        assertEquals("trip.pdf (4)", ImportNames.unique("trip.pdf", listOf("trip.pdf", "trip.pdf (2)", "TRIP.pdf (3)")))
     }
 
-    @Test fun `a name that only starts like one doesn't count`() {
-        assertEquals("Import 1", ImportNames.next(listOf("Import 2 notes", "Imports 5", "Import"), "Import"))
+    @Test fun `the view model imports each file as its own import, named after the file`() {
+        assertTrue(vm.contains("fun import(uris: List<Uri>)"))
+        assertFalse(vm.contains("typed"))
+        assertTrue(vm.contains("for (uri in uris)"))
+        val each = vm.substringAfter("for (uri in uris)").substringBefore("} finally {")
+        assertTrue(each, each.contains("ImportNames.unique(file.name"))
+        assertTrue(each, each.contains("listOf(file), name"))
+        // One file that can't be read doesn't stop the others; a stop still stops.
+        assertTrue(each, each.contains("catch (e: kotlinx.coroutines.CancellationException) { throw e }") && each.contains("errors +="))
     }
 
-    @Test fun `the screen imports without a name and the view model names it`() {
-        val main = "../app/src/main"
-        val screen = File("$main/java/team/sopa/boar/ui/documents/DocumentsScreen.kt").readText()
-        assertFalse(screen.contains("nameMissing"))
-        val vm = File("$main/java/team/sopa/boar/documents/DocumentsViewModel.kt").readText()
-        assertTrue(vm.contains("fun import(uris: List<Uri>, typed: String)"))
-        val import = vm.substringAfter("fun import(uris: List<Uri>, typed: String)").substringBefore("\n    }\n")
-        assertTrue(import.contains("ImportNames.next("))
-        assertTrue(import.contains("native.documents.importBase"))
-        assertTrue(File("$main/res/values/strings_native.xml").readText().contains("name=\"native_documents_importBase\" formatted=\"false\">Import<"))
-        assertTrue(File("$main/res/values-pt/strings_native.xml").readText().contains("name=\"native_documents_importBase\" formatted=\"false\">Importação<"))
-        assertTrue(File("$main/res/values/strings.xml").readText().contains("name=\"personalDocumentsManager_namePlaceholder\" formatted=\"false\">Collection name (optional)<"))
-        assertTrue(File("$main/res/values-pt/strings.xml").readText().contains("name=\"personalDocumentsManager_namePlaceholder\" formatted=\"false\">Nome da coleção (opcional)<"))
+    @Test fun `the screen has no name field`() {
+        assertTrue(screen.contains("vm.import(uris)"))
+        assertFalse(screen.contains("namePlaceholder") || screen.contains("BasicTextField"))
+        for (f in listOf("values/strings.xml", "values-pt/strings.xml", "values/strings_native.xml", "values-pt/strings_native.xml")) {
+            val xml = File("$main/res/$f").readText()
+            assertFalse(f, xml.contains("personalDocumentsManager_namePlaceholder") || xml.contains("native_documents_importBase"))
+        }
+    }
+
+    @Test fun `an import named after its one file doesn't show the file name twice`() {
+        assertTrue(screen.contains("for (col in state.collections)") && screen.contains("removing?.let"))
+        val row = screen.substringAfter("for (col in state.collections)").substringBefore("removing?.let")
+        assertTrue(row, row.contains("filter { it.isNotBlank() && it != col.name }"))
     }
 
     // CodeRabbit on PR 195: between an import's end and the list's refresh, its name was free again.
     @Test fun `a finished import's name stays taken, the list is refreshed as running clears`() {
-        val vm = File("../app/src/main/java/team/sopa/boar/documents/DocumentsViewModel.kt").readText()
         assertTrue(vm.contains("} finally {"))
         val end = vm.substringAfter("} finally {").substringBefore("runNextImport()")
-        assertTrue(end, end.contains("copy(stage = null, running = null, collections = saved ?: it.collections)"))
+        assertTrue(end, end.contains("stage = null, running = null, collections = saved ?: it.collections"))
         assertFalse(end, end.contains("refresh()"))
     }
 
-    // adam, Dec 14: a collection is removed from the bin icon alone, no "Remove" word beside it; the word stays for TalkBack.
-    @Test fun `a collection's remove is the bin icon alone, named for TalkBack`() {
-        val screen = File("../app/src/main/java/team/sopa/boar/ui/documents/DocumentsScreen.kt").readText()
-        assertTrue(screen.contains("for (col in state.collections)") && screen.contains("removing?.let"))
+    // adam, Dec 14: an import is removed from the bin icon alone, no "Remove" word beside it; the word stays for TalkBack.
+    @Test fun `an import's remove is the bin icon alone, named for TalkBack`() {
         val row = screen.substringAfter("for (col in state.collections)").substringBefore("removing?.let")
         assertTrue(row, row.contains("R.drawable.ic_delete") && row.contains("description = t(\"common.remove\")"))
         assertFalse(row, row.contains("Text(t(\"common.remove\")"))

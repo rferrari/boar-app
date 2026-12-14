@@ -199,14 +199,13 @@
     <string name="personalDocumentsManager_hint" formatted="false">Import your own .txt, .md, .csv, .json, or .pdf notes — indexed on this device only, never uploaded anywhere. PDFs need selectable text (scanned/image-only pages won\'t extract — there\'s no OCR), and password-protected PDFs aren\'t supported.</string>
     <string name="personalDocumentsManager_importFailedTitle" formatted="false">Import failed</string>
     <string name="personalDocumentsManager_exportFailedTitle" formatted="false">Export failed</string>
-    <string name="personalDocumentsManager_removeConfirmTitle" formatted="false">Remove this collection?</string>
+    <string name="personalDocumentsManager_removeConfirmTitle" formatted="false">Remove this import?</string>
     <string name="personalDocumentsManager_removeConfirmMessage" formatted="false">This deletes \"{{name}}\" ({{count}} chunks) from your local knowledge base. This can\'t be undone.</string>
-    <string name="personalDocumentsManager_namePlaceholder" formatted="false">Collection name (optional)</string>
     <string name="personalDocumentsManager_pickButton" formatted="false">Pick Files &amp; Import</string>
     <string name="personalDocumentsManager_stageReading" formatted="false">Reading files…</string>
     <string name="personalDocumentsManager_stageChunking" formatted="false">Splitting into chunks…</string>
     <string name="personalDocumentsManager_stageEmbedding" formatted="false">Embedding {{current}}/{{total}}…</string>
-    <string name="personalDocumentsManager_empty" formatted="false">No custom collections yet.</string>
+    <string name="personalDocumentsManager_empty" formatted="false">Nothing imported yet.</string>
     <string name="personalDocumentsManager_docCount_one" formatted="false">{{count}} doc</string>
     <string name="personalDocumentsManager_docCount_other" formatted="false">{{count}} docs</string>
     <string name="personalDocumentsManager_chunkCount_one" formatted="false">{{count}} chunk</string>

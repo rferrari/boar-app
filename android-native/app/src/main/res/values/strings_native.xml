@@ -533,7 +533,7 @@
     <string name="native_drawer_closeConfirm" formatted="false">An answer is still being written. Close anyway?</string>
     <string name="native_drawer_deleteConfirm" formatted="false">Delete this chat?</string>
     <string name="native_drawer_deleteButton" formatted="false">Delete</string>
-    <string name="native_documents_importedHint" formatted="false">Imported into \"{{name}}\". To ask about these files, switch the answer style to My imports: it answers only from what you imported.</string>
+    <string name="native_documents_importedHint" formatted="false">Imported \"{{name}}\". To ask about your files, switch the answer style to My imports: it answers only from what you imported.</string>
     <string name="native_documents_askAboutThem" formatted="false">Ask about them</string>
     <string name="native_drawer_deleteConfirmMessage" formatted="false">\"{{title}}\" and its answers go. This can\'t be undone.</string>
     <string name="native_settings_confirmChatDelete" formatted="false">Ask before deleting a chat</string>
@@ -581,10 +581,9 @@
     <string name="native_personal_notFoundHint" formatted="false">Check that the collection is switched on in Knowledge → My imports.</string>
     <string name="native_personal_notFoundAskHint" formatted="false">Try asking about something your files say, in their words, or ask for a summary of your files.</string>
     <string name="native_documents_personalTitle" formatted="false">My imports</string>
-    <string name="native_documents_importBase" formatted="false">Import</string>
     <string name="native_documents_personalNote" formatted="false">Ask about them with the My imports style.</string>
-    <string name="native_documents_personalFolded_one" formatted="false">My imports · {{count}} collection</string>
-    <string name="native_documents_personalFolded_other" formatted="false">My imports · {{count}} collections</string>
+    <string name="native_documents_personalFolded_one" formatted="false">My imports · {{count}} file</string>
+    <string name="native_documents_personalFolded_other" formatted="false">My imports · {{count}} files</string>
     <!-- A source read whole (ui/chat/SourceReader.kt) -->
     <string name="native_sourceFootnotes_readAll" formatted="false">Read the whole article ›</string>
     <string name="native_reader_loading" formatted="false">Opening…</string>
@@ -743,9 +742,9 @@
     <string name="native_drawer_saveName" formatted="false">Save the name</string>
     <string name="native_drawer_deleteChat" formatted="false">Delete</string>
     <string name="native_drawer_added" formatted="false">Added</string>
-    <string name="native_docs_queueFull" formatted="false">Up to 5 collections can wait. Add this one when one has finished.</string>
+    <string name="native_docs_queueFull" formatted="false">Up to 5 picks can wait. Add these when one has finished.</string>
     <string name="native_docs_running" formatted="false">Adding: {{name}}</string>
-    <string name="native_docs_waiting" formatted="false">{{name}} · {{count}} files</string>
+    <string name="native_docs_waiting" formatted="false">{{name}} +{{count}}</string>
     <string name="native_docs_queueNote" formatted="false">They\'re added one at a time. Closing BOAR drops the ones still waiting.</string>
     <string name="native_chat_openPlugin" formatted="false">Open {{name}}</string>
     <string name="native_chat_pluginOff" formatted="false">{{name}} is off. Turn it on in Plugins ›</string>

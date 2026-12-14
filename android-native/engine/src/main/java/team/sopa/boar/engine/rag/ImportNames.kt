@@ -1,13 +1,15 @@
 package team.sopa.boar.engine.rag
 
 /**
- * A collection imported without a name (adam, Dec 13: the name is optional): "Import N" ("Importação N"), N one more than
- * the highest "Import N" already taken, saved or still waiting. Another name that only starts like one doesn't count.
+ * An import is named after its file (adam, Dec 14: no collection name, each file is one import). A name already taken,
+ * whatever the case, gets the next free number: "trip.pdf (2)".
  */
 object ImportNames {
-    fun next(taken: Collection<String>, base: String): String {
-        val own = Regex("^${Regex.escape(base)} (\\d{1,6})$", RegexOption.IGNORE_CASE)
-        val top = taken.mapNotNull { own.matchEntire(it.trim())?.groupValues?.get(1)?.toIntOrNull() }.maxOrNull() ?: 0
-        return "$base ${top + 1}"
+    fun unique(name: String, taken: Collection<String>): String {
+        val used = taken.map { it.trim().lowercase() }.toSet()
+        if (name.lowercase() !in used) return name
+        var n = 2
+        while ("$name ($n)".lowercase() in used) n++
+        return "$name ($n)"
     }
 }

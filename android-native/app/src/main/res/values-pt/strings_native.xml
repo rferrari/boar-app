@@ -533,7 +533,7 @@
     <string name="native_drawer_closeConfirm" formatted="false">Uma resposta ainda está sendo escrita. Fechar mesmo assim?</string>
     <string name="native_drawer_deleteConfirm" formatted="false">Apagar este chat?</string>
     <string name="native_drawer_deleteButton" formatted="false">Apagar</string>
-    <string name="native_documents_importedHint" formatted="false">Importado em \"{{name}}\". Para perguntar sobre esses arquivos, mude o estilo de resposta para Minhas importações: ele responde só com o que você importou.</string>
+    <string name="native_documents_importedHint" formatted="false">Importado: \"{{name}}\". Para perguntar sobre os seus arquivos, mude o estilo de resposta para Minhas importações: ele responde só com o que você importou.</string>
     <string name="native_documents_askAboutThem" formatted="false">Perguntar sobre eles</string>
     <string name="native_drawer_deleteConfirmMessage" formatted="false">\"{{title}}\" e as respostas dele somem. Não dá para desfazer.</string>
     <string name="native_settings_confirmChatDelete" formatted="false">Perguntar antes de apagar um chat</string>
@@ -581,10 +581,9 @@
     <string name="native_personal_notFoundHint" formatted="false">Confira se a coleção está ligada em Conhecimento → Minhas importações.</string>
     <string name="native_personal_notFoundAskHint" formatted="false">Tente perguntar sobre algo que seus arquivos dizem, com as palavras deles, ou peça um resumo dos seus arquivos.</string>
     <string name="native_documents_personalTitle" formatted="false">Minhas importações</string>
-    <string name="native_documents_importBase" formatted="false">Importação</string>
     <string name="native_documents_personalNote" formatted="false">Pergunte sobre eles com o estilo Minhas importações.</string>
-    <string name="native_documents_personalFolded_one" formatted="false">Minhas importações · {{count}} coleção</string>
-    <string name="native_documents_personalFolded_other" formatted="false">Minhas importações · {{count}} coleções</string>
+    <string name="native_documents_personalFolded_one" formatted="false">Minhas importações · {{count}} arquivo</string>
+    <string name="native_documents_personalFolded_other" formatted="false">Minhas importações · {{count}} arquivos</string>
     <!-- A source read whole (ui/chat/SourceReader.kt) -->
     <string name="native_sourceFootnotes_readAll" formatted="false">Ler o artigo inteiro ›</string>
     <string name="native_reader_loading" formatted="false">Abrindo…</string>
@@ -743,9 +742,9 @@
     <string name="native_drawer_saveName" formatted="false">Salvar o nome</string>
     <string name="native_drawer_deleteChat" formatted="false">Apagar</string>
     <string name="native_drawer_added" formatted="false">Adicionado</string>
-    <string name="native_docs_queueFull" formatted="false">Até 5 coleções podem esperar. Adicione esta quando uma terminar.</string>
+    <string name="native_docs_queueFull" formatted="false">Até 5 seleções podem esperar. Adicione estes quando uma terminar.</string>
     <string name="native_docs_running" formatted="false">Adicionando: {{name}}</string>
-    <string name="native_docs_waiting" formatted="false">{{name}} · {{count}} arquivos</string>
+    <string name="native_docs_waiting" formatted="false">{{name}} +{{count}}</string>
     <string name="native_docs_queueNote" formatted="false">Elas são adicionadas uma de cada vez. Fechar o BOAR descarta as que ainda esperam.</string>
     <string name="native_chat_openPlugin" formatted="false">Abrir {{name}}</string>
     <string name="native_chat_pluginOff" formatted="false">{{name}} está desligado. Ligue em Plugins ›</string>

@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
@@ -38,7 +37,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import team.sopa.boar.documents.DocumentsState
@@ -54,12 +52,11 @@ import team.sopa.boar.ui.theme.Boar
 @Composable
 fun DocumentsScreen(state: DocumentsState, vm: DocumentsViewModel, focus: String = "", packs: @Composable () -> Unit = {}, onAskFiles: () -> Unit = {}, onBack: () -> Unit) {
     val c = Boar.colors
-    var name by remember { mutableStateOf("") }
     var removing by remember { mutableStateOf<KnowledgeBase.Collection?>(null) }
     // Open when Settings' "Open Personal Files" brought the user here; folded or opened, it stays so while on the screen.
     var personalOpen by rememberSaveable(focus) { mutableStateOf(focus == "personal") }
     val ctx = LocalContext.current
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> vm.import(uris, name.trim()); name = "" }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> vm.import(uris) }
     Column(Modifier.fillMaxSize().background(c.bgTerminal).statusBarsPadding().navigationBarsPadding()) {
         team.sopa.boar.ui.PageHeader(t("nav.knowledge"), onBack, subtitle = t("native.docs.subtitle"))
         Column(Modifier.verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -72,10 +69,6 @@ fun DocumentsScreen(state: DocumentsState, vm: DocumentsViewModel, focus: String
                 personalOpen, { personalOpen = !personalOpen }, icon = team.sopa.boar.R.drawable.ic_style_personal) {
                 Text(t("native.documents.personalNote"), style = Boar.type.subtext, color = c.textSecondary)
                 Text(t("personalDocumentsManager.hint"), style = Boar.type.subtext, color = c.textMuted)
-                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(c.bgInput).border(1.dp, c.borderDefault, RoundedCornerShape(8.dp)).padding(12.dp)) {
-                    if (name.isEmpty()) Text(t("personalDocumentsManager.namePlaceholder"), style = Boar.type.body, color = c.textDim)
-                    BasicTextField(name, { name = it }, textStyle = Boar.type.body.copy(color = c.textPrimary), cursorBrush = SolidColor(c.emerald500), singleLine = true, modifier = Modifier.fillMaxWidth())
-                }
                 // While one is being added, the button still works: the next collection waits its turn (adam, Nov 12).
                 val busy = false
                 Text(t("personalDocumentsManager.pickButton"), style = Boar.type.title, color = if (busy) c.textDim else c.textInverse,
@@ -97,7 +90,7 @@ fun DocumentsScreen(state: DocumentsState, vm: DocumentsViewModel, focus: String
                     state.waiting.forEachIndexed { i, (id, n, files) ->
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("⏳ ${i + 1}", style = Boar.type["mono.xs"], color = c.textAccentEmerald)
-                            Text(t("native.docs.waiting", "name" to n, "count" to files), style = Boar.type.caption, color = c.textSecondary, modifier = Modifier.weight(1f))
+                            Text(if (files > 1) t("native.docs.waiting", "name" to n, "count" to files - 1) else n, style = Boar.type.caption, color = c.textSecondary, modifier = Modifier.weight(1f))
                             Text("✕", style = Boar.type.body, color = c.textDim, modifier = Modifier.clip(RoundedCornerShape(50)).clickable { vm.removeWaiting(id) }.padding(10.dp))
                         }
                     }
@@ -122,8 +115,9 @@ fun DocumentsScreen(state: DocumentsState, vm: DocumentsViewModel, focus: String
                             Text(col.name, style = Boar.type.titleSm, color = c.textHeading)
                             Text(t("personalDocumentsManager.docCount", "count" to col.docCount) + " · " + t("personalDocumentsManager.chunkCount", "count" to col.chunkCount),
                                 style = Boar.type["mono.xs"], color = c.textDim)
-                            // Its files, up to three (DocumentImport joins them with ", "), then how many more.
-                            col.sourceFilename?.split(", ")?.filter { it.isNotBlank() }?.let { names ->
+                            // An import made before Dec 14 can hold several files: up to three (DocumentImport joins them with ", "), then how
+                            // many more. An import named after its one file shows the name once.
+                            col.sourceFilename?.split(", ")?.filter { it.isNotBlank() && it != col.name }?.let { names ->
                                 names.take(3).forEach { Text(it, style = Boar.type.micro, color = c.textDim, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
                                 if (names.size > 3) Text(t("native.documents.moreFiles", "count" to names.size - 3), style = Boar.type.micro, color = c.textDim)
                             }

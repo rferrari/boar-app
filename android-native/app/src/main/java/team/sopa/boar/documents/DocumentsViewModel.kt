@@ -29,7 +29,7 @@ data class DocumentsState(
     val waiting: List<Triple<Long, String, Int>> = emptyList(),
 )
 
-/** My Documents (port of PersonalDocumentsManager.tsx): import files into a collection, switch it on or off, remove it. */
+/** My imports (port of PersonalDocumentsManager.tsx): import files, each as its own import; switch one on or off, remove it. */
 class DocumentsViewModel(app: Application) : AndroidViewModel(app) {
     private val services = BoarServices.get(app)
     private val reader = DocumentReader(app)
@@ -44,23 +44,21 @@ class DocumentsViewModel(app: Application) : AndroidViewModel(app) {
 
     private val queue = team.sopa.boar.engine.rag.ImportQueue<List<Uri>>()
 
-    /** While a collection is being added, another waits its turn (up to five); otherwise it starts now. */
-    fun import(uris: List<Uri>, typed: String) {
+    /**
+     * Each picked file is its own import, named after the file (adam, Dec 14: no collection name, no collections). While one
+     * pick is being added, the next waits its turn (up to five); otherwise it starts now.
+     */
+    fun import(uris: List<Uri>) {
         if (uris.isEmpty()) return
-        // The name is optional (adam, Dec 13): left empty, the next "Import N" after the saved and waiting ones.
-        val name = typed.trim().ifEmpty {
-            val s = _state.value
-            team.sopa.boar.engine.rag.ImportNames.next(s.collections.map { it.name } + s.waiting.map { it.second } + listOfNotNull(s.running),
-                team.sopa.boar.ui.I18n.t(getApplication(), "native.documents.importBase"))
-        }
         // Also while one waits: between an import's end and the next start, a new one joins the end instead of running
         // beside the waiting one (validator D-3).
         if (_state.value.stage != null || !queue.waiting.isEmpty()) {
-            if (!queue.add(name, uris.size, uris)) _state.update { it.copy(error = team.sopa.boar.ui.I18n.t(getApplication(), "native.docs.queueFull")) }
+            val first = runCatching { reader.nameAndSize(uris.first()).first }.getOrDefault("document")
+            if (!queue.add(first, uris.size, uris)) _state.update { it.copy(error = team.sopa.boar.ui.I18n.t(getApplication(), "native.docs.queueFull")) }
             publishQueue()
             return
         }
-        start(uris, name)
+        start(uris)
     }
 
     fun removeWaiting(id: Long) { queue.remove(id); publishQueue() }
@@ -70,28 +68,42 @@ class DocumentsViewModel(app: Application) : AndroidViewModel(app) {
     private fun runNextImport() {
         val next = queue.next() ?: return
         publishQueue()
-        start(next.payload, next.name)
+        start(next.payload)
     }
 
-    private fun start(uris: List<Uri>, name: String) {
-        _state.update { it.copy(stage = "reading", error = null, done = 0, total = 0, imported = null, running = name) }
+    private fun start(uris: List<Uri>) {
+        _state.update { it.copy(stage = "reading", error = null, done = 0, total = 0, imported = null, running = null) }
         safeScope.launch(Dispatchers.IO) {
+            val added = ArrayList<String>()
+            val errors = ArrayList<String>()
             try {
-                val files = uris.map { reader.read(it) }
-                _state.update { it.copy(stage = "chunking") }
-                DocumentImport.import(services.knowledgeBase, services::embed, files, name, onProgress = { d, t ->
-                    _state.update { it.copy(stage = "embedding", done = d, total = t) }
-                })
-                services.vault.record { f -> f.copy(documents = f.documents + files.size) }
-                _state.update { it.copy(imported = name) }
-            } catch (e: Exception) {
-                _state.update { it.copy(error = "$name: " + reader.messageFor(e)) }
+                for (uri in uris) {
+                    var name = runCatching { reader.nameAndSize(uri).first }.getOrDefault("document")
+                    try {
+                        _state.update { it.copy(stage = "reading", running = name, done = 0, total = 0) }
+                        val file = reader.read(uri)
+                        name = team.sopa.boar.engine.rag.ImportNames.unique(file.name, services.knowledgeBase.collections().map { it.name })
+                        _state.update { it.copy(stage = "chunking", running = name) }
+                        DocumentImport.import(services.knowledgeBase, services::embed, listOf(file), name, onProgress = { d, t ->
+                            _state.update { it.copy(stage = "embedding", done = d, total = t) }
+                        })
+                        services.vault.record { f -> f.copy(documents = f.documents + 1) }
+                        added += name
+                        // Each one shows in the list as it finishes, not when the whole pick has.
+                        runCatching { services.knowledgeBase.collections() }.getOrNull()?.let { saved -> _state.update { it.copy(collections = saved) } }
+                    } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                    catch (e: Exception) {
+                        // One file that can't be read doesn't stop the others.
+                        errors += "$name: " + reader.messageFor(e)
+                    }
+                }
             } finally {
                 // The list is read first and published with the cleared name, so a finished import's name is never free
-                // for the next unnamed one (CodeRabbit on PR 195).
+                // for the next one (CodeRabbit on PR 195).
                 val saved = runCatching { services.knowledgeBase.collections() }.getOrNull()
-                _state.update { it.copy(stage = null, running = null, collections = saved ?: it.collections) }
-                // Worked or failed, the next waiting collection starts (on the main thread, which owns the queue).
+                val imported = added.firstOrNull()?.let { if (added.size == 1) it else "$it +${added.size - 1}" }
+                _state.update { it.copy(stage = null, running = null, collections = saved ?: it.collections, imported = imported, error = errors.joinToString("\n").ifEmpty { null }) }
+                // Worked or failed, the next waiting pick starts (on the main thread, which owns the queue).
                 kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable + Dispatchers.Main) { runNextImport() }
             }
         }

@@ -198,14 +198,13 @@
     <string name="personalDocumentsManager_hint" formatted="false">Importe suas próprias notas em .txt, .md, .csv, .json ou .pdf — indexadas apenas neste dispositivo, nunca enviadas a lugar nenhum. PDFs precisam de texto selecionável (páginas digitalizadas/somente imagem não são extraídas — não há OCR), e PDFs protegidos por senha não são suportados.</string>
     <string name="personalDocumentsManager_importFailedTitle" formatted="false">Falha na importação</string>
     <string name="personalDocumentsManager_exportFailedTitle" formatted="false">Falha na exportação</string>
-    <string name="personalDocumentsManager_removeConfirmTitle" formatted="false">Remover esta coleção?</string>
+    <string name="personalDocumentsManager_removeConfirmTitle" formatted="false">Remover esta importação?</string>
     <string name="personalDocumentsManager_removeConfirmMessage" formatted="false">Isso exclui \"{{name}}\" ({{count}} trechos) da sua base de conhecimento local. Isso não pode ser desfeito.</string>
-    <string name="personalDocumentsManager_namePlaceholder" formatted="false">Nome da coleção (opcional)</string>
     <string name="personalDocumentsManager_pickButton" formatted="false">Selecionar Arquivos e Importar</string>
     <string name="personalDocumentsManager_stageReading" formatted="false">Lendo arquivos…</string>
     <string name="personalDocumentsManager_stageChunking" formatted="false">Dividindo em trechos…</string>
     <string name="personalDocumentsManager_stageEmbedding" formatted="false">Gerando embeddings {{current}}/{{total}}…</string>
-    <string name="personalDocumentsManager_empty" formatted="false">Nenhuma coleção personalizada ainda.</string>
+    <string name="personalDocumentsManager_empty" formatted="false">Nada importado ainda.</string>
     <string name="personalDocumentsManager_docCount_one" formatted="false">{{count}} documento</string>
     <string name="personalDocumentsManager_docCount_other" formatted="false">{{count}} documentos</string>
     <string name="personalDocumentsManager_chunkCount_one" formatted="false">{{count}} trecho</string>
