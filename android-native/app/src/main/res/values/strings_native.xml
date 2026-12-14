@@ -65,7 +65,7 @@
     <string name="native_receipt_stage_introFirst" formatted="false">first word</string>
     <string name="native_receipt_stage_detailsFirst" formatted="false">details</string>
     <string name="native_staged_facts" formatted="false">FROM THE SOURCES ({{count}})</string>
-    <string name="native_staged_factsNote" formatted="false">Quoted from the sources, not BOAR\'s answer. Tap one for its passage.</string>
+    <string name="native_staged_factsNote" formatted="false">Quoted from sources, tap to read it.</string>
     <string name="native_staged_readArticle" formatted="false">Read the whole article ›</string>
     <string name="native_staged_added" formatted="false">+{{count}} sources found while answering</string>
     <string name="native_staged_step_sources" formatted="false">Searching the library…</string>

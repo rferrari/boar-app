@@ -56,4 +56,11 @@ class SourceCardsTest {
         val src = c("Flight", "The flight number to Lisbon is TP 1234.")
         assertEquals("The flight number to Lisbon is TP 1234.", StagedAnswer.cards("flight number to Lisbon", listOf(src)).first.single().sentence)
     }
+
+    // adam, Dec 13: the note under the cards is short, and no longer says what the cards are not.
+    @Test fun `the note under the cards is short`() {
+        fun note(lang: String) = java.io.File("../app/src/main/res/values$lang/strings_native.xml").readLines().single { "native_staged_factsNote" in it }
+        assertTrue(note(""), note("").contains(">Quoted from sources, tap to read it.<"))
+        assertTrue(note("-pt"), note("-pt").contains(">Citado das fontes, toque para ler.<"))
+    }
 }
