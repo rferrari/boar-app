@@ -190,4 +190,18 @@ class OwnFilePlaceTest {
         assertTrue(sent("Who prepared the SmartHome Hub report?"), sent("Who prepared the SmartHome Hub report?").contains("Prepared by: Alex Johnson"))
         assertTrue(sent("whats the objectives?"), sent("whats the objectives?").contains("Objectives 1. To introduce the SmartHome Hub"))
     }
+
+    // F3, Dec 13: with the Facts plugin on, the chat's search asks for 8 passages and the plugin keeps the first 4. The
+    // file's part took the 8th place, so it never reached an answer on the phone.
+    @Test fun `a caller that keeps half the passages gets the file part in its half`() {
+        val found = retriever(kb(0.83), SearchModelFloors.GRANITE_R2).retrieve(question, 8, questionVec, ownPlace = 4)
+        assertTrue(found.map { it.chunkId }.toString(), found.take(4).any { it.chunkId == "custom-1-labs-doc0-c0" })
+    }
+
+    @Test fun `the chat's search with a plugin stage asks for the file place in the half it keeps`() {
+        val src = java.io.File("../app/src/main/java/team/sopa/boar/app/BoarServices.kt").readText()
+        assertTrue(src.contains("fun search("))
+        val body = src.substringAfter("fun search(").substringBefore("// --- Memory pressure")
+        assertTrue(body, body.contains("retriever.retrieve(query, topK * 2, params = params, ownPlace = topK)"))
+    }
 }
