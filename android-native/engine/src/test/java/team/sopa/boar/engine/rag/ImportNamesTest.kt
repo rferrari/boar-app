@@ -44,4 +44,13 @@ class ImportNamesTest {
         assertTrue(end, end.contains("copy(stage = null, running = null, collections = saved ?: it.collections)"))
         assertFalse(end, end.contains("refresh()"))
     }
+
+    // adam, Dec 14: a collection is removed from the bin icon alone, no "Remove" word beside it; the word stays for TalkBack.
+    @Test fun `a collection's remove is the bin icon alone, named for TalkBack`() {
+        val screen = File("../app/src/main/java/team/sopa/boar/ui/documents/DocumentsScreen.kt").readText()
+        assertTrue(screen.contains("for (col in state.collections)") && screen.contains("removing?.let"))
+        val row = screen.substringAfter("for (col in state.collections)").substringBefore("removing?.let")
+        assertTrue(row, row.contains("R.drawable.ic_delete") && row.contains("description = t(\"common.remove\")"))
+        assertFalse(row, row.contains("Text(t(\"common.remove\")"))
+    }
 }
