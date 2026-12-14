@@ -107,6 +107,18 @@ class OwnFilePlaceTest {
         assertEquals(listOf("custom-1-labs-doc0-c5"), hits.map { it.chunkId })
     }
 
+    // F3, Dec 13: "whats the Innovative Tech Solutions phone number?" in Succinct never reached the imported PDF that
+    // held it: "whats" was a word the file had to have, so 3 of its 6 words matched where 4 were needed.
+    @Test fun `whats without its apostrophe is no keyword a file must have`() {
+        fun terms(q: String) = RagPure.buildLexicalQuery(q)!!.terms.map { it.forms.first() }
+        assertEquals(listOf("innovative", "tech", "solutions", "phone", "number"), terms("whats the Innovative Tech Solutions phone number?"))
+        assertEquals(listOf("objectives"), terms("whats the objectives?"))
+        assertEquals(listOf("charger"), terms("wheres the charger and whos it for, hows that"))
+        val pdf = "Innovative Tech Solutions, Inc. Product Launch Report: SmartHome Hub. +1-555-123-4567"
+        val lq = RagPure.buildLexicalQuery("whats the Innovative Tech Solutions phone number?")!!
+        assertTrue(RagPure.countMatchedTerms(pdf, lq.terms) >= RagPure.requiredTermMatches(lq.terms.size))
+    }
+
     @Test fun `the part takes its own card's place, so the sources past the places stay`() {
         fun c(id: String, doc: String = id) = Chunk(id, doc, id, id)
         val card = c("custom-1-a-doc0${OwnFiles.CARD_SUFFIX}", "custom-1-a-doc0").copy(collectionId = "custom-1-a")
@@ -144,5 +156,75 @@ class OwnFilePlaceTest {
         val own = Chunk("custom-2-home-doc0-c0", "custom-2-home-doc0", "apartment (part 1/5)", "Residential lease for flat 3B, Rua das Flores 12. Term: 1 March 2025 to 28 February 2027.", collectionId = "custom-2-home")
         val kept = Compress.forAnswer(q, listOf(lib, own), "lookup").chunks.first { it.chunkId == own.chunkId }
         assertTrue(kept.body, kept.body.contains("28 February 2027"))
+    }
+
+    // F3, Dec 13: a PDF's text comes as short lines and each line is a sentence, so the 4 sentences a passage keeps were
+    // "Innovative Tech", "Solutions, Inc.", "Product Launch Report:", "SmartHome Hub": the phone's line never reached the model.
+    private val pdf = Chunk("custom-3-import-1-doc0-c0", "custom-3-import-1-doc0", "sample-5-page-pdf-a4-size",
+        "Innovative Tech\nSolutions, Inc.\nProduct Launch Report:\nSmartHome Hub\nPrepared by:\nAlex Johnson\nsample-files.com\n+1-555-123-4567\nIntroduction\n" +
+            "This report outlines the launch strategy for\nour new SmartHome Hub, a central device\ndesigned to connect and control all smart\nhome devices seamlessly.",
+        collectionId = "custom-3-import-1")
+    private val phones = Chunk("wiki-p1", "phone-1", "Telephone number", (1..12).joinToString(" ") { "A telephone number is a phone number assigned to a line of a company ($it)." })
+
+    @Test fun `a file part of short lines keeps more than 4 of them`() {
+        val kept = Compress.forAnswer("whats the Innovative Tech Solutions phone number?", listOf(phones, pdf), "lookup").chunks
+        val own = kept.first { it.chunkId == pdf.chunkId }
+        assertTrue(own.body, own.body.contains("+1-555-123-4567"))
+        // The library passage is still there.
+        assertTrue(kept.map { it.chunkId }.toString(), kept.any { it.chunkId == phones.chunkId })
+    }
+
+    @Test fun `a file part of full sentences keeps its 4 as before`() {
+        val prose = Chunk("custom-2-home-doc0-c0", "custom-2-home-doc0", "apartment (part 1/5)",
+            (1..9).joinToString(" ") { "Clause $it of the lease says the tenant and the landlord agree on the term, the rent and the deposit as written here." }, collectionId = "custom-2-home")
+        val own = Compress.forAnswer("When does my lease end?", listOf(phones, prose), "lookup").chunks.first { it.chunkId == prose.chunkId }
+        assertEquals(own.body, 4, Compress.splitSentences(own.body).size)
+    }
+
+    // The same PDF's first pages as imported (F3): a heading's line ("Prepared by:", "Objectives") has the question's word,
+    // the line after it has the answer and none of the question's words.
+    private val pages = pdf.copy(body = "Innovative Tech\nSolutions, Inc.\nProduct Launch Report:\nSmartHome Hub\nPrepared by:\nAlex Johnson\nsample-files.com\n+1-555-123-4567\nIntroduction\nThis report outlines the launch strategy for\nour new SmartHome Hub, a central device\ndesigned to connect and control all smart\nhome devices seamlessly. Our goal is to\nrevolutionize home automation and\nestablish ourselves as market leaders in this\ngrowing sector.\n2\nObjectives\n1. To introduce the SmartHome Hub and its\nkey features.\n2. To present market research findings and\ncompetitor analysis.\n3. To outline our marketing strategy and\nsales projections.\n3\nKey Features\n1. Universal Compatibility: Works with all\nmajor smart home brands.\n2. AI-Powered Assistant: Learns user habits\nfor proactive home management.\n3. Enhanced Security: Military-grade\nencryption for data protection.")
+
+    @Test fun `a heading line of a file part brings the line after it`() {
+        fun sent(q: String) = Compress.forAnswer(q, listOf(phones, pages), "lookup").chunks.first { it.chunkId == pages.chunkId }.body
+        assertTrue(sent("Who prepared the SmartHome Hub report?"), sent("Who prepared the SmartHome Hub report?").contains("Prepared by: Alex Johnson"))
+        assertTrue(sent("whats the objectives?"), sent("whats the objectives?").contains("Objectives 1. To introduce the SmartHome Hub"))
+    }
+
+    // F3, Dec 13: with the Facts plugin on, the chat's search asks for 8 passages and the plugin keeps the first 4. The
+    // file's part took the 8th place, so it never reached an answer on the phone.
+    @Test fun `a caller that keeps half the passages gets the file part in its half`() {
+        val found = retriever(kb(0.83), SearchModelFloors.GRANITE_R2).retrieve(question, 8, questionVec, ownPlace = 4)
+        assertTrue(found.map { it.chunkId }.toString(), found.take(4).any { it.chunkId == "custom-1-labs-doc0-c0" })
+    }
+
+    @Test fun `the chat's search with a plugin stage asks for the file place in the half it keeps`() {
+        val src = java.io.File("../app/src/main/java/team/sopa/boar/app/BoarServices.kt").readText()
+        assertTrue(src.contains("fun search("))
+        val body = src.substringAfter("fun search(").substringBefore("// --- Memory pressure")
+        assertTrue(body, body.contains("retriever.retrieve(query, topK * 2, params = params, ownPlace = topK)"))
+    }
+
+    // CodeRabbit: a caller keeps the first 4 of 8. The part already further down the 8, or a weaker part of its import
+    // there, left it outside the 4.
+    @Test fun `the part is moved into the kept places when the search has it further down`() {
+        fun c(id: String, col: String? = null) = Chunk(id, id, id, id, collectionId = col)
+        val part = c("custom-1-a-doc0-c1", "custom-1-a")
+        val later = listOf("a", "b", "c", "d", "e", "f").map { c(it) }.toMutableList().apply { add(5, part) }
+        val placed = OwnFiles.place(later, part, 4)
+        assertEquals(placed.map { it.chunkId }.toString(), 3, placed.indexOfFirst { it.chunkId == part.chunkId })
+        assertEquals(1, placed.count { it.chunkId == part.chunkId })
+        val weaker = c("custom-1-a-doc0-c0", "custom-1-a")
+        val withWeaker = listOf("a", "b", "c", "d", "e").map { c(it) } + weaker
+        assertTrue(OwnFiles.place(withWeaker, part, 4).take(4).any { it.chunkId == part.chunkId })
+    }
+
+    // CodeRabbit: "my imports" in a question makes it one about BOAR (its guide's passages first), and that path kept no
+    // place for the file.
+    @Test fun `a question that says my imports still gets the file's part`() {
+        val kb = kb(0.83).apply { insertChunk(Chunk("boar-en-guide-imports", "boar-en-guide", "My imports", "My imports answers only from what you imported."), at(0.9)) }
+        val found = retriever(kb, SearchModelFloors.GRANITE_R2).retrieve("What was my cholesterol result in my imports?", 4, questionVec)
+        assertTrue(found.map { it.chunkId }.toString(), found.any { it.chunkId == "boar-en-guide-imports" })
+        assertTrue(found.map { it.chunkId }.toString(), found.any { it.chunkId == "custom-1-labs-doc0-c0" })
     }
 }

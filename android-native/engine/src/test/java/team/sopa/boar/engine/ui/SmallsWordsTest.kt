@@ -9,12 +9,12 @@ class SmallsWordsTest {
     private val chat = java.io.File("../app/src/main/java/team/sopa/boar/ui/chat/ChatScreen.kt").readText()
     private val hooks = java.io.File("../app/src/labs/java/team/sopa/boar/labs/LabHooks.kt").readText()
 
-    @Test fun `Personal Files is Local Files, in English and Portuguese`() {
+    @Test fun `Personal Files is My imports, in English and Portuguese`() {
         for (d in listOf("values", "values-pt")) for (f in listOf("strings.xml", "strings_native.xml")) {
             val s = res(d, f)
             assertTrue("$d/$f", !s.contains("Personal Files", ignoreCase = true) && !s.contains("Arquivos pessoais", ignoreCase = true))
         }
-        assertTrue(res("values", "strings.xml").contains(">Local Files<") && res("values-pt", "strings.xml").contains(">Arquivos locais<"))
+        assertTrue(res("values", "strings.xml").contains(">My imports<") && res("values-pt", "strings.xml").contains(">Minhas importações<"))
     }
 
     @Test fun `one name for a new chat`() {

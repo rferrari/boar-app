@@ -16,6 +16,15 @@ object Compress {
 
     const val RELATIVE_RELEVANCE_FLOOR = 0.5
     private const val FILL_MAX_TOKENS = 60
+    /**
+     * A file part among library passages keeps sentences past the usual 4 until it has this many tokens: a PDF's text is
+     * short lines, each one a sentence, and 4 of them were its title page's first words (F3, Dec 13). Four full sentences
+     * are already about this long.
+     */
+    private const val FILE_LINES_TOKENS = 120
+    /** A file part's heading line with the question's word ("Objectives", "Prepared by:") brings the lines after it, up to this many tokens. */
+    private const val HEADING_FOLLOW_TOKENS = 60
+    private const val HEADING_WORDS = 3
     const val FAST_LOOKUP_TOKENS = 450
     const val FAST_OTHER_TOKENS = 700
 
@@ -138,14 +147,25 @@ object Compress {
             val opening = scored.filter { it.chunkIndex in pinnedIdx && it.position == 0 }
             // A whole-pinned passage's other sentences, matching first, then by position: a file's date with no word of the
             // question ("Term: ... to 28 February 2027") after an opening that has them.
-            val whole = scored.filter { it.chunkIndex in wholeIdx && it.position != 0 }.sortedWith(byRank)
+            // A heading's line that matches goes with the lines after it: they hold the answer and none of the question's
+            // words ("Objectives", then its list; F3, Dec 13).
+            val whole = scored.filter { it.chunkIndex in wholeIdx && it.position != 0 }.sortedWith(byRank).flatMap { s ->
+                if (s.score <= 0 || s.text.split(Regex("\\s+")).count { w -> w.any(Char::isLetterOrDigit) } > HEADING_WORDS) listOf(s)
+                else {
+                    var tokens = 0
+                    listOf(s) + scored.filter { it.chunkIndex == s.chunkIndex && it.position > s.position }.sortedBy { it.position }
+                        .takeWhile { n -> tokens += count(n.text) + 1; tokens <= HEADING_FOLLOW_TOKENS }
+                }
+            }.distinct()
             ranked = opening + ranked.filter { it.chunkIndex in pinnedIdx && it.chunkIndex !in wholeIdx && it.position != 0 } + whole +
                 ranked.filter { it.chunkIndex !in pinnedIdx }
         }
 
         val picked = LinkedHashMap<Int, LinkedHashSet<Int>>()
         var used = 0
+        val usedBy = HashMap<Int, Int>()
         fun cost(s: ScoredSentence) = count(s.text) + 1
+        fun full(ci: Int, set: Set<Int>) = set.size >= maxSentencesPerChunk && (ci !in wholeIdx || (usedBy[ci] ?: 0) >= FILE_LINES_TOKENS)
         fun tryAdd(s: ScoredSentence): Boolean {
             val set = picked[s.chunkIndex] ?: LinkedHashSet()
             if (s.position in set) return true
@@ -154,11 +174,12 @@ object Compress {
             set += s.position
             picked[s.chunkIndex] = set
             used += c
+            usedBy[s.chunkIndex] = (usedBy[s.chunkIndex] ?: 0) + c
             return true
         }
         for (s in ranked) {
             val set = picked[s.chunkIndex]
-            if (set != null && set.size >= maxSentencesPerChunk) continue
+            if (set != null && full(s.chunkIndex, set)) continue
             if (set == null) {
                 val titleCost = count(chunks[s.chunkIndex].title) + 1
                 val first = scored.firstOrNull { it.chunkIndex == s.chunkIndex && it.position == 0 }

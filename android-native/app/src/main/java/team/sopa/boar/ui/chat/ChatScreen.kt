@@ -112,7 +112,6 @@ fun ChatScreen(
     onMenu: () -> Unit,
     onSetTone: (String) -> Unit,
     onSetDeepResearch: (Boolean) -> Unit,
-    onHideResearchBanner: () -> Unit = {},
     onRate: (String, String) -> Unit,
     /** The cut answer's "Allow more and redo": its id and the higher limit. */
     onRedo: (String, Int) -> Unit = { _, _ -> },
@@ -193,7 +192,6 @@ fun ChatScreen(
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
             team.sopa.boar.ui.theme.FixedSizeChrome { Header(state, onMenu, onNewChat, onOpenRoute, onSetDeepResearch) }
             setupBanner?.invoke()
-            if (state.deepResearch && !state.researchBannerHidden) DeepResearchBanner(onHideResearchBanner)
             state.loadingKey?.let { key -> LoadingBanner(state.loadingModel, state.loadingEngine, state.loadingSince, t(key)) }
             state.loadNote?.let { LoadNoteBanner(it, onDismissLoadNote, onRetryLoad, onLoadAnyway, onOpenModels) }
             state.pruneNote?.let { PruneNoteDialog(it, onPruneKeepAll, onPruneDelete, onPruneCancel) }
@@ -430,21 +428,6 @@ private fun ConnectionSheet(online: Boolean, busy: Boolean, onCatalog: () -> Uni
     }
 }
 
-@Composable
-private fun DeepResearchBanner(onClose: () -> Unit) {
-    val c = Boar.colors
-    Row(Modifier.fillMaxWidth().background(c.frontierBadgeBg).padding(start = 12.dp, end = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        team.sopa.boar.ui.PackIcon(team.sopa.boar.R.drawable.ic_deep_research, 12.dp, c.frontierText)
-        Text(t("chatScreen.deepResearchBanner"), style = Boar.type["mono.xs"].copy(fontSize = 9.sp, letterSpacing = 0.4.sp), color = c.frontierText,
-            fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(vertical = 5.dp))
-        // Closed for good: the input's border and the chat's tint still show Deep Research is on (no header button since Nov 11).
-        Box(Modifier.size(32.dp).clip(CircleShape).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
-            team.sopa.boar.ui.PackIcon(team.sopa.boar.R.drawable.ic_close, 14.dp, c.frontierText, description = t("native.a11y.close"))
-        }
-    }
-    Box(Modifier.fillMaxWidth().height(1.dp).background(c.frontierBadgeBorder))
-}
-
 /**
  * The answer model and the phone's memory: it closed the app last time (with "Try again" and the Model Catalog), or it
  * may not fit (with "Load anyway" and another model). Nothing is blocked for good. The text says what happened; the
@@ -621,11 +604,11 @@ private fun Bubble(m: UiMessage, state: ChatState, onRate: (String, String) -> U
             // One sources design for everyone (adam, Nov 12): the block above the answer, or Staged's quote cards when Staged
             // shows them. A tap on a source, a quote or an [n] opens the article at the passage that backs the answer.
             fun read(n: Int) { m.sources.getOrNull(n - 1)?.let(onReadSource) }
-            val above = m.sources.isNotEmpty() && m.staged == null
-            if (above) SourcesAbove(m.id, question, m.sources) { read(it) }
-            // Boar Staged answers: what the sources say comes first, before and above the answer's text (with B+ the block
-            // above says it, so Staged's quote cards don't show).
-            if (!above) m.staged?.let { StagedCard(it, streaming, m.text.isNotEmpty(), onReadSource, key = m.id) }
+            // Boar Staged answers: what the sources say comes first, before and above the answer's text. An answer without a
+            // staged view (My imports, Deep Research, Staged off, older chats) gets the same cards from its own sources
+            // (adam, Dec 13: one cards style for every answer).
+            val cards = m.staged ?: if (m.sources.isNotEmpty()) remember(m.id, m.sources, question) { team.sopa.boar.chat.sourceCards(question, m.sources) } else null
+            cards?.let { StagedCard(it, streaming, m.text.isNotEmpty(), onReadSource, key = m.id) }
             when {
                 m.text.isEmpty() && streaming -> ProcessingIndicator(if (state.stopping) t("native.chat.stopping") else activityLabel(state.activity),
                     if (state.stopping) null else activityDetail(state.activity), startedAt)

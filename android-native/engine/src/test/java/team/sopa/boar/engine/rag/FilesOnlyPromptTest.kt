@@ -10,14 +10,14 @@ class FilesOnlyPromptTest {
 
     @Test fun `the chat-template prompt asks for the fixed line, never general knowledge`() {
         val system = RagPure.assembleChatMessages("What is my rent?", chunks, "Answer only from the files.", filesOnly = true).first().content
-        assertTrue(system.contains("say exactly: I couldn't find this in your Personal Files."))
+        assertTrue(system.contains("say exactly: I couldn't find this in your imports."))
         assertTrue(system.contains("Quote numbers, names and dates exactly as the file writes them."))
         assertFalse(system.contains("general knowledge"))
     }
 
     @Test fun `the plain prompt does too`() {
         val prompt = RagPure.assemblePrompt("What is my rent?", chunks, "Answer only from the files.", filesOnly = true)
-        assertTrue(prompt.contains("I couldn't find this in your Personal Files."))
+        assertTrue(prompt.contains("I couldn't find this in your imports."))
         assertFalse(prompt.contains("general knowledge"))
     }
 

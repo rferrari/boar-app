@@ -31,7 +31,7 @@ class NoSourceTest {
     }
 
     @Test fun `not under Personal Files' own not-found line, which no model wrote (validator R-C11)`() {
-        val notFound = "I couldn't find this in your Local Files.\n\nTry asking about something your files say."
+        val notFound = "I couldn't find this in your imports.\n\nTry asking about something your files say."
         assertFalse(NoSource.shows(true, 0, false, "what did my landlord say?", notFound, style = "personal"))
         assertTrue(NoSource.shows(true, 0, false, "what did my landlord say?", "He said the rent goes up.", style = "detailed"))
     }

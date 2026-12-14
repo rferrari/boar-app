@@ -20,9 +20,9 @@
     },
     {
       "id": "personal",
-      "label": "Personal Files",
+      "label": "My imports",
       "icon": "🗂️",
-      "description": "Answers only from your own files: notes, PDFs, spreadsheets.",
+      "description": "Answers only from what you imported: notes, PDFs, spreadsheets.",
       "systemPrompt": "Answer only from the user's files in the context. Start with the exact fact the question asks for, with numbers, names and dates as the file writes them. Then add two to four sentences from the files that help. Never add anything the files don't say.",
       "styleReminder": "Exact fact first, as written in the file; then two to four sentences, only from the files."
     },

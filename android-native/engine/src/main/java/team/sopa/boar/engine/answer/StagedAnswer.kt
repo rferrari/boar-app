@@ -204,9 +204,41 @@ class StagedAnswer(
          * when none holds a word of the question; cut like the key facts.
          */
         fun factOf(query: String, source: Chunk): String {
-            val best = team.sopa.boar.engine.rag.Compress.scoreSentences(query, listOf(source)).filter { it.score > 0 }.maxByOrNull { it.score }?.text
-            val text = (best ?: team.sopa.boar.engine.rag.Compress.splitSentences(source.body).firstOrNull() ?: source.body).trim()
-            return if (text.length > KEY_FACT_CHARS) text.take(KEY_FACT_CHARS).trimEnd() + "…" else text
+            val best = Compress.scoreSentences(query, listOf(source)).filter { it.score > 0 }.maxByOrNull { it.score }
+            val text = if (Compress.splitSentences(source.body).isEmpty()) source.body.trim() else withHeading(source, best?.position ?: 0)
+            return cut(text)
+        }
+
+        private fun cut(t: String) = if (t.length > KEY_FACT_CHARS) t.take(KEY_FACT_CHARS).trimEnd() + "…" else t
+
+        private const val HEADING_WORDS = 2
+        /** A list number alone ("1.", "2)") is not a word: a heading before a numbered list still takes the item after it. */
+        private val LIST_NUMBER = Regex("\\(?\\d{1,3}[.)]")
+        private fun words(t: String) = t.split(Regex("\\s+")).count { w -> w.any { it.isLetterOrDigit() } && !LIST_NUMBER.matches(w) }
+
+        /**
+         * The sentence at [position] of [source], or, when it is a heading of at most [HEADING_WORDS] words ("Objectives"), the
+         * heading with the sentences after it until there is more than a heading (F3, Dec 13: a PDF's card quoted only its heading).
+         */
+        private fun withHeading(source: Chunk, position: Int): String {
+            val all = Compress.splitSentences(source.body)
+            var text = all.getOrNull(position)?.trim() ?: return source.body.trim()
+            var next = position + 1
+            while (words(text) <= HEADING_WORDS && next < all.size) {
+                val sep = if (next == position + 1 && text.last().isLetterOrDigit()) ": " else " "
+                text += sep + all[next++].trim()
+            }
+            return text
+        }
+
+        /**
+         * The quote cards for any answer's sources (adam, Dec 13: one cards style for every answer): the [keyFacts], then every
+         * other source behind "+N sources" with its best sentence ([factOf]). Staged builds the same from its own sources.
+         */
+        fun cards(query: String, sources: List<Chunk>): Pair<List<KeyFact>, List<KeyFact>> {
+            val facts = keyFacts(query, sources)
+            val shown = facts.map { it.source }.toSet()
+            return facts to sources.indices.filter { it !in shown }.map { KeyFact(it, factOf(query, sources[it])) }
         }
 
         /** The best answering sentence of each source, best first, at most [KEY_FACTS]; none when no word of the question is in it. */
@@ -214,7 +246,7 @@ class StagedAnswer(
             Compress.scoreSentences(query, sources).filter { it.score > 0 }
                 .groupBy { it.chunkIndex }.values.map { s -> s.maxBy { it.score } }
                 .sortedByDescending { it.score }.take(KEY_FACTS)
-                .map { KeyFact(it.chunkIndex, it.text.trim().let { t -> if (t.length > KEY_FACT_CHARS) t.take(KEY_FACT_CHARS).trimEnd() + "…" else t }) }
+                .map { KeyFact(it.chunkIndex, cut(withHeading(sources[it.chunkIndex], it.position))) }
 
         private val NUMBER = Regex("\\d[\\d,.]*\\d|\\d")
         private val CITATION = Regex("\\[\\d+(?:\\s*[,–-]\\s*\\d+)*]")

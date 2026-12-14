@@ -98,7 +98,6 @@ On from the start:
 
 - **Calculator.** Exact sums and unit conversions, with the formula. No model needed.
 - **Distance.** How far it is to walk, cycle or drive between two places.
-- **Facts.** Driving side, calling codes, mains power and emergency numbers for 195 countries.
 - **Cohazard.** A carbon monoxide safety card when you plan to run a generator, grill or stove
   indoors.
 - **Cards.** Turns an answer into a card with a checklist you can tick.
@@ -108,6 +107,8 @@ On from the start:
 
 Off until you turn them on:
 
+- **Facts.** One fact about a country, city, mountain or landmark, from a Wikidata table: population,
+  capital, driving side, calling codes, mains power, emergency numbers.
 - **Nomad.** A compass from the phone's own sensors.
 - **Lunar.** Today's moon phase and the month ahead, from the date alone.
 - **Guard.** Checks a finished answer against its own numbers and fixes a contradiction.

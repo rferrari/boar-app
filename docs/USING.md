@@ -35,9 +35,9 @@ Pick a style with the style button next to where you type:
 - **Thorough & Detailed**, the default: a direct answer in a sentence or two, then only the
   detail the sources support, at most about 150 words, written in one go.
 - **Succinct & Direct**: quick replies.
-- **Local Files**: answers only from your own files (notes, PDFs, spreadsheets), the
+- **My imports**: answers only from what you imported (notes, PDFs, spreadsheets), the
   exact fact first, quoted as the file writes it, then a few sentences. If your files don't
-  hold the answer, it says "I couldn't find this in your Local Files." instead of
+  hold the answer, it says "I couldn't find this in your imports." instead of
   answering from memory. Deep Research, adaptive routing and Plugins tools step aside in
   this style; the safety cards still answer.
 
@@ -87,9 +87,10 @@ and 2.1.0 releases are). Find it in Settings → Plugins, and in the menu.
 
 - Plugins starts on. If one lab misbehaves, switch it off there. If you can, open an
   issue on GitHub.
-- On from the start, labelled beta: Calculator, Facts, Cohazard, Distance and Polyglot.
+- On from the start, labelled beta: Calculator, Cohazard and Distance.
   They answer some questions at once, from fixed formulas and tables, without the model.
-  Facts holds driving side, calling codes, mains frequency and emergency numbers for 195
+- Facts answers the same way from a Wikidata table, and starts off: switch it on in Plugins.
+  It holds driving side, calling codes, mains frequency and emergency numbers for 195
   countries (table r9.1).
 - Vitals is live and on from the start.
 - Off from the start, labelled alpha: Guard, Press (answers into a PDF), Designer (draws
@@ -117,9 +118,9 @@ PIN?" erases them and removes the PIN, and keeps models, packs and documents.
 
 ## Your own documents
 
-Settings → Knowledge → Local Files (BOAR Knowledge, the packs, is the section below it;
+Settings → Knowledge → My imports (BOAR Knowledge, the packs, is the section below it;
 tap a section's title to fold it). Import your own files into the same local search the
-app uses everywhere, and ask about them with the Local Files style:
+app uses everywhere, and ask about them with the My imports style:
 
 - **Formats:** `.txt`, `.md`, `.csv` (a plain comma split, no quoted fields), `.json`
   (a list of `{title, source, body}` documents, or any other JSON imported as text) and
@@ -128,8 +129,8 @@ app uses everywhere, and ask about them with the Local Files style:
 - A `.md` file is cut at its `#` and `##` headings, one part per section (a section longer
   than a part is sliced as below). Files imported before this keep their old parts.
 - Each other import is cut into chunks of about 500 tokens with a 50-token overlap, embedded on
-  the phone with the search model, and saved as a named collection. Turn a collection
-  off without deleting it, or delete it.
+  the phone with the search model, and saved as its own import, named after the file (pick several
+  files and each is one import). Tap an import to read its stored text, or delete it.
 - **Export** writes a collection as `{title, source, body}` JSON and hands it to the
   Android share sheet. It is not a `.sqlite` file, because the stored vectors only match
   this phone's search model. The recipient imports the JSON and embeds it again.

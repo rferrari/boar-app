@@ -23,6 +23,24 @@ class ImportQueueTest {
         assertFalse(q.add("none", 0, 4))
     }
 
+    // CodeRabbit on PR 195: the file's name is read from its provider off the main thread, so a pick joins the queue at
+    // once and its name follows.
+    @Test fun `a waiting pick can be renamed and keeps its place`() {
+        val q = ImportQueue<Int>()
+        q.add("", 1, 1); q.add("", 2, 2)
+        assertTrue(q.rename(q.waiting[0].id, "trip.pdf"))
+        assertEquals(listOf("trip.pdf", ""), q.waiting.map { it.name })
+        assertFalse(q.rename(99, "x"))
+    }
+
+    @Test fun `a queued pick's name is read on IO, not on the main thread`() {
+        val vm = java.io.File("../app/src/main/java/team/sopa/boar/documents/DocumentsViewModel.kt").readText()
+        assertTrue(vm.contains("fun import(uris: List<Uri>)") && vm.contains("    fun removeWaiting("))
+        val import = vm.substringAfter("fun import(uris: List<Uri>)").substringBefore("    fun removeWaiting(")
+        assertTrue(import, import.contains("launch(Dispatchers.IO)") && import.contains("queue.rename(id,"))
+        assertTrue(import, import.indexOf("nameAndSize") > import.indexOf("launch(Dispatchers.IO)"))
+    }
+
     @Test fun `a failed import doesn't stop the next one, and closing BOAR is said`() {
         val vm = java.io.File("../app/src/main/java/team/sopa/boar/documents/DocumentsViewModel.kt").readText()
         // The runner's finally takes the next one whatever happened.

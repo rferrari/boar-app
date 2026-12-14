@@ -73,6 +73,11 @@ class Retriever(
     /** [params]: fusion weights and similarity floors; the default is the retrieval the golden tests pin. */
     fun retrieve(
         query: String, topK: Int = 6, queryVec: FloatArray? = null, includeWikiPacks: Boolean = true, params: RetrievalParams = RetrievalParams.DEFAULT,
+        /**
+         * The place the user's file part takes when the caller keeps fewer than [topK] (a Labs search stage gets twice the
+         * passages to choose from and keeps the first half): the last of these, not the last of [topK].
+         */
+        ownPlace: Int = topK,
     ): List<Chunk> {
         // The model's own floors replace bge-small's defaults; floors set by hand stay.
         @Suppress("NAME_SHADOWING") val params = params.withModelFloors(floors)
@@ -82,10 +87,10 @@ class Retriever(
             if (!BoarPack.aboutBoar(query)) {
                 // V24: a wider search ranked by each passage's own vector, when the packs store them (else null: as before).
                 val rerank = (if (passageRerank && includeWikiPacks) PassageRerank.of(packs(), kb, floors.modelSha256) else null)
-                    ?: return nothingRelevant(query, withOwnFilePlace(run, query, OwnFiles.dropCoveredCards(retrieveAll(run, query, topK, queryVec, includeWikiPacks, params)), topK), includeWikiPacks, run)
+                    ?: return nothingRelevant(query, withOwnFilePlace(run, query, OwnFiles.dropCoveredCards(retrieveAll(run, query, topK, queryVec, includeWikiPacks, params)), minOf(ownPlace, topK)), includeWikiPacks, run)
                 val pool = OwnFiles.dropCoveredCards(retrieveAll(run, query, maxOf(PassageRerank.POOL, topK), queryVec, includeWikiPacks, params))
                 val qv = run.vec(query)
-                return nothingRelevant(query, withOwnFilePlace(run, query, SearchTiming.time("rerank") { Comparison.keepBothSides(query, rerank.rerank(pool, qv, topK, query), pool) }, topK), includeWikiPacks, run)
+                return nothingRelevant(query, withOwnFilePlace(run, query, SearchTiming.time("rerank") { Comparison.keepBothSides(query, rerank.rerank(pool, qv, topK, query), pool) }, minOf(ownPlace, topK)), includeWikiPacks, run)
             }
             val vec = run.vec(query)
             val lang = if (team.sopa.boar.engine.answer.AnswerLanguage.of(query) == team.sopa.boar.engine.answer.AnswerLanguage.Lang.PT) "pt" else "en"
@@ -93,7 +98,10 @@ class Retriever(
             val boar = if (BoarPack.selfQuestion(query)) BoarPack.forSelfQuestion(kb.boarSearch(query, vec, SELF_CANDIDATES), lang, SELF_MAX, floors.minSemanticSimilarity)
                 else BoarPack.rank(kb.boarSearch(query, vec, topK * 2), lang, floors.minSemanticSimilarity).take(BOAR_MAX)
             val rest = OwnFiles.dropCoveredCards(retrieveAll(run, query, topK, vec, includeWikiPacks, params))
-            return (boar + rest).distinctBy { it.chunkId }.take(topK)
+            // "What does my imports say about X?" names a BOAR feature and asks about a file: the file's part keeps its
+            // place after BOAR's passages (CodeRabbit).
+            val all = (boar + rest).distinctBy { it.chunkId }
+            return withOwnFilePlace(run, query, all, minOf(ownPlace, topK)).take(maxOf(topK, 1))
         }
         // Personal Files: a file the question names is searched alone; a question about all the files brings each one's
         // opening part after what the search found, since no single passage is close to "summarize my files".
@@ -122,7 +130,11 @@ class Retriever(
         // closer by meaning than the part with the flight number (0.859), which the keyword search found (12 Dec).
         // Only hits at the floor count toward the limit: parts under it with the question's words can't use it up.
         val best = SearchTiming.time("kb") { kb.lexicalSearch(query, vec, cards + 1, true, floor) }.firstOrNull { !OwnFiles.isCard(it) }
-            ?: run.semantic(query, vec, cards + 1, floor, true).firstOrNull { !OwnFiles.isCard(it) } ?: return found
+            ?: run.semantic(query, vec, cards + 1, floor, true).firstOrNull { !OwnFiles.isCard(it) }
+            // No part that close: one with the question's words, from the search floor (the My imports style's own bar). A
+            // small PDF is one part, so one line of it is far from its question: 0.816 for the company's phone (F3, Dec 13).
+            ?: SearchTiming.time("kb") { kb.lexicalSearch(query, vec, cards + 1, true, floors.minSemanticSimilarity) }.firstOrNull { !OwnFiles.isCard(it) }
+            ?: return found
         return OwnFiles.place(found, best, topK)
     }
 

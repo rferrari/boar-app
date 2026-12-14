@@ -74,6 +74,8 @@ object RagPure {
         "was", "we", "were", "what", "when", "where", "which", "while", "who", "whom", "whose",
         "why", "will", "with", "work", "works", "would", "you", "your", "happen", "happened",
         "happens", "cause", "caused", "causes",
+        // "what's" typed without its apostrophe, and its like: "what" and "s" were dropped, "whats" was a word to find (F3, Dec 13).
+        "whats", "wheres", "whos", "hows", "whens",
     )
 
     private val COMBINING = Regex("[̀-ͯ]")
@@ -195,7 +197,7 @@ object RagPure {
     const val FILES_ONLY_INSTRUCTION =
         " Use only the context below, from the user's own files, and cite it by its number, like [1]. " +
             "Quote numbers, names and dates exactly as the file writes them. " +
-            "If the context doesn't contain the answer, say exactly: I couldn't find this in your Personal Files."
+            "If the context doesn't contain the answer, say exactly: " + team.sopa.boar.engine.answer.PersonalFiles.NOT_FOUND
 
     private fun contextInstruction(filesOnly: Boolean) = if (filesOnly) FILES_ONLY_INSTRUCTION else CONTEXT_INSTRUCTION
 

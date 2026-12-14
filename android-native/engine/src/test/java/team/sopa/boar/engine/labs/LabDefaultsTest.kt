@@ -23,11 +23,18 @@ class LabDefaultsTest {
     private fun startsOnAllowed(statuses: List<String>) = statuses.isNotEmpty() && statuses.all { it == "LIVE" || it == "BETA" }
 
     @Test fun `the default-on set is adam's list without the ALPHA labs still pending`() {
-        assertEquals(setOf("pulse", "image", "printer", "calc", "distance", "facts", "cohazard", "canvas"), LabDefaults.ON)
+        assertEquals(setOf("pulse", "image", "printer", "calc", "distance", "cohazard", "canvas"), LabDefaults.ON)
         // Polyglot starts off (adam, Nov 11) but ships: it stays in the release list.
         assertTrue("polyglot" !in LabDefaults.ON && File("../app/src/labs/released.txt").readText().contains("polyglot:"))
         assertEquals(setOf("compass", "lunar", "guard"), LabDefaults.PENDING_ALPHA)
         assertTrue((LabDefaults.ON intersect LabDefaults.PENDING_ALPHA).isEmpty())
+    }
+
+    // adam, Dec 14: Facts starts off; the user turns it on. A switch flipped before is kept.
+    @Test fun `Facts starts off and the user's switch turns it on`() {
+        assertFalse(LabDefaults.switchOf("facts", null))
+        assertTrue(LabDefaults.switchOf("facts", true))
+        assertTrue(File("../app/src/labs/released.txt").readText().contains("facts:"))
     }
 
     @Test fun `every lab in either list is a plugin in this build`() {

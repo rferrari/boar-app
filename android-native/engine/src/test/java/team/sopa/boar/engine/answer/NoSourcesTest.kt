@@ -17,7 +17,8 @@ class NoSourcesTest {
     }
 
     @Test fun `no sources block, no number check and no plus-zero without sources`() {
-        assertTrue(chat.contains("val above = m.sources.isNotEmpty() && m.staged == null"))
+        // adam, Dec 13: no 📚 block; an answer with no sources gets no cards either.
+        assertTrue(chat.contains("val cards = m.staged ?: if (m.sources.isNotEmpty())"))
         // Under the separator since Nov 14 (inside the footer, which shows only when not streaming).
         assertTrue(chat.contains("if (m.sources.isNotEmpty()) m.staged?.let { StagedCheck(it) }"))
         // "+N sources" and "added N" need N > 0.

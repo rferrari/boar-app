@@ -32,11 +32,11 @@ class SourcesLayoutTest {
 
 
     // adam, Nov 12: one design for everyone; a tap goes straight to the article at the passage; nothing shown twice.
-    @Test fun `one sources design, the block above the answer unless Staged shows its quotes, no list under the answer`() {
-        assertTrue(chat.contains("val above = m.sources.isNotEmpty() && m.staged == null"))
-        assertTrue(chat.contains("if (above) SourcesAbove(m.id, question, m.sources) { read(it) }"))
-        assertTrue(!chat.contains("SourceFootnotes(") && !chat.contains("PassageSheet("))
-        assertTrue(chat.indexOf("if (above) SourcesAbove(") < chat.indexOf("MarkdownMessage(shown, streaming"))
+    // adam, Dec 13: the quote cards for every answer, above it; the 📚 block is gone.
+    @Test fun `one sources design, the quote cards above the answer, no list under the answer`() {
+        assertTrue(chat.contains("cards?.let { StagedCard(it, streaming, m.text.isNotEmpty(), onReadSource, key = m.id) }"))
+        assertTrue(!chat.contains("SourcesAbove(") && !chat.contains("SourceFootnotes(") && !chat.contains("PassageSheet("))
+        assertTrue(chat.indexOf("cards?.let { StagedCard(") < chat.indexOf("MarkdownMessage(shown, streaming"))
     }
 
     @Test fun `a tap on a source, a quote or an n opens the article at the passage`() {

@@ -15,6 +15,8 @@ class KnowledgeBase(private val db: SqlDatabase) {
     data class Collection(
         val id: String, val name: String, val sourceFilename: String?, val docCount: Long, val chunkCount: Long,
         val sizeBytes: Long, val active: Boolean, val createdAt: Long,
+        /** Its passages as the text page lists them: the stored parts without the file's card ([collectionPassages]). */
+        val passages: Long = chunkCount,
     )
 
     init { migrate() }
@@ -26,6 +28,9 @@ class KnowledgeBase(private val db: SqlDatabase) {
         // A file's parts and a collection's chunks are looked up by these (the files' cards, a source read whole, a
         // collection removed): without an index each is a scan of every chunk. After the ALTER, which adds the column.
         db.exec("CREATE INDEX IF NOT EXISTS idx_chunks_doc ON chunks(doc_id); CREATE INDEX IF NOT EXISTS idx_chunks_collection ON chunks(collection_id);")
+        // The imports' on/off switch is gone (adam, Dec 14): one switched off before is searched again, since nothing
+        // could switch it back on.
+        db.exec("UPDATE custom_collections SET active = 1 WHERE active = 0")
     }
 
     fun insertChunk(chunk: Chunk, embedding: FloatArray) = db.transaction {
@@ -68,9 +73,11 @@ class KnowledgeBase(private val db: SqlDatabase) {
         }.also { changed() }
     }
 
-    fun collections(): List<Collection> = db.query("SELECT * FROM custom_collections ORDER BY created_at DESC") {
+    fun collections(): List<Collection> = db.query(
+        """SELECT cc.*, (SELECT COUNT(*) FROM chunks c WHERE c.collection_id = cc.id AND c.chunk_id NOT LIKE '%${OwnFiles.CARD_SUFFIX}') AS passages
+           FROM custom_collections cc ORDER BY cc.created_at DESC""") {
         Collection(it.string("id")!!, it.string("name")!!, it.string("source_filename"), it.long("doc_count"), it.long("chunk_count"),
-            it.long("size_bytes"), it.long("active") == 1L, it.long("created_at"))
+            it.long("size_bytes"), it.long("active") == 1L, it.long("created_at"), it.long("passages"))
     }
 
     fun createCollection(id: String, name: String, sourceFilename: String?, docCount: Long, chunkCount: Long, sizeBytes: Long, now: Long = System.currentTimeMillis()) {
@@ -87,6 +94,15 @@ class KnowledgeBase(private val db: SqlDatabase) {
     fun collectionDocs(id: String): List<CollectionDoc> =
         db.query("SELECT DISTINCT title, body, source FROM chunks WHERE collection_id = ? AND chunk_id NOT LIKE '%${OwnFiles.CARD_SUFFIX}' ORDER BY chunk_id", listOf(id)) {
             CollectionDoc(it.string("title")!!, it.string("source") ?: "", it.string("body")!!)
+        }
+
+    /**
+     * An import's text as BOAR stored it, for reading it on the phone (adam, Dec 14): every passage in the order it was
+     * stored (part 10 after part 9, which [collectionDocs]' id order doesn't give), without the file's card.
+     */
+    fun collectionPassages(id: String): List<CollectionDoc> =
+        db.query("SELECT title, body, source FROM chunks WHERE collection_id = ? AND chunk_id NOT LIKE '%${OwnFiles.CARD_SUFFIX}' ORDER BY rowid", listOf(id)) {
+            CollectionDoc(it.string("title") ?: "", it.string("source") ?: "", it.string("body") ?: "")
         }
 
     /**
