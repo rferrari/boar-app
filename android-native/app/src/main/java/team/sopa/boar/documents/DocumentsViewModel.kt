@@ -71,6 +71,12 @@ class DocumentsViewModel(app: Application) : AndroidViewModel(app) {
         start(next.payload)
     }
 
+    /**
+     * The saved imports, read inside the state update that publishes them: an update that lost to a removal's refresh is
+     * computed again and reads again, so an older list never brings a removed import back (CodeRabbit on PR 195).
+     */
+    private fun saved() = runCatching { services.knowledgeBase.collections() }.getOrNull()
+
     private fun start(uris: List<Uri>) {
         _state.update { it.copy(stage = "reading", error = null, done = 0, total = 0, imported = null, running = null) }
         safeScope.launch(Dispatchers.IO) {
@@ -90,7 +96,7 @@ class DocumentsViewModel(app: Application) : AndroidViewModel(app) {
                         services.vault.record { f -> f.copy(documents = f.documents + 1) }
                         added += name
                         // Each one shows in the list as it finishes, not when the whole pick has.
-                        runCatching { services.knowledgeBase.collections() }.getOrNull()?.let { saved -> _state.update { it.copy(collections = saved) } }
+                        _state.update { it.copy(collections = saved() ?: it.collections) }
                     } catch (e: kotlinx.coroutines.CancellationException) { throw e }
                     catch (e: Exception) {
                         // One file that can't be read doesn't stop the others.
@@ -98,11 +104,10 @@ class DocumentsViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 }
             } finally {
-                // The list is read first and published with the cleared name, so a finished import's name is never free
-                // for the next one (CodeRabbit on PR 195).
-                val saved = runCatching { services.knowledgeBase.collections() }.getOrNull()
+                // The list is published with the cleared name, so a finished import's name is never free for the next one
+                // (CodeRabbit on PR 195).
                 val imported = added.firstOrNull()?.let { if (added.size == 1) it else "$it +${added.size - 1}" }
-                _state.update { it.copy(stage = null, running = null, collections = saved ?: it.collections, imported = imported, error = errors.joinToString("\n").ifEmpty { null }) }
+                _state.update { it.copy(stage = null, running = null, collections = saved() ?: it.collections, imported = imported, error = errors.joinToString("\n").ifEmpty { null }) }
                 // Worked or failed, the next waiting pick starts (on the main thread, which owns the queue).
                 kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable + Dispatchers.Main) { runNextImport() }
             }

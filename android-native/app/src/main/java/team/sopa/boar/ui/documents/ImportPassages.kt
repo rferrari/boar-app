@@ -35,10 +35,15 @@ import team.sopa.boar.ui.theme.Boar
 internal fun ImportPassages(col: KnowledgeBase.Collection, vm: DocumentsViewModel, onBack: () -> Unit) {
     val c = Boar.colors
     BackHandler { onBack() }
-    val passages by produceState<List<CollectionDoc>?>(null, col.id) { value = runCatching { vm.passages(col.id) }.getOrDefault(emptyList()) }
+    // null while it loads; a failed read is not an empty import (CodeRabbit on PR 195).
+    val passages by produceState<Result<List<CollectionDoc>>?>(null, col.id) { value = runCatching { vm.passages(col.id) } }
     Column(Modifier.fillMaxSize().background(c.bgTerminal).statusBarsPadding().navigationBarsPadding()) {
         team.sopa.boar.ui.PageHeader(col.name, onBack, subtitle = col.sourceFilename?.takeIf { it != col.name })
-        val list = passages ?: return@Column
+        val read = passages ?: return@Column
+        val list = read.getOrNull() ?: run {
+            Text(t("native.documents.passagesFailed"), style = Boar.type.subtext, color = c.crimson400, modifier = Modifier.padding(12.dp))
+            return@Column
+        }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
                 Text(if (list.isEmpty()) t("native.documents.noPassages") else t("native.documents.passagesNote", "count" to list.size),

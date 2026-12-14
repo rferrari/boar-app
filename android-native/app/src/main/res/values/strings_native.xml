@@ -535,6 +535,7 @@
     <string name="native_drawer_deleteButton" formatted="false">Delete</string>
     <string name="native_documents_passagesNote_one" formatted="false">{{count}} passage. This is the text BOAR stored from the file, and what it searches.</string>
     <string name="native_documents_passagesNote_other" formatted="false">{{count}} passages. This is the text BOAR stored from the file, and what it searches.</string>
+    <string name="native_documents_passagesFailed" formatted="false">BOAR couldn\'t read this import\'s text. Go back and open it again.</string>
     <string name="native_documents_noPassages" formatted="false">No text is stored for this import.</string>
     <string name="native_documents_importedHint" formatted="false">Imported \"{{name}}\". To ask about your files, switch the answer style to My imports: it answers only from what you imported.</string>
     <string name="native_documents_askAboutThem" formatted="false">Ask about them</string>

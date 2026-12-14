@@ -55,7 +55,9 @@ class ImportNamesTest {
     @Test fun `a finished import's name stays taken, the list is refreshed as running clears`() {
         assertTrue(vm.contains("} finally {"))
         val end = vm.substringAfter("} finally {").substringBefore("runNextImport()")
-        assertTrue(end, end.contains("stage = null, running = null, collections = saved ?: it.collections"))
+        assertTrue(end, end.contains("stage = null, running = null, collections = saved() ?: it.collections"))
+        // Read inside the update, never before it: a list read earlier could bring back an import removed meanwhile.
+        assertFalse(vm.contains("val saved ="))
         assertFalse(end, end.contains("refresh()"))
     }
 
@@ -73,11 +75,12 @@ class ImportNamesTest {
         assertTrue(screen.contains("ImportPassages(col, vm) { inspecting = null }"))
         val page = File("$main/java/team/sopa/boar/ui/documents/ImportPassages.kt").readText()
         assertTrue(page.contains("BackHandler { onBack() }") && page.contains("vm.passages(col.id)") && page.contains("LazyColumn") && page.contains("SelectionContainer"))
+        assertTrue(page.contains("native.documents.passagesFailed") && !page.contains("getOrDefault(emptyList())"))
         assertTrue(vm.contains("suspend fun passages(id: String)"))
         assertTrue(vm.substringAfter("suspend fun passages(id: String)").substringBefore("\n    }").let { it.contains("Dispatchers.IO") && it.contains("collectionPassages(id)") })
         for (f in listOf("values/strings_native.xml", "values-pt/strings_native.xml")) {
             val xml = File("$main/res/$f").readText()
-            for (k in listOf("native_documents_passagesNote_one", "native_documents_passagesNote_other", "native_documents_noPassages"))
+            for (k in listOf("native_documents_passagesFailed", "native_documents_passagesNote_one", "native_documents_passagesNote_other", "native_documents_noPassages"))
                 assertTrue("$f $k", xml.contains("name=\"$k\""))
         }
     }
