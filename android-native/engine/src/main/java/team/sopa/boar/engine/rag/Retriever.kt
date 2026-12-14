@@ -98,7 +98,10 @@ class Retriever(
             val boar = if (BoarPack.selfQuestion(query)) BoarPack.forSelfQuestion(kb.boarSearch(query, vec, SELF_CANDIDATES), lang, SELF_MAX, floors.minSemanticSimilarity)
                 else BoarPack.rank(kb.boarSearch(query, vec, topK * 2), lang, floors.minSemanticSimilarity).take(BOAR_MAX)
             val rest = OwnFiles.dropCoveredCards(retrieveAll(run, query, topK, vec, includeWikiPacks, params))
-            return (boar + rest).distinctBy { it.chunkId }.take(topK)
+            // "What does my imports say about X?" names a BOAR feature and asks about a file: the file's part keeps its
+            // place after BOAR's passages (CodeRabbit).
+            val all = (boar + rest).distinctBy { it.chunkId }
+            return withOwnFilePlace(run, query, all, minOf(ownPlace, topK)).take(maxOf(topK, 1))
         }
         // Personal Files: a file the question names is searched alone; a question about all the files brings each one's
         // opening part after what the search found, since no single passage is close to "summarize my files".

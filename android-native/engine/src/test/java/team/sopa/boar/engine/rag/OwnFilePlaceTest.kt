@@ -204,4 +204,27 @@ class OwnFilePlaceTest {
         val body = src.substringAfter("fun search(").substringBefore("// --- Memory pressure")
         assertTrue(body, body.contains("retriever.retrieve(query, topK * 2, params = params, ownPlace = topK)"))
     }
+
+    // CodeRabbit: a caller keeps the first 4 of 8. The part already further down the 8, or a weaker part of its import
+    // there, left it outside the 4.
+    @Test fun `the part is moved into the kept places when the search has it further down`() {
+        fun c(id: String, col: String? = null) = Chunk(id, id, id, id, collectionId = col)
+        val part = c("custom-1-a-doc0-c1", "custom-1-a")
+        val later = listOf("a", "b", "c", "d", "e", "f").map { c(it) }.toMutableList().apply { add(5, part) }
+        val placed = OwnFiles.place(later, part, 4)
+        assertEquals(placed.map { it.chunkId }.toString(), 3, placed.indexOfFirst { it.chunkId == part.chunkId })
+        assertEquals(1, placed.count { it.chunkId == part.chunkId })
+        val weaker = c("custom-1-a-doc0-c0", "custom-1-a")
+        val withWeaker = listOf("a", "b", "c", "d", "e").map { c(it) } + weaker
+        assertTrue(OwnFiles.place(withWeaker, part, 4).take(4).any { it.chunkId == part.chunkId })
+    }
+
+    // CodeRabbit: "my imports" in a question makes it one about BOAR (its guide's passages first), and that path kept no
+    // place for the file.
+    @Test fun `a question that says my imports still gets the file's part`() {
+        val kb = kb(0.83).apply { insertChunk(Chunk("boar-en-guide-imports", "boar-en-guide", "My imports", "My imports answers only from what you imported."), at(0.9)) }
+        val found = retriever(kb, SearchModelFloors.GRANITE_R2).retrieve("What was my cholesterol result in my imports?", 4, questionVec)
+        assertTrue(found.map { it.chunkId }.toString(), found.any { it.chunkId == "boar-en-guide-imports" })
+        assertTrue(found.map { it.chunkId }.toString(), found.any { it.chunkId == "custom-1-labs-doc0-c0" })
+    }
 }

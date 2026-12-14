@@ -146,12 +146,14 @@ object OwnFiles {
      * Each takes a place where it is, so what the search keeps past [topK] stays. Another import's part stays.
      */
     fun place(found: List<Chunk>, best: Chunk, topK: Int): List<Chunk> {
-        if (found.any { it.chunkId == best.chunkId }) return found
-        val card = found.indexOfFirst { isCard(it) && it.docId == best.docId }
-        if (card >= 0) return found.toMutableList().also { it[card] = best }
-        val weaker = found.indexOfLast { it.collectionId == best.collectionId && !isCard(it) }
-        if (weaker >= 0) return found.toMutableList().also { it[weaker] = best }
-        return withPlace(found, best, topK)
+        if (found.take(topK).any { it.chunkId == best.chunkId }) return found
+        // Past the [topK] places (a caller that keeps the first half of a longer list): it moves into them.
+        val rest = found.filter { it.chunkId != best.chunkId }
+        val card = rest.indexOfFirst { isCard(it) && it.docId == best.docId }
+        if (card in 0 until topK) return rest.toMutableList().also { it[card] = best }
+        val weaker = rest.take(topK).indexOfLast { it.collectionId == best.collectionId && !isCard(it) }
+        if (weaker >= 0) return rest.toMutableList().also { it[weaker] = best }
+        return withPlace(rest, best, topK)
     }
 
     fun dropCoveredCards(chunks: List<Chunk>): List<Chunk> {
