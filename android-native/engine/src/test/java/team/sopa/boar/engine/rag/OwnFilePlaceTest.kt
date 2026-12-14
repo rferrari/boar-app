@@ -107,6 +107,18 @@ class OwnFilePlaceTest {
         assertEquals(listOf("custom-1-labs-doc0-c5"), hits.map { it.chunkId })
     }
 
+    // F3, Dec 13: "whats the Innovative Tech Solutions phone number?" in Succinct never reached the imported PDF that
+    // held it: "whats" was a word the file had to have, so 3 of its 6 words matched where 4 were needed.
+    @Test fun `whats without its apostrophe is no keyword a file must have`() {
+        fun terms(q: String) = RagPure.buildLexicalQuery(q)!!.terms.map { it.forms.first() }
+        assertEquals(listOf("innovative", "tech", "solutions", "phone", "number"), terms("whats the Innovative Tech Solutions phone number?"))
+        assertEquals(listOf("objectives"), terms("whats the objectives?"))
+        assertEquals(listOf("charger"), terms("wheres the charger and whos it for, hows that"))
+        val pdf = "Innovative Tech Solutions, Inc. Product Launch Report: SmartHome Hub. +1-555-123-4567"
+        val lq = RagPure.buildLexicalQuery("whats the Innovative Tech Solutions phone number?")!!
+        assertTrue(RagPure.countMatchedTerms(pdf, lq.terms) >= RagPure.requiredTermMatches(lq.terms.size))
+    }
+
     @Test fun `the part takes its own card's place, so the sources past the places stay`() {
         fun c(id: String, doc: String = id) = Chunk(id, doc, id, id)
         val card = c("custom-1-a-doc0${OwnFiles.CARD_SUFFIX}", "custom-1-a-doc0").copy(collectionId = "custom-1-a")

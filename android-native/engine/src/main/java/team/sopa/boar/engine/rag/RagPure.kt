@@ -74,6 +74,8 @@ object RagPure {
         "was", "we", "were", "what", "when", "where", "which", "while", "who", "whom", "whose",
         "why", "will", "with", "work", "works", "would", "you", "your", "happen", "happened",
         "happens", "cause", "caused", "causes",
+        // "what's" typed without its apostrophe, and its like: "what" and "s" were dropped, "whats" was a word to find (F3, Dec 13).
+        "whats", "wheres", "whos", "hows", "whens",
     )
 
     private val COMBINING = Regex("[̀-ͯ]")

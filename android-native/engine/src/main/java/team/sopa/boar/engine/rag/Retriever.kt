@@ -122,7 +122,11 @@ class Retriever(
         // closer by meaning than the part with the flight number (0.859), which the keyword search found (12 Dec).
         // Only hits at the floor count toward the limit: parts under it with the question's words can't use it up.
         val best = SearchTiming.time("kb") { kb.lexicalSearch(query, vec, cards + 1, true, floor) }.firstOrNull { !OwnFiles.isCard(it) }
-            ?: run.semantic(query, vec, cards + 1, floor, true).firstOrNull { !OwnFiles.isCard(it) } ?: return found
+            ?: run.semantic(query, vec, cards + 1, floor, true).firstOrNull { !OwnFiles.isCard(it) }
+            // No part that close: one with the question's words, from the search floor (the My imports style's own bar). A
+            // small PDF is one part, so one line of it is far from its question: 0.816 for the company's phone (F3, Dec 13).
+            ?: SearchTiming.time("kb") { kb.lexicalSearch(query, vec, cards + 1, true, floors.minSemanticSimilarity) }.firstOrNull { !OwnFiles.isCard(it) }
+            ?: return found
         return OwnFiles.place(found, best, topK)
     }
 
