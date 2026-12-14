@@ -35,4 +35,13 @@ class ImportNamesTest {
         assertTrue(File("$main/res/values/strings.xml").readText().contains("name=\"personalDocumentsManager_namePlaceholder\" formatted=\"false\">Collection name (optional)<"))
         assertTrue(File("$main/res/values-pt/strings.xml").readText().contains("name=\"personalDocumentsManager_namePlaceholder\" formatted=\"false\">Nome da coleção (opcional)<"))
     }
+
+    // CodeRabbit on PR 195: between an import's end and the list's refresh, its name was free again.
+    @Test fun `a finished import's name stays taken, the list is refreshed as running clears`() {
+        val vm = File("../app/src/main/java/team/sopa/boar/documents/DocumentsViewModel.kt").readText()
+        assertTrue(vm.contains("} finally {"))
+        val end = vm.substringAfter("} finally {").substringBefore("runNextImport()")
+        assertTrue(end, end.contains("copy(stage = null, running = null, collections = saved ?: it.collections)"))
+        assertFalse(end, end.contains("refresh()"))
+    }
 }

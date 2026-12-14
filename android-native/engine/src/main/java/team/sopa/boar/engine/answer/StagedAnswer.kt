@@ -212,7 +212,9 @@ class StagedAnswer(
         private fun cut(t: String) = if (t.length > KEY_FACT_CHARS) t.take(KEY_FACT_CHARS).trimEnd() + "…" else t
 
         private const val HEADING_WORDS = 2
-        private fun words(t: String) = t.split(Regex("\\s+")).count { w -> w.any { it.isLetterOrDigit() } }
+        /** A list number alone ("1.", "2)") is not a word: a heading before a numbered list still takes the item after it. */
+        private val LIST_NUMBER = Regex("\\(?\\d{1,3}[.)]")
+        private fun words(t: String) = t.split(Regex("\\s+")).count { w -> w.any { it.isLetterOrDigit() } && !LIST_NUMBER.matches(w) }
 
         /**
          * The sentence at [position] of [source], or, when it is a heading of at most [HEADING_WORDS] words ("Objectives"), the

@@ -87,8 +87,10 @@ class DocumentsViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: Exception) {
                 _state.update { it.copy(error = "$name: " + reader.messageFor(e)) }
             } finally {
-                _state.update { it.copy(stage = null, running = null) }
-                refresh()
+                // The list is read first and published with the cleared name, so a finished import's name is never free
+                // for the next unnamed one (CodeRabbit on PR 195).
+                val saved = runCatching { services.knowledgeBase.collections() }.getOrNull()
+                _state.update { it.copy(stage = null, running = null, collections = saved ?: it.collections) }
                 // Worked or failed, the next waiting collection starts (on the main thread, which owns the queue).
                 kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable + Dispatchers.Main) { runNextImport() }
             }

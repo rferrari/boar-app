@@ -52,6 +52,14 @@ class SourceCardsTest {
         assertTrue(StagedAnswer.factOf("whats the objectives?", pdf).contains("SmartHome Hub"))
     }
 
+    // CodeRabbit on PR 195: "Key Features" then "1." stopped the card at the list number.
+    @Test fun `a heading before a numbered list takes the first item, not only its number`() {
+        val pdf = c("sample-5-page-pdf-a4-size", "Key Features\n1. Universal Compatibility: Works with all major smart home brands.\n2. Voice Control: Hands-free.")
+        val card = StagedAnswer.cards("whats the key features?", listOf(pdf)).first.single().sentence
+        assertTrue(card, card.startsWith("Key Features") && card.contains("Universal Compatibility"))
+        assertTrue(StagedAnswer.factOf("whats the key features?", pdf).contains("Universal Compatibility"))
+    }
+
     @Test fun `a real sentence stays as it is`() {
         val src = c("Flight", "The flight number to Lisbon is TP 1234.")
         assertEquals("The flight number to Lisbon is TP 1234.", StagedAnswer.cards("flight number to Lisbon", listOf(src)).first.single().sentence)
