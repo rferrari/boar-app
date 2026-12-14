@@ -87,9 +87,10 @@ and 2.1.0 releases are). Find it in Settings → Plugins, and in the menu.
 
 - Plugins starts on. If one lab misbehaves, switch it off there. If you can, open an
   issue on GitHub.
-- On from the start, labelled beta: Calculator, Facts, Cohazard, Distance and Polyglot.
+- On from the start, labelled beta: Calculator, Cohazard, Distance and Polyglot.
   They answer some questions at once, from fixed formulas and tables, without the model.
-  Facts holds driving side, calling codes, mains frequency and emergency numbers for 195
+- Facts answers the same way from a Wikidata table, and starts off: switch it on in Plugins.
+  It holds driving side, calling codes, mains frequency and emergency numbers for 195
   countries (table r9.1).
 - Vitals is live and on from the start.
 - Off from the start, labelled alpha: Guard, Press (answers into a PDF), Designer (draws
