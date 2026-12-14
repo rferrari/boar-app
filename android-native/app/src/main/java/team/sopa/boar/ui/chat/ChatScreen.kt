@@ -112,7 +112,6 @@ fun ChatScreen(
     onMenu: () -> Unit,
     onSetTone: (String) -> Unit,
     onSetDeepResearch: (Boolean) -> Unit,
-    onHideResearchBanner: () -> Unit = {},
     onRate: (String, String) -> Unit,
     /** The cut answer's "Allow more and redo": its id and the higher limit. */
     onRedo: (String, Int) -> Unit = { _, _ -> },
@@ -193,7 +192,6 @@ fun ChatScreen(
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
             team.sopa.boar.ui.theme.FixedSizeChrome { Header(state, onMenu, onNewChat, onOpenRoute, onSetDeepResearch) }
             setupBanner?.invoke()
-            if (state.deepResearch && !state.researchBannerHidden) DeepResearchBanner(onHideResearchBanner)
             state.loadingKey?.let { key -> LoadingBanner(state.loadingModel, state.loadingEngine, state.loadingSince, t(key)) }
             state.loadNote?.let { LoadNoteBanner(it, onDismissLoadNote, onRetryLoad, onLoadAnyway, onOpenModels) }
             state.pruneNote?.let { PruneNoteDialog(it, onPruneKeepAll, onPruneDelete, onPruneCancel) }
@@ -428,21 +426,6 @@ private fun ConnectionSheet(online: Boolean, busy: Boolean, onCatalog: () -> Uni
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onCatalog).padding(horizontal = 8.dp, vertical = 14.dp))
         }
     }
-}
-
-@Composable
-private fun DeepResearchBanner(onClose: () -> Unit) {
-    val c = Boar.colors
-    Row(Modifier.fillMaxWidth().background(c.frontierBadgeBg).padding(start = 12.dp, end = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        team.sopa.boar.ui.PackIcon(team.sopa.boar.R.drawable.ic_deep_research, 12.dp, c.frontierText)
-        Text(t("chatScreen.deepResearchBanner"), style = Boar.type["mono.xs"].copy(fontSize = 9.sp, letterSpacing = 0.4.sp), color = c.frontierText,
-            fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(vertical = 5.dp))
-        // Closed for good: the input's border and the chat's tint still show Deep Research is on (no header button since Nov 11).
-        Box(Modifier.size(32.dp).clip(CircleShape).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
-            team.sopa.boar.ui.PackIcon(team.sopa.boar.R.drawable.ic_close, 14.dp, c.frontierText, description = t("native.a11y.close"))
-        }
-    }
-    Box(Modifier.fillMaxWidth().height(1.dp).background(c.frontierBadgeBorder))
 }
 
 /**

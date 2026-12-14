@@ -272,7 +272,6 @@
     <string name="chatScreen_roleYou" formatted="false">Você</string>
     <string name="chatScreen_roleAssistant" formatted="false">BOAR</string>
     <string name="chatScreen_stoppedByUser" formatted="false">Interrompido pelo usuário</string>
-    <string name="chatScreen_deepResearchBanner" formatted="false">Mistura de agentes: decompor ➔ embeddings locais ➔ sintetizar</string>
     <string name="chatScreen_copyResponse" formatted="false">Copiar resposta</string>
     <string name="chatScreen_copied" formatted="false">Copiado</string>
     <string name="chatScreen_rateUp" formatted="false">Boa resposta</string>

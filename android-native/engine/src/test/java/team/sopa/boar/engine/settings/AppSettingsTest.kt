@@ -52,7 +52,7 @@ class AppSettingsTest {
         s.pinSalt = "salt"; s.pinWrapped = "wrapped"
         s.languageId = "pt"; s.customSystemPrompt = "Be brief."
         s.themeId = "campfire"; s.personalityId = "succinct"; s.deepResearchMode = true; s.maxTokensChoice = 2048
-        s.fontScale = "large"; s.showLiveStats = true; s.researchBannerHidden = true
+        s.fontScale = "large"; s.showLiveStats = true
         s.engineTweaks = EngineTweaks(threads = 2)
         s.resetPreferences()
         val again = AppSettings(f)
@@ -61,7 +61,7 @@ class AppSettingsTest {
         assertEquals("pt", again.languageId); assertEquals("Be brief.", again.customSystemPrompt)
         assertNull(again.themeId); assertNull(again.personalityId); assertNull(again.maxTokensChoice)
         // Technical details' default is off since 2.1.0 (BOAR-81).
-        assertFalse(again.deepResearchMode); assertFalse(again.showLiveStats); assertFalse(again.researchBannerHidden)
+        assertFalse(again.deepResearchMode); assertFalse(again.showLiveStats)
         assertEquals("standard", again.fontScale)
         assertEquals(EngineTweaks(), again.engineTweaks)
     }
