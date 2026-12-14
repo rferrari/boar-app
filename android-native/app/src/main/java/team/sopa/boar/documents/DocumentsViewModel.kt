@@ -130,6 +130,11 @@ class DocumentsViewModel(app: Application) : AndroidViewModel(app) {
         }, team.sopa.boar.ui.I18n.t(app, "native.documents.shareTitle", "name" to col.name))
     }
 
+    /** An import's stored text, passage by passage (the inspect page). */
+    suspend fun passages(id: String): List<team.sopa.boar.engine.rag.CollectionDoc> = kotlinx.coroutines.withContext(Dispatchers.IO) {
+        services.knowledgeBase.collectionPassages(id)
+    }
+
     fun remove(id: String) {
         safeScope.launch(Dispatchers.IO) { services.knowledgeBase.deleteCollection(id); refresh() }
     }

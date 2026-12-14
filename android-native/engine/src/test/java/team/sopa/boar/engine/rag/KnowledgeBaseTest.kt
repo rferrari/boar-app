@@ -65,6 +65,18 @@ class KnowledgeBaseTest {
         assertEquals(1L, again.chunkCount())
     }
 
+    // adam, Dec 14: an import's stored text can be inspected. Part 10 comes after part 9, not after part 1, and the
+    // file's card (BOAR's own index line) is not the user's text.
+    @Test fun `an import's passages come in the order they were stored, without its card`() {
+        val kb = kb()
+        for (i in 0 until 12) kb.insertChunk(Chunk("c1-doc0-a-c$i", "c1-doc0-a", "a (part ${i + 1}/12)", "body $i", source = "a.pdf", collectionId = "c1"), vec(1f))
+        kb.insertChunk(Chunk("c1-doc0-a" + OwnFiles.CARD_SUFFIX, "c1-doc0-a", "a", "card", collectionId = "c1"), vec(1f))
+        kb.insertChunk(Chunk("other", "d", "C", "y", collectionId = "c2"), vec(1f))
+        assertEquals((0 until 12).map { "body $it" }, kb.collectionPassages("c1").map { it.body })
+        assertEquals("a (part 11/12)", kb.collectionPassages("c1")[10].title)
+        assertEquals(emptyList<CollectionDoc>(), kb.collectionPassages("none"))
+    }
+
     @Test fun `a collection exports its distinct passages in chunk order, as JSON stringify with 2 spaces`() {
         val kb = kb()
         kb.insertChunk(Chunk("c1-2", "d", "B", "x", collectionId = "c1"), vec(1f))

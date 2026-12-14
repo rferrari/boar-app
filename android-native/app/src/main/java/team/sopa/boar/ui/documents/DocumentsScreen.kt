@@ -53,10 +53,17 @@ import team.sopa.boar.ui.theme.Boar
 fun DocumentsScreen(state: DocumentsState, vm: DocumentsViewModel, focus: String = "", packs: @Composable () -> Unit = {}, onAskFiles: () -> Unit = {}, onBack: () -> Unit) {
     val c = Boar.colors
     var removing by remember { mutableStateOf<KnowledgeBase.Collection?>(null) }
+    // The import whose stored text is open (ImportPassages); Back there returns to this list.
+    var inspecting by remember { mutableStateOf<KnowledgeBase.Collection?>(null) }
     // Open when Settings' "Open Personal Files" brought the user here; folded or opened, it stays so while on the screen.
     var personalOpen by rememberSaveable(focus) { mutableStateOf(focus == "personal") }
     val ctx = LocalContext.current
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> vm.import(uris) }
+    // After every remembered state above, so the list comes back as it was left (the section still open).
+    inspecting?.let { col ->
+        ImportPassages(col, vm) { inspecting = null }
+        return
+    }
     Column(Modifier.fillMaxSize().background(c.bgTerminal).statusBarsPadding().navigationBarsPadding()) {
         team.sopa.boar.ui.PageHeader(t("nav.knowledge"), onBack, subtitle = t("native.docs.subtitle"))
         Column(Modifier.verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -111,7 +118,8 @@ fun DocumentsScreen(state: DocumentsState, vm: DocumentsViewModel, focus: String
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
+                        // A tap on the import opens the text BOAR stored from it.
+                        Column(Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).clickable { inspecting = col }) {
                             Text(col.name, style = Boar.type.titleSm, color = c.textHeading)
                             Text(t("personalDocumentsManager.docCount", "count" to col.docCount) + " · " + t("personalDocumentsManager.chunkCount", "count" to col.chunkCount),
                                 style = Boar.type["mono.xs"], color = c.textDim)
@@ -121,6 +129,7 @@ fun DocumentsScreen(state: DocumentsState, vm: DocumentsViewModel, focus: String
                                 names.take(3).forEach { Text(it, style = Boar.type.micro, color = c.textDim, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
                                 if (names.size > 3) Text(t("native.documents.moreFiles", "count" to names.size - 3), style = Boar.type.micro, color = c.textDim)
                             }
+                            Text(t("native.documents.viewText"), style = Boar.type.caption, color = c.textAccentCyan, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
                         }
                         Switch(col.active, { vm.setActive(col.id, it) }, colors = SwitchDefaults.colors(checkedTrackColor = c.emerald500, checkedThumbColor = c.textInverse))
                         // The bin alone removes it (adam, Dec 14), after the confirmation; "Remove" is its TalkBack name.

@@ -90,6 +90,15 @@ class KnowledgeBase(private val db: SqlDatabase) {
         }
 
     /**
+     * An import's text as BOAR stored it, for reading it on the phone (adam, Dec 14): every passage in the order it was
+     * stored (part 10 after part 9, which [collectionDocs]' id order doesn't give), without the file's card.
+     */
+    fun collectionPassages(id: String): List<CollectionDoc> =
+        db.query("SELECT title, body, source FROM chunks WHERE collection_id = ? AND chunk_id NOT LIKE '%${OwnFiles.CARD_SUFFIX}' ORDER BY rowid", listOf(id)) {
+            CollectionDoc(it.string("title") ?: "", it.string("source") ?: "", it.string("body") ?: "")
+        }
+
+    /**
      * Up to [limit] of the built-in library's articles (title, body), a different handful for each [seed]: the Daily
      * Quiz's pool. The user's own files never come in.
      */

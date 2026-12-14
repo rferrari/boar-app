@@ -65,4 +65,20 @@ class ImportNamesTest {
         assertTrue(row, row.contains("R.drawable.ic_delete") && row.contains("description = t(\"common.remove\")"))
         assertFalse(row, row.contains("Text(t(\"common.remove\")"))
     }
+
+    // adam, Dec 14: tap an import to read the text BOAR stored from it, passage by passage.
+    @Test fun `a tap on an import opens its stored text`() {
+        val row = screen.substringAfter("for (col in state.collections)").substringBefore("removing?.let")
+        assertTrue(row, row.contains("clickable { inspecting = col }") && row.contains("t(\"native.documents.viewText\")"))
+        assertTrue(screen.contains("ImportPassages(col, vm) { inspecting = null }"))
+        val page = File("$main/java/team/sopa/boar/ui/documents/ImportPassages.kt").readText()
+        assertTrue(page.contains("BackHandler { onBack() }") && page.contains("vm.passages(col.id)") && page.contains("LazyColumn") && page.contains("SelectionContainer"))
+        assertTrue(vm.contains("suspend fun passages(id: String)"))
+        assertTrue(vm.substringAfter("suspend fun passages(id: String)").substringBefore("\n    }").let { it.contains("Dispatchers.IO") && it.contains("collectionPassages(id)") })
+        for (f in listOf("values/strings_native.xml", "values-pt/strings_native.xml")) {
+            val xml = File("$main/res/$f").readText()
+            for (k in listOf("native_documents_viewText", "native_documents_passagesNote_one", "native_documents_passagesNote_other", "native_documents_noPassages"))
+                assertTrue("$f $k", xml.contains("name=\"$k\""))
+        }
+    }
 }

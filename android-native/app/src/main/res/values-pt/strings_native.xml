@@ -533,6 +533,10 @@
     <string name="native_drawer_closeConfirm" formatted="false">Uma resposta ainda está sendo escrita. Fechar mesmo assim?</string>
     <string name="native_drawer_deleteConfirm" formatted="false">Apagar este chat?</string>
     <string name="native_drawer_deleteButton" formatted="false">Apagar</string>
+    <string name="native_documents_viewText" formatted="false">Ver o texto ›</string>
+    <string name="native_documents_passagesNote_one" formatted="false">{{count}} trecho. Este é o texto que o BOAR guardou do arquivo, e onde ele busca.</string>
+    <string name="native_documents_passagesNote_other" formatted="false">{{count}} trechos. Este é o texto que o BOAR guardou do arquivo, e onde ele busca.</string>
+    <string name="native_documents_noPassages" formatted="false">Nenhum texto guardado para esta importação.</string>
     <string name="native_documents_importedHint" formatted="false">Importado: \"{{name}}\". Para perguntar sobre os seus arquivos, mude o estilo de resposta para Minhas importações: ele responde só com o que você importou.</string>
     <string name="native_documents_askAboutThem" formatted="false">Perguntar sobre eles</string>
     <string name="native_drawer_deleteConfirmMessage" formatted="false">\"{{title}}\" e as respostas dele somem. Não dá para desfazer.</string>
