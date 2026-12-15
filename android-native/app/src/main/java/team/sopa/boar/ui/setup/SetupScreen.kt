@@ -333,10 +333,18 @@ private fun PackageStep(state: SetupState, vm: SetupViewModel) {
             enabled = chosen != null && short == 0L, trailing = team.sopa.boar.R.drawable.ic_arrow_forward,
         ) { vm.install() }
         if (short > 0) Meta(t("flows.onboarding.noSpace", "size" to Units.formatBytes(short)), c.crimson400)
+        // No room for Essential (adam, Dec 12: Basic is gone): free the space above, or go on without a library, as long as
+        // the models themselves fit. Only Encyclopedia not fitting leaves Essential to pick instead.
+        val bare = state.plans.firstOrNull { it.pkg == SetupPackage.NONE }
+        val essentialShort = state.plans.firstOrNull { it.pkg == SetupPackage.ESSENTIAL }?.shortfallBytes ?: 0L
+        if (short > 0 && essentialShort > 0 && bare != null && bare.shortfallBytes == 0L) {
+            SecondaryButton(t("native.setup.noLibrary")) { vm.installWithoutLibrary() }
+            Meta(t("native.setup.noLibraryNote"), c.textSecondary)
+        }
         BackLink(t("flows.onboarding.back")) { vm.back() }
     }) {
         StepHeader(2, t("flows.onboarding.knowledgeTitle"), t("flows.onboarding.step2Sub"))
-        for (p in state.plans) {
+        for (p in state.plans.filter { it.pkg != SetupPackage.NONE }) {
             // One size per card, its packs alone; the install button is the one place with the total (adam, Dec 7).
             OptionCard(t("flows.onboarding.package.${p.pkg.id}.name"), p.pkg == state.packageId, null,
                 if (p.pkg == state.recommendedPackage) t("flows.onboarding.recommended") else null, { vm.choosePackage(p.pkg) }) {

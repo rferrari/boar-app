@@ -11,11 +11,12 @@ object SetupKnowledge {
     fun skipChoice(encyclopediaShortfall: Long?): Boolean = encyclopediaShortfall == 0L
 
     /**
-     * The package setup recommends, by package id ("basic", "essential", "encyclopedia") from each one's shortfall in
-     * bytes (0: it fits). adam, Dec 8: Essential when it fits, else Basic; the Encyclopedia (1M articles, several GB) is
-     * offered on its card, never picked for the user.
+     * The package setup recommends, by package id ("essential", "encyclopedia", "none") from each one's shortfall in
+     * bytes (0: it fits). Essential when it fits; the Encyclopedia (1M articles, several GB) is offered on its card, never
+     * picked for the user. adam, Dec 12: no Basic any more, so without room for Essential nothing is recommended: setup
+     * says how much to free, or goes on without a library.
      */
-    fun recommendedPackage(shortfalls: Map<String, Long>): String = if (shortfalls["essential"] == 0L) "essential" else "basic"
+    fun recommendedPackage(shortfalls: Map<String, Long>): String? = if (shortfalls["essential"] == 0L) "essential" else null
 
     /** What the Encyclopedia adds over Essential: its packs Essential doesn't have, by their catalog sizes. */
     fun extraBytes(essential: List<CatalogAsset>, encyclopedia: List<CatalogAsset>): Long =

@@ -6,28 +6,51 @@ comes in **knowledge packs**: one SQLite file each, with the article text, a key
 
 ## Using the ready-made packs
 
-Setup offers three packages (`tiers` in `android-native/app/src/main/assets/boar-data/catalog.json`, `SetupPackage` in
+Setup offers two packages (`tiers` in `android-native/app/src/main/assets/boar-data/catalog.json`, `SetupPackage` in
 the app):
 
-- **Basic** (tier `basic`): Wikipedia's level-3 Vital Articles, about 8.5 MB: `wiki-essential-en-5500c-r2` (999
-  articles), or for a Portuguese setup `wiki-essential-pt-6000c-r2` (989; 10 of the list have no Portuguese page).
 - **Essential** (tier `essential`): the Wikipedia Vital Articles pack, `wiki-vital5-en-5500c-r2` (about 405 MB). For a
   Portuguese setup it is the Portuguese core, `wiki-core-pt-6000c-r2` (about 344 MB), without the English Vital Articles.
 - **Encyclopedia** (tier `encyclopedia`): the million most-read English articles, `wiki-top1m-en-5500c-r2` (about
   7.2 GB), or for a Portuguese setup `wiki-all-pt-6000c-r2` (989,446 articles, about 4.3 GB). On Hugging Face only: a
   GitHub release asset holds at most 2 GB, so these have no `fallbackUrl`.
 
-No package adds another one's pack. Setup picks Essential when it fits in the free space, else Basic; it never picks
-the Encyclopedia for the user. On the same page, **Add topics** offers
+No package adds another one's pack. Setup picks Essential when it fits in the free space; it never picks the
+Encyclopedia for the user. Without room for Essential, its card says how much space to free, and **Go on without a
+library** installs the models alone (`SetupPackage.NONE`, no tier): BOAR answers from its 300 built-in articles and
+the user's files until a pack is added in Knowledge. The 8.5 MB Basic packs (`wiki-essential-en-5500c-r2`,
+`wiki-essential-pt-6000c-r2`) left setup on Dec 12, 2026: they stay in the catalog as `"hidden": true`, so a phone that
+has one keeps it listed, searched and removable, and no one else is offered it. On the same page, **Add topics** offers
 the topic packs of the setup language. Packs download from the Hugging Face dataset `BOAR-App/boar-knowledge-packs`
 (`sourceUrl`), with the GitHub release `knowledge-packs` as the fallback (`fallbackUrl`).
+
+### Wikipedia tiers
+
+The Wikipedia packs of one language are nested sizes, each holding every article of the smaller ones. In the catalog
+they carry `"series"` and `"rank"` (1 the smallest; `CatalogAsset.series`, `PackSeries`):
+
+| Series | Rank | Id | Name in the app | Articles | Size |
+|---|---|---|---|---|---|
+| `wiki-en` | 1 | `wiki-vital5-en-5500c-r2` | Essential | about 49,800 | 405 MB |
+| `wiki-en` | 2 | `wiki-top500k-en-5500c-r2` | Encyclopedia 500k | 502,421 | 3.8 GB |
+| `wiki-en` | 3 | `wiki-top1m-en-5500c-r2` | Encyclopedia 1M | 1,001,695 | 7.2 GB |
+| `wiki-en` | 4 | `wiki-top2m-en-5500c-r2` | Encyclopedia 2M | 1,995,592 | 13.1 GB |
+| `wiki-pt` | 1 | `wiki-core-pt-6000c-r2` | Essential | about 50,900 | 344 MB |
+| `wiki-pt` | 2 | `wiki-all-pt-6000c-r2` | Encyclopedia | 989,446 | 4.3 GB |
+
+The 500k, 1M and 2M packs are the most-read articles by pageviews, plus the Vital and extra articles of the 1M. The
+packs over 2 GB are on Hugging Face only (no `fallbackUrl`). Knowledge shows one Wikipedia card per series, with the
+sizes as choices (Size). When a bigger tier finishes downloading and a smaller one of its series is on the phone, BOAR
+asks "Encyclopedia 1M already has everything in Essential. Remove Essential and free 405 MB?" (Remove / Keep both); it
+never removes a pack by itself. Downloading a tier a bigger installed one covers says "Already covered by …" and asks
+first. A tier's short name is `packs_<id>_tier` in `strings.xml`.
 
 Any pack can be added, updated or removed later in Settings › Knowledge. You don't need anything below unless you want
 to build a pack yourself.
 
 ## The catalog's packs
 
-The catalog lists 23 packs, all `"format": "sqlite-pack"` and all format 2 (below). Sizes are the catalog's
+The catalog lists 25 packs (two of them, the Basic packs, hidden), all `"format": "sqlite-pack"` and all format 2 (below). Sizes are the catalog's
 `sizeBytes`. The id follows the naming scheme `<corpus>-<scope>-<lang>-<depth>-<embed>` (boar-pack-builder
 `docs/NAMING.md`); `r2` is the search model, granite-embedding-97m-multilingual-r2. The depth is the cap per article:
 `5500c` and `6000c` for the encyclopedia packs, `topic` for the topic packs, whose caps differ by group of articles, as
@@ -36,9 +59,14 @@ of documents from sources other than Wikipedia; `law-lusophone-pt` holds officia
 
 | Id | Language | Size | Topic |
 |---|---|---|---|
-| `wiki-essential-en-5500c-r2` | EN | 8.5 MB | Encyclopedia: Essential (Vital Articles level 3) |
-| `wiki-vital5-en-5500c-r2` | EN | 405 MB | Encyclopedia: Vital Articles level 5 |
+| `wiki-essential-en-5500c-r2` | EN | 8.5 MB | Encyclopedia: Basic (Vital Articles level 3), hidden |
+| `wiki-essential-pt-6000c-r2` | PT | 8.7 MB | Encyclopedia: Basic in Portuguese, hidden |
+| `wiki-vital5-en-5500c-r2` | EN | 405 MB | Encyclopedia: Essential (Vital Articles level 5) |
+| `wiki-top500k-en-5500c-r2` | EN | 3.8 GB | Encyclopedia: 500k most read |
+| `wiki-top1m-en-5500c-r2` | EN | 7.2 GB | Encyclopedia: 1M most read |
+| `wiki-top2m-en-5500c-r2` | EN | 13.1 GB | Encyclopedia: 2M most read |
 | `wiki-core-pt-6000c-r2` | PT | 344 MB | Encyclopedia: Portuguese core |
+| `wiki-all-pt-6000c-r2` | PT | 4.3 GB | Encyclopedia: Portuguese, almost all |
 | `wiki-arts-en-topic-r2` | EN | 143 MB | Arts, literature & music |
 | `wiki-arts-pt-topic-r2` | PT | 70 MB | Arts, literature & music |
 | `wiki-business-en-topic-r2` | EN | 30 MB | Business & money |
@@ -212,11 +240,13 @@ download it:
   the picked ones download with the package and count in the install size (`PackTopic.offered`).
 - **A failed download** doesn't stop the others; all failures show at the top of the download, with Try again. Once
   something failed, Open BOAR turns on: setup keeps going under the chat, a banner says where it is, and BOAR doesn't
-  answer until setup finishes. Out of space, setup stops and offers a smaller package.
+  answer until setup finishes. Out of space, setup stops and offers to go back to the packages.
 - **Knowledge** (Settings › Knowledge) lists every catalog pack with its language chip, size and licence, filtered by
-  Language (All, PT, EN) and by one or more Topics. A pack downloads, updates or is removed from its card.
+  Language (All, PT, EN) and by one or more Topics. A pack downloads, updates or is removed from its card. The
+  Wikipedia tiers of a language share one card, with the sizes as choices ([Wikipedia tiers](#wikipedia-tiers)). A
+  hidden pack shows only while it's on the phone.
 - **Topics** come from the id (`<scope>-<topic>-<lang>-<depth>-<embed>`): `wiki-arts-en-topic-r2` is `arts`; Essential,
-  the Vital Articles and the Portuguese core are one topic, Encyclopedia (`PackTopic`).
+  the Wikipedia tiers and the Portuguese core are one topic, Encyclopedia (`PackTopic`).
 - **Imported packs** (any other `.sqlite` in `corpus/`) are searched too, as `local-<name>`; an edition of a catalog
   pack is never read as one.
 

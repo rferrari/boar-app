@@ -17,18 +17,20 @@ class SetupKnowledgeTest {
         assertFalse(SetupKnowledge.skipChoice(null))
     }
 
-    @Test fun `the Encyclopedia adds exactly the Wikipedia pack, as the catalog sizes it`() {
-        val extra = SetupKnowledge.extraBytes(packs("basic"), packs("essential"))
+    @Test fun `Essential adds exactly the Wikipedia pack, as the catalog sizes it`() {
+        val extra = SetupKnowledge.extraBytes(emptyList(), packs("essential"))
         assertEquals(catalog.byId("wiki-vital5-en-5500c-r2")!!.sizeBytes, extra)
         // The r2 Vital Articles pack (whole articles up to 5,500 characters, gap-filled Dec 6): about 405 MB.
         assertTrue(extra in 380_000_000L..430_000_000L)
     }
 
-    @Test fun `for a Portuguese user the Encyclopedia adds the Portuguese core and not the English core`() {
+    @Test fun `for a Portuguese user Essential adds the Portuguese core and not the English core`() {
         val tier = catalog.tier("essential")!!
         val pt = tier.packIdsFor("pt").mapNotNull(catalog::byId)
-        val extra = SetupKnowledge.extraBytes(packs("basic"), pt)
+        val extra = SetupKnowledge.extraBytes(emptyList(), pt)
         assertEquals(catalog.byId("wiki-core-pt-6000c-r2")!!.sizeBytes, extra)
+        // The Encyclopedia over Essential: the 1M pack alone, as the tiers don't share packs.
+        assertEquals(catalog.byId("wiki-top1m-en-5500c-r2")!!.sizeBytes, SetupKnowledge.extraBytes(packs("essential"), packs("encyclopedia")))
     }
 
     @Test fun `setup's Continue goes through the rule`() {

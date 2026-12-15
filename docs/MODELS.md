@@ -80,24 +80,26 @@ Memory: about 186 MB resident once loaded, and about 200 MB after a 512-token te
 
 ## Knowledge packages in setup
 
-Setup offers three packages (`SetupViewModel.kt`). All download the search model and the
+Setup offers two packages (`SetupViewModel.kt`). All download the search model and the
 chosen answer model. They differ in the knowledge they add:
 
 | Package | Catalog tier | Knowledge | Extra download |
 |---|---|---|---|
-| Basic | `basic` | the 300 built-in topics + Wikipedia's level-3 Vital Articles (`wiki-essential-en-5500c-r2`, 999 articles; Portuguese: `wiki-essential-pt-6000c-r2`, 989) | about 8.5 MB |
 | Essential | `essential` | the Wikipedia Vital Articles pack (`wiki-vital5-en-5500c-r2`, about 49,800 whole articles up to 5,500 characters); for a Portuguese user the Portuguese core (`wiki-core-pt-6000c-r2`, about 50,900 articles up to 6,000 characters) in its place | about 405 MB (Portuguese: about 344 MB) |
 | Encyclopedia | `encyclopedia` | the million most-read English articles (`wiki-top1m-en-5500c-r2`, 1,001,695); for a Portuguese user `wiki-all-pt-6000c-r2` (989,446) | about 7.2 GB (Portuguese: about 4.3 GB) |
 
-Setup recommends Essential when it fits in the free space, else Basic. It never picks the
-Encyclopedia for the user: the 1M packs are an option. The packs download from the Hugging Face dataset
+Setup recommends Essential when it fits in the free space. Without room for it, setup says how much to free, or goes
+on without a library (the models alone; BOAR answers from the 300 built-in topics and the user's files). It never picks
+the Encyclopedia for the user: the 1M packs are an option. In Knowledge the English Wikipedia also comes as 500k
+(3.8 GB) and 2M (13.1 GB), the Wikipedia tiers ([KNOWLEDGE_PACKS.md](KNOWLEDGE_PACKS.md#wikipedia-tiers)). The packs download from the Hugging Face dataset
 [`BOAR-App/boar-knowledge-packs`](https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs), named
 `<catalog id>-<edition>.sqlite`. Packs up to 2 GB also have a copy on the GitHub release
 [`knowledge-packs`](https://github.com/rferrari/boar-app/releases/tag/knowledge-packs) as a fallback; the two
-Encyclopedia packs are bigger than a GitHub asset can be, so they are on Hugging Face only.
+Encyclopedia packs (and the 500k and 2M) are bigger than a GitHub asset can be, so they are on Hugging Face only.
 How it is built: [KNOWLEDGE_PACKS.md](KNOWLEDGE_PACKS.md).
 
-The Basic pack (the old Essential) is the whole library of a phone without room for the Vital Articles. It holds
+The Basic pack (the old Essential) left setup on Dec 12, 2026; it stays in the catalog as hidden, so a phone that has
+it keeps it. It holds
 the 1,000 titles of the old `corpus-standard` set, as full articles (cut at 5,500 characters,
 like the Encyclopedia core), built with `scripts/build-wiki-pack.mjs --select`; the titles
 FineWiki doesn't have (disambiguation pages, lists) keep the set's introduction. It is a release
@@ -107,7 +109,7 @@ the app neither ships nor downloads them, and `corpus-full` (4,000 random articl
 
 **Scope note**: the English Encyclopedia is the million most-read articles, not the whole English
 Wikipedia. Its lead vectors are scanned in full on every search (about 3 s on our test phone with the
-Portuguese 1M pack, Dec 8); a faster search is BOAR-159. More packs can be added
+Portuguese 1M pack, Dec 8; the 2M pack has twice as many); a faster search is BOAR-159. More packs can be added
 within the 50 GB storage budget without changing how retrieval works.
 
 ## Language scope

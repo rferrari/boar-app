@@ -3,12 +3,12 @@ package team.sopa.boar.engine.models
 /**
  * Knowledge packs by topic (adam, Dec 7, from the portal's mockup-knowledge-packs): setup's topic pills and the topic
  * filter in Knowledge. The topic comes from the pack's id in the naming scheme, `<scope>-<topic>-<lang>-<depth>-r2`
- * (boar-pack-builder docs/NAMING.md); the encyclopedia packs (Essential, Vital Articles, the Portuguese core) are one
+ * (boar-pack-builder docs/NAMING.md); the encyclopedia packs (the Wikipedia tiers, the Portuguese core) are one
  * topic, [GENERAL]. Pure, so it's unit-tested.
  */
 object PackTopic {
     const val GENERAL = "general"
-    private val ENCYCLOPEDIA = setOf("essential", "vital5", "core", "top1m", "all")
+    private val ENCYCLOPEDIA = setOf("essential", "vital5", "core", "top500k", "top1m", "top2m", "all")
 
     /** "wiki-arts-en-topic-r2" → "arts", "mixed-home-diy-en-topic-r2" → "home-diy"; null for an id outside the scheme. */
     fun key(id: String): String? {

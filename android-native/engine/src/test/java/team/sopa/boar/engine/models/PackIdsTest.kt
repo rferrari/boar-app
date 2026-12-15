@@ -29,6 +29,7 @@ class PackIdsTest {
             setOf(
                 "wiki-essential-en-5500c-r2", "wiki-vital5-en-5500c-r2", "wiki-core-pt-6000c-r2",
                 "wiki-top1m-en-5500c-r2", "wiki-all-pt-6000c-r2", "wiki-essential-pt-6000c-r2",
+                "wiki-top500k-en-5500c-r2", "wiki-top2m-en-5500c-r2",
                 "wiki-arts-en-topic-r2", "wiki-arts-pt-topic-r2", "wiki-business-en-topic-r2", "mixed-business-en-topic-r2", "wiki-business-pt-topic-r2",
                 "mixed-farming-en-topic-r2", "mixed-food-pt-topic-r2", "wiki-geography-en-topic-r2", "wiki-geography-pt-topic-r2",
                 "wiki-history-en-topic-r2", "wiki-history-pt-topic-r2", "mixed-home-diy-en-topic-r2", "law-lusophone-pt-topic-r2",
@@ -108,9 +109,8 @@ class PackIdsTest {
         assertEquals(encyclopedia.packIdsFor("pt"), encyclopedia.packIdsFor("pt-BR"))
         assertEquals(listOf("wiki-vital5-en-5500c-r2"), encyclopedia.packIdsFor("en"))
         assertEquals(encyclopedia.packIdsFor("en"), encyclopedia.packIdsFor(null))
-        // Basic (tier "basic") has its own small Portuguese pack since Dec 8; English stays the English one.
-        assertEquals(listOf("wiki-essential-pt-6000c-r2"), catalog.tier("basic")!!.packIdsFor("pt"))
-        assertEquals(listOf("wiki-essential-en-5500c-r2"), catalog.tier("basic")!!.packIdsFor("en"))
+        // Basic (tier "basic") left setup on Dec 12: no tier offers its packs in either language.
+        assertEquals(null, catalog.tier("basic"))
         // Setup asks the tier for the user's language.
         val vm = File("../app/src/main/java/team/sopa/boar/setup/SetupViewModel.kt").readText()
         assertTrue(vm.contains(".packIdsFor(setupLanguage())"))

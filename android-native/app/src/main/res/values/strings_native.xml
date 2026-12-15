@@ -351,7 +351,20 @@
     <string name="native_packs_topic" formatted="false">Topic</string>
     <string name="native_packs_update" formatted="false">Update available · {{size}}</string>
     <string name="native_packs_topicGeneral" formatted="false">Encyclopedia</string>
+    <string name="native_packs_size" formatted="false">Size</string>
+    <string name="native_packs_onPhone" formatted="false">On the phone: {{names}}</string>
+    <string name="native_packs_series_wiki__en" formatted="false">Wikipedia (English)</string>
+    <string name="native_packs_series_wiki__pt" formatted="false">Wikipedia (Portuguese)</string>
+    <string name="native_packs_removeSmallerTitle" formatted="false">Remove the smaller pack?</string>
+    <string name="native_packs_removeSmallerMessage" formatted="false">{{big}} already has everything in {{small}}. Remove {{small}} and free {{size}}?</string>
+    <string name="native_packs_keepBoth" formatted="false">Keep both</string>
+    <string name="native_packs_covered" formatted="false">Already covered by {{big}}</string>
+    <string name="native_packs_coveredTitle" formatted="false">Already covered</string>
+    <string name="native_packs_coveredMessage" formatted="false">{{big}} already has everything in {{small}}. Download {{small}} anyway ({{size}})?</string>
+    <string name="native_packs_coveredDownload" formatted="false">Download</string>
     <string name="native_setup_packSize" formatted="false">{{size}} of knowledge packs</string>
+    <string name="native_setup_noLibrary" formatted="false">Go on without a library</string>
+    <string name="native_setup_noLibraryNote" formatted="false">Free the space above to get Essential, or go on with the models alone: BOAR answers from its built-in articles and your files, and you can add Wikipedia later in Knowledge.</string>
     <string name="native_setup_topicsTitle" formatted="false">Add topics</string>
     <string name="native_setup_topicsSub" formatted="false">Pick what interests you. Each one downloads with the package, and you can change them later in Knowledge.</string>
     <string name="native_setup_pendingNoAnswer" formatted="false">BOAR answers once setup finishes.</string>

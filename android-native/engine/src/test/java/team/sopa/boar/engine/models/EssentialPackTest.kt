@@ -14,27 +14,27 @@ import java.io.File
 
 /**
  * Backlog 11: the JSON article sets leave the catalog and the APK. corpus-full (4,000 random articles) is dropped;
- * corpus-standard (1,000) becomes the Essential knowledge pack (wiki-essential-en-5500c-r2), the whole library of a phone with no
- * room for the Encyclopedia; the 300 built-in articles stay in the APK.
+ * corpus-standard (1,000) became the small pack (wiki-essential-en-5500c-r2, "Basic", out of setup since Dec 12); the 300
+ * built-in articles stay in the APK.
  */
 class EssentialPackTest {
     private val catalogText = File("../app/src/main/assets/boar-data/catalog.json").readText()
     private val catalog = Catalog.parse(catalogText)
     private fun packs(tier: String) = catalog.tier(tier)!!.corpusPackIds.mapNotNull(catalog::byId)
 
-    @Test fun `a phone without room for the Essential package gets the Basic knowledge pack`() {
-        // Setup's Basic package is the catalog tier "basic" (SetupViewModel's SetupPackage; Essential before the 1M packs).
+    @Test fun `the Basic pack is no longer offered, and a phone that has it keeps it`() {
+        // adam, Dec 12: the 8.5 MB Basic leaves setup and the list. Kept hidden in the catalog, so an installed copy stays
+        // listed and searched under its own id.
         val vm = File("../app/src/main/java/team/sopa/boar/setup/SetupViewModel.kt").readText()
-        assertTrue(vm.contains("BASIC(\"basic\")"))
-        val essential = packs("basic")
-        assertEquals(listOf("wiki-essential-en-5500c-r2"), essential.map { it.id })
-        assertEquals("sqlite-pack", essential.single().format)
-        assertEquals("corpus/wiki-essential-en-5500c-r2-2026.12.sqlite", essential.single().filename)
-        // BOAR's Hugging Face first, its GitHub release as the backup (adam, Dec 3).
-        assertTrue(essential.single().sourceUrl.startsWith("https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/"))
-        assertTrue(essential.single().fallbackUrl!!.startsWith("https://github.com/rferrari/boar-app/releases/download/knowledge-packs/"))
-        // A small pack: about a thousand full articles, not a second Encyclopedia.
-        assertTrue(essential.single().sizeBytes in 1_000_000L..60_000_000L)
+        assertFalse(vm.contains("BASIC(\"basic\")"))
+        assertEquals(null, catalog.tier("basic"))
+        val basic = catalog.byId("wiki-essential-en-5500c-r2")!!
+        assertTrue(basic.hidden)
+        assertEquals("sqlite-pack", basic.format)
+        assertEquals("corpus/wiki-essential-en-5500c-r2-2026.12.sqlite", basic.filename)
+        // Its update still downloads from BOAR's Hugging Face first, its GitHub release as the backup (adam, Dec 3).
+        assertTrue(basic.sourceUrl.startsWith("https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/"))
+        assertTrue(basic.fallbackUrl!!.startsWith("https://github.com/rferrari/boar-app/releases/download/knowledge-packs/"))
     }
 
     @Test fun `the Essential package is the Vital Articles pack, or the Portuguese core for Portuguese users, without the small pack`() {

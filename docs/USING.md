@@ -15,8 +15,9 @@ models and the Encyclopedia packs come from Hugging Face only:
   10 GB or more), Qwen3 1.7B (about 1.1 GB) below that. You can pick another one.
 - **The search model.** Granite Embedding R2 (115 MB), which reads English and Portuguese.
 - **A knowledge package.** Essential when it fits: Wikipedia's Vital Articles in English
-  (about 405 MB), or the Portuguese core for a setup in Portuguese (about 344 MB). If the phone
-  is short on space, setup offers Basic (about 1,000 articles, 8.5 MB) instead. Encyclopedia, about
+  (about 405 MB), or the Portuguese core for a setup in Portuguese (about 344 MB). If it doesn't
+  fit, setup says how much space to free, or you can go on without a library (BOAR answers from its
+  300 built-in articles and your files) and add one later. Encyclopedia, about
   a million articles (7.2 GB in English, 4.3 GB in Portuguese), is there to pick if you have the room. Topic packs (history, food, law
   and more) can be added on the same page, or later in Knowledge.
 

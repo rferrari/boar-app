@@ -221,6 +221,7 @@
       "license": "CC BY-SA 4.0 (Wikipedia)",
       "description": "The core of human knowledge, from world history to science, health and the arts. Small enough for any phone.",
       "required": false,
+      "hidden": true,
       "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
     },
     {
@@ -237,12 +238,15 @@
       "license": "CC BY-SA 4.0 (Wikipedia)",
       "description": "The core of human knowledge in Portuguese, from world history to science, health and the arts. Small enough for any phone.",
       "required": false,
+      "hidden": true,
       "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
     },
     {
       "id": "wiki-vital5-en-5500c-r2",
       "kind": "corpus",
       "language": "en",
+      "series": "wiki-en",
+      "rank": 1,
       "format": "sqlite-pack",
       "label": "Wikipedia Vital Articles (+49,000 articles)",
       "filename": "corpus/wiki-vital5-en-5500c-r2-2026.12.sqlite",
@@ -256,9 +260,28 @@
       "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
     },
     {
+      "id": "wiki-top500k-en-5500c-r2",
+      "kind": "corpus",
+      "language": "en",
+      "series": "wiki-en",
+      "rank": 2,
+      "format": "sqlite-pack",
+      "label": "Wikipedia, most read (+500,000 articles)",
+      "filename": "corpus/wiki-top500k-en-5500c-r2-2026.12.sqlite",
+      "sizeBytes": 3820109824,
+      "sha256": "bb602a0b30516963ee075a313f18f3330103f02bcad40e210f985fc5ebd68212",
+      "sourceUrl": "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/wiki-top500k-en-5500c-r2-2026.12.sqlite",
+      "license": "CC BY-SA 4.0 (Wikipedia)",
+      "description": "The most-read half million English Wikipedia articles, for most questions.",
+      "required": false,
+      "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
+    },
+    {
       "id": "wiki-top1m-en-5500c-r2",
       "kind": "corpus",
       "language": "en",
+      "series": "wiki-en",
+      "rank": 3,
       "format": "sqlite-pack",
       "label": "Wikipedia, most read (+1 million articles)",
       "filename": "corpus/wiki-top1m-en-5500c-r2-2026.12.sqlite",
@@ -271,9 +294,28 @@
       "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
     },
     {
+      "id": "wiki-top2m-en-5500c-r2",
+      "kind": "corpus",
+      "language": "en",
+      "series": "wiki-en",
+      "rank": 4,
+      "format": "sqlite-pack",
+      "label": "Wikipedia, most read (about 2 million articles)",
+      "filename": "corpus/wiki-top2m-en-5500c-r2-2026.12.sqlite",
+      "sizeBytes": 13138190336,
+      "sha256": "580befc112e3ca821bf43f9ad155b5dccd294312ee56a906b6f2f6354c1be0f1",
+      "sourceUrl": "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/wiki-top2m-en-5500c-r2-2026.12.sqlite",
+      "license": "CC BY-SA 4.0 (Wikipedia)",
+      "description": "About 2 million of the most-read English Wikipedia articles, the largest English library BOAR offers.",
+      "required": false,
+      "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
+    },
+    {
       "id": "wiki-core-pt-6000c-r2",
       "kind": "corpus",
       "language": "pt",
+      "series": "wiki-pt",
+      "rank": 1,
       "format": "sqlite-pack",
       "label": "Wikipédia em português (+50.000 artigos)",
       "filename": "corpus/wiki-core-pt-6000c-r2-2026.12.sqlite",
@@ -290,6 +332,8 @@
       "id": "wiki-all-pt-6000c-r2",
       "kind": "corpus",
       "language": "pt",
+      "series": "wiki-pt",
+      "rank": 2,
       "format": "sqlite-pack",
       "label": "Wikipedia in Portuguese (+1 million articles)",
       "filename": "corpus/wiki-all-pt-6000c-r2-2026.12.sqlite",
@@ -639,19 +683,6 @@
     }
   ],
   "tiers": [
-    {
-      "id": "basic",
-      "label": "Basic",
-      "description": "Wikipedia's ~1,000 level-3 Vital Articles in a small knowledge pack (~8.5MB download; Portuguese users get the Portuguese edition).",
-      "corpusPackIds": [
-        "wiki-essential-en-5500c-r2"
-      ],
-      "corpusPackIdsByLanguage": {
-        "pt": [
-          "wiki-essential-pt-6000c-r2"
-        ]
-      }
-    },
     {
       "id": "essential",
       "label": "Essential",

@@ -72,6 +72,11 @@ data class ModelsState(
     val pluginModels: List<team.sopa.boar.plugins.PluginModels.Declared> = emptyList(),
     /** Their rows, from the state the plugins' pages share. */
     val pluginRows: Map<String, Row> = emptyMap(),
+    /**
+     * Wikipedia tiers (adam, Dec 12): a bigger tier just installed and a smaller one of its series on the phone, the
+     * first pair asked about now ("Remove Essential and free 405 MB?"). Never removed without the user's [Remove].
+     */
+    val removeSmaller: List<Pair<CatalogAsset, CatalogAsset>> = emptyList(),
 ) {
     /** The models on the phone: changes when one is removed or finishes downloading, so the catalog's no-room line reads the space again. */
     val onPhone: Set<String> get() = (rows + pluginRows).filterValues { it.present }.keys
@@ -215,6 +220,8 @@ class ModelsViewModel(app: Application) : AndroidViewModel(app) {
                 } }
                 row(a.id) { Row(present = true) }
                 services.settings.stampModel(AppSettings.MODEL_ADDED, a.id)
+                // A bigger Wikipedia tier holds the smaller ones: ask to remove them. An update of the same pack isn't one.
+                if (a.kind == AssetKind.CORPUS && !wasOutdated) offerRemoveSmaller(a)
                 if (a.kind == AssetKind.CORPUS && a.format != "sqlite-pack") index(a)
                 if (a.kind == AssetKind.CORPUS) services.reloadPacks()
                 // Boar Avatars: a pack added after setup (setup downloads its own elsewhere); an update isn't a new pack.
@@ -235,6 +242,16 @@ class ModelsViewModel(app: Application) : AndroidViewModel(app) {
             refresh()
         }
     }
+
+    /** The smaller tiers of [a]'s series on the phone, each asked about in turn ([ModelsState.removeSmaller]). */
+    private fun offerRemoveSmaller(a: CatalogAsset) {
+        val installed = services.catalog.corpusCatalog.filter { store.status(it).present }
+        val smaller = team.sopa.boar.engine.models.PackSeries.smallerInstalled(installed, a)
+        if (smaller.isNotEmpty()) _state.update { s -> s.copy(removeSmaller = s.removeSmaller + smaller.map { a to it }.filter { it !in s.removeSmaller }) }
+    }
+
+    /** [Remove] or [Keep both] on the first question: the next one, if any. */
+    fun removeSmallerAnswered() = _state.update { it.copy(removeSmaller = it.removeSmaller.drop(1)) }
 
     /** Stops a download and deletes what it wrote so far. */
     fun cancelDownload(a: CatalogAsset) {

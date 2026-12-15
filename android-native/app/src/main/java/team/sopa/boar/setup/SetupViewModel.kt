@@ -46,11 +46,12 @@ data class AssetProgress(
 }
 
 /**
- * The knowledge packages of the setup, each a catalog tier (adam, Dec 8): Basic, the 8.5 MB pack for phones short on
- * space; Essential, the Vital Articles (or the Portuguese core); the Encyclopedia, a million articles.
+ * The knowledge packages of the setup, each a catalog tier (adam, Dec 8): Essential, the Vital Articles (or the Portuguese
+ * core); the Encyclopedia, a million articles. [NONE] has no tier: the models alone, for a phone without room for
+ * Essential (adam, Dec 12: Basic, the 8.5 MB pack, is gone; setup says how much to free, or goes on without a library).
  */
 /** A setup package; its id is also its catalog tier's id. */
-enum class SetupPackage(val id: String) { BASIC("basic"), ESSENTIAL("essential"), ENCYCLOPEDIA("encyclopedia") }
+enum class SetupPackage(val id: String) { ESSENTIAL("essential"), ENCYCLOPEDIA("encyclopedia"), NONE("none") }
 
 /** A package as its card shows it: what it adds, what is left to download, and whether it fits the free space. */
 data class PackagePlan(val pkg: SetupPackage, val assets: List<CatalogAsset>, val downloadBytes: Long, val installedBytes: Long, val shortfallBytes: Long)
@@ -68,7 +69,7 @@ data class SetupState(
     val chosenId: String? = null,
     val plans: List<PackagePlan> = emptyList(),
     val recommendedPackage: SetupPackage? = null,
-    val packageId: SetupPackage = SetupPackage.BASIC,
+    val packageId: SetupPackage = SetupPackage.ESSENTIAL,
     /** The topic packs offered as pills in the package step, in the setup language, and the ones picked (adam, Dec 7). */
     val topics: List<CatalogAsset> = emptyList(),
     val topicIds: Set<String> = emptySet(),
@@ -444,6 +445,15 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
         save()
     }
 
+    /**
+     * No room for Essential (adam, Dec 12): go on with the models alone (and the picked topics); BOAR answers from its
+     * built-in articles and the user's files, and Wikipedia can be added later in Knowledge.
+     */
+    fun installWithoutLibrary() {
+        choosePackage(SetupPackage.NONE)
+        install()
+    }
+
     fun isHeavy(m: CatalogAsset) = SetupModel.heavyForPhone(m, _state.value.totalRamBytes)
     fun isPicked(m: CatalogAsset) = SetupModel.picked(m, _state.value.totalRamBytes)
 
@@ -491,8 +501,9 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
             PackagePlan(p, assets, download, assets.sumOf { it.sizeBytes }, if (free >= 0) maxOf(0, download - free) else 0)
         }
         val recId = team.sopa.boar.engine.models.SetupKnowledge.recommendedPackage(plans.associate { it.pkg.id to it.shortfallBytes })
-        val rec = SetupPackage.entries.first { it.id == recId }
-        _state.update { s -> s.copy(freeDiskBytes = free, plans = plans, recommendedPackage = rec, packageId = if (packageChosen) s.packageId else rec) }
+        val rec = SetupPackage.entries.firstOrNull { it.id == recId }
+        // Without room for Essential nothing is recommended and Essential stays the choice, so its card says how much to free.
+        _state.update { s -> s.copy(freeDiskBytes = free, plans = plans, recommendedPackage = rec, packageId = if (packageChosen) s.packageId else rec ?: SetupPackage.ESSENTIAL) }
     }
 
     /** Step 3 → 4: downloads what is missing, then builds the index. */
