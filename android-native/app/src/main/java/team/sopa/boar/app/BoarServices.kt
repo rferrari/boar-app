@@ -331,13 +331,11 @@ class BoarServices private constructor(private val context: Context) {
         query: String, topK: Int, params: team.sopa.boar.engine.rag.RetrievalParams = team.sopa.boar.engine.rag.RetrievalParams.DEFAULT,
     ): List<team.sopa.boar.engine.rag.Chunk> {
         val stages = runCatching { team.sopa.boar.plugins.PipelineStages.search() }.getOrDefault(emptyList())
-        if (stages.isEmpty()) return retriever.retrieve(query, topK, params = params)
-        // The user's file part takes its place within the half the stages keep, not the last of the 8 (F3, Dec 13: Facts
-        // kept the first 4 and the file never reached an answer).
-        var chunks = retriever.retrieve(query, topK * 2, params = params, ownPlace = topK)
-        // A stage that fails is skipped, never fatal: the answer keeps what search found.
-        for (st in stages) chunks = runCatching { st.process(query, chunks, topK) }.getOrDefault(chunks)
-        return chunks.take(topK + team.sopa.boar.plugins.EXTRA)
+        // The user's file part takes its place within the half the stages keep (F3, Dec 13); a stage that fails is
+        // skipped; My imports searches only the user's files, with no stage (StagedSearch). The bench runs the same.
+        return team.sopa.boar.engine.rag.StagedSearch.run(query, topK, params.ownOnly, stages.map { st -> { q, c, k -> st.process(q, c, k) } }) { k, own ->
+            retriever.retrieve(query, k, params = params, ownPlace = own)
+        }
     }
 
     // --- Memory pressure -----------------------------------------------------------------------------------------

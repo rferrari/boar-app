@@ -16,9 +16,12 @@ fun interface SearchStage {
 }
 
 /** How many sources a search stage may add after the search's own [topK]. */
-const val EXTRA = 1
+const val EXTRA = team.sopa.boar.engine.rag.StagedSearch.EXTRA
 
 object PipelineStages {
     /** Set by Boar Labs at start: the search stages of the labs switched on now, in grid order. */
     @Volatile var search: () -> List<SearchStage> = { emptyList() }
+
+    /** The chat's earlier user turns, set before each answer: a stage that must skip a health conversation reads them. */
+    @Volatile var userTurns: List<String> = emptyList()
 }

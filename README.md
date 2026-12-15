@@ -107,7 +107,7 @@ On from the start:
 
 Off until you turn them on:
 
-- **Facts.** One fact about a country, city, mountain or landmark, from a Wikidata table: population,
+- **Facts.** One more source for the model on a country, city, mountain or landmark, a line from a Wikidata table: population,
   capital, driving side, calling codes, mains power, emergency numbers.
 - **Nomad.** A compass from the phone's own sensors.
 - **Lunar.** Today's moon phase and the month ahead, from the date alone.

@@ -38,6 +38,15 @@ object LabTools {
         return table?.answer(query)?.let { Hit("facts-${it.template}", it.text) }
     }
 
+    /**
+     * Boar Facts as a source (adam, Dec 15): the table's line for the question, for the model to answer from, under the
+     * same gates as [facts]: none for a health question, nor in a conversation whose earlier [userTurns] were about health.
+     */
+    fun factsSource(table: Facts?, query: String, userTurns: List<String> = emptyList()): team.sopa.boar.engine.rag.Chunk? {
+        if (query.length > MAX_QUESTION || notEnglish(query) || seed(query) || (listOf(query) + userTurns).any(QueryContext::isHealthQuestion)) return null
+        return table?.source(query)
+    }
+
     /** The acute carbon monoxide card's tool id: Cohazard's, no bypass, never merged (as the planning card). */
     const val CO_ACUTE = "safety-fact-co-acute"
 

@@ -140,6 +140,8 @@ object Compress {
         val topBest = maxOf(0.0, chunkBest.maxOrNull() ?: 0.0)
         val pinnedIdx = chunks.indices.filter { chunks[it].chunkId in pinned || chunks[it].chunkId in pinnedWhole }.toSet()
         val wholeIdx = chunks.indices.filter { chunks[it].chunkId in pinnedWhole }.toSet()
+        // Facts' table line is kept to its end (every country it names and its dated source), within the budget only.
+        val tableIdx = wholeIdx.filter { chunks[it].docId == Facts.DOC_ID }.toSet()
         fun relevant(ci: Int) = ci in pinnedIdx || !anyMatch || chunkBest[ci] >= RELATIVE_RELEVANCE_FLOOR * topBest
         val byRank = compareByDescending<ScoredSentence> { it.score }.thenBy { it.chunkIndex }.thenBy { it.position }
         var ranked = (if (anyMatch) scored.filter { it.score > 0 && relevant(it.chunkIndex) } else scored.filter { it.position == 0 }).sortedWith(byRank)
@@ -165,7 +167,7 @@ object Compress {
         var used = 0
         val usedBy = HashMap<Int, Int>()
         fun cost(s: ScoredSentence) = count(s.text) + 1
-        fun full(ci: Int, set: Set<Int>) = set.size >= maxSentencesPerChunk && (ci !in wholeIdx || (usedBy[ci] ?: 0) >= FILE_LINES_TOKENS)
+        fun full(ci: Int, set: Set<Int>) = set.size >= maxSentencesPerChunk && (ci !in wholeIdx || (ci !in tableIdx && (usedBy[ci] ?: 0) >= FILE_LINES_TOKENS))
         fun tryAdd(s: ScoredSentence): Boolean {
             val set = picked[s.chunkIndex] ?: LinkedHashSet()
             if (s.position in set) return true
@@ -232,13 +234,16 @@ object Compress {
     fun forAnswer(query: String, chunks: List<Chunk>, taskType: String): Result =
         if (chunks.isEmpty()) Result(chunks, emptyList(), 0, 0)
         else compress(query, chunks, tokenBudget = if (taskType == "lookup") FAST_LOOKUP_TOKENS else FAST_OTHER_TOKENS,
-            pinned = Comparison.pinnedSides(query, chunks), pinnedWhole = ownBesideLibrary(chunks))
+            pinned = Comparison.pinnedSides(query, chunks), pinnedWhole = ownBesideLibrary(chunks) + tableLines(chunks))
 
     /**
      * The parts of the user's files among library passages: they stay in the answer. "When does my lease end?" found the
      * lease at rank 2, and the budget went to the library's sentences that share the question's words (12 Dec). Only
      * files (Personal Files): none pinned, the usual ranking.
      */
+    /** Facts' table lines (adam, Dec 15): a few short lines the answer and its number check read whole. */
+    fun tableLines(chunks: List<Chunk>): Set<String> = chunks.filter { it.docId == Facts.DOC_ID }.map { it.chunkId }.toSet()
+
     private fun ownBesideLibrary(chunks: List<Chunk>): Set<String> {
         val (own, library) = chunks.partition { it.collectionId != null }
         return if (own.isEmpty() || library.isEmpty()) emptySet() else own.map { it.chunkId }.toSet()

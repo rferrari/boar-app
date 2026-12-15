@@ -7,13 +7,13 @@
     <string name="native_labs_facts_example3" formatted="false">If you stood the Burj Khalifa on the deepest point of Lake Baikal, would its top stick out of the water?</string>
     <string name="native_labs_facts_exampleQ" formatted="false">What is the capital of Kenya?</string>
     <string name="native_labs_facts_exampleA" formatted="false">The capital of Kenya is Nairobi.\n\nSource: Wikidata (CC0), offline table as of 2026-10-06.</string>
-    <string name="native_labs_facts_summary" formatted="false">Answers from a Wikidata table kept on the phone. English only for now.</string>
+    <string name="native_labs_facts_summary" formatted="false">Gives BOAR one more source: a line from a Wikidata table kept on the phone. BOAR writes the answer and cites it. English only for now.</string>
     <string name="native_labs_facts_places" formatted="false">Places</string>
     <string name="native_labs_facts_placesList" formatted="false">population, area, capital, currency, languages, continent, borders</string>
     <string name="native_labs_facts_measures" formatted="false">Measures</string>
     <string name="native_labs_facts_measuresList" formatted="false">height, length, depth; which of two places is bigger, higher, longer or has more people</string>
     <string name="native_labs_facts_other" formatted="false">Other</string>
     <string name="native_labs_facts_otherList" formatted="false">when a monument was built, plugs and voltage, where an event happened, who won a prize in a year</string>
-    <string name="native_labs_facts_source" formatted="false">Every answer shows its source and date (Wikidata, October 2026).</string>
-    <string name="native_labs_facts_how" formatted="false">• Answers from a Wikidata table kept on the phone, English only for now.\n• Two facts at once, a summary, a why or how, an ambiguous name (Georgia) or a health conversation go to the model.\n• An older population shows its year.\n• Every answer shows its source and date (Wikidata, October 2026).\n• Offline data from r4to (BOAR R&amp;D).</string>
+    <string name="native_labs_facts_source" formatted="false">The line BOAR reads, with its source and date (Wikidata, October 2026). Tap the source under the answer to see it.</string>
+    <string name="native_labs_facts_how" formatted="false">• For a question about one of the places or measures above, BOAR gets the table\'s line as a numbered source, beside the library\'s.\n• BOAR writes the answer and cites the line; it never answers in BOAR\'s place.\n• A health conversation, a wallet secret or a question in another language gets no line.\n• An older population shows its year.\n• Offline data from r4to (BOAR R&amp;D).</string>
 </resources>

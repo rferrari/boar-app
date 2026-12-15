@@ -74,6 +74,8 @@ class DeviceEvalRunner(
     private val json = Json { prettyPrint = false }
     /** The app version on every row, so a saved or exported run says which build answered. */
     /** Tools and checks of the running request's labs; null: the app's (AnswerTools, AnswerChecks). */
+    /** The run's search stages (its labs'); null: the stages of the labs switched on in the app, as the chat. */
+    @Volatile private var runStages: List<team.sopa.boar.plugins.SearchStage>? = null
     @Volatile private var runLabs: Pair<List<team.sopa.boar.plugins.AnswerTool>, List<team.sopa.boar.plugins.AnswerCheck>>? = null
     /** The ids of the labs a run switched on (rows say them: a question that needs one is skipped when it's off). */
     @Volatile private var runLabIds: List<String>? = null
@@ -136,6 +138,7 @@ class DeviceEvalRunner(
         }
         val labs = ids?.filter { it != "staged" }?.mapNotNull { team.sopa.boar.labs.LabRegistry.byId(it) }
         runLabs = labs?.let { l -> l.sortedBy { team.sopa.boar.engine.routing.LabTools.slotRank(it.id) }.mapNotNull { it.answerTool } to l.mapNotNull { it.answerCheck } }
+        runStages = labs?.mapNotNull { it.searchStage }
         runLabIds = labs?.map { it.id }
         runStaged = ids?.contains("staged")
     }
@@ -278,6 +281,7 @@ class DeviceEvalRunner(
             writeStatus(request.requestId, "state" to "failed", "error" to "unknown lab \"$id\"", "installedModels" to installedIds); return
         } }
         runLabs = labs?.let { l -> l.sortedBy { team.sopa.boar.engine.routing.LabTools.slotRank(it.id) }.mapNotNull { it.answerTool } to l.mapNotNull { it.answerCheck } }
+        runStages = labs?.mapNotNull { it.searchStage }
         runLabIds = labs?.map { it.id }
         runStaged = runStagedRequested
         // How search ranks: the request's "retrieval", else BALANCED (today's search). Per run, never kept on the runner.
@@ -417,6 +421,9 @@ class DeviceEvalRunner(
         fun saveMeta(m: RunMeta) { meta = m; store.writeMeta(m); mirror(store.metaFile(runId)) }
         // Opened only now, after the run's setup, so a failure there has nothing to close.
         val retrieval = openRetrieval(topology, search)
+        // Each question is a new conversation: no earlier chat turn reaches the stages.
+        team.sopa.boar.plugins.PipelineStages.userTurns = emptyList()
+        retrieval?.stages = { (runStages ?: team.sopa.boar.plugins.PipelineStages.search()).map { st -> { q, c, k -> st.process(q, c, k) } } }
         // The search (and the app's packs it holds) closes even when the run fails before its own try below.
         try {
             saveMeta(meta)
@@ -659,13 +666,20 @@ class DeviceEvalRunner(
          * The search every row runs. Release builds (no [probe]): the retriever, as before. Debug builds: timed, and the
          * brute-force scan for "meaning-all".
          */
-        fun search(query: String, k: Int, params: team.sopa.boar.engine.rag.RetrievalParams): List<team.sopa.boar.engine.rag.Chunk> {
-            val p = probe ?: return retriever.retrieve(query, k, params = params)
+        /** The plugins' search stages for this run, as BoarServices.search runs them; none until the run sets them. */
+        var stages: () -> List<(String, List<team.sopa.boar.engine.rag.Chunk>, Int) -> List<team.sopa.boar.engine.rag.Chunk>> = { emptyList() }
+
+        /** The search every row runs: the retrieval below, then the run's search stages (Facts' table line), as the chat. */
+        fun search(query: String, k: Int, params: team.sopa.boar.engine.rag.RetrievalParams): List<team.sopa.boar.engine.rag.Chunk> =
+            team.sopa.boar.engine.rag.StagedSearch.run(query, k, params.ownOnly, runCatching { stages() }.getOrDefault(emptyList())) { kk, own -> raw(query, kk, params, own) }
+
+        private fun raw(query: String, k: Int, params: team.sopa.boar.engine.rag.RetrievalParams, ownPlace: Int): List<team.sopa.boar.engine.rag.Chunk> {
+            val p = probe ?: return retriever.retrieve(query, k, params = params, ownPlace = ownPlace)
             p.searching(memAvailableBytes())
             team.sopa.boar.engine.rag.SearchTiming.sink = p.stageMs
             val t0 = System.nanoTime()
             try {
-                return if (search.scanAll) MeaningScan.top(packs, embed(query), k) else retriever.retrieve(query, k, params = params)
+                return if (search.scanAll) MeaningScan.top(packs, embed(query), k) else retriever.retrieve(query, k, params = params, ownPlace = ownPlace)
             } finally {
                 p.searched((System.nanoTime() - t0) / 1e6)
                 team.sopa.boar.engine.rag.SearchTiming.sink = null

@@ -118,9 +118,26 @@ class Facts(json: String) {
         if (lines.size < 2) return null
         return Chunk(
             chunkId = "facts:countries:" + countries.joinToString(",") { it.q },
-            docId = "facts:table",
-            title = "Facts: " + list(countries.map { it.n }),
+            docId = DOC_ID,
+            title = "Wikidata: " + list(countries.map { it.n }),
             body = lines.joinToString("\n") + "\nFigures from Wikidata (CC0), offline table as of $snapshot.",
+            source = "Wikidata (CC0), offline table as of $snapshot",
+        )
+    }
+
+    /**
+     * The table's line for [query] as a source for the model (adam, Dec 15: Facts never answers in BOAR's place): what
+     * [answer] would say for one or two entities, else the figures of the countries it names ([countryContext]). Null
+     * when the table has nothing for it.
+     */
+    fun source(query: String): Chunk? {
+        val a = runCatching { answer(query) }.getOrNull() ?: return countryContext(query)
+        val names = a.entities.mapNotNull { q -> entities.firstOrNull { it.q == q }?.n }.distinct()
+        return Chunk(
+            chunkId = "facts:${a.template}:" + a.entities.joinToString(","),
+            docId = DOC_ID,
+            title = "Wikidata: " + list(names),
+            body = a.text,
             source = "Wikidata (CC0), offline table as of $snapshot",
         )
     }
@@ -406,6 +423,9 @@ class Facts(json: String) {
     }
 
     companion object {
+        /** The document every table source shares: the reader shows its line, the answer keeps it whole. */
+        const val DOC_ID = "facts:table"
+
         /** Property lexicon: the wording that asks for each template (lowercase; whole words/phrases), in the TypeScript's order. */
         val LEXICON: Map<String, List<String>> = linkedMapOf(
             "population" to listOf("population", "populous", "inhabitants", "residents", "how many people", "more people", "fewer people", "less people", "people live", "people living"),

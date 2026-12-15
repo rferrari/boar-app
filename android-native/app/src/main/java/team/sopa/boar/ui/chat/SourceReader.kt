@@ -47,7 +47,7 @@ fun SourceReaderScreen(services: BoarServices, docId: String, title: String, pas
     var article by remember(docId) { mutableStateOf<SourceArticle.Article?>(null) }
     var loaded by remember(docId) { mutableStateOf(false) }
     LaunchedEffect(docId) {
-        article = withContext(Dispatchers.IO) { runCatching { SourceArticle.read(docId, title, services.knowledgeBase, services.packs) }.getOrNull() }
+        article = withContext(Dispatchers.IO) { runCatching { SourceArticle.read(docId, title, services.knowledgeBase, services.packs, passage = passage) }.getOrNull() }
         loaded = true
     }
     Column(Modifier.fillMaxSize().background(c.bgTerminal).statusBarsPadding().navigationBarsPadding()) {

@@ -30,7 +30,7 @@ class PluginExamplesTest {
     private fun tool(id: String, q: String): String? = when (id) {
         "calc" -> LabTools.calc(q, emptyList())?.text
         "distance" -> LabTools.distance(distanceTable, q, emptyList())?.text
-        "facts" -> LabTools.facts(factsTable, q, emptyList())?.text
+        "facts" -> LabTools.factsSource(factsTable, q)?.body
         "cohazard" -> LabTools.coHazard(q)?.text
         else -> error(id)
     }

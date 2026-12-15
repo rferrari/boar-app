@@ -65,7 +65,7 @@ Deep Research is for big questions. Turn it on from the style button in the chat
   it is slower than a normal reply.
 - It works with any style. The style sets the tone: Deep Research with Succinct & Direct
   still gives a short answer.
-- With Deep Research on, the quick-answer tools of Plugins (Calculator, Facts,
+- With Deep Research on, the quick-answer tools of Plugins (Calculator,
   Distance and others) step aside and the question goes to Deep Research. Only the safety
   tools (`safety-*`, for example Cohazard) still answer at once.
 - Small talk ("hi", "thanks") never starts a Deep Research.
@@ -89,8 +89,8 @@ and 2.1.0 releases are). Find it in Settings → Plugins, and in the menu.
   issue on GitHub.
 - On from the start, labelled beta: Calculator, Cohazard and Distance.
   They answer some questions at once, from fixed formulas and tables, without the model.
-- Facts answers the same way from a Wikidata table, and starts off: switch it on in Plugins.
-  It holds driving side, calling codes, mains frequency and emergency numbers for 195
+- Facts doesn't answer: it gives the model one more numbered source, a line from a Wikidata table, and the model
+  writes the answer and cites it. It starts off: switch it on in Plugins. It holds driving side, calling codes, mains frequency and emergency numbers for 195
   countries (table r9.1).
 - Vitals is live and on from the start.
 - Off from the start, labelled alpha: Guard, Press (answers into a PDF), Designer (draws

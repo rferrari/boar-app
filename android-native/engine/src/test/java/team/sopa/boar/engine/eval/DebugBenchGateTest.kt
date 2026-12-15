@@ -61,10 +61,11 @@ class DebugBenchGateTest {
     @Test fun `the timings probe exists only in a debug build, and without it the search is the retriever as before`() {
         val open = section(runner, "private suspend fun openRetrieval(")
         assertTrue(open.contains("val probe = if ($gate) SearchProbe() else null"))
-        val search = section(runner, "fun search(query: String, k: Int, params: team.sopa.boar.engine.rag.RetrievalParams)", "        ")
+        // The rows' search runs the stages around raw(), and raw() is the retriever as before without the probe.
+        val search = section(runner, "private fun raw(query: String, k: Int, params: team.sopa.boar.engine.rag.RetrievalParams, ownPlace: Int)", "        ")
         // The rest of the signature's line, then the body's first line.
         val first = search.lines().drop(1).map { it.trim() }.first { it.isNotEmpty() }
-        assertEquals("val p = probe ?: return retriever.retrieve(query, k, params = params)", first)
+        assertEquals("val p = probe ?: return retriever.retrieve(query, k, params = params, ownPlace = ownPlace)", first)
         val fields = section(runner, "fun probeFields(): List<Pair<String, kotlinx.serialization.json.JsonElement>> {", "        ")
         assertTrue(fields.trim().startsWith("val p = probe ?: return emptyList()"))
         // Every row's search goes through it; the retriever is never called around it.

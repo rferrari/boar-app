@@ -11,7 +11,7 @@ class FactsCountryContextTest {
 
     @Test fun `two countries named - their population, area and capital, dated, as one source`() {
         val c = facts.countryContext("Compare Brazil and Russia")!!
-        assertEquals("Facts: Brazil and Russia", c.title)
+        assertEquals("Wikidata: Brazil and Russia", c.title)
         assertEquals(
             "Brazil: population 214,211,951 (2026); area 8,515,767 km²; capital Brasília.\n" +
                 "Russia: population 146,119,928 (2025); area 17,075,400 km²; capital Moscow.\n" +
@@ -29,10 +29,9 @@ class FactsCountryContextTest {
             assertNull(q, facts.countryContext(q))
     }
 
-    @Test fun `the Facts lab adds it after the search's own sources, and search keeps room for one`() {
+    @Test fun `the Facts lab adds its line after the search's own sources, and search keeps room for one`() {
         val lab = java.io.File("../app/src/labs/plugins/facts/java/team/sopa/boar/labs/facts/FactsLab.kt").readText()
-        assertTrue(lab.contains("val extra = table?.countryContext(query)") && lab.contains("chunks.take(topK) + extra"))
-        val services = java.io.File("../app/src/main/java/team/sopa/boar/app/BoarServices.kt").readText()
-        assertTrue(services.contains("return chunks.take(topK + team.sopa.boar.plugins.EXTRA)"))
+        assertTrue(lab.contains("chunks.take(topK) + listOfNotNull(LabTools.factsSource(table, query, team.sopa.boar.plugins.PipelineStages.userTurns))"))
+        assertEquals(1, team.sopa.boar.engine.rag.StagedSearch.EXTRA)
     }
 }
