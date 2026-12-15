@@ -15,6 +15,10 @@ import java.io.File
 
 /** Context compression and sentence splitting must match the TypeScript engine on real corpus passages. */
 class CompressGoldenTest {
+    // Recorded from the 1.x app, which kept 4 sentences per passage.
+    @org.junit.Before fun oldCap() { team.sopa.boar.engine.rag.Compress.answerSentences = 4 }
+    @org.junit.After fun newCap() { team.sopa.boar.engine.rag.Compress.answerSentences = team.sopa.boar.engine.rag.Compress.ANSWER_SENTENCES }
+
     private val g = Json.parseToJsonElement(File("src/test/resources/golden/rag-pure.json").readText()).jsonObject
     private val JsonElement.str get() = if (this is JsonNull) null else jsonPrimitive.content
     private fun chunk(o: JsonObject) = Chunk(o["chunkId"]!!.str!!, o["docId"]!!.str!!, o["title"]!!.str!!, o["body"]!!.str!!, score = o["score"]!!.jsonPrimitive.double)
