@@ -980,7 +980,7 @@ private fun InputBar(text: String, onText: (String) -> Unit, answering: Boolean,
     val c = Boar.colors
     // Deep Research on: the field's border in the mode's color and its own placeholder, right where you type.
     PromptBar(text, onText, answering, onSend, onStop, voiceEnabled,
-        placeholder = t(if (deepResearch) "native.chat.deepResearchPlaceholder" else "chatScreen.inputPlaceholder"), onLeft = onOpenStyles,
+        placeholder = t(when { deepResearch -> "native.chat.deepResearchPlaceholder"; toneId == team.sopa.boar.engine.answer.PersonalFiles.STYLE -> "native.chat.importsPlaceholder"; else -> "chatScreen.inputPlaceholder" }), onLeft = onOpenStyles,
         left = { team.sopa.boar.ui.StyleIcon(toneId, toneIcon, 22.dp, description = t("native.a11y.style")) },
         stopping = stopping, highlight = deepResearch, placeholderColor = if (deepResearch) c.frontierText else null, onVoiceSend = onVoiceSend)
 }
