@@ -36,7 +36,6 @@
     <string name="native_tweaks_timeoutNote" formatted="false">Auto cresce com o máximo de tokens, para respostas longas não serem cortadas. Uma resposta que chega ao limite mantém o que já escreveu.</string>
     <string name="native_tweaks_noLimit" formatted="false">Sem limite</string>
     <string name="native_tweaks_minutes" formatted="false">{{n}} min</string>
-    <string name="native_tweaks_seconds" formatted="false">{{n}} s</string>
     <string name="native_settings_back" formatted="false">Voltar</string>
     <string name="native_settings_textSize" formatted="false">Tamanho do texto</string>
     <string name="native_settings_orientation" formatted="false">Rotação da tela</string>
@@ -48,7 +47,6 @@
     <string name="native_settings_large" formatted="false">Grande</string>
     <string name="native_settings_adaptiveTitle" formatted="false">Roteamento adaptativo</string>
     <string name="native_settings_adaptiveNote" formatted="false">Escolhe um modelo por pergunta entre os instalados.</string>
-    <string name="native_drawer_settings" formatted="false">Configurações</string>
     <string name="native_about_siteTitle" formatted="false">Site oficial</string>
     <string name="native_about_verify" formatted="false">Não confie, verifique.</string>
     <string name="native_about_copied" formatted="false">Copiado</string>
@@ -66,7 +64,6 @@
     <string name="native_receipt_stage_detailsFirst" formatted="false">detalhes</string>
     <string name="native_staged_facts" formatted="false">DAS FONTES ({{count}})</string>
     <string name="native_staged_factsNote" formatted="false">Citado das fontes, toque para ler.</string>
-    <string name="native_staged_readArticle" formatted="false">Ler o artigo inteiro ›</string>
     <string name="native_staged_added" formatted="false">+{{count}} fontes encontradas durante a resposta</string>
     <string name="native_staged_step_sources" formatted="false">Buscando na biblioteca…</string>
     <string name="native_staged_step_answer" formatted="false">Escrevendo a resposta…</string>
@@ -111,8 +108,6 @@
     <string name="native_about_creditFaq" formatted="false">O FAQ do BOAR, escrito pela Amandita (@AAmandita_) a partir da entrevista dela no Zebra Talks</string>
     <string name="native_about_packsTitle" formatted="false">Pacotes de conhecimento</string>
     <string name="native_about_packsBody" formatted="false">Pacotes feitos pelo R&amp;D Labs, de R4to</string>
-    <string name="native_drawer_evaluation" formatted="false">🧪 Avaliação</string>
-    <string name="native_eval_modelsTitle" formatted="false">Modelos ({{chosen}} de {{count}} escolhidos)</string>
     <string name="native_eval_answersTitle" formatted="false">Respostas ({{count}})</string>
     <string name="native_eval_score_title" formatted="false">Nota</string>
     <string name="native_eval_score_running" formatted="false">Rodando · {{done}}/{{total}} respostas</string>
@@ -126,7 +121,7 @@
     <string name="native_eval_score_note" formatted="false">Velocidade 60 %, confiabilidade 25 %, fontes achadas 15 %, medidas neste celular. Não diz se as respostas estão certas.</string>
     <string name="native_eval_keepScreenOn" formatted="false">Mantenha a tela ligada e o app aberto durante a execução. O modelo do chat é descarregado antes, para os dois não dividirem a memória.</string>
     <string name="native_chat_loadCrashed" formatted="false">{{crashed}} fechou o app ao carregar, provavelmente por falta de memória. Por enquanto, o BOAR está respondendo com {{fallback}}.</string>
-    <string name="native_chat_loadCrashedNoFallback" formatted="false">{{crashed}} fechou o app ao carregar, provavelmente por falta de memória. Tente de novo, ou escolha um modelo menor no Catálogo de Modelos.</string>
+    <string name="native_chat_loadCrashedNoFallback" formatted="false">{{crashed}} fechou o app ao carregar, provavelmente por falta de memória. Tente de novo: se fechar outra vez, o BOAR carrega com menos memória. Ou escolha um modelo menor no Catálogo de Modelos.</string>
     <string name="native_chat_loadCrashedOnly" formatted="false">{{model}} não carregou da última vez: memória insuficiente. Baixe um modelo menor, como o Qwen2.5 1.5B (cerca de 1 GB).</string>
     <string name="native_chat_retry" formatted="false">Tentar de novo</string>
     <string name="native_chat_mayNotFit" formatted="false">{{model}} pode não caber na memória deste celular.</string>
@@ -175,18 +170,12 @@
     <string name="native_telemetry_device" formatted="false">Aparelho</string>
     <string name="native_telemetry_chip" formatted="false">Chip</string>
     <string name="native_telemetry_cores" formatted="false">Núcleos</string>
-    <string name="native_telemetry_ram" formatted="false">RAM</string>
     <string name="native_telemetry_features" formatted="false">Recursos de CPU para o llama.cpp</string>
     <string name="native_telemetry_build" formatted="false">Build de CPU do motor</string>
-    <string name="native_telemetry_appMemory" formatted="false">Memória do app agora</string>
-    <string name="native_telemetry_storage" formatted="false">Armazenamento do BOAR</string>
     <string name="native_telemetry_memory" formatted="false">Memória</string>
     <string name="native_telemetry_memoryCaption" formatted="false">BOAR {{app}} · outros apps {{others}}</string>
     <string name="native_telemetry_disk" formatted="false">Armazenamento</string>
     <string name="native_telemetry_technical" formatted="false">TÉCNICO</string>
-    <string name="native_telemetry_storageValue" formatted="false">{{used}} de {{limit}} do limite do BOAR</string>
-    <string name="native_telemetry_storageNoLimit" formatted="false">{{used}}, sem limite do BOAR</string>
-    <string name="native_telemetry_ramValue" formatted="false">{{total}} · {{used}} em uso agora</string>
     <string name="native_telemetry_chats" formatted="false">Conversas salvas</string>
     <string name="native_telemetry_evals" formatted="false">Avaliações neste celular</string>
     <string name="native_telemetry_lastEval" formatted="false">Última avaliação</string>
@@ -200,12 +189,8 @@
     <string name="native_voice_stop_audio" formatted="false">O microfone não funcionou. Outro app pode estar usando.</string>
     <string name="native_voice_stop_busy" formatted="false">O reconhecimento de voz do celular está ocupado. Tente de novo em instantes.</string>
     <string name="native_voice_stop_other" formatted="false">A voz parou (erro {{code}}). Tente de novo.</string>
-    <string name="native_voice_onDevice" formatted="false">Reconhecimento de fala no aparelho (o áudio fica no celular)</string>
-    <string name="native_browse_title" formatted="false">Explorar modelos</string>
-    <string name="native_browse_cta" formatted="false">Explorar modelos do Hugging Face</string>
     <string name="native_browse_ctaNote" formatted="false">Modelos de texto em GGUF, um arquivo abaixo de 12 GB, que este app consegue rodar. Não verificados pelo BOAR.</string>
     <string name="native_browse_size" formatted="false">Tamanho</string>
-    <string name="native_browse_sizeAny" formatted="false">Qualquer</string>
     <string name="native_browse_sort" formatted="false">Ordenar</string>
     <string name="native_browse_sortTrending" formatted="false">Em alta</string>
     <string name="native_browse_sortDownloads" formatted="false">Downloads</string>
@@ -219,7 +204,6 @@
     <string name="native_browse_kind" formatted="false">Tipo</string>
     <string name="native_browse_kindAll" formatted="false">Todos</string>
     <string name="native_browse_kindMoe" formatted="false">Mistura de especialistas</string>
-    <string name="native_browse_files" formatted="false">Arquivos</string>
     <!-- Truffle Vault -->
     <string name="native_truffle_mascot" formatted="false">Boar Clássico</string>
     <string name="native_truffle_cosmo" formatted="false">Boar Cósmico</string>
@@ -265,9 +249,7 @@
     <string name="native_vault_title" formatted="false">Avatares do Boar</string>
     <string name="native_vault_intro" formatted="false">Você libera avatares usando o BOAR. Tudo é contado neste celular e nunca sai dele.</string>
     <string name="native_vault_card" formatted="false">{{n}} de {{total}} avatares liberados</string>
-    <string name="native_vault_open" formatted="false">Abrir Avatares do Boar →</string>
     <string name="native_vault_boar" formatted="false">Avatar do Boar</string>
-    <string name="native_vault_default" formatted="false">BOAR</string>
     <string name="native_vault_iconNote" formatted="false">Muda o Boar da conversa e do menu.</string>
     <string name="native_vault_iconNoteLauncher" formatted="false">Muda o Boar da conversa agora, e o ícone do app quando você sai do BOAR.</string>
     <string name="native_vault_equipped" formatted="false">Em uso</string>
@@ -275,7 +257,6 @@
     <string name="native_vault_unlockedOn" formatted="false">Liberado em {{date}}</string>
     <string name="native_vault_fresh" formatted="false">Desbloqueado: {{name}}</string>
     <string name="native_vault_themes" formatted="false">Temas</string>
-    <string name="native_vault_labClue" formatted="false">Liberado por um plugin</string>
     <string name="native_rule_ALWAYS" formatted="false">Óculos de visão noturna, para todos.</string>
     <string name="native_rule_FIRST_ANSWER" formatted="false">Faça sua primeira pergunta ao BOAR.</string>
     <string name="native_rule_FIRST_SOURCED" formatted="false">Receba uma resposta com uma fonte.</string>
@@ -326,7 +307,6 @@
     <string name="native_rule_AIRPLANE_STREAK_7" formatted="false">Vá fundo na mata: modo avião, 7 dias seguidos.</string>
     <string name="native_rule_ALL_OTHERS" formatted="false">O avatar lendário: libere todos os outros.</string>
     <string name="native_rule_AIRPLANE_DAYS_14" formatted="false">14 dias fora da rede, em qualquer ordem.</string>
-    <string name="native_vault_section" formatted="false">Boarverse</string>
     <string name="native_vault_experimental" formatted="false">Boarverse</string>
     <string name="native_vault_experimentalNote" formatted="false">Libere avatares do Boar enquanto usa o BOAR e use-os na conversa; alguns liberam novos temas.</string>
     <string name="native_browse_discoverTitle" formatted="false">Descobrir modelos GGUF</string>
@@ -355,8 +335,6 @@
     <string name="native_tweaks_groupSpeed" formatted="false">Velocidade</string>
     <string name="native_tweaks_groupMemory" formatted="false">Memória</string>
     <string name="native_tweaks_groupAnswers" formatted="false">Respostas</string>
-    <string name="native_tweaks_drawerStats" formatted="false">Memória e armazenamento no menu</string>
-    <string name="native_tweaks_drawerStatsNote" formatted="false">Barras no fim do menu: tudo o que o BOAR ocupa na memória (o app e qualquer motor de plugin, como o Big Boar) e o espaço dos modelos.</string>
     <string name="native_models_engineTag" formatted="false">motor {{engine}} · lê do armazenamento</string>
     <string name="native_models_placeOverUsb" formatted="false">Copie pelo USB (Plugins → {{engine}})</string>
     <string name="native_models_selectUseEngine" formatted="false">Selecionar e Usar · motor {{engine}}</string>
@@ -400,7 +378,6 @@
     <string name="native_chat_errorGeneric" formatted="false">Algo deu errado ao responder. Tente de novo.</string>
     <string name="native_chat_errorEmpty" formatted="false">O modelo parou sem escrever uma resposta.</string>
     <string name="native_chat_errorInterrupted" formatted="false">Interrompida: o BOAR foi fechado enquanto respondia.</string>
-    <string name="native_chat_askBoarInstead" formatted="false">Perguntar ao BOAR</string>
     <string name="native_chat_deepResearchPlaceholder" formatted="false">Pergunta para o Deep Research…</string>
     <string name="native_chat_importsPlaceholder" formatted="false">Pergunte sobre suas importações…</string>
     <string name="native_chat_roleDeepResearch" formatted="false">BOAR · 🔬 DEEP RESEARCH</string>
@@ -434,12 +411,8 @@
     <string name="native_settings_resetConfirmTitle" formatted="false">Redefinir todas as configurações?</string>
     <string name="native_settings_resetConfirmBody" formatted="false">As configurações voltam ao padrão e a configuração inicial abre de novo. Modelos, pacotes, conversas, PIN e idioma são mantidos.</string>
     <string name="native_settings_resetConfirmButton" formatted="false">Redefinir</string>
-    <string name="native_chat_foundBeforeStop" formatted="false">Encontradas antes de parar</string>
     <string name="native_chat_cutAtLimit" formatted="false">Parou no limite de {{limit}} tokens</string>
     <string name="native_chat_allowMore" formatted="false">Permitir {{limit}} e refazer</string>
-    <string name="native_chat_deepResearchOn" formatted="false">LIGADA · respostas mais profundas e lentas</string>
-    <string name="native_chat_deepResearchOff" formatted="false">DESLIGADA · respostas normais</string>
-    <string name="native_chat_deepResearchExplain" formatted="false">Divide sua pergunta em 2 ou 3 partes, pesquisa seu conhecimento para cada uma e escreve uma resposta com fontes. Mais profunda, porém mais lenta. Espere alguns minutos por resposta no celular.</string>
     <string name="native_personalitySettings_deepResearchNote" formatted="false">Divide sua pergunta em partes, pesquisa cada uma e escreve uma resposta. Mais lenta que uma resposta normal. Funciona com qualquer estilo.</string>
     <string name="native_chat_suggestions_b1" formatted="false">Darwin, Wallace e a descoberta da seleção natural</string>
     <string name="native_chat_suggestionTopics_b1" formatted="false">História da ciência</string>
@@ -493,7 +466,6 @@
     <string name="native_personalDocumentsManager_removeConfirmMessage" formatted="false">Isso exclui \"{{name}}\" e o texto guardado neste celular. Isso não pode ser desfeito.</string>
     <string name="native_voiceSettings_unavailableNote" formatted="false">Nenhum serviço de reconhecimento de voz neste celular, comum no GrapheneOS e em sistemas sem Google. Digitar funciona normalmente.</string>
     <string name="native_interfaceSettings_hapticFeedbackValue" formatted="false">Vibrar ao enviar uma pergunta e quando a resposta termina.</string>
-    <string name="native_modelBrowser_addedMessage" formatted="false">\"{{label}}\" foi adicionado à lista de modelos acima. Baixe-o por lá.</string>
     <string name="native_evaluation_stoppedEarly" formatted="false">Interrompido. Resultados parciais salvos.</string>
     <string name="native_flows_onboarding_currentItem" formatted="false">Item {{n}} de {{total}}: {{name}}</string>
     <string name="native_sourceFootnotes_localIndex" formatted="false">FONTE</string>
@@ -523,7 +495,6 @@
     <string name="native_download_errorServer" formatted="false">O servidor de download não respondeu. Tente mais tarde.</string>
     <string name="native_download_errorNetwork" formatted="false">Sem conexão com o servidor de download. Verifique a conexão e tente de novo.</string>
     <string name="native_download_errorGeneric" formatted="false">O download parou. Tente de novo.</string>
-    <string name="native_common_ok" formatted="false">OK</string>
     <string name="native_settings_freeMemory" formatted="false">Liberar memória quando eu sair do BOAR</string>
     <string name="native_settings_freeMemoryNote" formatted="false">Descarrega o modelo logo depois que você sai do BOAR. A próxima resposta começa alguns segundos depois.</string>
     <string name="native_tweaks_freeMemoryAfter" formatted="false">Liberar memória depois de</string>
@@ -532,15 +503,12 @@
     <string name="native_drawer_closeStillSaving" formatted="false">Ainda salvando a resposta. Tente de novo em instantes.</string>
     <string name="native_drawer_close" formatted="false">Fechar o BOAR</string>
     <string name="native_drawer_closeConfirm" formatted="false">Uma resposta ainda está sendo escrita. Fechar mesmo assim?</string>
-    <string name="native_drawer_deleteConfirm" formatted="false">Apagar este chat?</string>
-    <string name="native_drawer_deleteButton" formatted="false">Apagar</string>
     <string name="native_documents_passagesNote_one" formatted="false">{{count}} trecho. Este é o texto que o BOAR guardou do arquivo, e onde ele busca.</string>
     <string name="native_documents_passagesNote_other" formatted="false">{{count}} trechos. Este é o texto que o BOAR guardou do arquivo, e onde ele busca.</string>
     <string name="native_documents_passagesFailed" formatted="false">O BOAR não conseguiu ler o texto desta importação. Volte e abra de novo.</string>
     <string name="native_documents_noPassages" formatted="false">Nenhum texto guardado para esta importação.</string>
     <string name="native_documents_importedHint" formatted="false">Importado: \"{{name}}\". Para perguntar sobre os seus arquivos, mude o estilo de resposta para Minhas importações.</string>
     <string name="native_documents_askAboutThem" formatted="false">Perguntar sobre eles</string>
-    <string name="native_drawer_deleteConfirmMessage" formatted="false">\"{{title}}\" e as respostas dele somem. Não dá para desfazer.</string>
     <string name="native_settings_confirmChatDelete" formatted="false">Perguntar antes de apagar um chat</string>
     <string name="native_settings_confirmChatDeleteNote" formatted="false">Apagar uma conversa pelo menu pergunta antes. Desligado: um toque apaga.</string>
     <string name="native_drawer_closeButton" formatted="false">Fechar</string>
@@ -550,11 +518,7 @@
     <string name="native_modelSetupScreen_sections_knowledgeBase" formatted="false">Conhecimento</string>
     <string name="native_modelSetupScreen_sections_voice" formatted="false">Entrada por voz</string>
     <string name="native_modelSetupScreen_sections_recovery" formatted="false">Recomeçar</string>
-    <string name="native_modelSetupScreen_recovery_wizardTitle" formatted="false">Configuração inicial</string>
-    <string name="native_modelSetupScreen_recovery_wizardDesc" formatted="false">Rode a configuração inicial de novo para escolher outro modelo.</string>
     <string name="native_modelSetupScreen_recovery_wizardButton" formatted="false">Rodar a configuração de novo</string>
-    <string name="native_modelSetupScreen_recovery_dangerBadge" formatted="false">Apagar tudo</string>
-    <string name="native_modelSetupScreen_recovery_dangerDesc" formatted="false">Apaga tudo o que o BOAR guarda no celular: modelos e pacotes baixados, seus documentos, todas as conversas, suas configurações e o PIN. Não dá para desfazer.</string>
     <string name="native_modelSetupScreen_recovery_dangerButton" formatted="false">Apagar tudo</string>
     <string name="native_modelSetupScreen_dangerModal_title" formatted="false">Apagar tudo?</string>
     <string name="native_modelSetupScreen_dangerModal_subtitle" formatted="false">Acontece na hora e não dá para desfazer.</string>
@@ -563,7 +527,6 @@
     <string name="native_memorySettings_clearAllConfirmTitle" formatted="false">Limpar o histórico de conversas?</string>
     <string name="native_memorySettings_clearAllButton" formatted="false">Limpar</string>
     <string name="native_modelSetupScreen_sections_displayTheme" formatted="false">Exibição e tema</string>
-    <string name="native_voiceSettings_unavailable" formatted="false">Indisponível neste celular</string>
     <string name="native_personalities_detailed_description" formatted="false">Primeiro a resposta direta, depois os detalhes que as fontes sustentam.</string>
     <string name="native_tour_openBoar" formatted="false">Abrir o BOAR</string>
     <string name="native_tour_ready" formatted="false">O BOAR está pronto</string>
@@ -579,7 +542,6 @@
     <string name="native_models_compat_streamed" formatted="false">Maior que a RAM · o {{engine}} lê do armazenamento</string>
     <string name="native_download_errorGated" formatted="false">Este modelo exige conta no Hugging Face e licença aceita. O BOAR baixa sem conta.</string>
     <string name="native_browse_gated" formatted="false">Exige uma conta no Hugging Face: o BOAR não consegue baixar.</string>
-    <string name="native_vault_teaser" formatted="false">Continue usando o BOAR e você vai liberar avatares: cada um é um Boar para usar, e alguns liberam novos temas. Descobrir o que libera cada um faz parte da graça.</string>
     <string name="native_documents_moreFiles" formatted="false">+{{count}} outros</string>
     <string name="native_documents_unsupported" formatted="false">O BOAR não consegue ler {{name}}. Ele importa .txt, .md, .csv, .json e .pdf: salve em um desses formatos e importe de novo.</string>
     <string name="native_personal_notFound" formatted="false">Não encontrei isso nas suas importações.</string>
@@ -690,18 +652,11 @@
     <string name="native_a11y_mic" formatted="false">Entrada por voz</string>
     <string name="native_a11y_style" formatted="false">Estilo de resposta</string>
     <string name="native_a11y_send" formatted="false">Enviar</string>
-    <string name="native_a11y_deleteChat" formatted="false">Apagar conversa</string>
     <string name="native_a11y_backspace" formatted="false">Apagar dígito</string>
     <string name="native_a11y_done" formatted="false">Confirmar</string>
-    <string name="native_a11y_back" formatted="false">Voltar</string>
     <string name="native_settings_languageVoice" formatted="false">Idioma e voz</string>
-    <string name="native_voice_followsApp" formatted="false">A voz escuta no idioma do app. Um celular sem esse pacote de fala escuta no idioma dele.</string>
-    <string name="native_voice_followsPhone" formatted="false">A voz escuta no idioma de fala do seu celular.</string>
     <string name="native_sources_title" formatted="false">Fontes ({{count}})</string>
     <string name="native_sources_passages" formatted="false">{{count}} trechos</string>
-    <string name="native_tweaks_sourcesLayout" formatted="false">Posição das fontes</string>
-    <string name="native_tweaks_sourcesToday" formatted="false">Embaixo da resposta</string>
-    <string name="native_tweaks_sourcesAbove" formatted="false">Acima da resposta</string>
     <string name="native_staged_moreSources" formatted="false">+{{count}} fontes</string>
     <string name="native_staged_lessSources" formatted="false">Menos fontes ‹</string>
     <string name="native_about_plugins" formatted="false">{{count}} ligados</string>
@@ -735,7 +690,6 @@
     <string name="native_chat_mergeShort" formatted="false">Juntar</string>
     <string name="native_chat_removeQueued" formatted="false">Tirar da fila</string>
     <string name="native_chat_mergeQueue" formatted="false">Juntar numa só pergunta</string>
-    <string name="native_nav_chat" formatted="false">Conversa</string>
     <string name="native_drawer_searchChats" formatted="false">Buscar conversas</string>
     <string name="native_drawer_group_today" formatted="false">Hoje</string>
     <string name="native_drawer_group_yesterday" formatted="false">Ontem</string>
@@ -757,8 +711,6 @@
     <string name="native_docs_subtitle" formatted="false">Pacotes e arquivos que o BOAR consulta</string>
     <string name="native_tweaks_stagedQuotes" formatted="false">Citações em etapas</string>
     <string name="native_tweaks_stagedQuotesNote" formatted="false">Mostra as citações das fontes antes da resposta. Desligue se as respostas parecerem erradas no seu modelo.</string>
-    <string name="native_eval_preset_title" formatted="false">Predefinição</string>
-    <string name="native_eval_preset_byHand" formatted="false">À mão</string>
     <string name="native_eval_level_fast" formatted="false">Rápido</string>
     <string name="native_eval_level_medium" formatted="false">Médio</string>
     <string name="native_eval_level_complete" formatted="false">Completo</string>
@@ -767,8 +719,6 @@
     <string name="native_eval_level_complete_note" formatted="false">Sucinto e Detalhado nos dois modelos, e Pesquisa Profunda no tema de pesquisa.</string>
     <string name="native_eval_level_byHand_note" formatted="false">Os modelos que você marcar, no estilo padrão.</string>
     <string name="native_eval_topic_title" formatted="false">Tema</string>
-    <string name="native_eval_topic_draft" formatted="false">Rascunho: as regras ainda não contam.</string>
-    <string name="native_eval_planModels" formatted="false">Modelos: {{models}}</string>
     <string name="native_eval_expected" formatted="false">Previsto: cerca de {{time}} para {{answers}} respostas</string>
     <string name="native_eval_expected_untimed" formatted="false">mais {{count}} respostas de Pesquisa Profunda que ninguém cronometrou ainda</string>
     <string name="native_eval_wizard_plusDeep" formatted="false">+ Pesquisa Profunda (sem tempo medido ainda)</string>
@@ -786,11 +736,6 @@
     <string name="native_eval_scorecard_same" formatted="false">igual</string>
     <string name="native_eval_scorecard_model" formatted="false">primeira palavra {{first}} · resposta inteira {{whole}} · pico {{peak}}</string>
     <string name="native_eval_scorecard_note" formatted="false">Pontua só o que uma regra consegue checar: o texto exato de um plugin, idioma, cartões, fontes, números. O resto é para ler.</string>
-    <string name="native_eval_verdict_PASS" formatted="false">passou</string>
-    <string name="native_eval_verdict_FAIL" formatted="false">falhou</string>
-    <string name="native_eval_verdict_KNOWN" formatted="false">problema conhecido</string>
-    <string name="native_eval_verdict_SKIPPED" formatted="false">pulada</string>
-    <string name="native_eval_verdict_TO_READ" formatted="false">para ler</string>
     <string name="native_eval_card_badge_PASS" formatted="false">✓ Passou</string>
     <string name="native_eval_card_badge_FAIL" formatted="false">✗ Falhou</string>
     <string name="native_eval_card_badge_KNOWN" formatted="false">! Problema conhecido</string>
@@ -967,4 +912,9 @@
     <string name="native_chat_legalNote" formatted="false">Cita um texto de lei: não é aconselhamento jurídico, e pode estar desatualizado. Confirme na fonte oficial.</string>
     <string name="native_packs_more" formatted="false">mais</string>
     <string name="native_packs_less" formatted="false">menos</string>
+    <string name="native_tweaks_sourcesLayout" formatted="false">Posição das fontes</string>
+    <string name="native_tweaks_sourcesAbove" formatted="false">Acima da resposta</string>
+    <string name="native_tweaks_sourcesToday" formatted="false">Embaixo da resposta</string>
+    <string name="native_voice_followsApp" formatted="false">A voz escuta no idioma do app. Um celular sem esse pacote de fala escuta no idioma dele.</string>
+    <string name="native_voice_followsPhone" formatted="false">A voz escuta no idioma de fala do seu celular.</string>
 </resources>
