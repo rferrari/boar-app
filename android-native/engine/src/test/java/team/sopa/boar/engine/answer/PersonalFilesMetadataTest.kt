@@ -80,7 +80,7 @@ class PersonalFilesMetadataTest {
         assertEquals(listOf("festival-notes", "patagonia-trip-plan"), done.sources.map { it.docId.substringAfter("-doc").substringAfter("-") })
         assertTrue(done.sources.none(OwnFiles::isCard))
         val prompt = model.prompts.single()
-        assertTrue(prompt, prompt.contains("The user's Personal Files (2): festival-notes.txt; patagonia-trip-plan.md."))
+        assertTrue(prompt, prompt.contains("The user's imported files (2): festival-notes.txt; patagonia-trip-plan.md."))
         assertTrue(prompt, prompt.contains("third Saturday of May") && prompt.contains("Patagonia trip"))
     }
 
@@ -103,7 +103,7 @@ class PersonalFilesMetadataTest {
         val (_, r) = setUp()
         val (done, model) = ask(r, "Do I have a medical file?")
         assertFalse(done.notFound)
-        assertTrue(model.prompts.single().contains("The user's Personal Files (2):"))
+        assertTrue(model.prompts.single().contains("The user's imported files (2):"))
     }
 
     @Test fun `a question nothing in the files answers - the fixed line, and the model never runs`() {
