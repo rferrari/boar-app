@@ -88,7 +88,7 @@ object OwnFiles {
         if (names.isEmpty()) return null
         val shown = names.take(NOTE_MAX_FILES).joinToString("; ")
         val more = if (names.size > NOTE_MAX_FILES) "; and ${names.size - NOTE_MAX_FILES} more" else ""
-        return "The user's Personal Files (${names.size}): $shown$more."
+        return "The user's imported files (${names.size}): $shown$more."
     }
 
     private val HEADING = Regex("^#{1,3} +(.+)$")

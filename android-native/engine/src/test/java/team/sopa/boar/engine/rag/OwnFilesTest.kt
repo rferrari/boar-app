@@ -59,7 +59,7 @@ class OwnFilesTest {
 
     @Test fun `the prompt lists the files once each, up to twenty`() {
         assertNull(OwnFiles.note(emptyList()))
-        assertEquals("The user's Personal Files (2): a.txt; b.pdf.", OwnFiles.note(listOf(OwnFiles.File("1", "a.txt", 1), OwnFiles.File("2", "b.pdf", 1), OwnFiles.File("3", "a.txt", 1))))
+        assertEquals("The user's imported files (2): a.txt; b.pdf.", OwnFiles.note(listOf(OwnFiles.File("1", "a.txt", 1), OwnFiles.File("2", "b.pdf", 1), OwnFiles.File("3", "a.txt", 1))))
         val many = (1..25).map { OwnFiles.File("$it", "f$it.txt", 1) }
         assertTrue(OwnFiles.note(many)!!.endsWith("f20.txt; and 5 more."))
     }
@@ -68,10 +68,10 @@ class OwnFilesTest {
         val c = listOf(Chunk("x-c0", "x", "notes", "The festival is in May."))
         val without = RagPure.assembleChatMessages("When?", c, filesOnly = true)
         assertEquals(without, RagPure.assembleChatMessages("When?", c, filesOnly = true, filesNote = null))
-        val system = RagPure.assembleChatMessages("When?", c, filesOnly = true, filesNote = "The user's Personal Files (1): notes.txt.").first().content
-        assertTrue(system, system.contains("The user's Personal Files (1): notes.txt.\n\nContext:\n[1] notes"))
-        val plain = RagPure.assemblePrompt("When?", c, filesOnly = true, filesNote = "The user's Personal Files (1): notes.txt.")
-        assertTrue(plain, plain.contains("The user's Personal Files (1): notes.txt.\n\nContext:"))
+        val system = RagPure.assembleChatMessages("When?", c, filesOnly = true, filesNote = "The user's imported files (1): notes.txt.").first().content
+        assertTrue(system, system.contains("The user's imported files (1): notes.txt.\n\nContext:\n[1] notes"))
+        val plain = RagPure.assemblePrompt("When?", c, filesOnly = true, filesNote = "The user's imported files (1): notes.txt.")
+        assertTrue(plain, plain.contains("The user's imported files (1): notes.txt.\n\nContext:"))
     }
 
     // --- Cards ----------------------------------------------------------------------------------------------------
