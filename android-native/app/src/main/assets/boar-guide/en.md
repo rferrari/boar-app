@@ -66,7 +66,7 @@ Plugins are extra tools in the menu and under answers. Open Plugins in the menu:
 ## The plugins
 - Vitals: watch the phone work: heat, each core's clock, memory and the chip.
 - Calculator: exact answers to everyday calculations (battery, fuel, hiking, currency, water, temperature, durations), instantly. Plain sums and percentages still go to the model.
-- Facts: one fact about a country, city, mountain, river, landmark or award, from a Wikidata table. It starts off: switch it on in Plugins.
+- Facts: a Wikidata line on a country, city, mountain, river, landmark or award, a source BOAR cites. Starts off: switch it on in Plugins.
 - Cohazard: a fixed carbon monoxide safety answer for running fuel-burning devices indoors.
 - Distance: how far apart two cities are, and how long to walk, cycle or drive it, as an estimate.
 - Designer: draws an illustration from a few words, offline. It asks before downloading its drawing model (683 MB) the first time. Every drawing is square; Crop saves a wide or tall copy. A chat message that starts with "draw me…" is drawn by Designer.

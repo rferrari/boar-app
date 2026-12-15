@@ -202,7 +202,11 @@ class OwnFilePlaceTest {
         val src = java.io.File("../app/src/main/java/team/sopa/boar/app/BoarServices.kt").readText()
         assertTrue(src.contains("fun search("))
         val body = src.substringAfter("fun search(").substringBefore("// --- Memory pressure")
-        assertTrue(body, body.contains("retriever.retrieve(query, topK * 2, params = params, ownPlace = topK)"))
+        // StagedSearch asks for twice topK with the file place at topK; BoarServices passes both through.
+        assertTrue(body, body.contains("retriever.retrieve(query, k, params = params, ownPlace = own)"))
+        assertEquals(listOf(8 to 4), mutableListOf<Pair<Int, Int>>().also { asked ->
+            team.sopa.boar.engine.rag.StagedSearch.run("q", 4, false, listOf({ _, c, _ -> c })) { k, own -> asked += k to own; emptyList() }
+        })
     }
 
     // CodeRabbit: a caller keeps the first 4 of 8. The part already further down the 8, or a weaker part of its import

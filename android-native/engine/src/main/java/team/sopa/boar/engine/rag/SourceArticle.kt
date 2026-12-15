@@ -18,7 +18,12 @@ object SourceArticle {
      * title ("pack:<pack>:<title>"), else the knowledge base's parts of that document (the built-in library, Personal
      * Files). [title]: the source's title, shown when the store has none of its own.
      */
-    fun read(docId: String, title: String, kb: KnowledgeBase, packs: List<OpenPack>): Article? {
+    /** The table's dated source, as Facts writes it in every line. */
+    private val FACTS_SOURCE = Regex("""Wikidata \(CC0\), offline table as of \d{4}-\d{2}-\d{2}""")
+
+    fun read(docId: String, title: String, kb: KnowledgeBase, packs: List<OpenPack>, passage: String = ""): Article? {
+        // Facts' table line is not stored anywhere: the reader shows the line the answer read (adam, Dec 15).
+        if (docId == Facts.DOC_ID) return passage.takeIf { it.isNotBlank() }?.let { Article(title, it, FACTS_SOURCE.find(it)?.value ?: "Wikidata (CC0)", markdown = false) }
         PACK_ARTICLE.find(docId)?.let { m ->
             val pack = packs.filterIsInstance<OpenPack.Format2>().firstOrNull { it.id == m.groupValues[1] } ?: return null
             val a = runCatching { pack.pack.article(m.groupValues[2].toLong()) }.getOrNull() ?: return null

@@ -7,13 +7,13 @@
     <string name="native_labs_facts_example3" formatted="false">If you stood the Burj Khalifa on the deepest point of Lake Baikal, would its top stick out of the water?</string>
     <string name="native_labs_facts_exampleQ" formatted="false">What is the capital of Kenya?</string>
     <string name="native_labs_facts_exampleA" formatted="false">The capital of Kenya is Nairobi.\n\nSource: Wikidata (CC0), offline table as of 2026-10-06.</string>
-    <string name="native_labs_facts_summary" formatted="false">Responde com dados de uma tabela da Wikidata no celular. Hoje só em inglês.</string>
+    <string name="native_labs_facts_summary" formatted="false">Dá ao BOAR mais uma fonte: uma linha de uma tabela da Wikidata guardada no celular. O BOAR escreve a resposta e cita a linha. Hoje só em inglês.</string>
     <string name="native_labs_facts_places" formatted="false">Lugares</string>
     <string name="native_labs_facts_placesList" formatted="false">população, área, capital, moeda, línguas, continente, fronteiras</string>
     <string name="native_labs_facts_measures" formatted="false">Medidas</string>
     <string name="native_labs_facts_measuresList" formatted="false">altura, comprimento, profundidade; qual de dois lugares é maior, mais alto, mais longo ou tem mais gente</string>
     <string name="native_labs_facts_other" formatted="false">Outros</string>
     <string name="native_labs_facts_otherList" formatted="false">quando um monumento foi construído, tomadas e voltagem, onde um evento aconteceu, quem ganhou um prêmio num ano</string>
-    <string name="native_labs_facts_source" formatted="false">Toda resposta mostra a fonte e a data (Wikidata, outubro de 2026).</string>
-    <string name="native_labs_facts_how" formatted="false">• Responde com uma tabela da Wikidata guardada no celular, por enquanto só em inglês.\n• Dois fatos de uma vez, um resumo, um porquê ou como, um nome ambíguo (Georgia) ou uma conversa sobre saúde vão para o modelo.\n• Uma população antiga mostra o ano.\n• Toda resposta mostra a fonte e a data (Wikidata, outubro de 2026).\n• Dados offline do r4to (BOAR R&amp;D).</string>
+    <string name="native_labs_facts_source" formatted="false">A linha que o BOAR lê, com a fonte e a data (Wikidata, outubro de 2026). Toque na fonte abaixo da resposta para vê-la.</string>
+    <string name="native_labs_facts_how" formatted="false">• Numa pergunta sobre um dos lugares ou medidas acima, o BOAR recebe a linha da tabela como uma fonte numerada, ao lado das da biblioteca.\n• O BOAR escreve a resposta e cita a linha; ela nunca responde no lugar do BOAR.\n• Uma conversa sobre saúde, um segredo de carteira ou uma pergunta em outra língua não recebe linha.\n• Uma população antiga mostra o ano.\n• Dados offline do r4to (BOAR R&amp;D).</string>
 </resources>

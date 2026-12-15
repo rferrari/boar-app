@@ -12,8 +12,6 @@ import team.sopa.boar.engine.routing.LabTools
 import team.sopa.boar.labs.LabContext
 import team.sopa.boar.labs.LabPlugin
 import team.sopa.boar.labs.LabStatus
-import team.sopa.boar.plugins.AnswerTool
-import team.sopa.boar.plugins.ToolResult
 import team.sopa.boar.ui.t
 import team.sopa.boar.ui.theme.Boar
 
@@ -21,9 +19,8 @@ import team.sopa.boar.ui.theme.Boar
  * Boar Facts: the FACTS step of r4to's src/routing/answer.ts, around src/rag/facts.ts (PR #85, BOAR R&D, MIT;
  * engine/rag Facts). A question that names a place, landmark, event or award in the Wikidata table (res/raw, CC0) and
  * asks one property of it (population, area, capital, height, dates, plugs and voltage, a winner) gets the value with
- * its source line, or a computed verdict for two of them, and the model never runs. English only. answer.ts keeps it
- * off health and emergency messages with its detector; here QueryContext's health detector, over this and the earlier
- * user turns, stands in for it.
+ * its source line, or a computed verdict for two of them. Since Dec 15 that line is a source the model reads and cites,
+ * not an answer in its place. English only. Never on health or wallet-secret questions.
  */
 object FactsLab : LabPlugin {
     override val id = "facts"
@@ -36,17 +33,14 @@ object FactsLab : LabPlugin {
         LabContext.app?.resources?.openRawResource(R.raw.lab_facts_facts_v1)?.use { Facts(it.reader().readText()) }
     }
 
-    override val answerTool: AnswerTool = AnswerTool { query, history ->
-        LabTools.facts(table, query, history.filter { it.role == "user" }.map { it.text })?.let { ToolResult.Instant(it.tool, it.text) }
-    }
-
     /**
-     * A question naming two or more countries (and not answered at once above): the table's dated figures for them go to
-     * the model as one more numbered source, after the search's own (t9 0110 item 5). English names, as the table.
+     * The table's line for the question (one property of one entity, a comparison of two, or the figures of the
+     * countries it names) goes to the model as one more numbered source, after the search's own; the model answers and
+     * cites it (adam, Dec 15: Facts as a source, never an answer in the model's place). Health and wallet-secret
+     * questions get none.
      */
     override val searchStage: team.sopa.boar.plugins.SearchStage = team.sopa.boar.plugins.SearchStage { query, chunks, topK ->
-        val extra = table?.countryContext(query)
-        if (extra == null) chunks.take(topK) else chunks.take(topK) + extra
+        chunks.take(topK) + listOfNotNull(LabTools.factsSource(table, query))
     }
 
     @Composable

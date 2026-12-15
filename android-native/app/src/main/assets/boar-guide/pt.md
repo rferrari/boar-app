@@ -66,7 +66,7 @@ Os Plugins são ferramentas extras no menu e nas respostas. Abra Plugins no menu
 ## Os plugins
 - Vitals: veja o celular trabalhar: calor, o clock de cada núcleo, a memória e o chip.
 - Calculadora: respostas exatas para contas do dia a dia (bateria, consumo, trilha, câmbio, água, temperatura, duração), na hora. Contas simples e porcentagens ainda vão para o modelo.
-- Fatos: um dado sobre um país, cidade, montanha, rio, monumento ou prêmio, de uma tabela da Wikidata. Começa desligado: ligue em Plugins.
+- Fatos: uma linha da Wikidata sobre país, cidade, montanha, rio, monumento ou prêmio, fonte que o BOAR cita. Começa desligado.
 - Cohazard: uma resposta fixa de segurança sobre monóxido de carbono ao usar aparelhos a combustível em lugar fechado.
 - Distância: a distância entre duas cidades, e quanto tempo a pé, de bicicleta ou de carro, como estimativa.
 - Designer: desenha uma ilustração a partir de poucas palavras, offline. Pergunta antes de baixar o modelo de desenho (683 MB) na primeira vez. Todo desenho é quadrado; Recortar salva uma cópia larga ou alta. Uma mensagem que começa com "desenhe…" é desenhada pelo Designer.
