@@ -23,6 +23,9 @@ class ImportNamesTest {
     @Test fun `the same file name again gets the next number, whatever the case`() {
         assertEquals("trip.pdf (2)", ImportNames.unique("trip.pdf", listOf("Trip.PDF")))
         assertEquals("trip.pdf (4)", ImportNames.unique("trip.pdf", listOf("trip.pdf", "trip.pdf (2)", "TRIP.pdf (3)")))
+        // CodeRabbit on PR 195: spaces around a name don't make it a different one.
+        assertEquals("trip.pdf (2)", ImportNames.unique(" trip.pdf ", listOf("trip.pdf")))
+        assertEquals("trip.pdf (3)", ImportNames.unique("trip.pdf", listOf(" trip.pdf", "trip.pdf (2) ")))
     }
 
     @Test fun `the view model imports each file as its own import, named after the file`() {
@@ -112,5 +115,18 @@ class ImportNamesTest {
         kb.insertChunk(Chunk("c1-doc0-a" + OwnFiles.CARD_SUFFIX, "c1-doc0-a", "a", "card", collectionId = "c1"), floatArrayOf(1f))
         assertEquals(2L, kb.collections().single().passages)
         assertEquals(kb.collectionPassages("c1").size.toLong(), kb.collections().single().passages)
+    }
+
+    // CodeRabbit on PR 195: with no switch, the "not found" hint points to importing, and the guide's sources paragraph
+    // says a card opens the reader (the "Read the whole article" control is gone).
+    @Test fun `the not-found hint and the guide match imports without a switch`() {
+        for (f in listOf("values/strings_native.xml", "values-pt/strings_native.xml")) {
+            val hint = File("$main/res/$f").readLines().single { "native_personal_notFoundHint" in it }
+            assertFalse(f, hint.contains("switched on") || hint.contains("ligada") || hint.contains("collection") || hint.contains("coleção"))
+        }
+        for (g in listOf("en", "pt")) {
+            val guide = File("$main/assets/boar-guide/$g.md").readText()
+            assertFalse(g, guide.contains("Read the whole article") || guide.contains("Ler o artigo inteiro"))
+        }
     }
 }

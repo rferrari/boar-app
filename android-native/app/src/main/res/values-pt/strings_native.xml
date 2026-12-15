@@ -582,7 +582,7 @@
     <string name="native_documents_moreFiles" formatted="false">+{{count}} outros</string>
     <string name="native_documents_unsupported" formatted="false">O BOAR não consegue ler {{name}}: ele importa .txt, .md, .csv, .json e .pdf. Salve a página em um desses formatos (o navegador salva como PDF) e importe de novo.</string>
     <string name="native_personal_notFound" formatted="false">Não encontrei isso nas suas importações.</string>
-    <string name="native_personal_notFoundHint" formatted="false">Confira se a coleção está ligada em Conhecimento → Minhas importações.</string>
+    <string name="native_personal_notFoundHint" formatted="false">Importe seus arquivos em Conhecimento → Minhas importações.</string>
     <string name="native_personal_notFoundAskHint" formatted="false">Tente perguntar sobre algo que seus arquivos dizem, com as palavras deles, ou peça um resumo dos seus arquivos.</string>
     <string name="native_documents_personalTitle" formatted="false">Minhas importações</string>
     <string name="native_documents_personalNote" formatted="false">Pergunte sobre eles com o estilo Minhas importações.</string>

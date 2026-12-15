@@ -123,7 +123,7 @@ fun DocumentsScreen(state: DocumentsState, vm: DocumentsViewModel, focus: String
                                 style = Boar.type["mono.xs"], color = c.textDim)
                             // An import made before Dec 14 can hold several files: up to three (DocumentImport joins them with ", "), then how
                             // many more. An import named after its one file shows the name once.
-                            col.sourceFilename?.split(", ")?.filter { it.isNotBlank() && it != col.name }?.let { names ->
+                            col.sourceFilename?.split(", ")?.filter { it.isNotBlank() && it.trim() != col.name.trim() }?.let { names ->
                                 names.take(3).forEach { Text(it, style = Boar.type.micro, color = c.textDim, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
                                 if (names.size > 3) Text(t("native.documents.moreFiles", "count" to names.size - 3), style = Boar.type.micro, color = c.textDim)
                             }

@@ -38,7 +38,7 @@ internal fun ImportPassages(col: KnowledgeBase.Collection, vm: DocumentsViewMode
     // null while it loads; a failed read is not an empty import (CodeRabbit on PR 195).
     val passages by produceState<Result<List<CollectionDoc>>?>(null, col.id) { value = runCatching { vm.passages(col.id) } }
     Column(Modifier.fillMaxSize().background(c.bgTerminal).statusBarsPadding().navigationBarsPadding()) {
-        team.sopa.boar.ui.PageHeader(col.name, onBack, subtitle = col.sourceFilename?.takeIf { it != col.name })
+        team.sopa.boar.ui.PageHeader(col.name, onBack, subtitle = col.sourceFilename?.takeIf { it.trim() != col.name.trim() })
         val read = passages ?: return@Column
         val list = read.getOrNull() ?: run {
             Text(t("native.documents.passagesFailed"), style = Boar.type.subtext, color = c.crimson400, modifier = Modifier.padding(12.dp))
