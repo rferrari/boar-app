@@ -51,7 +51,7 @@ class ImportNamesTest {
     @Test fun `an import named after its one file doesn't show the file name twice`() {
         assertTrue(screen.contains("for (col in state.collections)") && screen.contains("removing?.let"))
         val row = screen.substringAfter("for (col in state.collections)").substringBefore("removing?.let")
-        assertTrue(row, row.contains("filter { it.isNotBlank() && it != col.name }"))
+        assertTrue(row, row.contains("filter { it.isNotBlank() && it.trim() != col.name.trim() }"))
     }
 
     // CodeRabbit on PR 195: between an import's end and the list's refresh, its name was free again.
