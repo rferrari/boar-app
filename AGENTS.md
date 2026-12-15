@@ -108,15 +108,15 @@ cd boar-app
 git submodule update --init          # only if you cloned without --recursive
 cd android-native
 ./gradlew assembleRelease -Pboar.experimentalFeatures=true
-# -> app/build/outputs/apk/release/boar-2.2.0-<commits>-g<commit>.apk (boar-2.2.0.apk at the tag)
+# -> app/build/outputs/apk/release/boar-2.3.0-<commits>-g<commit>.apk (boar-2.3.0.apk at the tag)
 adb install -r app/build/outputs/apk/release/boar-*.apk
 ./gradlew --stop                     # don't leave the Gradle daemon running
 ```
 
-Without `-Pboar.versionName` git names the build from the last release tag: `2.2.0` exactly at `v2.2.0`,
-`2.2.0-14-ga85125c` 14 commits after it (`2.2.0-dev` without git or tags), so a build from source never claims to be a
+Without `-Pboar.versionName` git names the build from the last release tag: `2.3.0` exactly at `v2.3.0`,
+`2.3.0-14-ga85125c` 14 commits after it (`2.3.0-dev` without git or tags), so a build from source never claims to be a
 release. The release APK is named after the version (`boar-<versionName>.apk`). The 2.0.0 releases are built with `-Pboar.experimentalFeatures=true` (Boar Labs
-included); 2.0.0-rc1 has `versionCode` 4, 2.0.0-rc2 has 5, 2.0.0 has 8, 2.1.0 has 9, 2.2.0 has 10. About
+included); 2.0.0-rc1 has `versionCode` 4, 2.0.0-rc2 has 5, 2.0.0 has 8, 2.1.0 has 9, 2.2.0 has 10, 2.3.0 has 11. About
 shows the version, the git commit and the build date.
 
 Other build types:

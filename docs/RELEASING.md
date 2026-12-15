@@ -30,9 +30,9 @@ models.
 
 1. **Version.** `versionCode` in `android-native/app/build.gradle.kts` must be higher than
    the last published release, or the APK won't install over it (2.0.0-rc1 is
-   `versionCode` 4, 2.0.0-rc2 is 5, 2.0.0 is 8, 2.1.0 is 9, 2.2.0 is 10). The release is built before
-   its tag exists, so the build command names it (`-Pboar.versionName=2.2.0`, step 3); without it git names the build
-   after the last tag (`2.2.0-14-ga85125c`). The release APK is named after it (`boar-2.2.0.apk`).
+   `versionCode` 4, 2.0.0-rc2 is 5, 2.0.0 is 8, 2.1.0 is 9, 2.2.0 is 10, 2.3.0 is 11). The release is built before
+   its tag exists, so the build command names it (`-Pboar.versionName=2.3.0`, step 3); without it git names the build
+   after the last tag (`2.3.0-14-ga85125c`). The release APK is named after it (`boar-2.3.0.apk`).
 
 2. **Review the prompts and the guide** (adam, 30 Nov; Caldo BOAR-116 logs each review). Before the build, read
    these against what this release changed (new or renamed features and settings, removed screens, new plugins):
@@ -48,7 +48,7 @@ models.
 
    ```bash
    cd android-native
-   ./gradlew assembleRelease -Pboar.experimentalFeatures=true -Pboar.versionName=2.2.0
+   ./gradlew assembleRelease -Pboar.experimentalFeatures=true -Pboar.versionName=2.3.0
    ./gradlew --stop
    ```
 
@@ -56,7 +56,7 @@ models.
    `7cf514f9ab8253cbd78eb7d112d66fd05c2ad27e6fc987bf8f3276a7eedf1f01`:
 
    ```bash
-   apksigner verify --print-certs app/build/outputs/apk/release/boar-2.2.0.apk
+   apksigner verify --print-certs app/build/outputs/apk/release/boar-2.3.0.apk
    ```
 
    `scripts/check-release-apk.sh <apk>` checks the same signer, the application id
@@ -66,8 +66,8 @@ models.
    `SHA256SUMS` beside it (the README tells users to check `sha256sum -c SHA256SUMS`):
 
    ```bash
-   mkdir -p ../dist && cp app/build/outputs/apk/release/boar-2.2.0.apk ../dist/
-   (cd ../dist && sha256sum boar-2.2.0.apk > SHA256SUMS)
+   mkdir -p ../dist && cp app/build/outputs/apk/release/boar-2.3.0.apk ../dist/
+   (cd ../dist && sha256sum boar-2.3.0.apk > SHA256SUMS)
    ```
 
 6. **Install it on a phone over the previous release** (no uninstall; for 2.2, the first
@@ -80,12 +80,12 @@ models.
    them and add their hashes to `SHA256SUMS`:
 
    ```bash
-   BOAR_VERSION_NAME=2.2.0 scripts/build-offline-apk.sh release
-   BOAR_VERSION_NAME=2.2.0 BOAR_OFFLINE_MODEL=qwen3-4b-instruct-2507-q4km scripts/build-offline-apk.sh release
+   BOAR_VERSION_NAME=2.3.0 scripts/build-offline-apk.sh release
+   BOAR_VERSION_NAME=2.3.0 BOAR_OFFLINE_MODEL=qwen3-4b-instruct-2507-q4km scripts/build-offline-apk.sh release
    # -> build/boar-offline.apk, build/boar-offline-qwen3-4b-instruct-2507-q4km.apk
-   cp build/boar-offline.apk boar-v2.2.0-offline-arm64.apk
-   cp build/boar-offline-qwen3-4b-instruct-2507-q4km.apk boar-v2.2.0-offline-qwen3-4b-arm64.apk
-   sha256sum boar-v2.2.0-offline-arm64.apk boar-v2.2.0-offline-qwen3-4b-arm64.apk >> dist/SHA256SUMS
+   cp build/boar-offline.apk boar-v2.3.0-offline-arm64.apk
+   cp build/boar-offline-qwen3-4b-instruct-2507-q4km.apk boar-v2.3.0-offline-qwen3-4b-arm64.apk
+   sha256sum boar-v2.3.0-offline-arm64.apk boar-v2.3.0-offline-qwen3-4b-arm64.apk >> dist/SHA256SUMS
    ```
 
    Check each with `scripts/check-release-apk.sh` (its default mode: the offline APK is
@@ -100,17 +100,17 @@ models.
 7. **Tag and publish.**
 
    ```bash
-   git tag v2.2.0 <commit>
-   git push origin v2.2.0
-   gh release create v2.2.0 --title "BOAR 2.2.0" dist/boar-2.2.0.apk dist/SHA256SUMS
+   git tag v2.3.0 <commit>
+   git push origin v2.3.0
+   gh release create v2.3.0 --title "BOAR 2.3.0" dist/boar-2.3.0.apk dist/SHA256SUMS
    ```
 
    With offline APKs, also attach the 1.7B one to the release and upload both to Hugging Face:
 
    ```bash
-   gh release upload v2.2.0 boar-v2.2.0-offline-arm64.apk dist/SHA256SUMS --clobber
-   hf upload BOAR-App/boar-offline boar-v2.2.0-offline-arm64.apk
-   hf upload BOAR-App/boar-offline boar-v2.2.0-offline-qwen3-4b-arm64.apk
+   gh release upload v2.3.0 boar-v2.3.0-offline-arm64.apk dist/SHA256SUMS --clobber
+   hf upload BOAR-App/boar-offline boar-v2.3.0-offline-arm64.apk
+   hf upload BOAR-App/boar-offline boar-v2.3.0-offline-qwen3-4b-arm64.apk
    hf upload BOAR-App/boar-offline dist/SHA256SUMS
    ```
 
