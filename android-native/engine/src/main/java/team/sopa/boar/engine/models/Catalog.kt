@@ -115,6 +115,13 @@ data class CatalogAsset(
      * Set in catalog.json for every corpus entry, never read from the id; null for models.
      */
     val language: String? = null,
+    /**
+     * A Wikipedia pack's series ("wiki-en", "wiki-pt"; adam, Dec 12): nested sizes of one Wikipedia, each holding the
+     * smaller ones ([PackSeries]). Null for every other pack and for models.
+     */
+    val series: String? = null,
+    /** The pack's size in its [series], 1 the smallest (wiki-en: Essential 1, 500k 2, 1M 3, 2M 4). Null without a series. */
+    val rank: Int? = null,
 ) {
     /**
      * Short UI name ("Qwen3 4B"), falling back to the technical label (manifest.ts displayNameOf); a model added from

@@ -51,8 +51,10 @@ class CatalogTest {
     }
 
     @Test fun `Phi-3_5-mini is no longer suggested, and nothing setup needs is hidden`() {
-        assertEquals(listOf("phi-3.5-mini-instruct-q4km"), catalog.models.filter { it.hidden }.map { it.id })
+        // The two Basic packs too (adam, Dec 12): out of setup and the list, still listed and searched where installed.
+        assertEquals(listOf("phi-3.5-mini-instruct-q4km", "wiki-essential-en-5500c-r2", "wiki-essential-pt-6000c-r2"), catalog.models.filter { it.hidden }.map { it.id })
         (catalog.requiredModels + catalog.answerModels).forEach { assertTrue(it.id, !it.hidden) }
+        catalog.tiers.flatMap { it.corpusPackIds + it.corpusPackIdsByLanguage.values.flatten() }.forEach { assertTrue(it, !catalog.byId(it)!!.hidden) }
     }
 
     @Test fun `Ling-3_0-tiny is in the catalog for 12 GB phones, pinned, and never the recommended model`() {
