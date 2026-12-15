@@ -2,7 +2,7 @@
 <!-- Texts of the native app's own screens (not in the Expo app's locales), written by hand. Keys: native.* -->
 <resources>
     <string name="native_tweaks_title" formatted="false">Advanced tweaks</string>
-    <string name="native_tweaks_intro" formatted="false">Every engine setting, for people who want to try them. Auto is what we measured best on real phones; anything you set here wins. A value your phone can\'t run is adjusted, never fatal.</string>
+    <string name="native_tweaks_intro" formatted="false">Engine settings, for people who want to try them. Auto is what we measured best on real phones; your values win.</string>
     <string name="native_tweaks_auto" formatted="false">Auto</string>
     <string name="native_tweaks_autoValue" formatted="false">Auto ({{value}})</string>
     <string name="native_tweaks_resetAll" formatted="false">Reset all to Auto</string>
@@ -33,7 +33,7 @@
     <string name="native_tweaks_loadRead" formatted="false">Read into memory</string>
     <string name="native_tweaks_moe" formatted="false">Stream MoE experts</string>
     <string name="native_tweaks_timeout" formatted="false">Time limit per generation</string>
-    <string name="native_tweaks_timeoutNote" formatted="false">Auto grows with the max output tokens, so long answers and Deep Research aren\'t cut short. A generation that hits the limit keeps what it wrote.</string>
+    <string name="native_tweaks_timeoutNote" formatted="false">Auto grows with the max output tokens, so long answers aren\'t cut short. An answer that hits the limit keeps what it wrote.</string>
     <string name="native_tweaks_noLimit" formatted="false">No limit</string>
     <string name="native_tweaks_minutes" formatted="false">{{n}} min</string>
     <string name="native_tweaks_seconds" formatted="false">{{n}} s</string>
@@ -100,7 +100,7 @@
     <string name="native_about_section_phone" formatted="false">This phone</string>
     <string name="native_about_measure_evalNote" formatted="false">Model Catalog, Models Evaluation.</string>
     <string name="native_about_measure_budget" formatted="false">Checked before it loads</string>
-    <string name="native_about_measure_budgetNote" formatted="false">BOAR checks each model against your phone\'s memory. Downloads stay within a 50 GB storage budget; in Pro you can change it in the plugin settings.</string>
+    <string name="native_about_measure_budgetNote" formatted="false">BOAR checks each model against your phone\'s memory. Downloads stay within 50 GB; you can change that in Settings → Plugins.</string>
     <string name="native_about_sourceTitle" formatted="false">Source code</string>
     <string name="native_about_sourceNote" formatted="false">Open source, MIT.</string>
     <string name="native_about_bio" formatted="false">Offline AI research on your phone. Answers with sources, no signal needed.</string>
@@ -126,8 +126,8 @@
     <string name="native_eval_score_note" formatted="false">Speed 60 %, reliability 25 %, sources found 15 %, measured on this phone. It doesn\'t say whether the answers are right.</string>
     <string name="native_eval_keepScreenOn" formatted="false">Keep the screen on and the app open while it runs. The chat\'s model is unloaded first so the two don\'t share memory.</string>
     <string name="native_chat_loadCrashed" formatted="false">{{crashed}} closed the app while loading, probably for lack of memory. BOAR is answering with {{fallback}} for now.</string>
-    <string name="native_chat_loadCrashedNoFallback" formatted="false">{{crashed}} closed the app while loading, probably for lack of memory. Try again: if it closes again, BOAR loads it with less memory next time. Or pick a smaller model in the Model Catalog.</string>
-    <string name="native_chat_loadCrashedOnly" formatted="false">{{model}} couldn\'t load last time: not enough memory on this phone. Download a smaller model, such as Qwen2.5 1.5B (about 1 GB).</string>
+    <string name="native_chat_loadCrashedNoFallback" formatted="false">{{crashed}} closed the app while loading, probably out of memory. Try again, or pick a smaller model in the Model Catalog.</string>
+    <string name="native_chat_loadCrashedOnly" formatted="false">{{model}} didn\'t load last time: not enough memory. Download a smaller model, such as Qwen2.5 1.5B (about 1 GB).</string>
     <string name="native_chat_retry" formatted="false">Try again</string>
     <string name="native_chat_mayNotFit" formatted="false">{{model}} may not fit in this phone\'s memory.</string>
     <string name="native_chat_mayNotFitOnly" formatted="false">{{model}} may not fit in this phone\'s memory. A smaller model, such as Qwen2.5 1.5B (about 1 GB), fits better.</string>
@@ -136,14 +136,14 @@
     <string name="native_tweaks_thinking" formatted="false">Thinking before answering</string>
     <string name="native_tweaks_thinkingNote" formatted="false">Lets a thinking model reason first. Auto: off, so the answer\'s token budget isn\'t spent on reasoning.</string>
     <string name="native_tweaks_repack" formatted="false">Repacked weights</string>
-    <string name="native_tweaks_repackNote" formatted="false">Auto: on (prompts read about 2x faster on our test phone, Oct 2026). If a model closes the app twice while loading, the next Try again keeps its weights mapped from storage.</string>
+    <string name="native_tweaks_repackNote" formatted="false">Auto: on (prompts read about 2x quicker on our test phone, Oct 2026). After a model closes the app twice while loading, Try again loads it without this.</string>
     <string name="native_pin_enterTitle" formatted="false">Enter your PIN</string>
     <string name="native_pin_enterSubtitle" formatted="false">Your chats are sealed with it.</string>
     <string name="native_pin_wrong" formatted="false">Wrong PIN.</string>
     <string name="native_pin_wait" formatted="false">Too many tries. Wait {{seconds}} s.</string>
     <string name="native_pin_forgot" formatted="false">Forgot the PIN?</string>
     <string name="native_pin_forgotTitle" formatted="false">Erase your chats and imports?</string>
-    <string name="native_pin_forgotBody" formatted="false">Without the PIN, your chats can\'t be opened, not even by us. Erasing them removes My imports and the PIN too. Models and knowledge packs stay.</string>
+    <string name="native_pin_forgotBody" formatted="false">Without the PIN, your chats can\'t be opened, not even by us. Erasing removes chats, My imports and the PIN. Models and packs stay.</string>
     <string name="native_pin_forgotConfirm" formatted="false">Erase chats and files</string>
     <string name="native_pin_forgotCountdown" formatted="false">Closes in {{seconds}} s</string>
     <string name="native_pin_forgotFailed" formatted="false">Couldn\'t erase everything. Your PIN stays on: try again.</string>
@@ -154,7 +154,7 @@
     <string name="native_pin_saveFailed" formatted="false">Couldn\'t change the PIN. Try again.</string>
     <string name="native_pin_mismatch" formatted="false">The PINs didn\'t match. Choose it again.</string>
     <string name="native_pin_offerTitle" formatted="false">Lock BOAR with a PIN?</string>
-    <string name="native_pin_offerBody" formatted="false">With a PIN, your chats are stored sealed: someone with your phone or its files over USB can\'t read them. You can set it or remove it later in Settings.</string>
+    <string name="native_pin_offerBody" formatted="false">With a PIN, your chats are stored sealed: someone with your phone or its files can\'t read them. Set or remove it later in Settings.</string>
     <string name="native_pin_offerSet" formatted="false">Set a PIN</string>
     <string name="native_pin_offerSkip" formatted="false">Not now</string>
     <string name="native_settings_security" formatted="false">PIN lock</string>
@@ -331,17 +331,17 @@
     <string name="native_vault_experimentalNote" formatted="false">Unlock boar avatars as you use BOAR and wear them in the chat; some unlock new themes.</string>
     <string name="native_browse_discoverTitle" formatted="false">Discover GGUF models</string>
     <string name="native_debugLog_title" formatted="false">Debug log</string>
-    <string name="native_debugLog_note" formatted="false">Keeps a file on this phone of how BOAR uses it: memory, battery, temperature, CPU speed, model loads, answer speed, downloads and crashes. Never what you ask or what BOAR answers. Nothing is sent: save the file and share it yourself. Uses a little battery.</string>
+    <string name="native_debugLog_note" formatted="false">Logs memory, battery, temperature, speed, downloads and crashes to a file on this phone. Never your questions or answers. Nothing is sent: you share the file yourself.</string>
     <string name="native_debugLog_size" formatted="false">Log: {{size}} (up to 4 MB, the oldest part is dropped)</string>
     <string name="native_debugLog_save" formatted="false">Save log…</string>
     <string name="native_debugLog_clear" formatted="false">Clear log</string>
     <string name="native_debugLog_saved" formatted="false">Log saved</string>
     <string name="native_debugLog_saveFailed" formatted="false">Couldn\'t save the log</string>
     <string name="native_tweaks_technicalDetails" formatted="false">Show technical details</string>
-    <string name="native_tweaks_technicalDetailsNote" formatted="false">Under each answer, tap the time and speed for the details (time to the first word, context, model); live speed in the header while BOAR answers; memory and storage at the bottom of the menu; This phone in Settings.</string>
+    <string name="native_tweaks_technicalDetailsNote" formatted="false">Shows: details under each answer (tap the time and speed), live speed in the header, memory and storage in the menu, This phone in Settings.</string>
     <string name="native_tweaks_presets" formatted="false">Preset</string>
     <string name="native_tweaks_preset_run" formatted="false">Fastest</string>
-    <string name="native_tweaks_preset_runNote" formatted="false">Fastest answers: the fast cores only, prompts read in bigger batches (the first word about twice as soon in our tests), no time limit. More heat and battery.</string>
+    <string name="native_tweaks_preset_runNote" formatted="false">Quickest answers: performance cores only, bigger prompt batches, no time limit. More heat and battery.</string>
     <string name="native_tweaks_preset_path" formatted="false">Balanced (Auto)</string>
     <string name="native_tweaks_preset_pathNote" formatted="false">Auto: what we measured best on real phones. Balanced.</string>
     <string name="native_tweaks_preset_forage" formatted="false">Battery saver</string>
@@ -428,10 +428,10 @@
     <!-- The native default is Detailed: no "Default for mobile" here (the Expo app's default is Succinct). -->
     <string name="native_personalities_succinct_description" formatted="false">Fastest. 2 or 3 short sentences, no preamble.</string>
     <string name="native_settings_resetTitle" formatted="false">Reset settings</string>
-    <string name="native_settings_resetDesc" formatted="false">Theme, answer style, Deep Research, the engine setup and display options back to their defaults. Your models, chats, PIN and language stay.</string>
+    <string name="native_settings_resetDesc" formatted="false">Theme, answer style, Deep Research, engine and display options return to defaults. Models, chats, PIN and language stay.</string>
     <string name="native_settings_resetButton" formatted="false">Reset settings</string>
     <string name="native_settings_resetConfirmTitle" formatted="false">Reset all settings?</string>
-    <string name="native_settings_resetConfirmBody" formatted="false">Settings go back to their defaults and setup opens again. Downloaded models and packs, your chats, your PIN and your language are kept.</string>
+    <string name="native_settings_resetConfirmBody" formatted="false">Settings return to defaults and setup opens again. Models, packs, chats, PIN and language are kept.</string>
     <string name="native_settings_resetConfirmButton" formatted="false">Reset</string>
     <string name="native_chat_foundBeforeStop" formatted="false">Found before stopping</string>
     <string name="native_chat_cutAtLimit" formatted="false">Stopped at the {{limit}}-token limit</string>
@@ -439,7 +439,7 @@
     <string name="native_chat_deepResearchOn" formatted="false">ON · deeper, slower answers</string>
     <string name="native_chat_deepResearchOff" formatted="false">OFF · normal answers</string>
     <string name="native_chat_deepResearchExplain" formatted="false">Splits your question into 2 or 3 parts, searches your knowledge for each, then writes one answer with sources. Deeper, but slower. Expect a few minutes per answer on a phone.</string>
-    <string name="native_personalitySettings_deepResearchNote" formatted="false">Breaks your question into smaller questions, researches each one, then writes one answer. It runs several steps on the same model, so it is slower than a normal reply. It works with any style, which sets the tone. Deep Research with Succinct still gives a short answer.</string>
+    <string name="native_personalitySettings_deepResearchNote" formatted="false">Splits your question into parts, researches each, then writes one answer. Slower than a normal reply. Works with any style.</string>
     <string name="native_chat_suggestions_b1" formatted="false">Darwin, Wallace and the discovery of natural selection</string>
     <string name="native_chat_suggestionTopics_b1" formatted="false">History of science</string>
     <string name="native_chat_suggestions_b2" formatted="false">How vaccines train the immune system, from smallpox to mRNA</string>
@@ -483,14 +483,14 @@
     <string name="native_chat_suggestions_b21" formatted="false">Dengue fever: symptoms, how it spreads, and why a second infection is riskier</string>
     <string name="native_chat_suggestionTopics_b21" formatted="false">Health</string>
     <string name="native_tweaks_moeWhenNeeded" formatted="false">When it doesn\'t fit</string>
-    <string name="native_tweaks_runWarning" formatted="false">Fastest answers. The phone gets warmer and uses more battery, and answers have no time limit (use Stop). Best while charging.</string>
+    <string name="native_tweaks_runWarning" formatted="false">Quickest answers. More heat and battery, and no time limit (use Stop). Best while charging.</string>
     <string name="native_tweaks_runWarningLowRam" formatted="false">This phone has less than 8 GB of RAM: large models may run out of memory.</string>
     <string name="native_tweaks_runWarningGo" formatted="false">Run</string>
     <string name="native_tweaks_runWarningKeepPath" formatted="false">Keep Balanced</string>
     <string name="native_personalitySettings_maxOutputTokensNote" formatted="false">Caps how long a single answer can be. Lower is faster and easier on the battery.</string>
-    <string name="native_personalDocumentsManager_hint" formatted="false">Import your own .txt, .md, .csv, .json or .pdf notes. They are indexed on this device only and never uploaded. PDFs need selectable text: scanned or image-only pages can\'t be read (there\'s no OCR), and password-protected PDFs aren\'t supported.</string>
+    <string name="native_personalDocumentsManager_hint" formatted="false">Import .txt, .md, .csv, .json or .pdf. Files stay on this phone. PDFs need selectable text and no password.</string>
     <string name="native_personalDocumentsManager_removeConfirmMessage" formatted="false">This deletes \"{{name}}\" and its text from this phone. This can\'t be undone.</string>
-    <string name="native_voiceSettings_unavailableNote" formatted="false">No speech recognition service was found on this phone. This is common on GrapheneOS and other builds without Google. Typing works as usual.</string>
+    <string name="native_voiceSettings_unavailableNote" formatted="false">No speech recognition service on this phone, common on GrapheneOS and builds without Google. Typing works as usual.</string>
     <string name="native_interfaceSettings_hapticFeedbackValue" formatted="false">Vibrate when you send a question and when its answer finishes.</string>
     <string name="native_modelBrowser_addedMessage" formatted="false">\"{{label}}\" was added to the model list above. Download it from there.</string>
     <string name="native_evaluation_stoppedEarly" formatted="false">Stopped early. Partial results saved.</string>
@@ -510,8 +510,8 @@
     <string name="native_download_errorNoSource" formatted="false">Not available for download yet. Import the file instead.</string>
     <string name="native_download_errorOffline" formatted="false">This build of BOAR has no network access. Import the file instead.</string>
     <string name="native_download_errorStorage" formatted="false">This phone has only {{free}} free and the download needs {{needed}}. Free some space and retry.</string>
-    <string name="native_download_errorBudget" formatted="false">BOAR\'s {{budget}} storage limit is reached: BOAR already stores {{used}}. Remove a model first. The phone itself may still have room.</string>
-    <string name="native_download_errorBudgetDownloading" formatted="false">BOAR\'s {{budget}} storage limit is reached: BOAR stores {{used}}, with {{downloading}} downloading. Remove a model or cancel a download. The phone itself may still have room.</string>
+    <string name="native_download_errorBudget" formatted="false">BOAR\'s {{budget}} storage limit is reached ({{used}} stored). Remove a model first.</string>
+    <string name="native_download_errorBudgetDownloading" formatted="false">BOAR\'s {{budget}} storage limit is reached ({{used}} stored, {{downloading}} downloading). Remove a model or cancel a download.</string>
     <string name="native_drawerStats_ramBoar" formatted="false">BOAR uses {{app}} of the phone\'s memory</string>
     <string name="native_drawerStats_diskLimit" formatted="false">BOAR\'s storage limit, not the phone\'s</string>
     <string name="native_drawerStats_diskNoLimit" formatted="false">No BOAR limit: up to the phone\'s free space</string>
@@ -524,9 +524,9 @@
     <string name="native_download_errorGeneric" formatted="false">The download stopped. Retry.</string>
     <string name="native_common_ok" formatted="false">OK</string>
     <string name="native_settings_freeMemory" formatted="false">Free memory when I leave BOAR</string>
-    <string name="native_settings_freeMemoryNote" formatted="false">Shortly after you leave, when nothing is being answered, BOAR unloads the model, so the phone doesn\'t close BOAR to get its memory back. The next answer takes a few seconds longer to start.</string>
+    <string name="native_settings_freeMemoryNote" formatted="false">Unloads the model shortly after you leave BOAR. The next answer starts a few seconds later.</string>
     <string name="native_tweaks_freeMemoryAfter" formatted="false">Free memory after</string>
-    <string name="native_tweaks_freeMemoryAfterNote" formatted="false">How long BOAR waits in the background before it unloads the model, when Free memory when I leave BOAR is on. Auto unloads it as soon as you leave, after an answer still being written; the next question loads it again.</string>
+    <string name="native_tweaks_freeMemoryAfterNote" formatted="false">How long BOAR waits before unloading the model after you leave. Auto: as soon as you leave, once any answer in progress is done.</string>
     <string name="native_tweaks_immediately" formatted="false">Immediately</string>
     <string name="native_drawer_closeStillSaving" formatted="false">Still saving the answer. Try again in a moment.</string>
     <string name="native_drawer_close" formatted="false">Close BOAR</string>
@@ -537,7 +537,7 @@
     <string name="native_documents_passagesNote_other" formatted="false">{{count}} passages. This is the text BOAR stored from the file, and what it searches.</string>
     <string name="native_documents_passagesFailed" formatted="false">BOAR couldn\'t read this import\'s text. Go back and open it again.</string>
     <string name="native_documents_noPassages" formatted="false">No text is stored for this import.</string>
-    <string name="native_documents_importedHint" formatted="false">Imported \"{{name}}\". To ask about your files, switch the answer style to My imports: it answers only from what you imported.</string>
+    <string name="native_documents_importedHint" formatted="false">Imported \"{{name}}\". To ask about your files, switch the answer style to My imports.</string>
     <string name="native_documents_askAboutThem" formatted="false">Ask about them</string>
     <string name="native_drawer_deleteConfirmMessage" formatted="false">\"{{title}}\" and its answers go. This can\'t be undone.</string>
     <string name="native_settings_confirmChatDelete" formatted="false">Ask before deleting a chat</string>
@@ -576,11 +576,11 @@
     <string name="native_tour_sample_answer" formatted="false">Boil it for at least one minute [1], then let it cool covered [2].</string>
     <string name="native_tour_sample_receipt" formatted="false">12 s · 11 tok/s · Qwen3 4B</string>
     <string name="native_models_compat_streamed" formatted="false">Bigger than RAM · {{engine}} streams it</string>
-    <string name="native_download_errorGated" formatted="false">This model needs a Hugging Face account and its license accepted. BOAR downloads without an account, so it can\'t get this one.</string>
+    <string name="native_download_errorGated" formatted="false">This model needs a Hugging Face account and an accepted license. BOAR downloads without an account.</string>
     <string name="native_browse_gated" formatted="false">Needs a Hugging Face account: BOAR can\'t download it.</string>
     <string name="native_vault_teaser" formatted="false">Keep using BOAR and you’ll keep unlocking avatars: each one is a boar to wear, and some unlock new themes. Finding out what unlocks them is part of the fun.</string>
     <string name="native_documents_moreFiles" formatted="false">+{{count}} more</string>
-    <string name="native_documents_unsupported" formatted="false">BOAR can\'t read {{name}}: it imports .txt, .md, .csv, .json and .pdf. Save the page as one of those (a browser can save it as PDF) and import it again.</string>
+    <string name="native_documents_unsupported" formatted="false">BOAR can\'t read {{name}}. It imports .txt, .md, .csv, .json and .pdf: save it as one of those and import again.</string>
     <string name="native_personal_notFound" formatted="false">I couldn\'t find this in your imports.</string>
     <string name="native_personal_notFoundHint" formatted="false">Import your files in Knowledge → My imports.</string>
     <string name="native_personal_notFoundAskHint" formatted="false">Try asking about something your files say, in their words, or ask for a summary of your files.</string>
@@ -637,15 +637,15 @@
     <string name="native_setupGuide_ask_pick" formatted="false">Your first question</string>
     <string name="native_setupGuide_ask_pickNote" formatted="false">It\'ll be waiting in the chat when BOAR opens. You send it when you want.</string>
     <string name="native_setupGuide_ask_own" formatted="false">Or write your own…</string>
-    <string name="native_setupGuide_files_howToAsk" formatted="false">To ask about them, switch the chat\'s style to My imports (the style button, next to where you type). Then BOAR answers only from what you imported, and says so when it doesn\'t have the answer.</string>
+    <string name="native_setupGuide_files_howToAsk" formatted="false">To ask about them, switch the chat\'s style to My imports (the style button beside the text box). BOAR then answers only from what you imported.</string>
     <string name="native_setupGuide_pin_title" formatted="false">Lock BOAR with a PIN?</string>
     <string name="native_setupGuide_pin_sub" formatted="false">Only for BOAR: your phone\'s own screen lock doesn\'t change.</string>
     <string name="native_setupGuide_pin_on" formatted="false">PIN set. BOAR asks for it from now on.</string>
-    <string name="native_setupGuide_pin_note" formatted="false">Your imported files aren\'t encrypted yet. If you forget the PIN, BOAR erases your chats and My imports to start again; models and knowledge packs stay.</string>
+    <string name="native_setupGuide_pin_note" formatted="false">Imported files aren\'t encrypted yet. If you forget the PIN, BOAR erases your chats and My imports; models and packs stay.</string>
     <string name="native_setupGuide_notify_title" formatted="false">Notifications</string>
     <string name="native_setupGuide_notify_sub" formatted="false">One notification, only while BOAR answers.</string>
-    <string name="native_setupGuide_notify_why" formatted="false">Why Android asks: since Android 13, an app needs your permission to show any notification. BOAR asks once, here. It never sends ads or reminders: it only says it\'s answering.</string>
-    <string name="native_setupGuide_notify_without" formatted="false">Without it, answers still finish; you just won\'t see that BOAR is working. You can change this in Android\'s settings for BOAR.</string>
+    <string name="native_setupGuide_notify_why" formatted="false">Android needs your permission for notifications. BOAR only shows that it\'s answering: no ads, no reminders.</string>
+    <string name="native_setupGuide_notify_without" formatted="false">Without it, answers still finish; you just won\'t see BOAR working. Change it in Android\'s settings for BOAR.</string>
     <string name="native_setupGuide_notify_openSettings" formatted="false">Open notification settings</string>
     <string name="native_setupGuide_privacy_title" formatted="false">Privacy and memory</string>
     <string name="native_setupGuide_privacy_sub" formatted="false">How BOAR treats your chats and your phone\'s memory.</string>
@@ -654,7 +654,7 @@
     <string name="native_setupGuide_labs_sub" formatted="false">Extra tools in the menu and under answers. Some start on: switch on the others you want.</string>
     <string name="native_setupGuide_labs_beta" formatted="false">Beta: tested on phones</string>
     <string name="native_setupGuide_labs_alpha" formatted="false">Alpha: early, less tested</string>
-    <string name="native_setupGuide_labs_note" formatted="false">Switch them on or off any time in Plugins, in the menu. Designer loads its own model and uses extra memory while it draws, and while Cards or Press is writing with the model, a question waits for it.</string>
+    <string name="native_setupGuide_labs_note" formatted="false">Switch them on or off any time in Plugins, in the menu. Designer uses extra memory while it draws. While Cards or Press writes, a question waits.</string>
     <string name="native_setupGuide_ready_title" formatted="false">Almost there</string>
     <string name="native_setupGuide_ready_sub" formatted="false">BOAR opens as soon as the download and the index are done.</string>
     <string name="native_setupGuide_ready_choices" formatted="false">Your choices</string>
@@ -677,7 +677,7 @@
     <string name="native_setupGuide_answers_addFilesBody" formatted="false">My imports answers only from what you imported. Add some files on the files page, then come back and pick it here.</string>
     <string name="native_setupGuide_answers_switch" formatted="false">In the chat, the style button next to where you type shows this icon and switches it any time.</string>
     <string name="native_setupGuide_privacy_notifyTitle" formatted="false">“BOAR is answering…”</string>
-    <string name="native_setupGuide_privacy_notifyBody" formatted="false">While BOAR writes an answer, this notification shows that it\'s still working, even if you switch apps or lock the phone. Tap it to come back. It goes away when the answer is done.</string>
+    <string name="native_setupGuide_privacy_notifyBody" formatted="false">Shows that BOAR is still answering when you switch apps or lock the phone. Tap it to come back. It goes away when the answer is done.</string>
     <string name="native_setupGuide_privacy_notifyAllow" formatted="false">Allow notifications</string>
     <string name="native_setupGuide_privacy_notifyOn" formatted="false">Notifications are on.</string>
     <string name="native_setupGuide_privacy_notifyOff" formatted="false">Notifications are off. You can turn them on in Android’s settings for BOAR.</string>
@@ -784,7 +784,7 @@
     <string name="native_eval_scorecard_down" formatted="false">down</string>
     <string name="native_eval_scorecard_same" formatted="false">same</string>
     <string name="native_eval_scorecard_model" formatted="false">first word {{first}} · whole answer {{whole}} · peak {{peak}}</string>
-    <string name="native_eval_scorecard_note" formatted="false">The computer scores only what a rule can check (a plugin\'s exact text, the language, cards, sources, numbers). The rest is to read.</string>
+    <string name="native_eval_scorecard_note" formatted="false">Scores only what a rule can check: a plugin\'s exact text, language, cards, sources, numbers. The rest is to read.</string>
     <string name="native_eval_verdict_PASS" formatted="false">passed</string>
     <string name="native_eval_verdict_FAIL" formatted="false">failed</string>
     <string name="native_eval_verdict_KNOWN" formatted="false">known issue</string>
@@ -875,7 +875,7 @@
     <string name="native_labs_headerSheetOff" formatted="false">OFF</string>
     <string name="native_labs_offTag" formatted="false">Off</string>
     <string name="native_labs_safetyOff_title" formatted="false">Turn off the carbon monoxide safety card?</string>
-    <string name="native_labs_safetyOff_text" formatted="false">BOAR will no longer show the carbon monoxide warning first when a question sounds like poisoning. You can turn it back on from its page.</string>
+    <string name="native_labs_safetyOff_text" formatted="false">BOAR will stop showing the carbon monoxide warning first on questions that sound like poisoning. Turn it back on from its page.</string>
     <string name="native_labs_safetyOff_confirm" formatted="false">Turn off</string>
     <string name="native_settings_liveSpeed" formatted="false">Show speed while answering</string>
     <string name="native_settings_liveSpeedNote" formatted="false">Tokens per second, at the top of the chat while BOAR writes.</string>
@@ -927,7 +927,7 @@
     <string name="native_bench_title" formatted="false">Bench runner</string>
     <string name="native_bench_timing" formatted="false">Speed test</string>
     <string name="native_bench_timingSummary" formatted="false">How fast this phone runs a model</string>
-    <string name="native_bench_timingNote" formatted="false">Measures how fast this phone reads a prompt of 512 tokens and writes 128, with the model and settings you pick below. Evaluations don\'t use these settings.</string>
+    <string name="native_bench_timingNote" formatted="false">Times this phone reading 512 tokens and writing 128, with the model and settings below. Evaluations don\'t use these settings.</string>
     <string name="native_bench_thisRun" formatted="false">This run</string>
     <string name="native_bench_model" formatted="false">Model</string>
     <string name="native_bench_engine" formatted="false">Engine settings</string>
@@ -946,7 +946,7 @@
     <string name="native_eval_vitals_moderate" formatted="false">moderate throttling</string>
     <string name="native_eval_vitals_severe" formatted="false">severe throttling</string>
     <string name="native_licences_title" formatted="false">Licence and sources</string>
-    <string name="native_licences_intro" formatted="false">Each knowledge pack on this phone, with its licence, its sources and the notice it carries. Tap an address to copy it; nothing opens from this page.</string>
+    <string name="native_licences_intro" formatted="false">Each knowledge pack on this phone, with its licence, sources and notice. Tap an address to copy it.</string>
     <string name="native_licences_none" formatted="false">No knowledge pack is installed.</string>
     <string name="native_licences_licence" formatted="false">Licence</string>
     <string name="native_licences_sources" formatted="false">Sources</string>

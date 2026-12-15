@@ -244,7 +244,7 @@
     <string name="chatHeader_deepResearchActive" formatted="false">Deep Research Active</string>
     <string name="chatHeader_online" formatted="false">ONLINE</string>
     <string name="chatHeader_onlineTitle" formatted="false">Online, but we don\'t need it.</string>
-    <string name="chatHeader_onlineBody" formatted="false">BOAR works the same with or without signal.\n\nThe connection is only for **downloading models or packs**, **searching Hugging Face** and sharing evaluation results, if you turn that on.</string>
+    <string name="chatHeader_onlineBody" formatted="false">BOAR works without signal.\n\nIt connects only to **download models or packs**, **search Hugging Face** and share evaluation results, if you turn that on.</string>
     <string name="chatHeader_offlineTitle" formatted="false">Offline, as intended.</string>
     <string name="chatHeader_offlineBody" formatted="false">BOAR doesn\'t need the internet.\n\nYour library is **on this phone**, so ask away.</string>
     <string name="chatScreen_initializingCore" formatted="false">Initializing local offline core…</string>
@@ -392,18 +392,18 @@
     <string name="evaluation_shareProgress_title_key__failed" formatted="false">Couldn\'t sign the results</string>
     <string name="evaluation_shareProgress_title_failed" formatted="false">Couldn\'t share</string>
     <string name="evaluation_shareProgress_why_shared" formatted="false">Your run is on the leaderboard. Thank you!</string>
-    <string name="evaluation_shareProgress_why_shared__pending" formatted="false">This phone\'s secure hardware couldn\'t prove the results come from a real phone, which happens on some genuine phones. The run is saved and the BOAR team will review it before it appears on the website.</string>
+    <string name="evaluation_shareProgress_why_shared__pending" formatted="false">This phone couldn\'t prove it is a real phone, which happens on some genuine ones. The run is saved; the BOAR team reviews it before it appears on the website.</string>
     <string name="evaluation_shareProgress_why_already__shared" formatted="false">This run was already on the server; nothing new was sent.</string>
     <string name="evaluation_shareProgress_why_rate__limited" formatted="false">Each phone can share 3 runs in 24 hours. Try again later.</string>
     <string name="evaluation_shareProgress_why_rate__limitedAt" formatted="false">Each phone can share 3 runs in 24 hours. You can share again at {{time}}.</string>
     <string name="evaluation_shareProgress_why_cooldown" formatted="false">Shares from one phone need an hour between them. Try again later.</string>
     <string name="evaluation_shareProgress_why_cooldownAt" formatted="false">Shares from one phone need an hour between them. You can share again at {{time}}.</string>
-    <string name="evaluation_shareProgress_why_network__limited" formatted="false">Many runs were shared from this network today, maybe other phones on the same Wi-Fi. Try again later, or from another connection.</string>
-    <string name="evaluation_shareProgress_why_rejected" formatted="false">The server refused this run. Only the official BOAR app, up to date, on a real phone can share. The details below say why.</string>
+    <string name="evaluation_shareProgress_why_network__limited" formatted="false">Too many runs were shared from this network today. Try later or from another connection.</string>
+    <string name="evaluation_shareProgress_why_rejected" formatted="false">The server refused this run. Only the official, up-to-date BOAR app on a real phone can share. Details below.</string>
     <string name="evaluation_shareProgress_why_offline" formatted="false">No answer from the server. Check the internet connection and try again. Your results are still on the phone.</string>
     <string name="evaluation_shareProgress_why_busy" formatted="false">Too many shares right now. Try again in a few minutes.</string>
-    <string name="evaluation_shareProgress_why_server__error" formatted="false">Something went wrong on the server. Try again in a few minutes; if it keeps happening, export the results and send them to the team.</string>
-    <string name="evaluation_shareProgress_why_key__failed" formatted="false">This phone couldn\'t create or use a security key to sign the results, so they can\'t be shared. Export them instead and send the file to the team.</string>
+    <string name="evaluation_shareProgress_why_server__error" formatted="false">Server error. Try again in a few minutes, or export the results and send them to the team.</string>
+    <string name="evaluation_shareProgress_why_key__failed" formatted="false">This phone couldn\'t sign the results, so they can\'t be shared. Export them and send the file to the team.</string>
     <string name="evaluation_shareProgress_why_failed" formatted="false">Something unexpected went wrong. Try again, or export the results.</string>
     <string name="evaluation_shareProgress_logTitle" formatted="false">What happened</string>
     <string name="evaluation_shareProgress_log_prepare" formatted="false">Packing {{count}} answers</string>
@@ -473,7 +473,7 @@
     <string name="flows_onboarding_phoneFree" formatted="false">Free space</string>
     <string name="flows_onboarding_phoneEngine" formatted="false">Runs on</string>
     <string name="flows_onboarding_phoneEngineValue" formatted="false">Right on this phone</string>
-    <string name="flows_onboarding_introBody" formatted="false">AI research that runs entirely on your phone. Once it is set up it works without internet, your questions never leave the phone, and every answer shows the sources behind it.</string>
+    <string name="flows_onboarding_introBody" formatted="false">AI research on your phone. After setup it works without internet, your questions stay on the phone, and every answer shows its sources.</string>
     <string name="flows_onboarding_meta_onDisk" formatted="false">{{size}} on disk after install</string>
     <string name="flows_onboarding_meta_time" formatted="false">~{{minutes}} min at {{speed}}/s</string>
     <string name="flows_onboarding_start" formatted="false">Get started</string>
@@ -484,7 +484,7 @@
     <string name="flows_onboarding_step3Title" formatted="false">Installing</string>
     <string name="flows_onboarding_step3Sub" formatted="false">This is the only time BOAR uses the internet.</string>
     <string name="flows_onboarding_indexTitle" formatted="false">Organizing BOAR’s library</string>
-    <string name="flows_onboarding_indexSub" formatted="false">BOAR is sorting the articles in its knowledge packs so it can find them fast. It only reads what it just downloaded, never your photos or files. No internet needed.</string>
+    <string name="flows_onboarding_indexSub" formatted="false">BOAR is indexing the articles it just downloaded. It never reads your photos or files. No internet needed.</string>
     <string name="flows_onboarding_package_basic_name" formatted="false">Basic</string>
     <string name="flows_onboarding_package_basic_body" formatted="false">About 1,000 Wikipedia articles, for phones short on space.</string>
     <string name="flows_onboarding_package_essential_name" formatted="false">Essential</string>
@@ -751,7 +751,7 @@
     <string name="packs_qwen2_5__1_5b__instruct__q4km_description" formatted="false">Fast and light, BOAR\'s earlier compact pick. Still a good fit for phones with little memory.</string>
     <string name="packs_qwen2_5__7b__instruct__q4km_description" formatted="false">Stronger reasoning for harder questions. Asks for more memory, space and patience.</string>
     <string name="packs_hf__bartowski__llama__3__2__3b__instruct__gguf__llama__3__2__3b__instruct__q4__k__m__gguf_description" formatted="false">Meta\'s compact assistant, a steady all-rounder for everyday questions. Built with Llama. Llama 3.2 is licensed under the Llama 3.2 Community License, Copyright © Meta Platforms, Inc. All Rights Reserved.</string>
-    <string name="packs_hf__bartowski__ling__3__0__tiny__gguf__ling__3__0__tiny__q4__0__gguf_description" formatted="false">A big brain with a light step: only a small part of it works on each word, so it stays quick. For phones with 12 GB of memory. By inclusionAI.</string>
-    <string name="packs_lfm2_5__8b__a1b__q4km_description" formatted="false">Quick and cheerful: only a small part of it works on each word. Not the sharpest boar in the sounder, so double-check what it tells you. It thinks before answering: give it a bigger answer budget.</string>
+    <string name="packs_hf__bartowski__ling__3__0__tiny__gguf__ling__3__0__tiny__q4__0__gguf_description" formatted="false">Only a small part of it works on each word, so it stays quick. For phones with 12 GB of memory. By inclusionAI.</string>
+    <string name="packs_lfm2_5__8b__a1b__q4km_description" formatted="false">Only a small part of it works on each word. Double-check what it tells you. It thinks before answering: give it a bigger answer budget.</string>
     <string name="packs_gemma__4__e4b__it__q4_0_description" formatted="false">Google\'s model made for phones: balanced answers, light on the phone.</string>
 </resources>
