@@ -45,6 +45,7 @@ import team.sopa.boar.engine.models.CatalogAsset
 import team.sopa.boar.engine.models.Compatibility
 import team.sopa.boar.engine.models.ModelOrder
 import team.sopa.boar.engine.models.PackLanguage
+import team.sopa.boar.engine.models.PackSeries
 import team.sopa.boar.engine.models.PackTopic
 import team.sopa.boar.models.ModelsState
 import team.sopa.boar.models.ModelsViewModel
@@ -166,6 +167,17 @@ fun KnowledgePacks(state: ModelsState, vm: ModelsViewModel, startOpen: Boolean =
     // Topics after the language (adam, Dec 7, the mockup's interests), several at once: Encyclopedia, Arts…; none = All.
     var topic by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(listOf<String>()) }
     if (packs.isEmpty()) return
+    // A bigger Wikipedia tier just installed (adam, Dec 12): ask to remove each smaller one of its series, never remove it.
+    state.removeSmaller.firstOrNull()?.let { (big, small) ->
+        AlertDialog(
+            onDismissRequest = { vm.removeSmallerAnswered() },
+            title = { Text(t("native.packs.removeSmallerTitle")) },
+            text = { Text(t("native.packs.removeSmallerMessage", "big" to packTier(big), "small" to packTier(small), "size" to team.sopa.boar.engine.models.Units.formatBytes(small.sizeBytes))) },
+            confirmButton = { TextButton({ vm.remove(small); vm.removeSmallerAnswered() }) { Text(t("catalogItemCard.removeAssetButton"), color = c.crimson400) } },
+            dismissButton = { TextButton({ vm.removeSmallerAnswered() }) { Text(t("native.packs.keepBoth")) } },
+            containerColor = c.bgCard, titleContentColor = c.textHeading, textContentColor = c.textSecondary,
+        )
+    }
     team.sopa.boar.ui.BoarSection(t("flows.knowledge.topicPacksTitle"), open, { open = !open }, icon = team.sopa.boar.R.drawable.ic_settings_knowledge) {
         Text(t("flows.knowledge.topicPacksFooter"), style = Boar.type.subtext, color = c.textMuted)
         ChipRow(t("native.packs.language"), listOf(
@@ -181,8 +193,50 @@ fun KnowledgePacks(state: ModelsState, vm: ModelsViewModel, startOpen: Boolean =
             k to (if (k == PackTopic.GENERAL) t("native.packs.topicGeneral")
                 else PackTopic.shortTitle(assetLabel(byLanguage.filter { PackTopic.key(it.id) == k }.let { g -> g.firstOrNull { it.language == appLanguage } ?: g.first() })))
         }, shownTopics) { k -> topic = if (k == null) emptyList() else if (k in shownTopics) shownTopics.toList() - k else shownTopics.toList() + k }
-        for (a in PackTopic.filter(byLanguage, shownTopics)) CatalogCard(a, state.rows[a.id], state.rows[a.id]?.present == true, state.totalRamBytes, state.activating == a.id, state.activating != null, vm,
-            onLicence = onLicence)
+        // One card per Wikipedia series, its sizes as choices (adam, Dec 12); every other pack its own card.
+        for (e in PackSeries.group(PackTopic.filter(byLanguage, shownTopics))) when (e) {
+            is PackSeries.Entry.Single -> e.asset.let { a ->
+                CatalogCard(a, state.rows[a.id], state.rows[a.id]?.present == true, state.totalRamBytes, state.activating == a.id, state.activating != null, vm,
+                    onLicence = onLicence)
+            }
+            is PackSeries.Entry.Series -> SeriesCard(e, state, vm, onLicence = onLicence)
+        }
+    }
+}
+
+/** A Wikipedia tier's short name ("Encyclopedia 1M", "Essential"), else the pack's title. */
+@Composable
+private fun packTier(asset: CatalogAsset): String {
+    val key = "packs.${asset.id}.tier"
+    val text = t(key)
+    return if (text != key) text else assetLabel(asset)
+}
+
+/**
+ * A Wikipedia series as one card (adam, Dec 12): its name, the sizes as a value row that opens a picker
+ * (docs/UI_PATTERNS.md), then the chosen tier's own card with its download, status and remove. It opens on the biggest
+ * tier on the phone, else the smallest; a tier a bigger installed one covers asks before it downloads.
+ */
+@Composable
+private fun SeriesCard(series: PackSeries.Entry.Series, state: ModelsState, vm: ModelsViewModel, onLicence: ((String) -> Unit)?) {
+    val c = Boar.colors
+    val onPhone = series.tiers.filter { state.rows[it.id]?.present == true }
+    var picked by androidx.compose.runtime.saveable.rememberSaveable(series.id) { mutableStateOf<String?>(null) }
+    val shown = series.tiers.firstOrNull { it.id == picked } ?: PackSeries.shownTier(series.tiers, onPhone.map { it.id }.toSet())
+    val installed = state.items.filter { it.kind == AssetKind.CORPUS && state.rows[it.id]?.present == true }
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.bgCard).border(1.dp, c.borderDefault, RoundedCornerShape(12.dp)).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(t("native.packs.series.${series.id}"), style = Boar.type.titleSm, color = c.textHeading)
+        if (series.tiers.size > 1) {
+            val names = series.tiers.associate { it.id to packTier(it) }
+            team.sopa.boar.ui.settings.ValueRow(t("native.packs.size"),
+                onPhone.takeIf { it.isNotEmpty() }?.let { l -> t("native.packs.onPhone", "names" to l.joinToString(", ") { names.getValue(it.id) }) },
+                series.tiers.map { it.id to "${names.getValue(it.id)} · ${team.sopa.boar.engine.models.Units.formatBytes(it.sizeBytes)}" }, shown.id) { picked = it }
+        }
+        CatalogCard(shown, state.rows[shown.id], state.rows[shown.id]?.present == true, state.totalRamBytes, state.activating == shown.id, state.activating != null, vm,
+            onLicence = onLicence, coveredBy = PackSeries.coveredBy(installed, shown))
     }
 }
 
@@ -208,13 +262,16 @@ private fun formatEta(s: Double?, calculating: String) = when {
 private fun CatalogCard(item: CatalogAsset, row: AssetRow?, active: Boolean, ramBytes: Long, activating: Boolean, busy: Boolean, vm: ModelsViewModel,
                         plugin: team.sopa.boar.plugins.PluginModels.Declared? = null, spaceKey: Any? = null,
                         /** An installed pack's "Licence and sources" (licence audit, Dec 5): its notice, sources and licence links. */
-                        onLicence: ((String) -> Unit)? = null) {
+                        onLicence: ((String) -> Unit)? = null,
+                        /** A bigger Wikipedia tier on the phone that already holds this one (adam, Dec 12): its download asks first. */
+                        coveredBy: CatalogAsset? = null) {
     val c = Boar.colors
     val mono = Boar.type["mono.xs"]
     val present = row?.present == true
     val corpus = item.kind == AssetKind.CORPUS
     var confirm by remember { mutableStateOf(false) }
     var confirmUnlist by remember { mutableStateOf(false) }
+    var confirmCovered by remember { mutableStateOf(false) }
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (active) Color(0x0F10B981).compositeOver(c.bgCardElevated) else c.bgCardElevated)
             .border(1.dp, if (active) c.emeraldBorder else c.borderDefault, RoundedCornerShape(12.dp)).padding(12.dp),
@@ -318,6 +375,10 @@ private fun CatalogCard(item: CatalogAsset, row: AssetRow?, active: Boolean, ram
             Box(Modifier.weight(1f)) { when {
                 // Copied over USB, never downloaded: say where it goes instead of offering a download.
                 !present && item.externalPath != null -> Text(t("native.models.placeOverUsb", "engine" to (engine?.engineLabel ?: "")), style = mono, color = c.textMuted)
+                !present && coveredBy != null && row?.error == null -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(t("native.packs.covered", "big" to packTier(coveredBy)), style = mono, color = c.textMuted)
+                    SmallButton(t("catalogItemCard.downloadAsset")) { if (coveredBy != null) confirmCovered = true else vm.download(item) }
+                }
                 !present -> SmallButton(if (row?.error != null) t("catalogItemCard.retryDownload") else t("catalogItemCard.downloadAsset")) { vm.download(item) }
                 row?.indexing == true -> Busy(t("setupWizard.step3.buildingIndex"))
                 // A newer edition or hash in the catalog: the old one works until the update is in (adam, Dec 7).
@@ -344,6 +405,14 @@ private fun CatalogCard(item: CatalogAsset, row: AssetRow?, active: Boolean, ram
         text = { Text(t(if (corpus) "catalogItemCard.removeCorpusMessage" else "catalogItemCard.removeModelMessage", "size" to formatMB(item.sizeBytes))) },
         confirmButton = { TextButton({ confirm = false; vm.remove(item) }) { Text(t("catalogItemCard.removeAssetButton"), color = c.crimson400) } },
         dismissButton = { TextButton({ confirm = false }) { Text(t("common.cancel")) } },
+        containerColor = c.bgCard, titleContentColor = c.textHeading, textContentColor = c.textSecondary,
+    )
+    if (confirmCovered && coveredBy != null) AlertDialog(
+        onDismissRequest = { confirmCovered = false },
+        title = { Text(t("native.packs.coveredTitle")) },
+        text = { Text(t("native.packs.coveredMessage", "big" to packTier(coveredBy), "small" to packTier(item), "size" to team.sopa.boar.engine.models.Units.formatBytes(item.sizeBytes))) },
+        confirmButton = { TextButton({ confirmCovered = false; vm.download(item) }) { Text(t("native.packs.coveredDownload")) } },
+        dismissButton = { TextButton({ confirmCovered = false }) { Text(t("common.cancel")) } },
         containerColor = c.bgCard, titleContentColor = c.textHeading, textContentColor = c.textSecondary,
     )
     if (confirmUnlist) AlertDialog(
