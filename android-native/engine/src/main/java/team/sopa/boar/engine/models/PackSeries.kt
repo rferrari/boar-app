@@ -38,4 +38,13 @@ object PackSeries {
     /** The tier a series card opens on: the biggest one on the phone, else the smallest. */
     fun shownTier(tiers: List<CatalogAsset>, installedIds: Set<String>): CatalogAsset =
         tiers.filter { it.id in installedIds }.maxByOrNull { it.rank ?: 0 } ?: tiers.minBy { it.rank ?: 0 }
+
+    /**
+     * [installedIds] plus the ids of every smaller tier an installed tier holds, from [catalog]: what is searchable, for
+     * code that asks for a pack by id (the chat's ideas gated on Essential still show with only the 1M on the phone).
+     */
+    fun withHeldTiers(installedIds: Collection<String>, catalog: List<CatalogAsset>): Set<String> {
+        val held = catalog.filter { it.id in installedIds }.flatMap { big -> smallerInstalled(catalog, big) }.map { it.id }
+        return (installedIds + held).toSet()
+    }
 }

@@ -272,7 +272,7 @@
       "sha256": "bb602a0b30516963ee075a313f18f3330103f02bcad40e210f985fc5ebd68212",
       "sourceUrl": "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/wiki-top500k-en-5500c-r2-2026.12.sqlite",
       "license": "CC BY-SA 4.0 (Wikipedia)",
-      "description": "The 500,000 most-read English Wikipedia articles, for most questions.",
+      "description": "The most-read half million English Wikipedia articles, for most questions.",
       "required": false,
       "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
     },

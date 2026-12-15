@@ -233,7 +233,7 @@ private fun SeriesCard(series: PackSeries.Entry.Series, state: ModelsState, vm: 
             val names = series.tiers.associate { it.id to packTier(it) }
             team.sopa.boar.ui.settings.ValueRow(t("native.packs.size"),
                 onPhone.takeIf { it.isNotEmpty() }?.let { l -> t("native.packs.onPhone", "names" to l.joinToString(", ") { names.getValue(it.id) }) },
-                series.tiers.map { it.id to "${names.getValue(it.id)} · ${team.sopa.boar.engine.models.Units.formatBytes(it.sizeBytes)}" }, shown.id) { picked = it }
+                series.tiers.map { it.id to "${names.getValue(it.id)} · ${formatMB(it.sizeBytes)}" }, shown.id) { picked = it }
         }
         CatalogCard(shown, state.rows[shown.id], state.rows[shown.id]?.present == true, state.totalRamBytes, state.activating == shown.id, state.activating != null, vm,
             onLicence = onLicence, coveredBy = PackSeries.coveredBy(installed, shown))

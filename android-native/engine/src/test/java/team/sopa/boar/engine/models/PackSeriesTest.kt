@@ -120,4 +120,14 @@ class PackSeriesTest {
         assertEquals("m1", PackSeries.shownTier(tiers, setOf("e", "m1")).id)
         assertEquals("e", PackSeries.shownTier(tiers, emptySet()).id)
     }
+
+    @Test fun `a bigger tier on the phone counts as the smaller tiers of its series it holds`() {
+        // Ideas gated on Essential (suggestions.json) still show once Essential was removed for the 1M.
+        val all = listOf(essential, k500, m1, m2, ptCore, arts)
+        assertEquals(setOf("m1", "k500", "e", "arts"), PackSeries.withHeldTiers(listOf("m1", "arts"), all))
+        assertEquals(setOf("pc"), PackSeries.withHeldTiers(listOf("pc"), all))
+        assertTrue(PackSeries.withHeldTiers(emptyList(), all).isEmpty())
+        val chat = File("../app/src/main/java/team/sopa/boar/chat/ChatViewModel.kt").readText()
+        assertTrue(chat.contains("PackSeries.withHeldTiers(services.catalog.corpusCatalog.filter { services.fileOf(it).isFile }.map { it.id }, services.catalog.corpusCatalog)"))
+    }
 }

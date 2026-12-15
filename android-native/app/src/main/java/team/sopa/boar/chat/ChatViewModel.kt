@@ -524,7 +524,8 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     fun refreshModel() {
         val m = services.answerModel()
         val lang = getApplication<Application>().resources.configuration.locales[0]?.language
-        val installed = services.catalog.corpusCatalog.filter { services.fileOf(it).isFile }.map { it.id }
+        // A bigger Wikipedia tier counts as the smaller ones it holds: Essential's ideas stay with only the 1M on the phone.
+        val installed = team.sopa.boar.engine.models.PackSeries.withHeldTiers(services.catalog.corpusCatalog.filter { services.fileOf(it).isFile }.map { it.id }, services.catalog.corpusCatalog)
         // shortModelLabel: the catalog label without its parenthesis ("Qwen3-4B-Instruct-2507").
         val label = m?.label?.let(::shortLabel)
         // Fewer than 3 tested on this model (a Hugging Face model has none; Qwen2.5 1.5B has 1 in Portuguese): fill from
