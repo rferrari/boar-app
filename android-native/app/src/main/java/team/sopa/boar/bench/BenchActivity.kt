@@ -72,6 +72,9 @@ import java.io.File
 class BenchActivity : ComponentActivity() {
     private var session: LlamaSession? = null
 
+    /** Opened from Recents: the intent is the task's first one, not a new request. */
+    private fun fromRecents() = (intent.flags and android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         BoarEngine.init(applicationInfo.nativeLibraryDir, intent.getStringExtra("variant") ?: CpuVariants.AUTO)
@@ -105,6 +108,10 @@ class BenchActivity : ComponentActivity() {
                     intent.getBooleanExtra("copyPacks", false), say,
                 ) }.onFailure { say("retrieval parity failed: $it") }
             }
+        } else if (savedInstanceState == null && intent.getStringExtra("run") == "eval" && fromRecents()) {
+            // Opened again from Recents, Android hands back the first request: never run it twice (F3, Dec 15: a 2M run
+            // restarted from Recents cancelled the 500k run that followed it).
+            log.value += "opened from Recents: the earlier evaluation request is not run again\n"
         } else if (savedInstanceState == null && intent.getStringExtra("run") == "eval") {
             // scripts/eval-device.mjs --package team.sopa.boar.debug --no-reload: wait for its request, answer it.
             val runner = team.sopa.boar.eval.DeviceEvalRunner(
