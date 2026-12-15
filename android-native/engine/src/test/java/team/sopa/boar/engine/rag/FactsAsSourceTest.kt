@@ -102,4 +102,32 @@ class FactsAsSourceTest {
         val bench = File("../app/src/main/java/team/sopa/boar/eval/DeviceEvalRunner.kt").readText()
         assertTrue(bench.contains("StagedSearch.run(query, k, params.ownOnly") && bench.contains("runStages = labs?.mapNotNull { it.searchStage }"))
     }
+
+    // CodeRabbit on #197: with many countries the table line passed the whole-file cap (120 tokens) and lost its last
+    // countries and its source line, in the chat and in Deep Research's sub-questions.
+    private val many = "Compare Brazil, Russia, Canada, India, Australia, Japan and France"
+    private fun wholeTable(kept: List<Chunk>, src: Chunk) {
+        val table = kept.single { it.docId == Facts.DOC_ID }
+        assertEquals(src.body.split(Regex("\\s+")), table.body.split(Regex("\\s+")))
+    }
+
+    @Test fun `a table line naming seven countries reaches the answer whole`() {
+        val src = LabTools.factsSource(facts, many)!!
+        assertTrue(src.body, src.body.contains("France") && src.body.contains("Wikidata (CC0)"))
+        val long = (1..6).map { i -> library("Country $i", (1..12).joinToString(" ") { "Brazil and France have many people in sentence $it of part $i." }) }
+        wholeTable(Compress.forAnswer(many, long + src, "lookup").chunks, src)
+    }
+
+    @Test fun `Deep Research keeps the table line whole in a sub-question`() {
+        val src = LabTools.factsSource(facts, many)!!
+        val long = (1..6).map { i -> library("Country $i", (1..12).joinToString(" ") { "Brazil and France have many people in sentence $it of part $i." }) }
+        wholeTable(team.sopa.boar.engine.routing.ResearchContext.compressContext(many, long + src, tokenBudget = 900).chunks, src)
+    }
+
+    @Test fun `the Facts page promises no line for a health question, not a whole conversation`() {
+        for (d in listOf("values", "values-pt")) {
+            val how = File("../app/src/labs/plugins/facts/res/$d/strings_lab_facts.xml").readText()
+            assertFalse(d, how.contains("A health conversation") || how.contains("Uma conversa sobre saúde"))
+        }
+    }
 }

@@ -142,7 +142,7 @@ object ResearchContext {
 
     /** context.ts compressContext: the older opening check, and the shown relevance. */
     fun compressContext(query: String, chunks: List<Chunk>, tokenBudget: Int = 1200, maxSentencesPerChunk: Int = 4, pinned: Set<String> = emptySet()) =
-        Compress.compress(query, chunks, tokenBudget, maxSentencesPerChunk, pinned, openingMustFitWithMatch = false, withRelevance = true)
+        Compress.compress(query, chunks, tokenBudget, maxSentencesPerChunk, pinned, pinnedWhole = Compress.tableLines(chunks), openingMustFitWithMatch = false, withRelevance = true)
 
     data class Merged(val sources: List<Chunk>, val indexMaps: List<List<Int>>)
 
