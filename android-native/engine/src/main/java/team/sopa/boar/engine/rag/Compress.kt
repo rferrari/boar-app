@@ -17,7 +17,7 @@ object Compress {
     const val RELATIVE_RELEVANCE_FLOOR = 0.5
     private const val FILL_MAX_TOKENS = 60
     /**
-     * A file part among library passages keeps sentences past the usual 4 until it has this many tokens: a PDF's text is
+     * A file part among library passages keeps sentences past the usual [ANSWER_SENTENCES] until it has this many tokens: a PDF's text is
      * short lines, each one a sentence, and 4 of them were its title page's first words (F3, Dec 13). Four full sentences
      * are already about this long.
      */
@@ -27,6 +27,13 @@ object Compress {
     private const val HEADING_WORDS = 3
     const val FAST_LOOKUP_TOKENS = 450
     const val FAST_OTHER_TOKENS = 700
+    /**
+     * Sentences an answer keeps from one passage. 4 left most answers at 360 to 550 of their 700 tokens and dropped the
+     * key fact for 5 of the PT 29 questions; 6 kept 2 of them, 8 no more (Dec 15).
+     */
+    const val ANSWER_SENTENCES = 6
+    /** [ANSWER_SENTENCES]; the golden tests recorded from the 1.x app set it to that app's 4. */
+    @Volatile internal var answerSentences = ANSWER_SENTENCES
 
     // JavaScript's \s (Unicode spaces) and its ASCII-only \b, spelled out for java.util.regex.
     private const val WS = "[\\t\\n\\u000B\\f\\r \\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]"
@@ -234,7 +241,7 @@ object Compress {
     fun forAnswer(query: String, chunks: List<Chunk>, taskType: String): Result =
         if (chunks.isEmpty()) Result(chunks, emptyList(), 0, 0)
         else compress(query, chunks, tokenBudget = if (taskType == "lookup") FAST_LOOKUP_TOKENS else FAST_OTHER_TOKENS,
-            pinned = Comparison.pinnedSides(query, chunks), pinnedWhole = ownBesideLibrary(chunks) + tableLines(chunks))
+            maxSentencesPerChunk = answerSentences, pinned = Comparison.pinnedSides(query, chunks), pinnedWhole = ownBesideLibrary(chunks) + tableLines(chunks))
 
     /**
      * The parts of the user's files among library passages: they stay in the answer. "When does my lease end?" found the

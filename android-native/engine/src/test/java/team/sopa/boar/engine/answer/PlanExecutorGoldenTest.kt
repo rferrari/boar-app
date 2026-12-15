@@ -27,6 +27,10 @@ import java.io.File
  * (scripts/export-native-golden-executor.mjs: real plans, recording stand-ins for the engine and retrieval).
  */
 class PlanExecutorGoldenTest {
+    // Recorded from the 1.x app, which kept 4 sentences per passage.
+    @org.junit.Before fun oldCap() { team.sopa.boar.engine.rag.Compress.answerSentences = 4 }
+    @org.junit.After fun newCap() { team.sopa.boar.engine.rag.Compress.answerSentences = team.sopa.boar.engine.rag.Compress.ANSWER_SENTENCES }
+
     private val g = Json.parseToJsonElement(File("src/test/resources/golden/executor.json").readText()).jsonObject
     private val JsonElement.str get() = if (this is JsonNull) null else jsonPrimitive.content
 

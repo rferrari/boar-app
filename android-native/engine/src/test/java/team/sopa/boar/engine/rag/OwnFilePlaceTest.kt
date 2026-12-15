@@ -174,11 +174,11 @@ class OwnFilePlaceTest {
         assertTrue(kept.map { it.chunkId }.toString(), kept.any { it.chunkId == phones.chunkId })
     }
 
-    @Test fun `a file part of full sentences keeps its 4 as before`() {
+    @Test fun `a file part of full sentences keeps as many as a library passage`() {
         val prose = Chunk("custom-2-home-doc0-c0", "custom-2-home-doc0", "apartment (part 1/5)",
             (1..9).joinToString(" ") { "Clause $it of the lease says the tenant and the landlord agree on the term, the rent and the deposit as written here." }, collectionId = "custom-2-home")
         val own = Compress.forAnswer("When does my lease end?", listOf(phones, prose), "lookup").chunks.first { it.chunkId == prose.chunkId }
-        assertEquals(own.body, 4, Compress.splitSentences(own.body).size)
+        assertEquals(own.body, Compress.ANSWER_SENTENCES, Compress.splitSentences(own.body).size)
     }
 
     // The same PDF's first pages as imported (F3): a heading's line ("Prepared by:", "Objectives") has the question's word,
