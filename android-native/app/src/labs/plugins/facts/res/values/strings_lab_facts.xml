@@ -15,5 +15,5 @@
     <string name="native_labs_facts_other" formatted="false">Other</string>
     <string name="native_labs_facts_otherList" formatted="false">when a monument was built, plugs and voltage, where an event happened, who won a prize in a year</string>
     <string name="native_labs_facts_source" formatted="false">The line BOAR reads, with its source and date (Wikidata, October 2026). Tap the source under the answer to see it.</string>
-    <string name="native_labs_facts_how" formatted="false">• For a question about one of the places or measures above, BOAR gets the table\'s line as a numbered source, beside the library\'s.\n• BOAR writes the answer and cites the line; it never answers in BOAR\'s place.\n• A health question, a wallet secret or a question in another language gets no line.\n• An older population shows its year.\n• Offline data from r4to (BOAR R&amp;D).</string>
+    <string name="native_labs_facts_how" formatted="false">• For a question about one of the places or measures above, BOAR gets the table\'s line as a numbered source, beside the library\'s.\n• BOAR writes the answer and cites the line; it never answers in BOAR\'s place.\n• A health conversation, a wallet secret or a question in another language gets no line.\n• An older population shows its year.\n• Offline data from r4to (BOAR R&amp;D).</string>
 </resources>

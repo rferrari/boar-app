@@ -42,7 +42,7 @@ class FactsAsSourceTest {
 
     @Test fun `the plugin adds the source and never answers in BOAR's place`() {
         assertFalse(lab.contains("override val answerTool"))
-        assertTrue(lab.contains("LabTools.factsSource(table, query)"))
+        assertTrue(lab.contains("LabTools.factsSource(table, query, "))
         assertFalse(lab.contains("countryContext("))
     }
 
@@ -124,10 +124,18 @@ class FactsAsSourceTest {
         wholeTable(team.sopa.boar.engine.routing.ResearchContext.compressContext(many, long + src, tokenBudget = 900).chunks, src)
     }
 
-    @Test fun `the Facts page promises no line for a health question, not a whole conversation`() {
+    // CodeRabbit on #197: the old instant answer checked the earlier user turns for health; the source does too.
+    @Test fun `a health conversation gets no source, even when the question names a country`() {
+        val q = "What is the population of Brazil?"
+        assertNotNull(LabTools.factsSource(facts, q))
+        assertNull(LabTools.factsSource(facts, q, listOf("I have chest pain and need a doctor")))
+        val lab = File("../app/src/labs/plugins/facts/java/team/sopa/boar/labs/facts/FactsLab.kt").readText()
+        assertTrue(lab.contains("LabTools.factsSource(table, query, team.sopa.boar.plugins.PipelineStages.userTurns)"))
+        val chat = File("../app/src/main/java/team/sopa/boar/chat/ChatViewModel.kt").readText()
+        assertTrue(chat.contains("team.sopa.boar.plugins.PipelineStages.userTurns = prior.filter { it.role == \"user\" }.map { it.text }"))
         for (d in listOf("values", "values-pt")) {
             val how = File("../app/src/labs/plugins/facts/res/$d/strings_lab_facts.xml").readText()
-            assertFalse(d, how.contains("A health conversation") || how.contains("Uma conversa sobre saúde"))
+            assertTrue(d, how.contains("A health conversation") || how.contains("Uma conversa sobre saúde"))
         }
     }
 }

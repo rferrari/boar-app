@@ -421,6 +421,8 @@ class DeviceEvalRunner(
         fun saveMeta(m: RunMeta) { meta = m; store.writeMeta(m); mirror(store.metaFile(runId)) }
         // Opened only now, after the run's setup, so a failure there has nothing to close.
         val retrieval = openRetrieval(topology, search)
+        // Each question is a new conversation: no earlier chat turn reaches the stages.
+        team.sopa.boar.plugins.PipelineStages.userTurns = emptyList()
         retrieval?.stages = { (runStages ?: team.sopa.boar.plugins.PipelineStages.search()).map { st -> { q, c, k -> st.process(q, c, k) } } }
         // The search (and the app's packs it holds) closes even when the run fails before its own try below.
         try {

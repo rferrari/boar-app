@@ -31,7 +31,7 @@ class FactsCountryContextTest {
 
     @Test fun `the Facts lab adds its line after the search's own sources, and search keeps room for one`() {
         val lab = java.io.File("../app/src/labs/plugins/facts/java/team/sopa/boar/labs/facts/FactsLab.kt").readText()
-        assertTrue(lab.contains("chunks.take(topK) + listOfNotNull(LabTools.factsSource(table, query))"))
+        assertTrue(lab.contains("chunks.take(topK) + listOfNotNull(LabTools.factsSource(table, query, team.sopa.boar.plugins.PipelineStages.userTurns))"))
         assertEquals(1, team.sopa.boar.engine.rag.StagedSearch.EXTRA)
     }
 }

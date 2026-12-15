@@ -40,7 +40,7 @@ object FactsLab : LabPlugin {
      * questions get none.
      */
     override val searchStage: team.sopa.boar.plugins.SearchStage = team.sopa.boar.plugins.SearchStage { query, chunks, topK ->
-        chunks.take(topK) + listOfNotNull(LabTools.factsSource(table, query))
+        chunks.take(topK) + listOfNotNull(LabTools.factsSource(table, query, team.sopa.boar.plugins.PipelineStages.userTurns))
     }
 
     @Composable

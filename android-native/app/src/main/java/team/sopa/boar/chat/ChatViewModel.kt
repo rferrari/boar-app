@@ -829,6 +829,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             val chats = services.chats
             val isNewSession = _state.value.sessionId == null
             val prior = _state.value.messages.filter { it.text.isNotEmpty() }
+            team.sopa.boar.plugins.PipelineStages.userTurns = prior.filter { it.role == "user" }.map { it.text }
             val userId = chats.newId()
             val answerId = chats.newId()
             // A failed write (disk full) shows as a failed answer instead of closing the app.
