@@ -1,5 +1,6 @@
 package team.sopa.boar.ui.setup
 
+import androidx.compose.foundation.layout.widthIn
 import team.sopa.boar.engine.models.PackTopic
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -197,6 +198,9 @@ internal fun Badge(label: String) {
         modifier = Modifier.background(c.emerald500, RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp))
 }
 
+/** The number on an option card's right wraps within this width, so the title keeps whole words (F3, Dec 15: "Comple / te"). */
+private val TRAILING_MAX = 140.dp
+
 /**
  * A selectable card (OptionCard): title, a badge, the number that decides on the right, then details. [checkbox]: one of
  * several that can be ticked (the Evaluation wizard's models), a checkbox instead of the radio.
@@ -215,7 +219,7 @@ internal fun OptionCard(title: String, selected: Boolean, trailing: String?, bad
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             team.sopa.boar.ui.PackIcon(mark, 20.dp, if (selected) c.textAccentEmerald else c.textDim)
             Text(title, style = Boar.type.title, color = c.textHeading, modifier = Modifier.weight(1f))
-            trailing?.let { Text(it, style = Boar.type["mono.sm"], color = c.textSecondary) }
+            trailing?.let { Text(it, style = Boar.type["mono.sm"], color = c.textSecondary, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.widthIn(max = TRAILING_MAX)) }
         }
         badge?.let { Badge(it) }
         details()
