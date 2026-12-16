@@ -40,11 +40,11 @@ class PackIdsTest {
         )
         for (p in packs) {
             assertTrue(p.id, p.id.matches(scheme))
-            assertEquals(p.id, "corpus/${p.id}-2026.12.sqlite", p.filename)
-            assertEquals(p.id, "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/${p.id}-2026.12.sqlite", p.sourceUrl)
+            assertEquals(p.id, "corpus/${p.id}-${edition(p.id)}.sqlite", p.filename)
+            assertEquals(p.id, "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/${p.id}-${edition(p.id)}.sqlite", p.sourceUrl)
             // A GitHub release asset holds at most 2 GB: the 1M packs are on Hugging Face only (adam, Dec 8).
             if (p.sizeBytes > GITHUB_ASSET_MAX) assertEquals(p.id, null, p.fallbackUrl)
-            else assertEquals(p.id, "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/${p.id}-2026.12.sqlite", p.fallbackUrl)
+            else assertEquals(p.id, "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/${p.id}-${edition(p.id)}.sqlite", p.fallbackUrl)
         }
         // A clean break: no old id is left in a tier.
         catalog.tiers.flatMap { it.corpusPackIds + it.corpusPackIdsByLanguage.values.flatten() }.forEach { assertTrue(it, catalog.byId(it) != null) }
@@ -116,4 +116,7 @@ class PackIdsTest {
         assertTrue(vm.contains(".packIdsFor(setupLanguage())"))
         assertFalse(vm.contains("?.corpusPackIds"))
     }
+
+    /** Each pack's current edition: 2026.12, except Vida prática's 2027.01 (SAMU's number fixed to 192, Dec 15). */
+    private fun edition(id: String) = if (id == "wiki-vida-pratica-pt-topic-r2") "2027.01" else "2026.12"
 }

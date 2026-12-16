@@ -94,12 +94,15 @@ class CatalogTest {
             .associate { (it["id"] as kotlinx.serialization.json.JsonPrimitive).content to (it["embeddingModelSha256"] as? kotlinx.serialization.json.JsonPrimitive)?.content }
         topics.forEach {
             assertEquals(it.id, "sqlite-pack", it.format)
-            assertEquals(it.id, "corpus/${it.id}-2026.12.sqlite", it.filename)
-            assertEquals(it.id, "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/${it.id}-2026.12.sqlite", it.sourceUrl)
-            assertEquals(it.id, "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/${it.id}-2026.12.sqlite", it.fallbackUrl)
+            assertEquals(it.id, "corpus/${it.id}-${edition(it.id)}.sqlite", it.filename)
+            assertEquals(it.id, "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/${it.id}-${edition(it.id)}.sqlite", it.sourceUrl)
+            assertEquals(it.id, "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/${it.id}-${edition(it.id)}.sqlite", it.fallbackUrl)
             assertEquals(it.id, search.sha256, packModel[it.id])
             assertFalse(it.id, it.required)
             assertFalse(it.id, it.id in inTiers)
         }
     }
+
+    /** Each pack's current edition: 2026.12, except Vida prática's 2027.01 (SAMU's number fixed to 192, Dec 15). */
+    private fun edition(id: String) = if (id == "wiki-vida-pratica-pt-topic-r2") "2027.01" else "2026.12"
 }
