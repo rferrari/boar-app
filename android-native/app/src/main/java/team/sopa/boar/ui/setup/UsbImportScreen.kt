@@ -28,11 +28,12 @@ import team.sopa.boar.ui.theme.Boar
 
 /**
  * Models and packs a computer pushed over USB (scripts/usb-setup.mjs): moved into the app and checked, with progress; then
- * [prepare] (on a first setup: the built-in articles and the guide indexed; false when that failed), then [onDone].
+ * [prepare] (on a first setup: the built-in articles and the guide indexed; false when that failed), then [onDone]. The
+ * computer is told "done" only when [ready]: BOAR has what it needs to open on the chat.
  * The screen stays on while it works, as setup's downloads do.
  */
 @Composable
-fun UsbImportScreen(importer: UsbImporter, prepare: suspend () -> Boolean, onDone: () -> Unit) {
+fun UsbImportScreen(importer: UsbImporter, prepare: suspend () -> Boolean, ready: () -> Boolean, onDone: () -> Unit) {
     val c = Boar.colors
     var done by remember { mutableStateOf(0L) }
     var total by remember { mutableStateOf(1L) }
@@ -50,8 +51,12 @@ fun UsbImportScreen(importer: UsbImporter, prepare: suspend () -> Boolean, onDon
                 importer.status("indexing")
                 val ok = withContext(Dispatchers.IO) { runCatching { prepare() }.getOrDefault(false) }
                 preparing = false
-                if (ok) { importer.status("done", total = total, done = total); onDone() }
-                else { importer.status("failed", error = "index"); error = "index" }
+                when {
+                    !ok -> { importer.status("failed", error = "the library couldn't be indexed"); error = "index" }
+                    // Without a search model and an answer model the app would fall back to setup, which downloads.
+                    !ready() -> { importer.status("failed", error = "BOAR still needs the search model and at least one answer model"); onDone() }
+                    else -> { importer.status("done", total = total, done = total); onDone() }
+                }
             }
             is UsbImporter.NotEnoughSpace -> error = "space:" + "%.1f".format(failure.neededBytes / 1e9)
             is UsbImporter.Corrupt -> error = "corrupt:" + failure.file

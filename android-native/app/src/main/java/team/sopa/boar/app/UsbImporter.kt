@@ -41,8 +41,6 @@ class UsbImporter(private val services: BoarServices, context: Context) {
 
     private fun runLocked(onProgress: (String, Long, Long) -> Unit) {
         val manifest = manifest()
-        // Models outside the catalog are listed like ones added from Hugging Face, so Models shows them and the chat runs them.
-        manifest.models.forEach(services::addDiscovered)
         val plan = plan()
         plan.refused.forEach { (name, why) -> android.util.Log.w("BOAR_USB", "refused $name: $why") }
         val total = plan.items.sumOf { it.asset.sizeBytes }
@@ -90,6 +88,8 @@ class UsbImporter(private val services: BoarServices, context: Context) {
             }
             if (!part.renameTo(dest)) { part.delete(); throw java.io.IOException("can't move ${item.asset.filename} in place") }
             src.delete()
+            // A model outside the catalog is listed like one added from Hugging Face once its file is in place.
+            if (manifest.models.any { it.id == item.asset.id }) services.addDiscovered(item.asset)
         }
         services.reloadPacks()
         manifest.activeModelId?.takeIf { id -> services.catalog.byId(id)?.let(services::isInstalled) == true }

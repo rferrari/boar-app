@@ -191,16 +191,22 @@ private fun App(services: BoarServices, prefs: DisplayPrefs, vm: ChatViewModel =
     val context = androidx.compose.ui.platform.LocalContext.current
     val usb = remember { team.sopa.boar.app.UsbImporter(services, context.applicationContext) }
     var importing by rememberSaveable { mutableStateOf(usb.pending()) }
+    // Files can land while BOAR is already open (the computer then brings it to the front): look again on every resume.
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { if (!importing && usb.pending()) importing = true }
     if (importing) {
         val firstSetup = remember { !setup.ready() }
-        val language = remember { usb.manifest().language }
-        team.sopa.boar.ui.setup.UsbImportScreen(usb, prepare = { if (firstSetup) setup.finishUsbImport() else true }) {
+        // The language picked on the computer is set before the index, so the guide indexed is in that language.
+        val newLanguage = remember { usb.languageToApply(usb.manifest().language) }
+        team.sopa.boar.ui.setup.UsbImportScreen(usb, ready = { setup.ready() }, prepare = {
+            newLanguage?.let { services.settings.languageId = it }
+            if (firstSetup) setup.finishUsbImport() else true
+        }) {
             // The chat read its model before the import: read it again.
             vm.refreshModel()
             screen = if (setup.ready()) "chat" else "setup"
             importing = false
-            // A language picked on the computer: set it, and the activity restarts in it (as Settings does).
-            usb.languageToApply(language)?.let { id -> services.settings.languageId = id; (context as? android.app.Activity)?.recreate() }
+            // The activity restarts in the new language, as it does when Settings changes it.
+            if (newLanguage != null) (context as? android.app.Activity)?.recreate()
         }
         return
     }
