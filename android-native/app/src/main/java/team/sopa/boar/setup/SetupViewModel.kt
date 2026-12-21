@@ -611,6 +611,15 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
      * A USB import (UsbImporter) brought the files setup would download: index the built-in articles and BOAR's guide as
      * setup does after its downloads, then end setup, so the app opens on the chat. False when the index failed.
      */
+    /**
+     * Before a USB import copies anything: setup's downloads (also one an early-opened setup restarted at launch) stop and
+     * are waited for, so no download writes a file the import is putting in place (PR 206 review).
+     */
+    suspend fun stopForUsbImport() {
+        job?.let { it.cancel(); it.join() }
+        running = false
+    }
+
     suspend fun finishUsbImport(): Boolean {
         job?.cancel()
         index()

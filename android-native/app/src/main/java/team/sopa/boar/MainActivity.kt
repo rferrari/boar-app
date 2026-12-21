@@ -195,10 +195,11 @@ private fun App(services: BoarServices, prefs: DisplayPrefs, vm: ChatViewModel =
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { if (!importing && usb.pending()) importing = true }
     if (importing) {
         // Kept across a rotation: once the files are in, ready() is true even while the index is still being built.
-        val firstSetup = rememberSaveable { !setup.ready() }
+        // Also after a restart half way: the marker says the index of a first setup hasn't finished (PR 206 review).
+        val firstSetup = rememberSaveable { (usb.firstSetupPending() || !setup.ready()).also { if (it) usb.markFirstSetup() } }
         // The language picked on the computer is set before the index, so the guide indexed is in that language.
         val newLanguage = remember { usb.languageToApply(usb.manifest().language) }
-        team.sopa.boar.ui.setup.UsbImportScreen(usb, ready = { setup.ready() }, prepare = {
+        team.sopa.boar.ui.setup.UsbImportScreen(usb, beforeImport = { setup.stopForUsbImport() }, ready = { setup.ready() }, prepare = {
             newLanguage?.let { services.settings.languageId = it }
             if (firstSetup) setup.finishUsbImport() else true
         }) {

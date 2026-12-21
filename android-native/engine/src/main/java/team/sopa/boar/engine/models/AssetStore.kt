@@ -299,6 +299,12 @@ class AssetStore(
         runCatching { integrityFile.writeText(json.encodeToString(records)) }
     }
 
+    /**
+     * A file checked against [asset]'s SHA-256 somewhere else (a USB import hashes it while copying): recorded as verified,
+     * as a download is, so a later catalog with a newer edition still falls back to it (PR 206 review).
+     */
+    fun adoptVerified(asset: CatalogAsset) = recordVerified(asset)
+
     private fun recordVerified(asset: CatalogAsset) {
         val f = fileOf(asset)
         if (!f.exists()) return

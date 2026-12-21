@@ -33,7 +33,7 @@ import team.sopa.boar.ui.theme.Boar
  * The screen stays on while it works, as setup's downloads do.
  */
 @Composable
-fun UsbImportScreen(importer: UsbImporter, prepare: suspend () -> Boolean, ready: () -> Boolean, onDone: () -> Unit) {
+fun UsbImportScreen(importer: UsbImporter, beforeImport: suspend () -> Unit, prepare: suspend () -> Boolean, ready: () -> Boolean, onDone: () -> Unit) {
     val c = Boar.colors
     var done by remember { mutableStateOf(0L) }
     var total by remember { mutableStateOf(1L) }
@@ -44,7 +44,8 @@ fun UsbImportScreen(importer: UsbImporter, prepare: suspend () -> Boolean, ready
     androidx.compose.runtime.DisposableEffect(Unit) { view.keepScreenOn = true; onDispose { view.keepScreenOn = false } }
     LaunchedEffect(attempt) {
         error = null
-        val failure = withContext(Dispatchers.IO) { runCatching { importer.run { _, d, t -> done = d; total = t } }.exceptionOrNull() }
+        // Setup's downloads stop first and are waited for: none may write a file the import puts in place (PR 206 review).
+        val failure = withContext(Dispatchers.IO) { runCatching { beforeImport(); importer.run { _, d, t -> done = d; total = t } }.exceptionOrNull() }
         when (failure) {
             null -> {
                 preparing = true
@@ -54,8 +55,9 @@ fun UsbImportScreen(importer: UsbImporter, prepare: suspend () -> Boolean, ready
                 when {
                     !ok -> { importer.status("failed", error = "the library couldn't be indexed"); error = "index" }
                     // Without a search model and an answer model the app would fall back to setup, which downloads.
-                    !ready() -> { importer.status("failed", error = "BOAR still needs the search model and at least one answer model"); onDone() }
-                    else -> { importer.status("done", total = total, done = total); onDone() }
+                    !ready() -> { importer.status("failed", error = "BOAR still needs the search model and at least one answer model"); importer.complete(); onDone() }
+                    // Refused or missing files make it "partial", never "done": the computer lists them (PR 206 review).
+                    else -> { importer.status(if (importer.leftOut.isEmpty()) "done" else "partial", total = total, done = total); importer.complete(); onDone() }
                 }
             }
             is UsbImporter.NotEnoughSpace -> error = "space:" + "%.1f".format(failure.neededBytes / 1e9)

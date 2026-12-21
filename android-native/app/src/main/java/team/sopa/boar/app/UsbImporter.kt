@@ -32,8 +32,30 @@ class UsbImporter(private val services: BoarServices, context: Context) {
         return UsbImport.plan(names, services.catalog.models, manifest())
     }
 
-    /** Something to import: the manifest is there (the push finished) and at least one file matches. */
-    fun pending(): Boolean = manifestFile() != null && plan().items.isNotEmpty()
+    /**
+     * A push to finish: its manifest stays until the import and, on a first setup, the index are done ([complete]), so BOAR
+     * closed half way picks it up at the next start, even when every file is already in (PR 206 review).
+     */
+    fun pending(): Boolean = manifestFile() != null
+
+    /** A first setup over USB that hasn't finished its index: kept in BOAR's files, so a restart still finishes setup. */
+    private val setupMarker = File(files, "usb-import-setup")
+    fun firstSetupPending(): Boolean = setupMarker.isFile
+    fun markFirstSetup() { runCatching { setupMarker.writeText("1") } }
+
+    /** This push is done: its manifest goes, unless a newer push replaced it meanwhile (another transfer id). */
+    fun complete() {
+        val m = manifestFile()
+        if (m != null && UsbImport.parse(runCatching { m.readText() }.getOrNull()).transfer == transfer) m.delete()
+        setupMarker.delete()
+    }
+
+    /** This push's id (its manifest's), repeated in every status, so the computer reads only its own result. */
+    private var transfer: String? = null
+
+    /** What the import left out: refused files (name to reason) and files the push listed that weren't on the phone. */
+    @Volatile var leftOut: Map<String, String> = emptyMap()
+        private set
 
 
     /** One import at a time in the process: a rotation recomposes the screen and would start a second copy. */
@@ -44,8 +66,10 @@ class UsbImporter(private val services: BoarServices, context: Context) {
 
     private fun runLocked(onProgress: (String, Long, Long) -> Unit) {
         val manifest = manifest()
+        transfer = manifest.transfer
         val plan = plan()
         plan.refused.forEach { (name, why) -> android.util.Log.w("BOAR_USB", "refused $name: $why") }
+        leftOut = plan.refused + plan.missing.associateWith { "not on the phone" }
         val total = plan.items.sumOf { it.asset.sizeBytes }
         val biggest = plan.items.maxOfOrNull { it.asset.sizeBytes } ?: 0L
         // A copy a stopped import left behind is never resumed: free its space before counting.
@@ -57,6 +81,8 @@ class UsbImporter(private val services: BoarServices, context: Context) {
         for (item in plan.items) {
             val src = File(dir, item.source)
             val dest = services.fileOf(item.asset)
+            // Only inside BOAR's own files (UsbImport.parse keeps a manifest model in models/; this is the second lock).
+            if (!dest.canonicalPath.startsWith(files.canonicalPath + File.separator)) throw java.io.IOException("refused: ${item.asset.filename} is outside BOAR's files")
             dest.parentFile?.mkdirs()
             val part = File(dest.path + ".part")
             val sha = MessageDigest.getInstance("SHA-256")
@@ -92,26 +118,31 @@ class UsbImporter(private val services: BoarServices, context: Context) {
                 throw Corrupt(item.source)
             }
             if (!part.renameTo(dest)) { part.delete(); throw java.io.IOException("can't move ${item.asset.filename} in place") }
-            src.delete()
-            // A model outside the catalog is listed like one added from Hugging Face once its file is in place.
+            // A model outside the catalog is listed like one added from Hugging Face once its file is in place; a catalog
+            // file gets the verified record a download gets. Only then does the pushed copy go, so a stop before this
+            // point leaves it for the next start (PR 206 review).
             if (manifest.models.any { it.id == item.asset.id }) services.addDiscovered(item.asset)
+            else team.sopa.boar.engine.models.AssetStore(files, services.catalog).adoptVerified(item.asset)
+            src.delete()
         }
         services.reloadPacks()
         manifest.activeModelId?.takeIf { id -> services.catalog.byId(id)?.let(services::isInstalled) == true }
             ?.let { services.settings.setActiveModelId("llm", it) }
-        File(dir, UsbImport.MANIFEST).delete()
+        // The manifest stays until complete(): the index may still have to run.
         onProgress("", total, total)
     }
 
     /** The language the computer picked, when it isn't the one set: the caller applies it (the activity restarts). */
     fun languageToApply(language: String?): String? = language?.takeIf { it != services.settings.languageId }
 
-    /** `usb-import/status.json`, for the computer: copying, indexing, done or failed. */
+    /** `usb-import/status.json`, for the computer: copying, indexing, done or failed, with what was left out. */
     fun status(state: String, file: String? = null, done: Long = 0, total: Long = 0, error: String? = null) {
         val d = dir ?: return
         runCatching {
             d.mkdirs()
             val o = org.json.JSONObject().put("state", state).put("done", done).put("total", total).put("at", System.currentTimeMillis())
+            transfer?.let { o.put("transfer", it) }
+            if (leftOut.isNotEmpty()) o.put("leftOut", org.json.JSONObject(leftOut))
             file?.let { o.put("file", it) }
             error?.let { o.put("error", it) }
             val tmp = File(d, UsbImport.STATUS + ".tmp")
