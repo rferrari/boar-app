@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { checkArchitecture, customEntry, ggufInfo, ggufInfoFromBuffer, loadCatalog, packsFor, parseArgs, parseDfAvailable, parseHfLink,
+import { javaMajor, checkArchitecture, customEntry, ggufInfo, ggufInfoFromBuffer, loadCatalog, packsFor, parseArgs, parseDfAvailable, parseHfLink,
   parseMemTotal, parsePicks, recommendedModel, spaceNeeded, supportedArchitectures } from "./usb-setup.mjs";
 
 function gguf(kvs) {
@@ -90,4 +90,11 @@ test("arguments", () => {
   const o = parseArgs(["--yes", "--language", "pt", "--model", "a", "--pack", "p", "--pack", "q", "--hf", "hf.co/a/b"]);
   assert.deepEqual([o.yes, o.language, o.models, o.packs, o.hf], [true, "pt", ["a"], ["p", "q"], ["hf.co/a/b"]]);
   assert.throws(() => parseArgs(["--language", "fr"]), /en or pt/);
+});
+
+test("Java's major version, old and new numbering", () => {
+  assert.equal(javaMajor('openjdk version "17.0.14" 2025-01-21'), 17);
+  assert.equal(javaMajor('openjdk version "25.0.5.1" 2026-11-17'), 25);
+  assert.equal(javaMajor('java version "1.8.0_402"'), 8);
+  assert.equal(javaMajor("nothing"), null);
 });

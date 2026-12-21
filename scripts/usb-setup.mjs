@@ -15,7 +15,7 @@
 // Downloads are cached in build/usb-setup/downloads/ and resume. Nothing here uninstalls BOAR or deletes its data.
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { closeSync, createReadStream, existsSync, mkdirSync, openSync, readFileSync, readSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { closeSync, createReadStream, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { createInterface } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
@@ -448,14 +448,34 @@ function installApk(serial, apk) {
   return pkg;
 }
 
+/** Java's major version from `java -version` output ("17.0.14", "1.8.0", "25.0.5.1"). */
+export function javaMajor(text) {
+  const m = text.match(/version "(\d+)(?:\.(\d+))?/);
+  if (!m) return null;
+  return m[1] === "1" ? Number(m[2]) : Number(m[1]);
+}
+
+/** A JDK 17 for Gradle (BOAR builds with 17; newer ones fail): JAVA_HOME if it is 17, else one in the usual places. */
+function findJdk17() {
+  const major = (home) => javaMajor(spawnSync(path.join(home, "bin", "java"), ["-version"], { encoding: "utf8" }).stderr ?? "");
+  const homes = [process.env.JAVA_HOME, ...["/usr/lib/jvm", "/Library/Java/JavaVirtualMachines", path.join(process.env.HOME ?? "", "jdk")]
+    .flatMap((d) => { try { return readdirSync(d).map((n) => path.join(d, n, process.platform === "darwin" ? "Contents/Home" : "")); } catch { return []; } })]
+    .filter(Boolean);
+  return homes.find((h) => existsSync(path.join(h, "bin", "java")) && major(h) === 17) ?? null;
+}
+
 /** Builds the release APK from this checkout (signed with your key in ~/.gradle/gradle.properties, else the debug key). */
 function buildAndInstall(serial, suffix) {
   if (process.platform === "win32") stop("building BOAR from source isn't supported on Windows: install the release APK (choice 2) instead");
   console.log(suffix ? "  A BOAR is already installed, so this one installs beside it as BOAR Custom (team.sopa.boar.custom)." : "  Building BOAR (team.sopa.boar).");
   console.log("  This takes several minutes the first time.");
   if (!existsSync(path.join(AN, "engine/src/main/cpp/llama.cpp/CMakeLists.txt"))) stop("the git submodules are missing: run git submodule update --init, then try again");
-  const g = spawnSync("./gradlew", ["-q", ":app:assembleRelease", "-Pboar.experimentalFeatures=true", ...(suffix ? [`-Pboar.appIdSuffix=${suffix}`] : [])], { cwd: AN, stdio: "inherit" });
-  spawnSync("./gradlew", ["--stop", "-q"], { cwd: AN, stdio: "ignore" });
+  const jdk = findJdk17();
+  if (!jdk) stop("building BOAR needs JDK 17 (newer ones fail). Install it (Fedora: sudo dnf install java-17-openjdk-devel; macOS: brew install openjdk@17) or set JAVA_HOME to one, then try again");
+  console.log(`  using JDK 17 at ${jdk}`);
+  const g = spawnSync("./gradlew", ["-q", ":app:assembleRelease", "-Pboar.experimentalFeatures=true", ...(suffix ? [`-Pboar.appIdSuffix=${suffix}`] : [])],
+    { cwd: AN, stdio: "inherit", env: { ...process.env, JAVA_HOME: jdk } });
+  spawnSync("./gradlew", ["--stop", "-q"], { cwd: AN, stdio: "ignore", env: { ...process.env, JAVA_HOME: jdk } });
   if (g.status !== 0) stop("the build failed");
   const outDir = path.join(AN, "app/build/outputs/apk/release");
   const apk = spawnSync("sh", ["-c", `ls -t "${outDir}"/*.apk | head -1`], { encoding: "utf8" }).stdout.trim();
