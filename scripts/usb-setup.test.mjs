@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { javaMajor, checkArchitecture, customEntry, ggufInfo, ggufInfoFromBuffer, loadCatalog, packsFor, parseArgs, parseDfAvailable, parseHfLink,
+import { installHelp, javaMajor, checkArchitecture, customEntry, ggufInfo, ggufInfoFromBuffer, loadCatalog, packsFor, parseArgs, parseDfAvailable, parseHfLink,
   parseMemTotal, parsePicks, recommendedModel, spaceNeeded, supportedArchitectures } from "./usb-setup.mjs";
 
 function gguf(kvs) {
@@ -97,4 +97,9 @@ test("Java's major version, old and new numbering", () => {
   assert.equal(javaMajor('openjdk version "25.0.5.1" 2026-11-17'), 25);
   assert.equal(javaMajor('java version "1.8.0_402"'), 8);
   assert.equal(javaMajor("nothing"), null);
+});
+
+test("a refused install says what to turn on", () => {
+  assert.match(installHelp("Failure [INSTALL_FAILED_USER_RESTRICTED: Install canceled by user]"), /Install via USB/);
+  assert.match(installHelp("INSTALL_FAILED_UPDATE_INCOMPATIBLE"), /another key/);
 });

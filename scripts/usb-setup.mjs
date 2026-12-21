@@ -434,12 +434,26 @@ async function main() {
   } finally { rl?.close(); }
 }
 
+/** What to do about a failed `adb install`, in words. */
+export function installHelp(text) {
+  if (/UPDATE_INCOMPATIBLE/.test(text)) return "a BOAR signed with another key is installed. Build it here instead: it installs beside it, as BOAR Custom.";
+  if (/USER_RESTRICTED|canceled by user/i.test(text)) return [
+    "the phone refused the install.",
+    "  - Watch the phone while it installs: it may ask \"Install via USB?\" for a few seconds. Tap Install.",
+    "  - Xiaomi, Redmi, POCO: Settings → Additional settings → Developer options → turn on \"Install via USB\"",
+    "    (it may ask you to sign in to a Mi account), and \"USB debugging (Security settings)\".",
+    "  Then run this again: the APK is already built.",
+  ].join("\n");
+  if (/INSUFFICIENT_STORAGE/.test(text)) return "the phone is out of space for the APK. Free some space and run this again.";
+  return `install failed: ${text.trim()}`;
+}
+
 function installApk(serial, apk) {
   if (!existsSync(apk)) stop(`${apk}: no such file`);
   console.log(`  installing ${path.basename(apk)}…`);
   const before = new Map(installedPackages(serial).map((p) => [p.pkg, p.version]));
   const r = adb(serial, ["install", "-r", apk]);
-  if (!r.ok) stop(/UPDATE_INCOMPATIBLE/.test(r.err + r.out) ? "a BOAR signed with another key is installed. Build it here instead: it installs beside it, as BOAR Custom." : `install failed: ${r.err || r.out}`);
+  if (!r.ok) stop(installHelp(r.err + r.out));
   // The app it installed: the one that's new, or else the one whose version changed.
   const after = installedPackages(serial);
   const pkg = after.find((p) => !before.has(p.pkg))?.pkg ?? after.find((p) => before.get(p.pkg) !== p.version)?.pkg;

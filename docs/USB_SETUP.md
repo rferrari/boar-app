@@ -14,6 +14,9 @@ platform tools), git, and BOAR's source code. You also need the phone, a USB cab
 phone for what you pick (the summary says how much).
 
 USB debugging must be on while you send. You can turn it off afterwards.
+To install BOAR from the computer, the phone must also allow installs over USB. On Xiaomi, Redmi and POCO phones turn on
+Developer options → **Install via USB** (it may ask for a Mi account), and watch the phone during the install: it asks
+"Install via USB?" for a few seconds.
 
 ### Linux
 
