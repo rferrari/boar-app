@@ -360,6 +360,9 @@ async function main() {
     const ram = parseMemTotal(shell(serial, "cat /proc/meminfo"));
     const free = parseDfAvailable(shell(serial, "df -k /sdcard"));
     console.log(`  ${model} (${serial}), Android ${android}, ${ram ? gb(ram) + " RAM" : "RAM unknown"}, ${free != null ? gb(free) + " free" : "free space unknown"}`);
+    // BOAR takes files over USB only on Android 11 and later, where no other app can write its folder.
+    const sdk = Number(shell(serial, "getprop ro.build.version.sdk"));
+    if (sdk && sdk < 30) stop(`this phone runs Android ${android}: BOAR takes files over USB only on Android 11 or later`);
 
     // 2. BOAR on the phone
     console.log(bold("\nBOAR on the phone"));
