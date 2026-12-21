@@ -15,7 +15,7 @@
 // Downloads are cached in build/usb-setup/downloads/ and resume. Nothing here uninstalls BOAR or deletes its data.
 import { spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { closeSync, createReadStream, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { closeSync, createReadStream, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { createInterface } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
@@ -215,6 +215,24 @@ export function customEntry(name, sizeBytes, sha256, info, sourceUrl = "") {
   };
 }
 
+/** One part of a split model (model-00001-of-00002.gguf): llama.cpp can't load it alone, renamed (CodeRabbit). */
+export function isSplitGguf(name) {
+  return /-\d{5}-of-\d{5}\.gguf$/i.test(name);
+}
+
+/** One number from 1 to [count], or null: a single-choice answer that is empty, a list or out of range is asked again. */
+export function onePick(answer, count) {
+  const t = String(answer ?? "").trim();
+  if (!/^\d+$/.test(t)) return null;
+  const n = Number(t);
+  return n >= 1 && n <= count ? n : null;
+}
+
+/** The catalog entry for [id] only if it is that kind: --model takes answer models, --pack knowledge packs (CodeRabbit). */
+export function pickOfKind(list, id, what) {
+  return list.find((m) => m.id === id) ?? stop(`${id} isn't ${what} in the catalog (--list)`);
+}
+
 export function checkArchitecture(info, archs, what) {
   if (!info.architecture) stop(`${what}: no general.architecture in its header`);
   if (NOT_ANSWER_MODELS.includes(info.architecture)) stop(`${what}: ${info.architecture} isn't a model that writes answers`);
@@ -300,6 +318,15 @@ async function main() {
     return a || def;
   };
   const yesNo = async (q, def = true) => /^y/i.test(await ask(`${q} (y/n)`, def ? "y" : "n"));
+  // One choice from a numbered list: asked again until the answer is one number on the list (CodeRabbit).
+  const askOne = async (q, count, def) => {
+    for (;;) {
+      const n = onePick(await ask(q, def), count);
+      if (n != null) return n;
+      if (!rl) stop(`${q} needs one number from 1 to ${count}`);
+      console.log(`  one number from 1 to ${count}, please`);
+    }
+  };
   try {
     console.log(bold("\nBOAR offline setup over USB") + "\nThis computer downloads what you pick and sends it to the phone. The phone never needs the internet.\n");
 
@@ -313,8 +340,10 @@ async function main() {
       if (serial && ready.some((d) => d.serial === serial)) break;
       if (!serial && ready.length === 1) { serial = ready[0].serial; break; }
       if (!serial && ready.length > 1) {
+        // Never a guess with --yes: gigabytes could go to the wrong phone (CodeRabbit).
+        if (!rl) stop("more than one phone is connected: name one with --serial <id> (adb devices lists them)");
         ready.forEach((d, i) => console.log(`  ${i + 1}. ${d.serial}  ${shell(d.serial, "getprop ro.product.model")}`));
-        serial = ready[parsePicks(await ask("Which phone?", "1"), ready.length)[0] - 1].serial; break;
+        serial = ready[(await askOne("Which phone?", ready.length, "1")) - 1].serial; break;
       }
       if (list.some((d) => d.state === "unauthorized")) console.log("The phone is asking to allow USB debugging. Unlock it and tap Allow (tick \"Always allow from this computer\").");
       else console.log([
@@ -345,7 +374,7 @@ async function main() {
       const choices = [...installed.map((p) => ({ label: `Use the BOAR already there (${p.pkg} ${p.version})`, pkg: p.pkg })),
         { label: "Install an APK file I have", apk: true }, { label: "Build BOAR from this source code and install it", build: true }];
       choices.forEach((c, i) => console.log(`  ${i + 1}. ${c.label}`));
-      const c = choices[parsePicks(await ask("Pick one:", "1"), choices.length)[0] - 1];
+      const c = choices[(await askOne("Pick one:", choices.length, "1")) - 1];
       if (c.pkg) pkg = c.pkg;
       else if (c.apk) pkg = installApk(serial, path.resolve((await ask("Path to the .apk:")).replace(/^~/, process.env.HOME)));
       else pkg = buildAndInstall(serial, installed.some((p) => p.pkg === "team.sopa.boar") ? ".custom" : "");
@@ -363,7 +392,7 @@ async function main() {
     // 4. Answer models
     console.log(bold("\nAnswer models") + " (the AI that writes the answers)");
     const rec = recommendedModel(cat, language, ram);
-    const picked = { models: o.models.map((id) => cat.byId.get(id) ?? stop(`${id} isn't in the catalog (--list)`)), customs: [] };
+    const picked = { models: o.models.map((id) => pickOfKind(cat.llms, id, "an answer model")), customs: [] };
     if (rl && picked.models.length === 0) {
       cat.llms.forEach((m, i) => console.log(`  ${String(i + 1).padStart(2)}. ${(m.displayName || m.label).padEnd(28)} ${gb(m.sizeBytes).padStart(9)}${m.id === rec ? "  ← suggested for this phone" : ""}`));
       const def = String(cat.llms.findIndex((m) => m.id === rec) + 1);
@@ -382,6 +411,7 @@ async function main() {
     for (const f of files) {
       const file = path.resolve(f);
       if (!existsSync(file)) stop(`${file}: no such file`);
+      if (isSplitGguf(file)) stop(`${path.basename(file)} is one part of a split model; BOAR needs it as one .gguf file`);
       const info = ggufInfo(file);
       checkArchitecture(info, archs, path.basename(file));
       process.stdout.write(`checking ${path.basename(file)} (${info.architecture})… `);
@@ -398,7 +428,7 @@ async function main() {
       if (!f) {
         if (!rl) stop(`${link}: link to one file (…/resolve/main/<file>.gguf) when running with --yes`);
         all.forEach((x, i) => console.log(`  ${String(i + 1).padStart(2)}. ${x.path.padEnd(50)} ${gb(x.size).padStart(9)}`));
-        f = all[parsePicks(await ask("Which file?"), all.length)[0] - 1];
+        f = all[(await askOne("Which file?", all.length)) - 1];
       }
       const info = await remoteHeader(f.url);
       checkArchitecture(info, archs, f.path);
@@ -406,12 +436,13 @@ async function main() {
       picked.customs.push({ entry: customEntry(path.basename(f.path), f.size, f.sha, info, f.url), url: f.url });
     }
     const modelIds = [...picked.models.map((m) => m.id), ...picked.customs.map((c) => c.entry.id)];
-    if (modelIds.length === 0 && !installed.length) stop("pick at least one answer model");
+    // A BOAR this run installs starts empty: it needs an answer model; one that was already there may only get packs.
+    if (modelIds.length === 0 && !installed.some((p) => p.pkg === pkg)) stop("pick at least one answer model: this BOAR has none yet");
     const active = o.active ?? modelIds[0] ?? null;
 
     // 5. Knowledge packs
     console.log(bold("\nKnowledge packs") + " (what BOAR searches for its answers)");
-    let packs = o.packs.map((id) => cat.byId.get(id) ?? stop(`${id} isn't in the catalog (--list)`));
+    let packs = o.packs.map((id) => pickOfKind(cat.packs, id, "a knowledge pack"));
     if (rl && packs.length === 0) {
       const list = packsFor(cat, language);
       list.forEach((p, i) => console.log(`  ${String(i + 1).padStart(2)}. ${(p.displayName || p.label).padEnd(48)} ${gb(p.sizeBytes).padStart(9)}`));
@@ -429,7 +460,9 @@ async function main() {
       ...packs.map((a) => ({ name: path.basename(a.filename), size: a.sizeBytes, label: a.displayName || a.label, urls: [a.sourceUrl, a.fallbackUrl], sha: a.sha256 })),
       ...picked.customs.map((c) => ({ name: path.basename(c.entry.filename), size: c.entry.sizeBytes, label: c.entry.label + " (your model)", urls: [c.url], sha: c.entry.sha256, file: c.file })),
     ]);
-    const need = spaceNeeded(sends.map((s) => s.size));
+    // Files a stopped push left on the phone at full size are overwritten, not added: they don't count again (CodeRabbit).
+    const staged = new Set(sends.filter((s) => Number(shell(serial, `stat -c %s ${dir}/${s.name} 2>/dev/null`)) === s.size).map((s) => s.name));
+    const need = spaceNeeded(sends.filter((s) => !staged.has(s.name)).map((s) => s.size));
     console.log(bold("\nSummary"));
     sends.forEach((s) => console.log(`  ${s.label.padEnd(48)} ${gb(s.size).padStart(9)}`));
     console.log(`  to ${model}, ${pkg}, ${language}${active ? `, starting on ${active}` : ""}`);
@@ -443,6 +476,14 @@ async function main() {
 
     // 8. Send to the phone; the manifest goes last, so BOAR never starts on a half-sent folder
     console.log(bold("\nSend to the phone"));
+    // BOAR creates its own files folder when it first opens; made by adb instead, the parents would be closed to BOAR
+    // (CodeRabbit). So a BOAR never opened is opened once first.
+    const filesDir = dir.replace(/\/usb-import$/, "");
+    if (shell(serial, `[ -d ${filesDir} ] && echo yes`).trim() !== "yes") {
+      adb(serial, ["shell", `monkey -p ${pkg} -c android.intent.category.LAUNCHER 1`]);
+      for (let i = 0; i < 20 && shell(serial, `[ -d ${filesDir} ] && echo yes`).trim() !== "yes"; i++) await new Promise((r) => setTimeout(r, 1500));
+      if (shell(serial, `[ -d ${filesDir} ] && echo yes`).trim() !== "yes") stop("BOAR didn't open on the phone: open it once by hand, then run this again");
+    }
     // adb creates the folder as its own user, closed to others: open it, or BOAR can't list, read or delete the files.
     if (!adb(serial, ["shell", `mkdir -p ${dir} && chmod 777 ${dir} && rm -f ${dir}/import.json ${dir}/status.json`]).ok) stop(`can't write ${dir} on the phone`);
     for (const s of sends) {
@@ -465,13 +506,19 @@ async function main() {
     adb(serial, ["shell", `monkey -p ${pkg} -c android.intent.category.LAUNCHER 1`]);
     console.log("  BOAR is open on the phone, moving the files in. Keep the phone unlocked and plugged in.");
     const started = Date.now();
-    let last = "", lastAt = null, moved = Date.now(), ticks = 0;
+    let last = "", lastAt = null, moved = Date.now(), ticks = 0, heard = false;
     for (;;) {
       await new Promise((r) => setTimeout(r, 3000));
       if (++ticks % 10 === 0) adb(serial, ["shell", "input keyevent KEYCODE_WAKEUP"]); // every 30 s: a locked phone slows BOAR down
       let st = null;
       try { st = ownStatus(JSON.parse(shell(serial, `cat ${dir}/status.json 2>/dev/null`) || "null"), transfer); } catch { /* being written */ }
-      if (!st) { if (Date.now() - started > 120000) stop("BOAR didn't start the import. On the phone, go to the home screen and open BOAR again; the files are there and it takes them in when it opens."); continue; }
+      // 2 minutes to hear from BOAR at all; after that a sample read mid-write is only a missed beat (CodeRabbit).
+      if (!st) {
+        if (!heard && Date.now() - started > 120000) stop("BOAR didn't start the import. On the phone, go to the home screen and open BOAR again; the files are there and it takes them in when it opens.");
+        if (heard && Date.now() - moved > 600000) stop("BOAR has reported nothing for 10 minutes. Look at the phone: if BOAR closed, open it again and it goes on; or run this again.");
+        continue;
+      }
+      heard = true;
       const line = st.state === "copying" ? `  copying ${st.file}: ${gb(st.done)} of ${gb(st.total)}` : `  ${st.state}`;
       if (line !== last) { console.log(line); last = line; }
       if (st.at !== lastAt) { lastAt = st.at; moved = Date.now(); }
@@ -536,7 +583,9 @@ export function javaMajor(text) {
 /** A JDK 17 for Gradle (BOAR builds with 17; newer ones fail): JAVA_HOME if it is 17, else one in the usual places. */
 function findJdk17() {
   const major = (home) => javaMajor(spawnSync(path.join(home, "bin", "java"), ["-version"], { encoding: "utf8" }).stderr ?? "");
-  const homes = [process.env.JAVA_HOME, ...["/usr/lib/jvm", "/Library/Java/JavaVirtualMachines", path.join(process.env.HOME ?? "", "jdk")]
+  // Homebrew's openjdk@17 stays in its opt folder unless linked (CodeRabbit).
+  const brew = ["/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home", "/usr/local/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home"];
+  const homes = [process.env.JAVA_HOME, ...brew, ...["/usr/lib/jvm", "/Library/Java/JavaVirtualMachines", path.join(process.env.HOME ?? "", "jdk")]
     .flatMap((d) => { try { return readdirSync(d).map((n) => path.join(d, n, process.platform === "darwin" ? "Contents/Home" : "")); } catch { return []; } })]
     .filter(Boolean);
   return homes.find((h) => existsSync(path.join(h, "bin", "java")) && major(h) === 17) ?? null;
@@ -569,6 +618,8 @@ function printList(cat) {
   console.log("\nYour own model: --model-file <file.gguf> or --hf <Hugging Face link to a .gguf>");
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+// Real paths on both sides: a checkout under a symlink otherwise runs nothing (CodeRabbit).
+const realOr = (p) => { try { return realpathSync(p); } catch { return path.resolve(p); } };
+if (process.argv[1] && realOr(fileURLToPath(import.meta.url)) === realOr(process.argv[1])) {
   main().catch((e) => { console.error("\n" + (e instanceof Stop ? "Stopped: " : "error: ") + e.message); process.exit(1); });
 }

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { installHelp, uniqueSends, manifestFor, ownStatus, javaMajor, checkArchitecture, customEntry, ggufInfo, ggufInfoFromBuffer, loadCatalog, allPacks, takesUsbImport, packsFor, parseArgs, parseDfAvailable, parseHfLink,
+import { installHelp, isSplitGguf, onePick, pickOfKind, uniqueSends, manifestFor, ownStatus, javaMajor, checkArchitecture, customEntry, ggufInfo, ggufInfoFromBuffer, loadCatalog, allPacks, takesUsbImport, packsFor, parseArgs, parseDfAvailable, parseHfLink,
   parseMemTotal, parsePicks, recommendedModel, spaceNeeded, supportedArchitectures } from "./usb-setup.mjs";
 
 function gguf(kvs) {
@@ -145,4 +145,25 @@ test("a status from another push is not this one's", () => {
   assert.equal(ownStatus({ state: "done", transfer: "old" }, "new"), null);
   assert.equal(ownStatus({ state: "done", transfer: "new" }, "new").state, "done");
   assert.equal(ownStatus(null, "new"), null);
+});
+
+test("a split model part is refused, a whole one is not", () => {
+  assert.equal(isSplitGguf("/x/qwen-00001-of-00003.gguf"), true);
+  assert.equal(isSplitGguf("/x/qwen3-1.7b-q4.gguf"), false);
+});
+
+test("a single choice takes one number on the list, nothing else", () => {
+  assert.equal(onePick("2", 3), 2);
+  assert.equal(onePick(" 1 ", 3), 1);
+  assert.equal(onePick("1,2", 3), null);
+  assert.equal(onePick("4", 3), null);
+  assert.equal(onePick("", 3), null);
+  assert.equal(onePick("0", 3), null);
+});
+
+test("--model takes only answer models and --pack only packs", () => {
+  const llms = [{ id: "qwen3-1.7b" }], packs = [{ id: "wiki-vital" }];
+  assert.equal(pickOfKind(llms, "qwen3-1.7b", "an answer model").id, "qwen3-1.7b");
+  assert.throws(() => pickOfKind(llms, "wiki-vital", "an answer model"), /isn't an answer model/);
+  assert.throws(() => pickOfKind(packs, "qwen3-1.7b", "a knowledge pack"), /isn't a knowledge pack/);
 });
