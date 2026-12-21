@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { installHelp, javaMajor, checkArchitecture, customEntry, ggufInfo, ggufInfoFromBuffer, loadCatalog, allPacks, takesUsbImport, packsFor, parseArgs, parseDfAvailable, parseHfLink,
+import { installHelp, uniqueSends, manifestFor, ownStatus, javaMajor, checkArchitecture, customEntry, ggufInfo, ggufInfoFromBuffer, loadCatalog, allPacks, takesUsbImport, packsFor, parseArgs, parseDfAvailable, parseHfLink,
   parseMemTotal, parsePicks, recommendedModel, spaceNeeded, supportedArchitectures } from "./usb-setup.mjs";
 
 function gguf(kvs) {
@@ -128,4 +128,21 @@ test("only builds after 2_3_0 take files over USB", () => {
   assert.equal(takesUsbImport("2.3.1"), true);
   assert.equal(takesUsbImport("2.4.0"), true);
   assert.equal(takesUsbImport("2.3.0-dev"), true);
+});
+
+test("a file picked twice is sent once (PR 206 review)", () => {
+  const s = (name) => ({ name, size: 1 });
+  assert.deepEqual(uniqueSends([s("a.sqlite"), s("b.gguf"), s("a.sqlite")]).map((x) => x.name), ["a.sqlite", "b.gguf"]);
+});
+
+test("import.json names this push and every file it sends", () => {
+  const m = manifestFor({ language: "pt", active: "q", customs: [], sends: [{ name: "embedding.gguf" }, { name: "p.sqlite" }], transfer: "t-1" });
+  assert.equal(m.transfer, "t-1");
+  assert.deepEqual(m.files, ["embedding.gguf", "p.sqlite"]);
+});
+
+test("a status from another push is not this one's", () => {
+  assert.equal(ownStatus({ state: "done", transfer: "old" }, "new"), null);
+  assert.equal(ownStatus({ state: "done", transfer: "new" }, "new").state, "done");
+  assert.equal(ownStatus(null, "new"), null);
 });

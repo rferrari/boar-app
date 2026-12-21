@@ -14,7 +14,7 @@
 // checkout's llama.cpp knows. A Hugging Face file is checked against the SHA-256 Hugging Face publishes for it.
 // Downloads are cached in build/usb-setup/downloads/ and resume. Nothing here uninstalls BOAR or deletes its data.
 import { spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { closeSync, createReadStream, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { createInterface } from "node:readline/promises";
@@ -37,6 +37,25 @@ class Stop extends Error {}
 const stop = (msg) => { throw new Stop(msg); };
 
 // ---- pure helpers (tested in usb-setup.test.mjs) -------------------------------------------------------------------
+
+/** The files to send, each once: a pack picked twice (--pack twice, or in a list and in "all") is sent and counted once. */
+export function uniqueSends(sends) {
+  const seen = new Set();
+  return sends.filter((s) => !seen.has(s.name) && seen.add(s.name));
+}
+
+/**
+ * import.json: the choices, plus this push's id and every file it sends. BOAR imports only those (a file an earlier,
+ * stopped push left is not taken as picked), says which it left out, and repeats the id in status.json.
+ */
+export function manifestFor({ language, active, customs, sends, transfer }) {
+  return { transfer, language, activeModelId: active, models: customs.map((c) => c.entry), files: sends.map((s) => s.name) };
+}
+
+/** BOAR's status for this push only: one with another push's id (an earlier run still finishing) is not ours. */
+export function ownStatus(st, transfer) {
+  return st && st.transfer === transfer ? st : null;
+}
 
 export function parseArgs(argv) {
   const o = { models: [], modelFiles: [], hf: [], packs: [], language: null, active: null, serial: null, pkg: null, list: false, yes: false };
@@ -404,12 +423,12 @@ async function main() {
 
     // 6. Summary
     const search = cat.search;
-    const sends = [
+    const sends = uniqueSends([
       ...search.map((a) => ({ name: path.basename(a.filename), size: a.sizeBytes, label: a.displayName || a.label, urls: [a.sourceUrl, a.fallbackUrl], sha: a.sha256 })),
       ...picked.models.map((a) => ({ name: path.basename(a.filename), size: a.sizeBytes, label: a.displayName || a.label, urls: [a.sourceUrl, a.fallbackUrl], sha: a.sha256 })),
       ...packs.map((a) => ({ name: path.basename(a.filename), size: a.sizeBytes, label: a.displayName || a.label, urls: [a.sourceUrl, a.fallbackUrl], sha: a.sha256 })),
       ...picked.customs.map((c) => ({ name: path.basename(c.entry.filename), size: c.entry.sizeBytes, label: c.entry.label + " (your model)", urls: [c.url], sha: c.entry.sha256, file: c.file })),
-    ];
+    ]);
     const need = spaceNeeded(sends.map((s) => s.size));
     console.log(bold("\nSummary"));
     sends.forEach((s) => console.log(`  ${s.label.padEnd(48)} ${gb(s.size).padStart(9)}`));
@@ -434,7 +453,8 @@ async function main() {
     }
     const manifest = path.join(WORK, "import.json");
     mkdirSync(WORK, { recursive: true });
-    writeFileSync(manifest, JSON.stringify({ language, activeModelId: active, models: picked.customs.map((c) => c.entry) }, null, 2));
+    const transfer = randomUUID();
+    writeFileSync(manifest, JSON.stringify(manifestFor({ language, active, customs: picked.customs, sends, transfer }), null, 2));
     if (!adb(serial, ["push", manifest, `${dir}/import.json`]).ok) stop("sending import.json failed");
 
     // 9. Start BOAR and follow it
@@ -450,7 +470,7 @@ async function main() {
       await new Promise((r) => setTimeout(r, 3000));
       if (++ticks % 10 === 0) adb(serial, ["shell", "input keyevent KEYCODE_WAKEUP"]); // every 30 s: a locked phone slows BOAR down
       let st = null;
-      try { st = JSON.parse(shell(serial, `cat ${dir}/status.json 2>/dev/null`) || "null"); } catch { /* being written */ }
+      try { st = ownStatus(JSON.parse(shell(serial, `cat ${dir}/status.json 2>/dev/null`) || "null"), transfer); } catch { /* being written */ }
       if (!st) { if (Date.now() - started > 120000) stop("BOAR didn't start the import. On the phone, go to the home screen and open BOAR again; the files are there and it takes them in when it opens."); continue; }
       const line = st.state === "copying" ? `  copying ${st.file}: ${gb(st.done)} of ${gb(st.total)}` : `  ${st.state}`;
       if (line !== last) { console.log(line); last = line; }
@@ -458,6 +478,8 @@ async function main() {
       else if (Date.now() - moved > 600000) stop("BOAR has reported nothing for 10 minutes. Look at the phone: if BOAR closed, open it again and it goes on; or run this again.");
       if (st.state === "done") break;
       if (st.state === "failed") stop(`BOAR stopped: ${st.error ?? "see the phone"}. Run this again to send the files again.`);
+      // Some files were left out: BOAR opens with the rest, but this setup isn't what was picked.
+      if (st.state === "partial") stop(`BOAR took in the rest but left out: ${Object.entries(st.leftOut ?? {}).map(([f, why]) => `${f} (${why})`).join(", ")}. Run this again to send them.`);
     }
     console.log(bold("\nDone.") + ` BOAR on ${model} has everything it needs. You can turn on airplane mode: it won't ask for the internet.`);
 
