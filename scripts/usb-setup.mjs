@@ -423,6 +423,9 @@ async function main() {
 
     // 9. Start BOAR and follow it
     console.log(bold("\nBOAR takes them in"));
+    // BOAR looks for the files when it starts or comes back to the front. Already open (on setup, say), opening it again
+    // doesn't bring it back, so it goes to the home screen first.
+    if (shell(serial, `pidof ${pkg}`).trim()) { adb(serial, ["shell", "input keyevent KEYCODE_HOME"]); await new Promise((r) => setTimeout(r, 1500)); }
     adb(serial, ["shell", `monkey -p ${pkg} -c android.intent.category.LAUNCHER 1`]);
     console.log("  BOAR is open on the phone, moving the files in. Keep the phone unlocked and plugged in.");
     const started = Date.now();
@@ -432,7 +435,7 @@ async function main() {
       if (++ticks % 10 === 0) adb(serial, ["shell", "input keyevent KEYCODE_WAKEUP"]); // every 30 s: a locked phone slows BOAR down
       let st = null;
       try { st = JSON.parse(shell(serial, `cat ${dir}/status.json 2>/dev/null`) || "null"); } catch { /* being written */ }
-      if (!st) { if (Date.now() - started > 120000) stop("BOAR didn't start the import. Open BOAR on the phone; the files are there and it takes them in when it opens."); continue; }
+      if (!st) { if (Date.now() - started > 120000) stop("BOAR didn't start the import. On the phone, go to the home screen and open BOAR again; the files are there and it takes them in when it opens."); continue; }
       const line = st.state === "copying" ? `  copying ${st.file}: ${gb(st.done)} of ${gb(st.total)}` : `  ${st.state}`;
       if (line !== last) { console.log(line); last = line; }
       if (st.state === "done") break;
