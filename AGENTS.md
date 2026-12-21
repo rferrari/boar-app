@@ -191,7 +191,9 @@ anyway). Big Boar is tested with BOAR's patch series on BigMoeOnEdge; the script
 when it's missing.
 
 Without these files the experimental build still succeeds. The labs that need them still
-show in the grid, and their page says the engine is missing.
+show in the grid, and their page says the engine is missing. The exception is a release signed with the release key:
+it stops when a released lab's engine (`engines=` in its `plugin.properties`) is missing, so a published APK always has
+Designer's (`-Pboar.labs.allowMissingEngines=true` builds one without it on purpose).
 
 ## Tests
 
