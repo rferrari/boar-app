@@ -186,6 +186,24 @@ private fun App(services: BoarServices, prefs: DisplayPrefs, vm: ChatViewModel =
     val state by vm.state.collectAsState()
     // While setup's install step runs, setup stays: also when this composition was dropped for the lock screen.
     var screen by rememberSaveable { mutableStateOf(if (setup.openedEarlyAtStart || (setup.ready() && !setup.unfinished && !SetupViewModel.running)) "chat" else "setup") }
+    // USB offline setup (scripts/usb-setup.mjs): files a computer pushed are moved in and checked before anything else,
+    // with no network. On a first setup it also indexes what setup would, so the chat opens; later it only adds them.
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val usb = remember { team.sopa.boar.app.UsbImporter(services, context.applicationContext) }
+    var importing by rememberSaveable { mutableStateOf(usb.pending()) }
+    if (importing) {
+        val firstSetup = remember { !setup.ready() }
+        val language = remember { usb.manifest().language }
+        team.sopa.boar.ui.setup.UsbImportScreen(usb, prepare = { if (firstSetup) setup.finishUsbImport() else true }) {
+            // The chat read its model before the import: read it again.
+            vm.refreshModel()
+            screen = if (setup.ready()) "chat" else "setup"
+            importing = false
+            // A language picked on the computer: set it, and the activity restarts in it (as Settings does).
+            usb.languageToApply(language)?.let { id -> services.settings.languageId = id; (context as? android.app.Activity)?.recreate() }
+        }
+        return
+    }
     // The source a "Read the whole article" opened (SourceReaderScreen): kept across rotation, as the screen is.
     var readDoc by rememberSaveable { mutableStateOf("") }
     // Where Evaluation was opened from: Back returns there (the Model Catalog's card, or the menu in builder builds).

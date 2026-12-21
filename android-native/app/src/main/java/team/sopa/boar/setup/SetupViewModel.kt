@@ -607,6 +607,18 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
     private fun update(a: CatalogAsset, change: (AssetProgress) -> AssetProgress) =
         _state.update { s -> s.copy(downloads = s.downloads.map { if (it.asset.id == a.id) change(it) else it }) }
 
+    /**
+     * A USB import (UsbImporter) brought the files setup would download: index the built-in articles and BOAR's guide as
+     * setup does after its downloads, then end setup, so the app opens on the chat. False when the index failed.
+     */
+    suspend fun finishUsbImport(): Boolean {
+        job?.cancel()
+        index()
+        val ok = _state.value.indexPhase == IndexPhase.READY
+        if (ok) forget()
+        return ok
+    }
+
     /** Runs the index again after it failed (the embedder didn't load, or seeding stopped). */
     fun retryIndex() {
         if (job?.isActive == true) return
@@ -659,7 +671,8 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
     private fun indexFailed(message: String) = _state.update { it.copy(indexPhase = IndexPhase.ERROR, indexError = message) }
 
     /** Whether the app can answer: everything required and an answer model on disk (requiredModelsPresent). */
-    fun ready(): Boolean = store.requiredPresent()
+    // A fresh store: the catalog read now, so a model added since this setup started (USB import, Discover) counts.
+    fun ready(): Boolean = AssetStore(getApplication<Application>().filesDir, services.catalog).requiredPresent()
 
 
     companion object {

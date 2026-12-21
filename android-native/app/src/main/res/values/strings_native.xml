@@ -930,4 +930,13 @@
     <string name="native_tweaks_sourcesToday" formatted="false">Under the answer</string>
     <string name="native_voice_followsApp" formatted="false">Voice listens in the app\'s language. A phone without that speech pack listens in its own language.</string>
     <string name="native_voice_followsPhone" formatted="false">Voice listens in your phone\'s speech language.</string>
+    <string name="native_usbImport_title" formatted="false">Adding files from your computer</string>
+    <string name="native_usbImport_body" formatted="false">Moving the models and packs your computer sent over USB into BOAR and checking each one. No network is used.</string>
+    <string name="native_usbImport_progress" formatted="false">{{done}} of {{total}} GB</string>
+    <string name="native_usbImport_indexing" formatted="false">Getting the library ready for search…</string>
+    <string name="native_usbImport_noSpace" formatted="false">Not enough free space: about {{gb}} GB is needed for the biggest file. Free some space and try again.</string>
+    <string name="native_usbImport_corrupt" formatted="false">{{file}} didn\'t match its checksum and was removed. Send it again from the computer.</string>
+    <string name="native_usbImport_indexFailed" formatted="false">The library couldn\'t be prepared for search. Try again.</string>
+    <string name="native_usbImport_failed" formatted="false">A file couldn\'t be moved into BOAR. Try again.</string>
+    <string name="native_usbImport_retry" formatted="false">Try again</string>
 </resources>

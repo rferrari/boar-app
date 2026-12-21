@@ -930,4 +930,13 @@
     <string name="native_tweaks_sourcesToday" formatted="false">Embaixo da resposta</string>
     <string name="native_voice_followsApp" formatted="false">A voz escuta no idioma do app. Um celular sem esse pacote de fala escuta no idioma dele.</string>
     <string name="native_voice_followsPhone" formatted="false">A voz escuta no idioma de fala do seu celular.</string>
+    <string name="native_usbImport_title" formatted="false">Adicionando arquivos do computador</string>
+    <string name="native_usbImport_body" formatted="false">Movendo para o BOAR os modelos e pacotes que o computador enviou pelo USB e conferindo cada um. Nenhuma rede é usada.</string>
+    <string name="native_usbImport_progress" formatted="false">{{done}} de {{total}} GB</string>
+    <string name="native_usbImport_indexing" formatted="false">Preparando a biblioteca para a busca…</string>
+    <string name="native_usbImport_noSpace" formatted="false">Falta espaço: o maior arquivo precisa de cerca de {{gb}} GB. Libere espaço e tente de novo.</string>
+    <string name="native_usbImport_corrupt" formatted="false">{{file}} não bateu com o checksum e foi apagado. Envie de novo pelo computador.</string>
+    <string name="native_usbImport_indexFailed" formatted="false">Não foi possível preparar a biblioteca para a busca. Tente de novo.</string>
+    <string name="native_usbImport_failed" formatted="false">Não foi possível mover um arquivo para o BOAR. Tente de novo.</string>
+    <string name="native_usbImport_retry" formatted="false">Tentar de novo</string>
 </resources>
