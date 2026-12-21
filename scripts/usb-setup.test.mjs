@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { installHelp, javaMajor, checkArchitecture, customEntry, ggufInfo, ggufInfoFromBuffer, loadCatalog, allPacks, packsFor, parseArgs, parseDfAvailable, parseHfLink,
+import { installHelp, javaMajor, checkArchitecture, customEntry, ggufInfo, ggufInfoFromBuffer, loadCatalog, allPacks, takesUsbImport, packsFor, parseArgs, parseDfAvailable, parseHfLink,
   parseMemTotal, parsePicks, recommendedModel, spaceNeeded, supportedArchitectures } from "./usb-setup.mjs";
 
 function gguf(kvs) {
@@ -81,8 +81,8 @@ test("packs for a language: Wikipedia sizes first, smallest first, then topics",
 
 test("your own model is listed like one added from Hugging Face", () => {
   const e = customEntry("Ling-3.0-Tiny Q4_0.gguf", 5, "a".repeat(64), { chatTemplate: true });
-  assert.equal(e.id, "custom-ling-3.0-tiny-q4-0");
-  assert.equal(e.filename, "models/custom-ling-3.0-tiny-q4-0.gguf");
+  assert.equal(e.id, "custom-ling-3.0-tiny-q4-0-aaaaaaaa");
+  assert.equal(e.filename, "models/custom-ling-3.0-tiny-q4-0-aaaaaaaa.gguf");
   assert.equal(e.kind, "llm");
 });
 
@@ -111,4 +111,21 @@ test("all takes the biggest Wikipedia size of each series and every topic pack",
     { id: "arts", sizeBytes: 5 }, { id: "survival", sizeBytes: 6 },
   ];
   assert.deepEqual(allPacks(list).map((p) => p.id), ["w4", "arts", "survival"]);
+});
+
+test("two files with the same name but other contents get their own ids", () => {
+  const a = customEntry("model.gguf", 5, "a".repeat(64), { chatTemplate: true });
+  const b = customEntry("model.gguf", 5, "b".repeat(64), { chatTemplate: true });
+  assert.notEqual(a.id, b.id);
+  assert.notEqual(a.filename, b.filename);
+});
+
+test("only builds after 2_3_0 take files over USB", () => {
+  assert.equal(takesUsbImport("2.3.0"), false);
+  assert.equal(takesUsbImport("2.2.0"), false);
+  assert.equal(takesUsbImport("2.3.0-rc1"), false);
+  assert.equal(takesUsbImport("2.3.0-15-gebc0c8e"), true);
+  assert.equal(takesUsbImport("2.3.1"), true);
+  assert.equal(takesUsbImport("2.4.0"), true);
+  assert.equal(takesUsbImport("2.3.0-dev"), true);
 });

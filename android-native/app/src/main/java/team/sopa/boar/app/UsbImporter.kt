@@ -37,7 +37,10 @@ class UsbImporter(private val services: BoarServices, context: Context) {
 
 
     /** One import at a time in the process: a rotation recomposes the screen and would start a second copy. */
-    fun run(onProgress: (String, Long, Long) -> Unit) = synchronized(LOCK) { runLocked(onProgress) }
+    fun run(onProgress: (String, Long, Long) -> Unit) = synchronized(LOCK) {
+        // Any failure ends as "failed" in status.json, so the computer stops waiting; the pushed files stay for a retry.
+        try { runLocked(onProgress) } catch (e: Throwable) { if (e !is NotEnoughSpace && e !is Corrupt) status("failed", error = e.message ?: e.javaClass.simpleName); throw e }
+    }
 
     private fun runLocked(onProgress: (String, Long, Long) -> Unit) {
         val manifest = manifest()
@@ -45,6 +48,8 @@ class UsbImporter(private val services: BoarServices, context: Context) {
         plan.refused.forEach { (name, why) -> android.util.Log.w("BOAR_USB", "refused $name: $why") }
         val total = plan.items.sumOf { it.asset.sizeBytes }
         val biggest = plan.items.maxOfOrNull { it.asset.sizeBytes } ?: 0L
+        // A copy a stopped import left behind is never resumed: free its space before counting.
+        plan.items.forEach { File(services.fileOf(it.asset).path + ".part").delete() }
         val free = StatFs(files.path).availableBytes
         if (free < biggest + SPACE_MARGIN_BYTES) throw NotEnoughSpace(biggest + SPACE_MARGIN_BYTES).also { status("failed", error = it.message) }
         var done = 0L

@@ -84,6 +84,18 @@ export function allPacks(list) {
   return list.filter((p) => (p.series ? biggest.get(p.series) === p : true));
 }
 
+/**
+ * Whether a BOAR of this version takes files over USB: releases after 2.3.0, and builds from source after the 2.3.0 tag
+ * ("2.3.0-15-gebc0c8e", or "2.3.0-dev" without tags). 2.3.0 itself and its release candidates don't.
+ */
+export function takesUsbImport(version) {
+  const m = String(version).trim().match(/^(\d+)\.(\d+)\.(\d+)(?:-(.+))?$/);
+  if (!m) return true; // a version this script can't read: let BOAR's own answer decide
+  const cmp = [1, 2, 3].map((i) => Number(m[i]) - [2, 3, 0][i - 1]).find((d) => d !== 0) ?? 0;
+  if (cmp !== 0) return cmp > 0;
+  return !!m[4] && (/^\d+-g[0-9a-f]+/.test(m[4]) || m[4] === "dev");
+}
+
 /** "1,3, 5-7" → [1,3,5,6,7]; anything out of 1..max is an error. */
 export function parsePicks(text, max) {
   const out = new Set();
@@ -175,7 +187,8 @@ export function ggufInfo(file) {
 /** A model the catalog doesn't have, as the app lists models added from Hugging Face (BoarServices.addDiscovered). */
 export function customEntry(name, sizeBytes, sha256, info, sourceUrl = "") {
   const base = name.replace(/\.gguf$/i, "");
-  const id = "custom-" + base.toLowerCase().replace(/[^a-z0-9.]+/g, "-").replace(/^-|-$/g, "");
+  // The first 8 of its SHA-256 keep two files with the same name apart; the same file twice stays one.
+  const id = "custom-" + base.toLowerCase().replace(/[^a-z0-9.]+/g, "-").replace(/^-|-$/g, "") + "-" + sha256.slice(0, 8).toLowerCase();
   return {
     id, kind: "llm", label: base, displayName: base, filename: `models/${id}.gguf`, sizeBytes, sha256, sourceUrl,
     license: "unknown", description: "Added over USB from a computer. Not vetted by BOAR.", required: false,
@@ -318,6 +331,8 @@ async function main() {
       else if (c.apk) pkg = installApk(serial, path.resolve((await ask("Path to the .apk:")).replace(/^~/, process.env.HOME)));
       else pkg = buildAndInstall(serial, installed.some((p) => p.pkg === "team.sopa.boar") ? ".custom" : "");
     } else if (!installed.some((p) => p.pkg === pkg)) stop(`${pkg} isn't installed on the phone`);
+    const version = installedPackages(serial).find((p) => p.pkg === pkg)?.version;
+    if (version && !takesUsbImport(version)) stop(`${pkg} ${version} can't take files over USB: it came before this feature. Run again and build BOAR from this source code.`);
     const dir = `/sdcard/Android/data/${pkg}/files/usb-import`;
 
     // 3. Language
@@ -430,7 +445,7 @@ async function main() {
     adb(serial, ["shell", `monkey -p ${pkg} -c android.intent.category.LAUNCHER 1`]);
     console.log("  BOAR is open on the phone, moving the files in. Keep the phone unlocked and plugged in.");
     const started = Date.now();
-    let last = "", ticks = 0;
+    let last = "", lastAt = null, moved = Date.now(), ticks = 0;
     for (;;) {
       await new Promise((r) => setTimeout(r, 3000));
       if (++ticks % 10 === 0) adb(serial, ["shell", "input keyevent KEYCODE_WAKEUP"]); // every 30 s: a locked phone slows BOAR down
@@ -439,6 +454,8 @@ async function main() {
       if (!st) { if (Date.now() - started > 120000) stop("BOAR didn't start the import. On the phone, go to the home screen and open BOAR again; the files are there and it takes them in when it opens."); continue; }
       const line = st.state === "copying" ? `  copying ${st.file}: ${gb(st.done)} of ${gb(st.total)}` : `  ${st.state}`;
       if (line !== last) { console.log(line); last = line; }
+      if (st.at !== lastAt) { lastAt = st.at; moved = Date.now(); }
+      else if (Date.now() - moved > 600000) stop("BOAR has reported nothing for 10 minutes. Look at the phone: if BOAR closed, open it again and it goes on; or run this again.");
       if (st.state === "done") break;
       if (st.state === "failed") stop(`BOAR stopped: ${st.error ?? "see the phone"}. Run this again to send the files again.`);
     }
@@ -470,7 +487,7 @@ export function installHelp(text) {
   return `install failed: ${text.trim()}`;
 }
 
-function installApk(serial, apk) {
+function installApk(serial, apk, expected = null) {
   if (!existsSync(apk)) stop(`${apk}: no such file`);
   console.log(`  installing ${path.basename(apk)}…`);
   const before = new Map(installedPackages(serial).map((p) => [p.pkg, p.version]));
@@ -478,8 +495,11 @@ function installApk(serial, apk) {
   if (!r.ok) stop(installHelp(r.err + r.out));
   // The app it installed: the one that's new, or else the one whose version changed.
   const after = installedPackages(serial);
-  const pkg = after.find((p) => !before.has(p.pkg))?.pkg ?? after.find((p) => before.get(p.pkg) !== p.version)?.pkg;
-  if (!pkg) stop("installed, but it isn't a BOAR this script knows (team.sopa.boar, .custom, .debug or .labs)");
+  // The one it built, or else the one that's new, or the one whose version changed (a reinstall of the same version
+  // changes nothing: then only the build knows).
+  const pkg = (expected && after.some((p) => p.pkg === expected) ? expected : null)
+    ?? after.find((p) => !before.has(p.pkg))?.pkg ?? after.find((p) => before.get(p.pkg) !== p.version)?.pkg;
+  if (!pkg) stop("installed, but this script can't tell which BOAR it is: run again with --package <id>, or pick the BOAR already there");
   console.log(`  installed ${pkg}`);
   return pkg;
 }
@@ -516,8 +536,7 @@ function buildAndInstall(serial, suffix) {
   const outDir = path.join(AN, "app/build/outputs/apk/release");
   const apk = spawnSync("sh", ["-c", `ls -t "${outDir}"/*.apk | head -1`], { encoding: "utf8" }).stdout.trim();
   if (!apk) stop(`no APK in ${outDir}`);
-  installApk(serial, apk);
-  return "team.sopa.boar" + suffix;
+  return installApk(serial, apk, "team.sopa.boar" + suffix);
 }
 
 function printList(cat) {
@@ -528,6 +547,6 @@ function printList(cat) {
   console.log("\nYour own model: --model-file <file.gguf> or --hf <Hugging Face link to a .gguf>");
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   main().catch((e) => { console.error("\n" + (e instanceof Stop ? "Stopped: " : "error: ") + e.message); process.exit(1); });
 }

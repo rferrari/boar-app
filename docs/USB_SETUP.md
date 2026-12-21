@@ -117,5 +117,7 @@ node scripts/usb-setup.mjs --yes --language en --model qwen3-1.7b-q4km \
 
 ## Limits
 
+- It needs a BOAR built after 2.3.0: the 2.3.0 release can't take files over USB. Pick "build BOAR from this source"
+  until a release has it; the script says so when the BOAR on the phone is too old.
 - A model of your own is listed like one added from Hugging Face: not vetted by BOAR.
 - Packs come from BOAR's catalog only (they must match its search model).

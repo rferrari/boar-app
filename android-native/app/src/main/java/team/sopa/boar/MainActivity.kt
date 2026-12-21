@@ -194,7 +194,8 @@ private fun App(services: BoarServices, prefs: DisplayPrefs, vm: ChatViewModel =
     // Files can land while BOAR is already open (the computer then brings it to the front): look again on every resume.
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { if (!importing && usb.pending()) importing = true }
     if (importing) {
-        val firstSetup = remember { !setup.ready() }
+        // Kept across a rotation: once the files are in, ready() is true even while the index is still being built.
+        val firstSetup = rememberSaveable { !setup.ready() }
         // The language picked on the computer is set before the index, so the guide indexed is in that language.
         val newLanguage = remember { usb.languageToApply(usb.manifest().language) }
         team.sopa.boar.ui.setup.UsbImportScreen(usb, ready = { setup.ready() }, prepare = {
