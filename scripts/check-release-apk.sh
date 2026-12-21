@@ -6,7 +6,8 @@
 # - the APK is signed with v1.0.0's key: a different signer can't update an installed BOAR,
 # - every lab in android-native/app/src/labs/released.txt that names its executables (engines= in its plugin.properties)
 #   has them in the APK: they are gitignored, so a build from a fresh checkout leaves them out without a word (2.3.0
-#   shipped Designer without its drawing engine).
+#   shipped Designer without its drawing engine). RELEASE_SKIP_ENGINES=1 turns that check into a warning, for a build
+#   that is not going to be published (the Release APK workflow without a tag: it doesn't build the engines).
 #
 #   scripts/check-release-apk.sh dist/boar-downloader-1.1.0-arm64.apk
 #   RELEASE_VARIANT=offline scripts/check-release-apk.sh dist/boar-offline-1.1.0-arm64.apk
@@ -53,14 +54,17 @@ signer=$(grep -m1 "certificate SHA-256 digest" <<<"$signers" | awk '{print $NF}'
 # The released labs' engines (skipped for the offline variant's own checks only if it has no labs list).
 released="$ROOT/android-native/app/src/labs/released.txt"
 if [[ -f "$released" ]]; then
+  engine_bad() { if [[ "${RELEASE_SKIP_ENGINES:-}" == 1 ]]; then echo "WARN: $* (RELEASE_SKIP_ENGINES=1: not for a release)" >&2; else bad "$*"; fi; }
   libs=$(unzip -Z1 "$apk" 'lib/arm64-v8a/*' 2>/dev/null || true)
   for id in $(sed -n 's/^\([A-Za-z0-9_]*\):.*/\1/p' "$released"); do
     for props in "$ROOT"/android-native/app/src/labs/plugins/*/plugin.properties; do
+      # A folder whose name starts with _ is parked: the build skips it (docs/PLUGINS.md).
+      [[ "$(basename "$(dirname "$props")")" == _* ]] && continue
       grep -qx "id=$id" "$props" || continue
       grep -qx "review=true" "$props" && continue
       engines=$(sed -n 's/^engines=//p' "$props" | tr ',' ' ')
       for e in $engines; do
-        grep -qx "lib/arm64-v8a/$e" <<<"$libs" || bad "lab '$id' is released but its engine $e is not in the APK (build it: AGENTS.md, Boar Labs engines)"
+        grep -qx "lib/arm64-v8a/$e" <<<"$libs" || engine_bad "lab '$id' is released but its engine $e is not in the APK (build it: AGENTS.md, Boar Labs engines)"
       done
     done
   done

@@ -95,7 +95,11 @@ jobs:
         run: |
           ./gradlew --no-daemon :app:assembleRelease -Pboar.experimentalFeatures=true ${VERSION_NAME:+-Pboar.versionName=$VERSION_NAME}
 
-      - name: Check package, versionCode and signer
+      # The labs' engines aren't built here, so a build-only run (no tag) only warns about them; a run with a tag fails
+      # without them, so a draft release never ships Designer without its drawing engine (as 2.3.0 did).
+      - name: Check package, versionCode, signer and the labs' engines
+        env:
+          RELEASE_SKIP_ENGINES: ${{ inputs.tag == '' && '1' || '' }}
         run: scripts/check-release-apk.sh android-native/app/build/outputs/apk/release/boar-*.apk
 
       - name: Name it as the release does
