@@ -212,7 +212,8 @@ BOAR_OFFLINE_MODEL=qwen3-4b-instruct-2507-q4km BOAR_VERSION_NAME=2.0.0-rc2 \
 
 It expects, and checks against the catalog's SHA-256: the model GGUF in
 `build/offline-bundle/models/`, `assets/models/embedding.gguf`,
-`build/knowledge-pack/wiki-vital5.sqlite` (`npm run pack:build`) and Designer's
+`build/offline-bundle/packs/wiki-vital5-en-5500c-r2-2026.12.sqlite` (the catalog's Essential pack, from the Hugging Face dataset
+`BOAR-App/boar-knowledge-packs`) and Designer's
 `build/offline-bundle/labs/sdxs-512-tinySDdistilled_Q8_0.gguf`. `BOAR_OFFLINE_MODEL` takes
 `qwen3-1.7b-q4km` (the default) or `qwen3-4b-instruct-2507-q4km`. A self-built APK is signed
 with your own key (or debug-signed), so it can't install over an official BOAR: switching

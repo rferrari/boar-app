@@ -7,8 +7,8 @@
 #        a first launch without touching an installed BOAR)
 # Inputs, already on this machine (nothing is downloaded here), checked against the catalog's SHA-256:
 #   build/offline-bundle/models/qwen3-1.7b-q4km.gguf               (Hugging Face, unsloth/Qwen3-1.7B-GGUF)
-#   assets/models/embedding.gguf                                   (bge-small-en-v1.5 Q8)
-#   build/knowledge-pack/wiki-vital5.sqlite                        (npm run pack:build)
+#   assets/models/embedding.gguf                                   (Granite Embedding R2, BOAR-App/granite-embedding-97m-multilingual-r2-GGUF)
+#   build/offline-bundle/packs/wiki-vital5-en-5500c-r2-2026.12.sqlite  (the catalog's Essential pack, BOAR-App/boar-knowledge-packs)
 #   build/offline-bundle/labs/sdxs-512-tinySDdistilled_Q8_0.gguf   (Hugging Face, concedo/sdxs-512-tinySDdistilled-GGUF)
 # BOAR_OFFLINE_MODEL picks the answer model by catalog id (default qwen3-1.7b-q4km, under GitHub's 2 GiB;
 # qwen3-4b-instruct-2507-q4km makes a ~3.4 GB APK for 12 GB phones, hosted outside GitHub).
@@ -28,8 +28,8 @@ case $MODEL in
 esac
 declare -A SRC=(
   [$MODEL]=$IN/build/offline-bundle/models/$MODEL_FILE
-  [bge-small-en-v1.5-q8]=$IN/assets/models/embedding.gguf
-  [wiki-vital5]=$IN/build/knowledge-pack/wiki-vital5.sqlite
+  [granite-embedding-97m-multilingual-r2-q8]=$IN/assets/models/embedding.gguf
+  [wiki-vital5-en-5500c-r2]=$IN/build/offline-bundle/packs/wiki-vital5-en-5500c-r2-2026.12.sqlite
   [lab-sdxs-512-q8]=$IN/build/offline-bundle/labs/sdxs-512-tinySDdistilled_Q8_0.gguf
 )
 LABS=$ROOT/android-native/app/src/labs/plugins
