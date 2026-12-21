@@ -83,7 +83,8 @@ It walks you through:
    a `.gguf` file on the computer, or a Hugging Face link (to a repository, or to one `.gguf` file). Your own model is
    checked before anything is sent: it must be a text model that BOAR's llama.cpp can run.
 - **Knowledge packs.** Wikipedia in the sizes for your language, and topic packs (farming, survival, law, Vida
-   prática…). The search model is always included: the packs need it.
+   prática…). `all` takes the biggest Wikipedia size (it holds every article of the smaller ones) and every topic
+   pack: 13.8 GB in English, 4.6 GB in Portuguese. The search model is always included: the packs need it.
 - **Summary.** What will be sent, the total, and whether it fits on the phone. Nothing happens until you say yes.
 - **Download and check** on the computer. Downloads resume if they stop; each file's SHA-256 is checked.
 - **Send to the phone** over USB.

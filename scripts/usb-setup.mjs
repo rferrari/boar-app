@@ -77,6 +77,13 @@ export function packsFor(cat, language) {
   return [...wiki, ...mine.filter((p) => !p.series).sort((a, b) => (a.displayName || a.label).localeCompare(b.displayName || b.label))];
 }
 
+/** "all": the biggest Wikipedia size of each series (it holds every article of the smaller ones) and every topic pack. */
+export function allPacks(list) {
+  const biggest = new Map();
+  for (const p of list) if (p.series && !(biggest.get(p.series)?.sizeBytes >= p.sizeBytes)) biggest.set(p.series, p);
+  return list.filter((p) => (p.series ? biggest.get(p.series) === p : true));
+}
+
 /** "1,3, 5-7" → [1,3,5,6,7]; anything out of 1..max is an error. */
 export function parsePicks(text, max) {
   const out = new Set();
@@ -375,8 +382,9 @@ async function main() {
       const list = packsFor(cat, language);
       list.forEach((p, i) => console.log(`  ${String(i + 1).padStart(2)}. ${(p.displayName || p.label).padEnd(48)} ${gb(p.sizeBytes).padStart(9)}`));
       const def = String(list.findIndex((p) => p.series) + 1);
-      const nums = await ask("Numbers to include, e.g. 1,4,7 (Enter for the first Wikipedia pack; 0 for none):", def);
-      if (nums !== "0") packs = parsePicks(nums, list.length).map((i) => list[i - 1]);
+      const nums = await ask("Numbers to include, e.g. 1,4,7 (Enter for the first Wikipedia pack; all for the biggest Wikipedia and every topic; 0 for none):", def);
+      if (nums.trim().toLowerCase() === "all") packs = allPacks(list);
+      else if (nums !== "0") packs = parsePicks(nums, list.length).map((i) => list[i - 1]);
     }
 
     // 6. Summary

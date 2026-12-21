@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { installHelp, javaMajor, checkArchitecture, customEntry, ggufInfo, ggufInfoFromBuffer, loadCatalog, packsFor, parseArgs, parseDfAvailable, parseHfLink,
+import { installHelp, javaMajor, checkArchitecture, customEntry, ggufInfo, ggufInfoFromBuffer, loadCatalog, allPacks, packsFor, parseArgs, parseDfAvailable, parseHfLink,
   parseMemTotal, parsePicks, recommendedModel, spaceNeeded, supportedArchitectures } from "./usb-setup.mjs";
 
 function gguf(kvs) {
@@ -102,4 +102,13 @@ test("Java's major version, old and new numbering", () => {
 test("a refused install says what to turn on", () => {
   assert.match(installHelp("Failure [INSTALL_FAILED_USER_RESTRICTED: Install canceled by user]"), /Install via USB/);
   assert.match(installHelp("INSTALL_FAILED_UPDATE_INCOMPATIBLE"), /another key/);
+});
+
+test("all takes the biggest Wikipedia size of each series and every topic pack", () => {
+  const list = [
+    { id: "w1", series: "wiki-en", sizeBytes: 1 }, { id: "w2", series: "wiki-en", sizeBytes: 2 },
+    { id: "w3", series: "wiki-en", sizeBytes: 3 }, { id: "w4", series: "wiki-en", sizeBytes: 4 },
+    { id: "arts", sizeBytes: 5 }, { id: "survival", sizeBytes: 6 },
+  ];
+  assert.deepEqual(allPacks(list).map((p) => p.id), ["w4", "arts", "survival"]);
 });
