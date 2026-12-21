@@ -7,13 +7,24 @@ one again, and opens straight on the chat: no setup downloads, no account.
 Use it when you don't want the phone online at all, or to add a big pack (Wikipedia 2M is 13 GB) faster than the phone
 would download it. You can run it again later to add a model or a pack.
 
-## What you need
+## Install
 
-- A computer with this repository, **Node 22 or newer** and **adb** (Android's platform tools; Fedora:
-  `dnf install android-tools`, Debian/Ubuntu: `apt install adb`, macOS: `brew install android-platform-tools`).
-- Internet on the computer, for the downloads (the phone needs none).
-- The phone, a USB cable that carries data, and room for what you pick (the summary says how much).
-- To build BOAR yourself: what [AGENTS.md](../AGENTS.md) lists (JDK 17, the Android SDK and NDK, the git submodules).
+On the computer (it needs internet for the downloads; the phone never does):
+
+1. **Node 22 or newer** (`node --version`). Fedora: `sudo dnf install nodejs`. Debian/Ubuntu: `sudo apt install nodejs`
+   (or from [nodejs.org](https://nodejs.org)). macOS: `brew install node`.
+2. **adb**, Android's platform tools. Fedora: `sudo dnf install android-tools`. Debian/Ubuntu: `sudo apt install adb`.
+   macOS: `brew install android-platform-tools`. Check with `adb version`.
+3. **BOAR's source code:**
+   ```bash
+   git clone --recursive https://github.com/rferrari/boar-app.git
+   cd boar-app
+   ```
+4. **Only to build BOAR yourself** (instead of installing the release APK): JDK 17 and the Android SDK with NDK
+   `27.1.12297006` and CMake `3.22.1`, as [AGENTS.md](../AGENTS.md) lists under "Prerequisites".
+
+You also need the phone, a USB cable that carries data, and room on the phone for what you pick (the summary says how
+much).
 
 ## Run it
 
