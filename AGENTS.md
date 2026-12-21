@@ -81,7 +81,8 @@ branch and the tag `expo-final`.
 
 ## `make start`
 
-`make start` at the repo root opens a numbered menu of the commands below (Build, Check and Knowledge packs submenus, install on a phone or the emulator,
+`make start` at the repo root opens a numbered menu of the commands below (Set up a phone offline over USB, first: models and packs
+sent from this computer, `scripts/usb-setup.mjs`, [docs/USB_SETUP.md](docs/USB_SETUP.md); Build, Check and Knowledge packs submenus, install on a phone or the emulator,
 logcat, pull eval-out, bench presets, the dashboard, the checks) and comes back to it after each one. Every entry is
 also a plain target for scripts and agents: `make help` lists them (`make build-debug`, `make install SERIAL=5485cf25`,
 `make bench-preset PRESET=fast PKG=team.sopa.boar.debug`, `make test`). The actions live in `scripts/start.sh`.
