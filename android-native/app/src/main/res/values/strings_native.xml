@@ -938,5 +938,6 @@
     <string name="native_usbImport_corrupt" formatted="false">{{file}} didn\'t match its checksum and was removed. Send it again from the computer.</string>
     <string name="native_usbImport_indexFailed" formatted="false">The library couldn\'t be prepared for search. Try again.</string>
     <string name="native_usbImport_failed" formatted="false">A file couldn\'t be moved into BOAR. Try again.</string>
+    <string name="native_usbImport_notNow" formatted="false">Not now</string>
     <string name="native_usbImport_retry" formatted="false">Try again</string>
 </resources>

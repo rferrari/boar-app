@@ -52,9 +52,10 @@ object UsbImport {
 
     /**
      * [files] is the folder's files with their sizes. The search model and the packs come first, then the answer models:
-     * the import is useful as soon as possible and a big model can't hold up the rest.
+     * the import is useful as soon as possible and a big model can't hold up the rest. [installed] says a file is already
+     * in BOAR's files: a listed file an earlier try imported (and deleted from the folder) isn't missing.
      */
-    fun plan(files: Map<String, Long>, catalog: List<CatalogAsset>, manifest: Manifest): Plan {
+    fun plan(files: Map<String, Long>, catalog: List<CatalogAsset>, manifest: Manifest, installed: (CatalogAsset) -> Boolean = { false }): Plan {
         // The catalog wins a file name: a manifest model can't take a catalog file's place with its own SHA-256 (PR 206 review).
         val catalogNames = catalog.map { baseName(it.filename) }.toSet()
         val byName = manifest.models.filter { m -> catalog.none { it.id == m.id } && baseName(m.filename) !in catalogNames }
@@ -73,7 +74,7 @@ object UsbImport {
             }
         }
         val order = { a: CatalogAsset -> when (a.kind) { AssetKind.EMBEDDING -> 0; AssetKind.CORPUS -> 1; else -> 2 } }
-        val missing = listed.orEmpty().filter { it !in files }
+        val missing = listed.orEmpty().filter { it !in files && byName[it]?.let(installed) != true }
         return Plan(items.sortedWith(compareBy({ order(it.asset) }, { it.asset.sizeBytes })), refused, missing)
     }
 }

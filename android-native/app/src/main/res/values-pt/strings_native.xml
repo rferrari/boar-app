@@ -938,5 +938,6 @@
     <string name="native_usbImport_corrupt" formatted="false">{{file}} não bateu com o checksum e foi apagado. Envie de novo pelo computador.</string>
     <string name="native_usbImport_indexFailed" formatted="false">Não foi possível preparar a biblioteca para a busca. Tente de novo.</string>
     <string name="native_usbImport_failed" formatted="false">Não foi possível mover um arquivo para o BOAR. Tente de novo.</string>
+    <string name="native_usbImport_notNow" formatted="false">Agora não</string>
     <string name="native_usbImport_retry" formatted="false">Tentar de novo</string>
 </resources>

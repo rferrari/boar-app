@@ -202,9 +202,14 @@ private fun App(services: BoarServices, prefs: DisplayPrefs, vm: ChatViewModel =
         team.sopa.boar.ui.setup.UsbImportScreen(usb, beforeImport = { setup.stopForUsbImport() }, ready = { setup.ready() }, prepare = {
             newLanguage?.let { services.settings.languageId = it }
             if (firstSetup) setup.finishUsbImport() else true
+        }, onNotNow = {
+            if (!firstSetup) setup.resumeAfterUsbImport()
+            screen = if (setup.ready() && !setup.unfinished) "chat" else "setup"
+            importing = false
         }) {
             // The chat read its model before the import: read it again.
             vm.refreshModel()
+            if (!firstSetup) setup.resumeAfterUsbImport()
             screen = if (setup.ready()) "chat" else "setup"
             importing = false
             // The activity restarts in the new language, as it does when Settings changes it.

@@ -91,4 +91,10 @@ class UsbImportTest {
         assertEquals(setOf("qwen3-1.7b-q4km.gguf"), plan.refused.keys)
         assertEquals(listOf("wiki-vital5-en-5500c-r2-2026.12.sqlite"), plan.missing)
     }
+
+    @Test fun `a listed file an earlier try already imported is not missing on a retry (PR 206 review)`() {
+        val m = UsbImport.parse("""{"transfer":"t-1","files":["embedding.gguf","wiki-vital5-en-5500c-r2-2026.12.sqlite"]}""")
+        val plan = UsbImport.plan(emptyMap(), catalog, m) { it.id == "granite" }
+        assertEquals(listOf("wiki-vital5-en-5500c-r2-2026.12.sqlite"), plan.missing)
+    }
 }

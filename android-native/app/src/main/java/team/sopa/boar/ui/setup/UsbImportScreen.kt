@@ -33,7 +33,7 @@ import team.sopa.boar.ui.theme.Boar
  * The screen stays on while it works, as setup's downloads do.
  */
 @Composable
-fun UsbImportScreen(importer: UsbImporter, beforeImport: suspend () -> Unit, prepare: suspend () -> Boolean, ready: () -> Boolean, onDone: () -> Unit) {
+fun UsbImportScreen(importer: UsbImporter, beforeImport: suspend () -> Unit, prepare: suspend () -> Boolean, ready: () -> Boolean, onNotNow: () -> Unit, onDone: () -> Unit) {
     val c = Boar.colors
     var done by remember { mutableStateOf(0L) }
     var total by remember { mutableStateOf(1L) }
@@ -47,15 +47,17 @@ fun UsbImportScreen(importer: UsbImporter, beforeImport: suspend () -> Unit, pre
         // Setup's downloads stop first and are waited for: none may write a file the import puts in place (PR 206 review).
         val failure = withContext(Dispatchers.IO) { runCatching { beforeImport(); importer.run { _, d, t -> done = d; total = t } }.exceptionOrNull() }
         when (failure) {
-            null -> {
+            // Without a search model and an answer model the app would fall back to setup, which downloads: nothing is
+            // indexed then (PR 206 review).
+            null -> if (!ready()) {
+                importer.status("failed", error = "BOAR still needs the search model and at least one answer model"); importer.complete(); onDone()
+            } else {
                 preparing = true
                 importer.status("indexing")
                 val ok = withContext(Dispatchers.IO) { runCatching { prepare() }.getOrDefault(false) }
                 preparing = false
                 when {
                     !ok -> { importer.status("failed", error = "the library couldn't be indexed"); error = "index" }
-                    // Without a search model and an answer model the app would fall back to setup, which downloads.
-                    !ready() -> { importer.status("failed", error = "BOAR still needs the search model and at least one answer model"); importer.complete(); onDone() }
                     // Refused or missing files make it "partial", never "done": the computer lists them (PR 206 review).
                     else -> { importer.status(if (importer.leftOut.isEmpty()) "done" else "partial", total = total, done = total); importer.complete(); onDone() }
                 }
@@ -78,7 +80,7 @@ fun UsbImportScreen(importer: UsbImporter, beforeImport: suspend () -> Unit, pre
                 Text(t("native.usbImport.indexing"), style = Boar.type.subtext, color = c.textMuted)
             }
             e == null -> {
-                LinearProgressIndicator(progress = { (done.toFloat() / total).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth(), color = c.emerald500)
+                LinearProgressIndicator(progress = { if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else 0f }, modifier = Modifier.fillMaxWidth(), color = c.emerald500)
                 Text(t("native.usbImport.progress", "done" to "%.1f".format(done / 1e9), "total" to "%.1f".format(total / 1e9)), style = Boar.type.subtext, color = c.textMuted)
             }
             else -> {
@@ -89,6 +91,8 @@ fun UsbImportScreen(importer: UsbImporter, beforeImport: suspend () -> Unit, pre
                     else -> t("native.usbImport.failed")
                 }, style = Boar.type.body, color = c.crimson400)
                 TextButton({ attempt++ }) { Text(t("native.usbImport.retry"), color = c.textAccentCyan) }
+                // A way out: the pushed files stay, and BOAR opens without them until the computer sends again.
+                TextButton({ importer.defer(); onNotNow() }) { Text(t("native.usbImport.notNow"), color = c.textMuted) }
             }
         }
     }

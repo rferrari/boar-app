@@ -29,14 +29,31 @@ class UsbImporter(private val services: BoarServices, context: Context) {
     fun plan(): UsbImport.Plan {
         val d = dir ?: return UsbImport.Plan(emptyList(), emptyMap())
         val names = d.listFiles { f -> f.isFile }.orEmpty().associate { it.name to it.length() }
-        return UsbImport.plan(names, services.catalog.models, manifest())
+        return UsbImport.plan(names, services.catalog.models, manifest()) { services.fileOf(it).isFile }
     }
 
     /**
      * A push to finish: its manifest stays until the import and, on a first setup, the index are done ([complete]), so BOAR
      * closed half way picks it up at the next start, even when every file is already in (PR 206 review).
      */
-    fun pending(): Boolean = manifestFile() != null
+    fun pending(): Boolean {
+        // Before Android 11 other apps with storage access can write this folder: the import is off there (PR 206 review).
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) return false
+        val m = manifestFile() ?: return false
+        // A push the person put off with "Not now" waits until the computer sends another one (a new transfer id).
+        val put = runCatching { deferMarker.readText() }.getOrNull()
+        return put == null || UsbImport.parse(runCatching { m.readText() }.getOrNull()).transfer != put
+    }
+
+    private val deferMarker get() = File(files, "usb-import-deferred")
+
+    /** "Not now": this push is left as it is, and BOAR opens without it until the computer sends a new one. */
+    fun defer() {
+        val m = manifestFile()
+        runCatching { deferMarker.writeText(m?.let { UsbImport.parse(runCatching { it.readText() }.getOrNull()).transfer }.orEmpty()) }
+        status("failed", error = "put off on the phone (Not now)")
+        setupMarker.delete()
+    }
 
     /** A first setup over USB that hasn't finished its index: kept in BOAR's files, so a restart still finishes setup. */
     private val setupMarker = File(files, "usb-import-setup")
@@ -48,6 +65,7 @@ class UsbImporter(private val services: BoarServices, context: Context) {
         val m = manifestFile()
         if (m != null && UsbImport.parse(runCatching { m.readText() }.getOrNull()).transfer == transfer) m.delete()
         setupMarker.delete()
+        deferMarker.delete()
     }
 
     /** This push's id (its manifest's), repeated in every status, so the computer reads only its own result. */
@@ -75,7 +93,8 @@ class UsbImporter(private val services: BoarServices, context: Context) {
         // A copy a stopped import left behind is never resumed: free its space before counting.
         plan.items.forEach { File(services.fileOf(it.asset).path + ".part").delete() }
         val free = StatFs(files.path).availableBytes
-        if (free < biggest + SPACE_MARGIN_BYTES) throw NotEnoughSpace(biggest + SPACE_MARGIN_BYTES).also { status("failed", error = it.message) }
+        // Nothing to copy (every file already in, after a restart): no space is needed (PR 206 review).
+        if (plan.items.isNotEmpty() && free < biggest + SPACE_MARGIN_BYTES) throw NotEnoughSpace(biggest + SPACE_MARGIN_BYTES).also { status("failed", error = it.message) }
         var done = 0L
         val buf = ByteArray(1 shl 20)
         for (item in plan.items) {

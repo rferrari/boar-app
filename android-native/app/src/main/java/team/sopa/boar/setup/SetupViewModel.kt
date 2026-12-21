@@ -616,8 +616,18 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
      * are waited for, so no download writes a file the import is putting in place (PR 206 review).
      */
     suspend fun stopForUsbImport() {
+        stoppedForUsb = job?.isActive == true
         job?.let { it.cancel(); it.join() }
         running = false
+    }
+
+    private var stoppedForUsb = false
+
+    /** Setup's downloads the import stopped go on after it, for a set-up app that opened the chat early (PR 206 review). */
+    fun resumeAfterUsbImport() {
+        if (!stoppedForUsb) return
+        stoppedForUsb = false
+        if (_state.value.openedEarly) install()
     }
 
     suspend fun finishUsbImport(): Boolean {
