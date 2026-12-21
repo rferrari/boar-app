@@ -13,6 +13,8 @@ The computer needs internet for the downloads; the phone never does. You need No
 platform tools), git, and BOAR's source code. You also need the phone, a USB cable that carries data, and room on the
 phone for what you pick (the summary says how much).
 
+USB debugging must be on while you send. You can turn it off afterwards.
+
 ### Linux
 
 ```bash
@@ -109,6 +111,5 @@ node scripts/usb-setup.mjs --yes --language en --model qwen3-1.7b-q4km \
 
 ## Limits
 
-- USB debugging must be on while you send. You can turn it off afterwards.
 - A model of your own is listed like one added from Hugging Face: not vetted by BOAR.
 - Packs come from BOAR's catalog only (they must match its search model).
