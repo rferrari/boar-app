@@ -9,32 +9,63 @@ would download it. You can run it again later to add a model or a pack.
 
 ## Install
 
-On the computer (it needs internet for the downloads; the phone never does):
+The computer needs internet for the downloads; the phone never does. You need Node 22 or newer, adb (Android's
+platform tools), git, and BOAR's source code. You also need the phone, a USB cable that carries data, and room on the
+phone for what you pick (the summary says how much).
 
-1. **Node 22 or newer** (`node --version`). Fedora: `sudo dnf install nodejs`. Debian/Ubuntu: `sudo apt install nodejs`
-   (or from [nodejs.org](https://nodejs.org)). macOS: `brew install node`.
-2. **adb**, Android's platform tools. Fedora: `sudo dnf install android-tools`. Debian/Ubuntu: `sudo apt install adb`.
-   macOS: `brew install android-platform-tools`. Check with `adb version`.
-3. **BOAR's source code:**
-   ```bash
-   git clone --recursive https://github.com/rferrari/boar-app.git
-   cd boar-app
-   ```
-4. **Only to build BOAR yourself** (instead of installing the release APK): JDK 17 and the Android SDK with NDK
-   `27.1.12297006` and CMake `3.22.1`, as [AGENTS.md](../AGENTS.md) lists under "Prerequisites".
+### Linux
 
-You also need the phone, a USB cable that carries data, and room on the phone for what you pick (the summary says how
-much).
+```bash
+# Fedora
+sudo dnf install nodejs android-tools git make
+# Debian / Ubuntu
+sudo apt install nodejs adb git make
+
+node --version    # v22 or newer
+adb version
+git clone --recursive https://github.com/rferrari/boar-app.git
+cd boar-app
+```
+
+### macOS
+
+```bash
+brew install node android-platform-tools git
+node --version    # v22 or newer
+adb version
+git clone --recursive https://github.com/rferrari/boar-app.git
+cd boar-app
+```
+
+### Windows
+
+In PowerShell. Windows has no `make`, so you run the script with `node` (see "Run it"), and building BOAR from source
+isn't supported there: install the release APK instead.
+
+```bash
+winget install OpenJS.NodeJS.LTS Google.PlatformTools Git.Git
+node --version    # v22 or newer
+adb version
+git clone https://github.com/rferrari/boar-app.git
+cd boar-app
+```
+
+### Only to build BOAR yourself
+
+Instead of installing the release APK (Linux and macOS): JDK 17 and the Android SDK with NDK `27.1.12297006` and CMake
+`3.22.1`, as [AGENTS.md](../AGENTS.md) lists under "Prerequisites".
 
 ## Run it
 
 From the repository root:
 
 ```bash
-make start
+make start          # Linux and macOS, then pick 1. Set up a phone offline over USB
+make usb-setup      # or straight there
+node scripts/usb-setup.mjs   # Windows (or anywhere without make)
 ```
 
-Pick **1. Set up a phone offline over USB**. (`make usb-setup` goes straight there.) It walks you through:
+It walks you through:
 
 1. **The phone.** Plug it in. If it isn't found, the script says how to turn on USB debugging:
    Settings → About phone → tap Build number 7 times, then Settings → System → Developer options → USB debugging.
@@ -54,7 +85,7 @@ Pick **1. Set up a phone offline over USB**. (`make usb-setup` goes straight the
 9. **BOAR takes them in.** BOAR opens on the phone, moves the files in and checks them again. Keep the phone unlocked
    and plugged in. When the computer says **Done**, turn on airplane mode: BOAR won't ask for the internet.
 
-## Without questions
+## In one command (for scripts)
 
 ```bash
 node scripts/usb-setup.mjs --list          # what the catalog offers
