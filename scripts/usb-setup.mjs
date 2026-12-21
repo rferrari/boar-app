@@ -409,7 +409,8 @@ async function main() {
 
     // 8. Send to the phone; the manifest goes last, so BOAR never starts on a half-sent folder
     console.log(bold("\nSend to the phone"));
-    if (!adb(serial, ["shell", `mkdir -p ${dir} && rm -f ${dir}/import.json ${dir}/status.json`]).ok) stop(`can't write ${dir} on the phone`);
+    // adb creates the folder as its own user, closed to others: open it, or BOAR can't list, read or delete the files.
+    if (!adb(serial, ["shell", `mkdir -p ${dir} && chmod 777 ${dir} && rm -f ${dir}/import.json ${dir}/status.json`]).ok) stop(`can't write ${dir} on the phone`);
     for (const s of sends) {
       console.log(`  ${s.name} (${gb(s.size)})`);
       if (!adb(serial, ["push", s.local, `${dir}/${s.name}`], { inherit: true }).ok) stop(`sending ${s.name} failed; run again to resume`);
