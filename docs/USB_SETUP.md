@@ -60,29 +60,29 @@ Instead of installing the release APK (Linux and macOS): JDK 17 and the Android 
 From the repository root:
 
 ```bash
-make start          # Linux and macOS, then pick 1. Set up a phone offline over USB
+make start          # Linux and macOS, then pick "Set up a phone offline over USB"
 make usb-setup      # or straight there
 node scripts/usb-setup.mjs   # Windows (or anywhere without make)
 ```
 
 It walks you through:
 
-1. **The phone.** Plug it in. If it isn't found, the script says how to turn on USB debugging:
+- **The phone.** Plug it in. If it isn't found, the script says how to turn on USB debugging:
    Settings → About phone → tap Build number 7 times, then Settings → System → Developer options → USB debugging.
    When the phone asks "Allow USB debugging?", tap Allow.
-2. **BOAR on the phone.** Use the BOAR already installed, install an APK file you have, or **build BOAR from this
+- **BOAR on the phone.** Use the BOAR already installed, install an APK file you have, or **build BOAR from this
    source and install it**. If a BOAR is already on the phone, the one you build installs beside it as **BOAR Custom**,
    so nothing is replaced or deleted.
-3. **Language:** English or Portuguese.
-4. **Answer models.** The catalog's models, with the one suggested for your phone's memory, and optionally your own:
+- **Language:** English or Portuguese.
+- **Answer models.** The catalog's models, with the one suggested for your phone's memory, and optionally your own:
    a `.gguf` file on the computer, or a Hugging Face link (to a repository, or to one `.gguf` file). Your own model is
    checked before anything is sent: it must be a text model that BOAR's llama.cpp can run.
-5. **Knowledge packs.** Wikipedia in the sizes for your language, and topic packs (farming, survival, law, Vida
+- **Knowledge packs.** Wikipedia in the sizes for your language, and topic packs (farming, survival, law, Vida
    prática…). The search model is always included: the packs need it.
-6. **Summary.** What will be sent, the total, and whether it fits on the phone. Nothing happens until you say yes.
-7. **Download and check** on the computer. Downloads resume if they stop; each file's SHA-256 is checked.
-8. **Send to the phone** over USB.
-9. **BOAR takes them in.** BOAR opens on the phone, moves the files in and checks them again. Keep the phone unlocked
+- **Summary.** What will be sent, the total, and whether it fits on the phone. Nothing happens until you say yes.
+- **Download and check** on the computer. Downloads resume if they stop; each file's SHA-256 is checked.
+- **Send to the phone** over USB.
+- **BOAR takes them in.** BOAR opens on the phone, moves the files in and checks them again. Keep the phone unlocked
    and plugged in. When the computer says **Done**, turn on airplane mode: BOAR won't ask for the internet.
 
 ## In one command (for scripts)

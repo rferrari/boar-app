@@ -265,7 +265,7 @@ async function main() {
     console.log(bold("\nBOAR offline setup over USB") + "\nThis computer downloads what you pick and sends it to the phone. The phone never needs the internet.\n");
 
     // 1. The phone
-    console.log(bold("1. The phone"));
+    console.log(bold("The phone"));
     let serial = o.serial;
     for (;;) {
       const list = devices();
@@ -294,7 +294,7 @@ async function main() {
     console.log(`  ${model} (${serial}), Android ${android}, ${ram ? gb(ram) + " RAM" : "RAM unknown"}, ${free != null ? gb(free) + " free" : "free space unknown"}`);
 
     // 2. BOAR on the phone
-    console.log(bold("\n2. BOAR on the phone"));
+    console.log(bold("\nBOAR on the phone"));
     let pkg = o.pkg;
     const installed = installedPackages(serial);
     installed.forEach((p) => console.log(`  installed: ${p.pkg} ${p.version}`));
@@ -314,13 +314,13 @@ async function main() {
     const dir = `/sdcard/Android/data/${pkg}/files/usb-import`;
 
     // 3. Language
-    console.log(bold("\n3. Language"));
+    console.log(bold("\nLanguage"));
     let language = o.language;
     if (!language) language = (await ask("English or Portuguese? (en/pt)", "en")).toLowerCase().startsWith("p") ? "pt" : "en";
     console.log(`  ${language === "pt" ? "Portuguese" : "English"}`);
 
     // 4. Answer models
-    console.log(bold("\n4. Answer models") + " (the AI that writes the answers)");
+    console.log(bold("\nAnswer models") + " (the AI that writes the answers)");
     const rec = recommendedModel(cat, language, ram);
     const picked = { models: o.models.map((id) => cat.byId.get(id) ?? stop(`${id} isn't in the catalog (--list)`)), customs: [] };
     if (rl && picked.models.length === 0) {
@@ -369,7 +369,7 @@ async function main() {
     const active = o.active ?? modelIds[0] ?? null;
 
     // 5. Knowledge packs
-    console.log(bold("\n5. Knowledge packs") + " (what BOAR searches for its answers)");
+    console.log(bold("\nKnowledge packs") + " (what BOAR searches for its answers)");
     let packs = o.packs.map((id) => cat.byId.get(id) ?? stop(`${id} isn't in the catalog (--list)`));
     if (rl && packs.length === 0) {
       const list = packsFor(cat, language);
@@ -388,7 +388,7 @@ async function main() {
       ...picked.customs.map((c) => ({ name: path.basename(c.entry.filename), size: c.entry.sizeBytes, label: c.entry.label + " (your model)", urls: [c.url], sha: c.entry.sha256, file: c.file })),
     ];
     const need = spaceNeeded(sends.map((s) => s.size));
-    console.log(bold("\n6. Summary"));
+    console.log(bold("\nSummary"));
     sends.forEach((s) => console.log(`  ${s.label.padEnd(48)} ${gb(s.size).padStart(9)}`));
     console.log(`  to ${model}, ${pkg}, ${language}${active ? `, starting on ${active}` : ""}`);
     console.log(`  the phone needs about ${gb(need)} free while BOAR moves the files in; it has ${free != null ? gb(free) : "?"}`);
@@ -396,11 +396,11 @@ async function main() {
     if (!(await yesNo("Download what's missing, check it, and send it to the phone?"))) return console.log("Stopped. Nothing was sent.");
 
     // 7. Download and check on this computer
-    console.log(bold("\n7. Download and check"));
+    console.log(bold("\nDownload and check"));
     for (const s of sends) s.local = s.file ?? (await fetchChecked(s.name, s.urls, s.size, s.sha));
 
     // 8. Send to the phone; the manifest goes last, so BOAR never starts on a half-sent folder
-    console.log(bold("\n8. Send to the phone"));
+    console.log(bold("\nSend to the phone"));
     if (!adb(serial, ["shell", `mkdir -p ${dir} && rm -f ${dir}/import.json ${dir}/status.json`]).ok) stop(`can't write ${dir} on the phone`);
     for (const s of sends) {
       console.log(`  ${s.name} (${gb(s.size)})`);
@@ -414,7 +414,7 @@ async function main() {
     if (!adb(serial, ["push", manifest, `${dir}/import.json`]).ok) stop("sending import.json failed");
 
     // 9. Start BOAR and follow it
-    console.log(bold("\n9. BOAR takes them in"));
+    console.log(bold("\nBOAR takes them in"));
     adb(serial, ["shell", `monkey -p ${pkg} -c android.intent.category.LAUNCHER 1`]);
     console.log("  BOAR is open on the phone, moving the files in. Keep the phone unlocked and plugged in.");
     const started = Date.now();
