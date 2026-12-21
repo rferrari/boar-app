@@ -450,6 +450,7 @@ function installApk(serial, apk) {
 
 /** Builds the release APK from this checkout (signed with your key in ~/.gradle/gradle.properties, else the debug key). */
 function buildAndInstall(serial, suffix) {
+  if (process.platform === "win32") stop("building BOAR from source isn't supported on Windows: install the release APK (choice 2) instead");
   console.log(suffix ? "  A BOAR is already installed, so this one installs beside it as BOAR Custom (team.sopa.boar.custom)." : "  Building BOAR (team.sopa.boar).");
   console.log("  This takes several minutes the first time.");
   if (!existsSync(path.join(AN, "engine/src/main/cpp/llama.cpp/CMakeLists.txt"))) stop("the git submodules are missing: run git submodule update --init, then try again");
