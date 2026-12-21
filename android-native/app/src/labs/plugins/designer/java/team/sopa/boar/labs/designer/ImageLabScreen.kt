@@ -173,16 +173,17 @@ object ImageGenLab : team.sopa.boar.labs.LabPlugin {
         if (!Illustrator.drawable(a)) return emptyList()
         val st = Illustrator.status(ctx, a.id)
         val running = st is Illustrator.Status.Choosing || st is Illustrator.Status.Drawing
-        // No drawing engine in this build, or no model on the phone yet: 🎨 is greyed out and says which (the engine first:
-        // downloading the model can't help without it), instead of failing on tap. File checks, read each time the sheet is
-        // drawn so a fresh download counts.
+        // No drawing engine in this build: no 🎨 at all. No model on the phone yet: 🎨 opens Designer's page, where the
+        // download is (adam, Dec 21). File checks, read each time the sheet is drawn so a fresh download counts.
         val missing = team.sopa.boar.engine.labs.DesignerReady.missing(SdRunner.engine(ctx) != null, SdRunner.modelFile(ctx).length() == ImageLab.MODEL.sizeBytes)
+        if (!team.sopa.boar.engine.labs.DesignerReady.inSheet(missing)) return emptyList()
         val ready = missing == team.sopa.boar.engine.labs.DesignerReady.Missing.NONE
         val notReady = t(team.sopa.boar.engine.labs.DesignerReady.notReadyKey(missing))
         val label = t(team.sopa.boar.engine.labs.DesignerReady.illustrateKey(missing, running, st is Illustrator.Status.Done))
         // The row draws at once with the defaults; ✎ opens the style and size sheet first (adam, Nov 11), in every profile.
-        return listOf(team.sopa.boar.labs.LabAction("🎨", label, done = st is Illustrator.Status.Done, enabled = ready && !running, art = art,
-            onEdit = { Illustrator.asking = a.id }) { Illustrator.start(ctx, a, notReady) })
+        return listOf(team.sopa.boar.labs.LabAction("🎨", label, done = st is Illustrator.Status.Done, enabled = !running, art = art,
+            onEdit = if (ready) ({ Illustrator.asking = a.id }) else null,
+            opensPage = team.sopa.boar.engine.labs.DesignerReady.opensPage(missing)) { Illustrator.start(ctx, a, notReady) })
     }
 
     /** A failed drawing's message ("Not enough free memory to draw now…"), under the answer's separator, in its turn. */
@@ -731,6 +732,9 @@ private fun SettingsSheet(state: ImageLabState, vm: ImageLabViewModel, onClose: 
                 team.sopa.boar.labs.LabPrefs.waitAnimation) { team.sopa.boar.labs.LabPrefs.waitAnimation = it }
             // Gives the model's space back; the drawings stay. Drawing again needs the download once more.
             if (state.modelPresent && state.phase == null && state.downloadPct == null) Action(t("native.labs.image.removeModel"), null) { confirmRemove = true }
+            // And gets it back here too (adam, Dec 21: only Remove was here). Not in a build without the engine: the model
+            // alone can't draw. The page shows the download's progress.
+            if (!state.modelPresent && state.engineFound && state.downloadPct == null) Action(t("native.labs.image.download"), null) { vm.download(); onClose() }
             team.sopa.boar.labs.PluginPage(null, null, null, emptyList(), t("native.labs.image.how"))
             team.sopa.boar.labs.AboutPluginFold(ImageGenLab)
         }

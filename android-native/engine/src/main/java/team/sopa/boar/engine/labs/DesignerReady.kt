@@ -15,10 +15,20 @@ object DesignerReady {
         else -> Missing.NONE
     }
 
+    /**
+     * 🎨 in the answer's 🧩 sheet only when this build can draw: a greyed "Illustrate (this version has no drawing engine)"
+     * row doesn't fit and helps nobody (adam, Dec 21).
+     */
+    fun inSheet(missing: Missing): Boolean = missing != Missing.ENGINE
+
+    /** Without the model, 🎨 opens Designer's page, where the download is (adam, Dec 21), instead of a greyed row. */
+    fun opensPage(missing: Missing): Boolean = missing == Missing.MODEL
+
     /** 🎨's label in an answer's 🧩 sheet. */
     fun illustrateKey(missing: Missing, running: Boolean, done: Boolean): String = when (missing) {
-        Missing.ENGINE -> "native.labs.image.illustrateNeedsEngine"
-        Missing.MODEL -> "native.labs.image.illustrateNeedsModel"
+        // Not shown (inSheet), but a label all the same.
+        Missing.ENGINE -> "native.labs.image.illustrateNoEngine"
+        Missing.MODEL -> "native.labs.image.illustrateGetModel"
         Missing.NONE -> when {
             running -> "native.labs.image.illustrateRunning"
             done -> "native.labs.image.illustrateAgain"

@@ -1,6 +1,7 @@
 package team.sopa.boar.engine.labs
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import team.sopa.boar.engine.labs.DesignerReady.Missing
@@ -62,8 +63,7 @@ class PluginModelCatalogTest {
     }
 
     @Test fun `Illustrate's label names the missing piece, else what it does`() {
-        assertEquals("native.labs.image.illustrateNeedsEngine", DesignerReady.illustrateKey(Missing.ENGINE, running = false, done = false))
-        assertEquals("native.labs.image.illustrateNeedsModel", DesignerReady.illustrateKey(Missing.MODEL, running = false, done = false))
+        assertEquals("native.labs.image.illustrateGetModel", DesignerReady.illustrateKey(Missing.MODEL, running = false, done = false))
         assertEquals("native.labs.image.illustrate", DesignerReady.illustrateKey(Missing.NONE, running = false, done = false))
         assertEquals("native.labs.image.illustrateRunning", DesignerReady.illustrateKey(Missing.NONE, running = true, done = false))
         assertEquals("native.labs.image.illustrateAgain", DesignerReady.illustrateKey(Missing.NONE, running = false, done = true))
@@ -71,11 +71,35 @@ class PluginModelCatalogTest {
         assertEquals("native.labs.image.illustrateNotReady", DesignerReady.notReadyKey(Missing.MODEL))
     }
 
+    @Test fun `without the engine Illustrate is not in the sheet, without the model it opens Designer`() {
+        // adam, Dec 21: a greyed "Illustrate (this version has no drawing engine)" doesn't fit; hide it. Without the model,
+        // show Designer and open its page, where the download is.
+        assertFalse(DesignerReady.inSheet(Missing.ENGINE))
+        assertTrue(DesignerReady.inSheet(Missing.MODEL))
+        assertTrue(DesignerReady.inSheet(Missing.NONE))
+        assertTrue(DesignerReady.opensPage(Missing.MODEL))
+        assertFalse(DesignerReady.opensPage(Missing.NONE))
+        assertFalse(DesignerReady.opensPage(Missing.ENGINE))
+    }
+
+    @Test fun `the answer sheet can open a plugin's page, and Designer's settings can download its model`() {
+        val lab = read("labs/java/team/sopa/boar/labs/LabPlugin.kt")
+        assertTrue(lab.contains("val opensPage: Boolean = false"))
+        val hooks = read("labs/java/team/sopa/boar/labs/LabHooks.kt")
+        val sheet = section(hooks, "fun AnswerActions(", "fun AnswerExtras(")
+        assertTrue(sheet.contains("onOpenPlugin: (String) -> Unit") && sheet.contains("if (act.opensPage) onOpenPlugin(labId) else act.onClick()"))
+        val chat = read("main/java/team/sopa/boar/ui/chat/ChatScreen.kt")
+        assertTrue(chat.contains("LabHooks.AnswerActions(ref, onOpenPlugin)"))
+        val screen = read("$designer/ImageLabScreen.kt")
+        val settings = section(screen, "private fun SettingsSheet(", "private const val STRIP")
+        assertTrue(settings.contains("vm.download()") && settings.contains("native.labs.image.download"))
+    }
+
     @Test fun `the chat's Illustrate and draw me use the missing piece, not ready() alone`() {
         val screen = read("$designer/ImageLabScreen.kt")
         val actions = section(screen, "override fun answerActions(", "override fun answerNotes(")
         assertTrue(actions.contains("DesignerReady.missing(") && actions.contains("DesignerReady.illustrateKey(") && actions.contains("DesignerReady.notReadyKey("))
-        assertTrue(!actions.contains("\"native.labs.image.illustrateNeedsModel\""))
+        assertTrue(actions.contains("DesignerReady.inSheet(missing)") && actions.contains("DesignerReady.opensPage(missing)"))
         val tool = section(screen, "override val answerTool", "override val emoji")
         assertTrue(tool.contains("DrawRequest.noEngine(ask.lang)") && tool.contains("DrawRequest.TOOL_NO_ENGINE"))
         for (lang in DrawRequest.Lang.entries) assertTrue(DrawRequest.noEngine(lang).isNotBlank() && DrawRequest.noEngine(lang) != DrawRequest.noModel(lang))
@@ -85,15 +109,16 @@ class PluginModelCatalogTest {
     @Test fun `the engine and model labels are in English and Portuguese`() {
         for (d in listOf("values", "values-pt")) {
             val s = designerStrings(d)
-            for (k in listOf("illustrateNeedsEngine", "illustrateNoEngine", "illustrateNeedsModel", "illustrateNotReady", "askDownloadTitle", "askDownload",
+            for (k in listOf("illustrateGetModel", "illustrateNoEngine", "illustrateNotReady", "askDownloadTitle", "askDownload",
                 "notNow", "noRoom", "cancelDownload")) assertTrue("$d $k", s.contains("name=\"native_labs_image_$k\""))
             val n = native(d)
             for (k in listOf("typeImage", "pluginModelUsedBy", "pluginModelOff", "pluginModelNoRoom"))
                 assertTrue("$d $k", n.contains("name=\"native_models_$k\""))
         }
-        // The engine label doesn't say "model".
+        // The label without the model names Designer, where the download is.
         val en = designerStrings("values")
-        assertTrue(!en.substringAfter("name=\"native_labs_image_illustrateNeedsEngine\"").substringBefore("</string>").contains("model"))
+        assertTrue(en.contains("name=\"native_labs_image_illustrateGetModel\""))
+        assertTrue(en.substringAfter("name=\"native_labs_image_illustrateGetModel\"").substringBefore("</string>").contains("Designer"))
     }
 
     @Test fun `a plugin declares its models, Boar Labs hands them to the catalog`() {

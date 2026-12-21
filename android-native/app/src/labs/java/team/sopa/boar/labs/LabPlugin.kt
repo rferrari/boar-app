@@ -155,8 +155,9 @@ interface LabPlugin {
  * [detail]: the row's second line, what the action will do for this answer before the tap (Cards, adam Nov 14: "Create a
  * card" over "A chart of 3 numbers"); null for none.
  */
+/** [opensPage]: the tap opens the plugin's own page instead of acting (Designer without its model: the download is there). */
 class LabAction(val emoji: String, val label: String, val done: Boolean = false, val enabled: Boolean = true, val art: Int? = null,
-                val onEdit: (() -> Unit)? = null, val detail: String? = null, val onClick: () -> Unit)
+                val onEdit: (() -> Unit)? = null, val detail: String? = null, val opensPage: Boolean = false, val onClick: () -> Unit)
 
 /** A tile for something in testing: no screen, no slots. Its boar shows as a silhouette until it launches. */
 /**

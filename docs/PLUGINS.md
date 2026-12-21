@@ -102,7 +102,9 @@ order=80
 The build stops with a clear error if two folders use the same `id`, or if neither `object` nor `classified` is set. A folder named after its id is
 the convention, not a rule (`plugins/designer` holds `id=image`).
 
-A lab under review (`LabStatus.REVIEW`) that runs its own engine also sets `review=true`. Its `jniLibs` then stay out of every APK. Google Play Protect blocks an APK that bundles executables it doesn't trust, so only the engines of labs in use ship. Example: colibri.
+A released lab that runs its own engine names its files in `plugin.properties` (`engines=libsdcli.so,libsdcli_i8mm.so`
+for Designer): they are gitignored, so a release built from a fresh checkout would leave them out without a word, and
+`scripts/check-release-apk.sh` fails such an APK. A lab under review (`LabStatus.REVIEW`) that runs its own engine also sets `review=true`. Its `jniLibs` then stay out of every APK. Google Play Protect blocks an APK that bundles executables it doesn't trust, so only the engines of labs in use ship. Example: colibri.
 
 ### Strings
 
@@ -247,9 +249,10 @@ override val catalogModels = listOf(PluginModel(ImageLab.MODEL, "native.labs.ima
 - These models are never in `BoarServices.catalog`: the chat, setup and Evaluation don't see them. Keep the asset's id and
   file name stable, or downloads already on phones stop counting.
 
-Designer's page asks before downloading (size and licence note), then shows the progress with Cancel. The chat's 🎨
-Illustrate says which piece is missing: the engine (a build without `libsdcli*.so`) before the model
-(`engine/…/labs/DesignerReady.kt`).
+Designer's page asks before downloading (size and licence note), then shows the progress with Cancel; its settings sheet
+(the sliders) downloads it again after a removal. The chat's 🎨 Illustrate follows what's missing
+(`engine/…/labs/DesignerReady.kt`): in a build without the engine (`libsdcli*.so`) it isn't in the 🧩 sheet at all; without
+the model it opens Designer's page (`LabAction.opensPage`), where the download is.
 
 ## Erase
 
