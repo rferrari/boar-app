@@ -69,7 +69,7 @@ What setup downloads, setting up a phone offline and building your own: [docs/US
 | Write a Boar Plugin | a branch off `main` | One plugin folder, then a pull request into `main`: [docs/PLUGINS.md](docs/PLUGINS.md) |
 | Use BOAR on iPhone or Mac | [sopa-agency/boar-ios-app](https://github.com/sopa-agency/boar-ios-app) | Its own repository: SwiftUI and llama.cpp, kept in step with the Android work |
 | Set up a phone that never goes online | **`main`** | `make start` → "Set up a phone offline over USB": [docs/USB_SETUP.md](docs/USB_SETUP.md) |
-| Find the offline APK | `feat/offline-bundle` | The offline APK's packaging (`scripts/build-offline-apk.sh`), at 2.0.0-rc2, not updated since |
+| Build the offline APK | `feat/offline-bundle` | The offline APK's packaging (`scripts/build-offline-apk.sh`): models and the Essential pack inside the APK. Rebased on `main` on 21 Dec 2026; the last published offline APK is 2.0.0-rc2 |
 | Find BOAR 1.x | `expo` | The Expo / React Native app (tag `expo-final`), including the routing and facts work of PR #85. Parked. Its iPhone UI is the tag `archive/ios`. |
 | Try other inference engines | `experimental-engines`, `experimental-laya` | Parked experiments, with their measurements |
 
