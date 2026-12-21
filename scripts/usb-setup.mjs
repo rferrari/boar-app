@@ -475,7 +475,7 @@ async function main() {
 
 /** What to do about a failed `adb install`, in words. */
 export function installHelp(text) {
-  if (/UPDATE_INCOMPATIBLE/.test(text)) return "a BOAR signed with another key is installed. Build it here instead: it installs beside it, as BOAR Custom.";
+  if (/UPDATE_INCOMPATIBLE/.test(text)) return "a BOAR signed with another key is installed. Build it here instead: it installs beside it, as a second BOAR (team.sopa.boar.custom).";
   if (/USER_RESTRICTED|canceled by user/i.test(text)) return [
     "the phone refused the install.",
     "  - Watch the phone while it installs: it may ask \"Install via USB?\" for a few seconds. Tap Install.",
@@ -523,7 +523,7 @@ function findJdk17() {
 /** Builds the release APK from this checkout (signed with your key in ~/.gradle/gradle.properties, else the debug key). */
 function buildAndInstall(serial, suffix) {
   if (process.platform === "win32") stop("building BOAR from source isn't supported on Windows: install the release APK (choice 2) instead");
-  console.log(suffix ? "  A BOAR is already installed, so this one installs beside it as BOAR Custom (team.sopa.boar.custom)." : "  Building BOAR (team.sopa.boar).");
+  console.log(suffix ? "  A BOAR is already installed, so this one installs beside it as a second BOAR (team.sopa.boar.custom)." : "  Building BOAR (team.sopa.boar).");
   console.log("  This takes several minutes the first time.");
   if (!existsSync(path.join(AN, "engine/src/main/cpp/llama.cpp/CMakeLists.txt"))) stop("the git submodules are missing: run git submodule update --init, then try again");
   const jdk = findJdk17();

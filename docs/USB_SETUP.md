@@ -76,7 +76,7 @@ It walks you through:
    Settings → About phone → tap Build number 7 times, then Settings → System → Developer options → USB debugging.
    When the phone asks "Allow USB debugging?", tap Allow.
 - **BOAR on the phone.** Use the BOAR already installed, install an APK file you have, or **build BOAR from this
-   source and install it**. If a BOAR is already on the phone, the one you build installs beside it as **BOAR Custom**,
+   source and install it**. If a BOAR is already on the phone, the one you build installs beside it as a second **BOAR** (`team.sopa.boar.custom`),
    so nothing is replaced or deleted.
 - **Language:** English or Portuguese.
 - **Answer models.** The catalog's models, with the one suggested for your phone's memory, and optionally your own:
