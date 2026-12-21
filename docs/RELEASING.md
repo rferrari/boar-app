@@ -60,7 +60,9 @@ models.
    ```
 
    `scripts/check-release-apk.sh <apk>` checks the same signer, the application id
-   (`team.sopa.boar`) and the `versionCode`, and exits 1 on any mismatch.
+   (`team.sopa.boar`), the `versionCode`, and that every released lab's engine (`engines=` in its `plugin.properties`)
+   is in the APK, and exits 1 on any mismatch. The engines are gitignored: build the release in a checkout that has them
+   (AGENTS.md, "Boar Labs engines"). 2.3.0 shipped without Designer's.
 
 5. **Hash it.** From `android-native/`, copy the APK out under its own name and write
    `SHA256SUMS` beside it (the README tells users to check `sha256sum -c SHA256SUMS`):
