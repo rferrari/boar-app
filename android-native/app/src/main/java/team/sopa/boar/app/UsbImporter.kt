@@ -111,6 +111,8 @@ class UsbImporter(private val services: BoarServices, context: Context) {
             error?.let { o.put("error", it) }
             val tmp = File(d, UsbImport.STATUS + ".tmp")
             tmp.writeText(o.toString())
+            // BOAR writes it as its own user, closed to others: adb's shell, which follows it from the computer, has to read it.
+            tmp.setReadable(true, false)
             tmp.renameTo(File(d, UsbImport.STATUS))
         }
     }
