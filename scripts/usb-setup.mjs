@@ -154,8 +154,9 @@ export function parseMemTotal(text) {
 }
 
 /** What the phone needs free: everything sent (it sits in the USB folder first), plus one file's copy and a margin. */
-export function spaceNeeded(sizes) {
-  return sizes.reduce((s, b) => s + b, 0) + Math.max(0, ...sizes) + MARGIN;
+export function spaceNeeded(sizes, staged = []) {
+  // A staged file isn't pushed again, but BOAR still copies it into its own files: it counts for the biggest copy (PR 206 review).
+  return sizes.reduce((s, b) => s + b, 0) + Math.max(0, ...sizes, ...staged) + MARGIN;
 }
 
 /** The app's suggestion, as setup's SetupModel.recommended: Portuguese gets LFM3-BR; 10 GiB of RAM or more gets the 4B. */
@@ -465,7 +466,7 @@ async function main() {
     ]);
     // Files a stopped push left on the phone at full size are overwritten, not added: they don't count again (CodeRabbit).
     const staged = new Set(sends.filter((s) => Number(shell(serial, `stat -c %s ${dir}/${s.name} 2>/dev/null`)) === s.size).map((s) => s.name));
-    const need = spaceNeeded(sends.filter((s) => !staged.has(s.name)).map((s) => s.size));
+    const need = spaceNeeded(sends.filter((s) => !staged.has(s.name)).map((s) => s.size), sends.filter((s) => staged.has(s.name)).map((s) => s.size));
     console.log(bold("\nSummary"));
     sends.forEach((s) => console.log(`  ${s.label.padEnd(48)} ${gb(s.size).padStart(9)}`));
     console.log(`  to ${model}, ${pkg}, ${language}${active ? `, starting on ${active}` : ""}`);

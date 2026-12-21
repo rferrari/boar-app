@@ -42,7 +42,8 @@ class UsbImporter(private val services: BoarServices, context: Context) {
         val m = manifestFile() ?: return false
         // A push the person put off with "Not now" waits until the computer sends another one (a new transfer id).
         val put = runCatching { deferMarker.readText() }.getOrNull()
-        return put == null || UsbImport.parse(runCatching { m.readText() }.getOrNull()).transfer != put
+        // A push without an id (older script) is "" on both sides, so "Not now" holds for it too (PR 206 review).
+        return put == null || UsbImport.parse(runCatching { m.readText() }.getOrNull()).transfer.orEmpty() != put
     }
 
     private val deferMarker get() = File(files, "usb-import-deferred")

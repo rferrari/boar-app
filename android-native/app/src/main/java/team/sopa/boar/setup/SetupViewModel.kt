@@ -616,7 +616,8 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
      * are waited for, so no download writes a file the import is putting in place (PR 206 review).
      */
     suspend fun stopForUsbImport() {
-        stoppedForUsb = job?.isActive == true
+        // Kept across a Try again: the second stop finds the job already cancelled (PR 206 review).
+        stoppedForUsb = stoppedForUsb || job?.isActive == true
         job?.let { it.cancel(); it.join() }
         running = false
     }

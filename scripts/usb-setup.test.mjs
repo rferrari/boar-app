@@ -167,3 +167,7 @@ test("--model takes only answer models and --pack only packs", () => {
   assert.throws(() => pickOfKind(llms, "wiki-vital", "an answer model"), /isn't an answer model/);
   assert.throws(() => pickOfKind(packs, "qwen3-1.7b", "a knowledge pack"), /isn't a knowledge pack/);
 });
+
+test("a file already on the phone still counts for BOAR's biggest copy", () => {
+  assert.equal(spaceNeeded([10], [4000]), 10 + 4000 + 500 * 1024 * 1024);
+});
