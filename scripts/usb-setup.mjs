@@ -1,0 +1,476 @@
+#!/usr/bin/env node
+// USB offline setup: BOAR on a phone that never goes online, not even for setup. This computer downloads the models and
+// knowledge packs you pick, checks each one, and pushes them over USB into BOAR's own folder on the phone
+// (Android/data/<app>/files/usb-import/, which adb can write on a release build). BOAR moves them in, checks each SHA-256
+// again (UsbImporter), and opens on the chat with no setup. Run it again later to add a pack or a model.
+//
+//   make start → "Set up a phone offline over USB"     (guided: asks every question)
+//   node scripts/usb-setup.mjs                          (the same)
+//   node scripts/usb-setup.mjs --list                   (what the catalog offers)
+//   node scripts/usb-setup.mjs --yes --language en --model qwen3-1.7b-q4km --pack wiki-vital5-en-5500c-r2 \
+//        [--model-file <file.gguf>] [--hf <Hugging Face link to a .gguf>] [--package team.sopa.boar] [--serial <id>]
+//
+// Your own model (a file, or a Hugging Face link) is checked before it's sent: a GGUF text model whose architecture this
+// checkout's llama.cpp knows. A Hugging Face file is checked against the SHA-256 Hugging Face publishes for it.
+// Downloads are cached in build/usb-setup/downloads/ and resume. Nothing here uninstalls BOAR or deletes its data.
+import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { closeSync, createReadStream, existsSync, mkdirSync, openSync, readFileSync, readSync, rmSync, statSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { createInterface } from "node:readline/promises";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const AN = path.join(ROOT, "android-native");
+const CATALOG = path.join(AN, "app/src/main/assets/boar-data/catalog.json");
+const ARCH_SRC = path.join(AN, "engine/src/main/cpp/llama.cpp/src/llama-arch.cpp");
+const WORK = path.join(ROOT, "build/usb-setup");
+const DOWNLOADS = path.join(WORK, "downloads");
+const PACKAGES = ["team.sopa.boar", "team.sopa.boar.custom", "team.sopa.boar.debug", "team.sopa.boar.labs"];
+/** Room the phone keeps after the import, as the app asks (UsbImporter.SPACE_MARGIN_BYTES). */
+const MARGIN = 500 * 1024 * 1024;
+const NOT_ANSWER_MODELS = ["clip", "bert", "nomic-bert", "t5encoder", "jina-bert-v2", "modern-bert"];
+
+const bold = (s) => `\x1b[1m${s}\x1b[0m`;
+const gb = (b) => (b / 1e9).toFixed(2) + " GB";
+class Stop extends Error {}
+const stop = (msg) => { throw new Stop(msg); };
+
+// ---- pure helpers (tested in usb-setup.test.mjs) -------------------------------------------------------------------
+
+export function parseArgs(argv) {
+  const o = { models: [], modelFiles: [], hf: [], packs: [], language: null, active: null, serial: null, pkg: null, list: false, yes: false };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i], next = () => { const v = argv[++i]; if (v === undefined) stop(`${a} needs a value`); return v; };
+    switch (a) {
+      case "--list": o.list = true; break;
+      case "--yes": o.yes = true; break;
+      case "--model": o.models.push(next()); break;
+      case "--model-file": o.modelFiles.push(next()); break;
+      case "--hf": o.hf.push(next()); break;
+      case "--pack": o.packs.push(next()); break;
+      case "--language": o.language = next(); break;
+      case "--active": o.active = next(); break;
+      case "--serial": o.serial = next(); break;
+      case "--package": o.pkg = next(); break;
+      default: stop(`unknown option ${a} (see the header of scripts/usb-setup.mjs)`);
+    }
+  }
+  if (o.language && !["en", "pt"].includes(o.language)) stop("--language is en or pt");
+  return o;
+}
+
+export function loadCatalog(file = CATALOG) {
+  const models = JSON.parse(readFileSync(file, "utf8")).models.filter((m) => !m.testOnly);
+  return {
+    llms: models.filter((m) => m.kind === "llm" && !m.engine && !m.hidden),
+    search: models.filter((m) => m.kind === "embedding" && m.required),
+    packs: models.filter((m) => m.kind === "corpus" && m.format === "sqlite-pack" && !m.hidden),
+    byId: new Map(models.map((m) => [m.id, m])),
+  };
+}
+
+/** The packs for a language: the Wikipedia sizes (one series) first, smallest first, then the topic packs. */
+export function packsFor(cat, language) {
+  const mine = cat.packs.filter((p) => (p.language ?? "en") === language);
+  const wiki = mine.filter((p) => p.series).sort((a, b) => a.sizeBytes - b.sizeBytes);
+  return [...wiki, ...mine.filter((p) => !p.series).sort((a, b) => (a.displayName || a.label).localeCompare(b.displayName || b.label))];
+}
+
+/** "1,3, 5-7" → [1,3,5,6,7]; anything out of 1..max is an error. */
+export function parsePicks(text, max) {
+  const out = new Set();
+  for (const part of text.split(/[,\s]+/).filter(Boolean)) {
+    const m = part.match(/^(\d+)(?:-(\d+))?$/);
+    if (!m) throw new Error(`"${part}" isn't a number`);
+    const [a, b] = [Number(m[1]), Number(m[2] ?? m[1])];
+    for (let i = Math.min(a, b); i <= Math.max(a, b); i++) { if (i < 1 || i > max) throw new Error(`${i} isn't in the list`); out.add(i); }
+  }
+  return [...out].sort((x, y) => x - y);
+}
+
+/** A Hugging Face link: hf.co/owner/repo, huggingface.co/owner/repo[/tree/<rev>[/dir]], or …/resolve|blob/<rev>/<file>. */
+export function parseHfLink(text) {
+  const u = new URL(/^https?:\/\//.test(text) ? text : "https://" + text);
+  if (!["huggingface.co", "hf.co", "www.huggingface.co"].includes(u.hostname)) throw new Error("not a Hugging Face link");
+  const parts = u.pathname.split("/").filter(Boolean);
+  if (parts.length < 2) throw new Error("the link needs owner/repo");
+  const repo = `${parts[0]}/${parts[1]}`;
+  const [kind, rev, ...rest] = parts.slice(2);
+  if ((kind === "resolve" || kind === "blob") && rev && rest.length) return { repo, rev, file: decodeURIComponent(rest.join("/")) };
+  return { repo, rev: kind === "tree" && rev ? rev : "main", file: null };
+}
+
+/** The phone's free bytes from `df -k <dir>` output (the Available column). */
+export function parseDfAvailable(text) {
+  const line = text.trim().split("\n").filter((l) => !/^Filesystem/i.test(l)).pop() ?? "";
+  const cols = line.trim().split(/\s+/);
+  const kb = Number(cols[3]);
+  return Number.isFinite(kb) ? kb * 1024 : null;
+}
+
+/** RAM in bytes from /proc/meminfo. */
+export function parseMemTotal(text) {
+  const m = text.match(/MemTotal:\s+(\d+)\s+kB/);
+  return m ? Number(m[1]) * 1024 : null;
+}
+
+/** What the phone needs free: everything sent (it sits in the USB folder first), plus one file's copy and a margin. */
+export function spaceNeeded(sizes) {
+  return sizes.reduce((s, b) => s + b, 0) + Math.max(0, ...sizes) + MARGIN;
+}
+
+/** The app's suggestion, as setup's SetupModel.recommended: Portuguese gets LFM3-BR; 10 GiB of RAM or more gets the 4B. */
+export function recommendedModel(cat, language, ramBytes) {
+  if (language === "pt") { const pt = cat.llms.find((m) => m.language === "pt"); if (pt) return pt.id; }
+  return ramBytes && ramBytes >= 10 * 1024 ** 3 ? "qwen3-4b-instruct-2507-q4km" : "qwen3-1.7b-q4km";
+}
+
+export function supportedArchitectures(src = ARCH_SRC) {
+  if (!existsSync(src)) return null;
+  return new Set([...readFileSync(src, "utf8").matchAll(/\{\s*LLM_ARCH_[A-Z0-9_]+,\s*"([^"]+)"\s*\}/g)].map((m) => m[1]));
+}
+
+/** general.architecture and whether tokenizer.chat_template is there, from the start of a GGUF file (v2, v3). */
+export function ggufInfoFromBuffer(buf) {
+  let p = 0;
+  const u32 = () => { const v = buf.readUInt32LE(p); p += 4; return v; };
+  const u64 = () => { const v = Number(buf.readBigUInt64LE(p)); p += 8; return v; };
+  const str = () => { const len = u64(); const s = buf.toString("utf8", p, p + len); p += len; return s; };
+  if (buf.toString("ascii", 0, 4) !== "GGUF") throw new Error("not a GGUF file");
+  p = 4; const version = u32(); if (version < 2) throw new Error(`GGUF version ${version} is too old`);
+  u64(); const kvCount = u64();
+  const SIZES = { 0: 1, 1: 1, 2: 2, 3: 2, 4: 4, 5: 4, 6: 4, 7: 1, 10: 8, 11: 8, 12: 8 };
+  const skip = (type) => {
+    if (type === 8) { str(); return; }
+    if (type === 9) { const t = u32(), len = u64(); for (let i = 0; i < len; i++) skip(t); return; }
+    if (!(type in SIZES)) throw new Error(`unknown GGUF value type ${type}`);
+    p += SIZES[type];
+  };
+  const out = { architecture: null, chatTemplate: false };
+  try {
+    for (let i = 0; i < kvCount; i++) {
+      const key = str(), type = u32();
+      if (key === "general.architecture" && type === 8) out.architecture = str();
+      else if (key === "tokenizer.chat_template") { out.chatTemplate = true; skip(type); }
+      else skip(type);
+    }
+  } catch (e) { if (!(e instanceof RangeError)) throw e; } // the header runs past what was read: keep what was found
+  return out;
+}
+
+export function ggufInfo(file) {
+  const fd = openSync(file, "r");
+  try { const buf = Buffer.alloc(32 * 1024 * 1024); const n = readSync(fd, buf, 0, buf.length, 0); return ggufInfoFromBuffer(buf.subarray(0, n)); }
+  finally { closeSync(fd); }
+}
+
+/** A model the catalog doesn't have, as the app lists models added from Hugging Face (BoarServices.addDiscovered). */
+export function customEntry(name, sizeBytes, sha256, info, sourceUrl = "") {
+  const base = name.replace(/\.gguf$/i, "");
+  const id = "custom-" + base.toLowerCase().replace(/[^a-z0-9.]+/g, "-").replace(/^-|-$/g, "");
+  return {
+    id, kind: "llm", label: base, displayName: base, filename: `models/${id}.gguf`, sizeBytes, sha256, sourceUrl,
+    license: "unknown", description: "Added over USB from a computer. Not vetted by BOAR.", required: false,
+    capabilities: { roles: ["fast"], usesChatTemplate: info.chatTemplate },
+  };
+}
+
+export function checkArchitecture(info, archs, what) {
+  if (!info.architecture) stop(`${what}: no general.architecture in its header`);
+  if (NOT_ANSWER_MODELS.includes(info.architecture)) stop(`${what}: ${info.architecture} isn't a model that writes answers`);
+  if (archs && !archs.has(info.architecture)) stop(`${what}: BOAR's llama.cpp doesn't run ${info.architecture} models`);
+}
+
+// ---- adb ---------------------------------------------------------------------------------------------------------------
+
+function adb(serial, args, opts = {}) {
+  const r = spawnSync("adb", [...(serial ? ["-s", serial] : []), ...args], { encoding: "utf8", stdio: ["ignore", opts.inherit ? "inherit" : "pipe", "pipe"] });
+  return { ok: r.status === 0, out: (r.stdout ?? "").replace(/\r/g, ""), err: (r.stderr ?? "").trim() };
+}
+const shell = (serial, cmd) => adb(serial, ["shell", cmd]).out.trim();
+
+function devices() {
+  const r = spawnSync("adb", ["devices"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  if (r.error) return null;
+  return r.stdout.split("\n").slice(1).map((l) => l.trim().split(/\s+/)).filter((c) => c.length >= 2).map(([serial, state]) => ({ serial, state }));
+}
+
+function installedPackages(serial) {
+  const out = shell(serial, "pm list packages team.sopa.boar");
+  const ids = new Set(out.split("\n").map((l) => l.replace("package:", "").trim()));
+  return PACKAGES.filter((p) => ids.has(p)).map((p) => ({ pkg: p, version: (shell(serial, `dumpsys package ${p} | grep -m1 versionName`).split("=")[1] ?? "?").trim() }));
+}
+
+// ---- downloads ---------------------------------------------------------------------------------------------------------
+
+function sha256(file) {
+  return new Promise((resolve, reject) => {
+    const h = createHash("sha256");
+    createReadStream(file).on("data", (d) => h.update(d)).on("end", () => resolve(h.digest("hex"))).on("error", reject);
+  });
+}
+
+function curl(url, dest) {
+  return spawnSync("curl", ["-fL", "--retry", "3", "-C", "-", "-o", dest, url], { stdio: ["ignore", "inherit", "inherit"] }).status === 0;
+}
+
+/** A file in the download cache, fetched when missing or short (resumes), then checked against [sha]. */
+async function fetchChecked(name, urls, size, sha) {
+  mkdirSync(DOWNLOADS, { recursive: true });
+  const dest = path.join(DOWNLOADS, name);
+  const have = () => (existsSync(dest) ? statSync(dest).size : 0);
+  if (have() > size) rmSync(dest);
+  for (const url of urls.filter(Boolean)) {
+    if (have() === size) break;
+    console.log(`downloading ${name} (${gb(size)}) from ${new URL(url).host}`);
+    if (!curl(url, dest) && have() !== size) console.log(`  ${new URL(url).host} failed`);
+  }
+  if (have() !== size) stop(`${name}: downloaded ${have()} bytes, expected ${size}`);
+  process.stdout.write(`checking ${name}… `);
+  if ((await sha256(dest)) !== sha.toLowerCase()) { rmSync(dest); console.log(""); stop(`${name}: SHA-256 doesn't match; the file was removed, run again to download it`); }
+  console.log("ok");
+  return dest;
+}
+
+/** The .gguf files of a Hugging Face repo, with size and SHA-256 (from its tree API; the computer is online, the phone isn't). */
+async function hfFiles(repo, rev) {
+  const res = await fetch(`https://huggingface.co/api/models/${repo}/tree/${encodeURIComponent(rev)}?recursive=1`);
+  if (!res.ok) stop(`Hugging Face: ${repo} (${res.status}${res.status === 401 ? ", private or gated" : ""})`);
+  return (await res.json()).filter((f) => f.type === "file" && /\.gguf$/i.test(f.path) && f.lfs?.oid)
+    .map((f) => ({ path: f.path, size: f.lfs.size ?? f.size, sha: f.lfs.oid, url: `https://huggingface.co/${repo}/resolve/${rev}/${f.path.split("/").map(encodeURIComponent).join("/")}` }));
+}
+
+/** The first 32 MB of a remote GGUF, to read its header before downloading gigabytes. */
+async function remoteHeader(url) {
+  const res = await fetch(url, { headers: { Range: "bytes=0-33554431" } });
+  if (!res.ok && res.status !== 206) stop(`can't read ${url} (${res.status})`);
+  return ggufInfoFromBuffer(Buffer.from(await res.arrayBuffer()));
+}
+
+// ---- the guided flow ---------------------------------------------------------------------------------------------------
+
+async function main() {
+  const o = parseArgs(process.argv.slice(2));
+  const cat = loadCatalog();
+  if (o.list) return printList(cat);
+  const rl = o.yes ? null : createInterface({ input: process.stdin, output: process.stdout });
+  const ask = async (q, def = "") => {
+    if (!rl) return def;
+    const a = (await rl.question(def ? `${q} [${def}] ` : `${q} `)).trim();
+    return a || def;
+  };
+  const yesNo = async (q, def = true) => /^y/i.test(await ask(`${q} (y/n)`, def ? "y" : "n"));
+  try {
+    console.log(bold("\nBOAR offline setup over USB") + "\nThis computer downloads what you pick and sends it to the phone. The phone never needs the internet.\n");
+
+    // 1. The phone
+    console.log(bold("1. The phone"));
+    let serial = o.serial;
+    for (;;) {
+      const list = devices();
+      if (list === null) stop("adb isn't installed. Install Android's platform tools (on Fedora: dnf install android-tools) and run this again.");
+      const ready = list.filter((d) => d.state === "device");
+      if (serial && ready.some((d) => d.serial === serial)) break;
+      if (!serial && ready.length === 1) { serial = ready[0].serial; break; }
+      if (!serial && ready.length > 1) {
+        ready.forEach((d, i) => console.log(`  ${i + 1}. ${d.serial}  ${shell(d.serial, "getprop ro.product.model")}`));
+        serial = ready[parsePicks(await ask("Which phone?", "1"), ready.length)[0] - 1].serial; break;
+      }
+      if (list.some((d) => d.state === "unauthorized")) console.log("The phone is asking to allow USB debugging. Unlock it and tap Allow (tick \"Always allow from this computer\").");
+      else console.log([
+        "No phone found. On the phone:",
+        "  - Settings → About phone → tap Build number 7 times (turns on Developer options)",
+        "  - Settings → System → Developer options → USB debugging: on",
+        "  - Plug it into this computer with a USB cable that carries data",
+      ].join("\n"));
+      if (!rl) stop("no phone");
+      await ask("Press Enter to look again (Ctrl-C to stop).");
+    }
+    const model = shell(serial, "getprop ro.product.model");
+    const android = shell(serial, "getprop ro.build.version.release");
+    const ram = parseMemTotal(shell(serial, "cat /proc/meminfo"));
+    const free = parseDfAvailable(shell(serial, "df -k /sdcard"));
+    console.log(`  ${model} (${serial}), Android ${android}, ${ram ? gb(ram) + " RAM" : "RAM unknown"}, ${free != null ? gb(free) + " free" : "free space unknown"}`);
+
+    // 2. BOAR on the phone
+    console.log(bold("\n2. BOAR on the phone"));
+    let pkg = o.pkg;
+    const installed = installedPackages(serial);
+    installed.forEach((p) => console.log(`  installed: ${p.pkg} ${p.version}`));
+    if (!pkg) {
+      if (installed.length === 0) {
+        console.log("  BOAR isn't installed yet.");
+        if (!rl) stop("BOAR isn't installed (install it first, or run without --yes)");
+      }
+      const choices = [...installed.map((p) => ({ label: `Use the BOAR already there (${p.pkg} ${p.version})`, pkg: p.pkg })),
+        { label: "Install an APK file I have", apk: true }, { label: "Build BOAR from this source code and install it", build: true }];
+      choices.forEach((c, i) => console.log(`  ${i + 1}. ${c.label}`));
+      const c = choices[parsePicks(await ask("Pick one:", "1"), choices.length)[0] - 1];
+      if (c.pkg) pkg = c.pkg;
+      else if (c.apk) pkg = installApk(serial, path.resolve((await ask("Path to the .apk:")).replace(/^~/, process.env.HOME)));
+      else pkg = buildAndInstall(serial, installed.some((p) => p.pkg === "team.sopa.boar") ? ".custom" : "");
+    } else if (!installed.some((p) => p.pkg === pkg)) stop(`${pkg} isn't installed on the phone`);
+    const dir = `/sdcard/Android/data/${pkg}/files/usb-import`;
+
+    // 3. Language
+    console.log(bold("\n3. Language"));
+    let language = o.language;
+    if (!language) language = (await ask("English or Portuguese? (en/pt)", "en")).toLowerCase().startsWith("p") ? "pt" : "en";
+    console.log(`  ${language === "pt" ? "Portuguese" : "English"}`);
+
+    // 4. Answer models
+    console.log(bold("\n4. Answer models") + " (the AI that writes the answers)");
+    const rec = recommendedModel(cat, language, ram);
+    const picked = { models: o.models.map((id) => cat.byId.get(id) ?? stop(`${id} isn't in the catalog (--list)`)), customs: [] };
+    if (rl && picked.models.length === 0) {
+      cat.llms.forEach((m, i) => console.log(`  ${String(i + 1).padStart(2)}. ${(m.displayName || m.label).padEnd(28)} ${gb(m.sizeBytes).padStart(9)}${m.id === rec ? "  ← suggested for this phone" : ""}`));
+      const def = String(cat.llms.findIndex((m) => m.id === rec) + 1);
+      const nums = await ask("Numbers to include, e.g. 1,3 (Enter for the suggested one; 0 for none from this list):", def);
+      if (nums !== "0") picked.models = parsePicks(nums, cat.llms.length).map((i) => cat.llms[i - 1]);
+    }
+    const archs = supportedArchitectures();
+    if (!archs) console.log("  note: the llama.cpp submodule isn't checked out, so a model's architecture can't be checked (git submodule update --init)");
+    const files = [...o.modelFiles], links = [...o.hf];
+    if (rl) {
+      while (await yesNo("Add your own model, from a .gguf file or a Hugging Face link?", false)) {
+        const a = (await ask("A file path, or a Hugging Face link:")).replace(/^~/, process.env.HOME);
+        if (/huggingface\.co|hf\.co/.test(a)) links.push(a); else files.push(a);
+      }
+    }
+    for (const f of files) {
+      const file = path.resolve(f);
+      if (!existsSync(file)) stop(`${file}: no such file`);
+      const info = ggufInfo(file);
+      checkArchitecture(info, archs, path.basename(file));
+      process.stdout.write(`checking ${path.basename(file)} (${info.architecture})… `);
+      const entry = customEntry(path.basename(file), statSync(file).size, await sha256(file), info);
+      console.log("ok");
+      picked.customs.push({ entry, file });
+    }
+    for (const link of links) {
+      const { repo, rev, file } = parseHfLink(link);
+      const all = await hfFiles(repo, rev);
+      if (all.length === 0) stop(`${repo} has no .gguf files`);
+      let f = file ? all.find((x) => x.path === file) : null;
+      if (file && !f) stop(`${repo}: no ${file}`);
+      if (!f) {
+        if (!rl) stop(`${link}: link to one file (…/resolve/main/<file>.gguf) when running with --yes`);
+        all.forEach((x, i) => console.log(`  ${String(i + 1).padStart(2)}. ${x.path.padEnd(50)} ${gb(x.size).padStart(9)}`));
+        f = all[parsePicks(await ask("Which file?"), all.length)[0] - 1];
+      }
+      const info = await remoteHeader(f.url);
+      checkArchitecture(info, archs, f.path);
+      console.log(`  ${f.path}: ${info.architecture}, ${gb(f.size)}`);
+      picked.customs.push({ entry: customEntry(path.basename(f.path), f.size, f.sha, info, f.url), url: f.url });
+    }
+    const modelIds = [...picked.models.map((m) => m.id), ...picked.customs.map((c) => c.entry.id)];
+    if (modelIds.length === 0 && !installed.length) stop("pick at least one answer model");
+    const active = o.active ?? modelIds[0] ?? null;
+
+    // 5. Knowledge packs
+    console.log(bold("\n5. Knowledge packs") + " (what BOAR searches for its answers)");
+    let packs = o.packs.map((id) => cat.byId.get(id) ?? stop(`${id} isn't in the catalog (--list)`));
+    if (rl && packs.length === 0) {
+      const list = packsFor(cat, language);
+      list.forEach((p, i) => console.log(`  ${String(i + 1).padStart(2)}. ${(p.displayName || p.label).padEnd(48)} ${gb(p.sizeBytes).padStart(9)}`));
+      const def = String(list.findIndex((p) => p.series) + 1);
+      const nums = await ask("Numbers to include, e.g. 1,4,7 (Enter for the first Wikipedia pack; 0 for none):", def);
+      if (nums !== "0") packs = parsePicks(nums, list.length).map((i) => list[i - 1]);
+    }
+
+    // 6. Summary
+    const search = cat.search;
+    const sends = [
+      ...search.map((a) => ({ name: path.basename(a.filename), size: a.sizeBytes, label: a.displayName || a.label, urls: [a.sourceUrl, a.fallbackUrl], sha: a.sha256 })),
+      ...picked.models.map((a) => ({ name: path.basename(a.filename), size: a.sizeBytes, label: a.displayName || a.label, urls: [a.sourceUrl, a.fallbackUrl], sha: a.sha256 })),
+      ...packs.map((a) => ({ name: path.basename(a.filename), size: a.sizeBytes, label: a.displayName || a.label, urls: [a.sourceUrl, a.fallbackUrl], sha: a.sha256 })),
+      ...picked.customs.map((c) => ({ name: path.basename(c.entry.filename), size: c.entry.sizeBytes, label: c.entry.label + " (your model)", urls: [c.url], sha: c.entry.sha256, file: c.file })),
+    ];
+    const need = spaceNeeded(sends.map((s) => s.size));
+    console.log(bold("\n6. Summary"));
+    sends.forEach((s) => console.log(`  ${s.label.padEnd(48)} ${gb(s.size).padStart(9)}`));
+    console.log(`  to ${model}, ${pkg}, ${language}${active ? `, starting on ${active}` : ""}`);
+    console.log(`  the phone needs about ${gb(need)} free while BOAR moves the files in; it has ${free != null ? gb(free) : "?"}`);
+    if (free != null && free < need) stop(`not enough space on the phone: free about ${gb(need - free)} more, or pick less`);
+    if (!(await yesNo("Download what's missing, check it, and send it to the phone?"))) return console.log("Stopped. Nothing was sent.");
+
+    // 7. Download and check on this computer
+    console.log(bold("\n7. Download and check"));
+    for (const s of sends) s.local = s.file ?? (await fetchChecked(s.name, s.urls, s.size, s.sha));
+
+    // 8. Send to the phone; the manifest goes last, so BOAR never starts on a half-sent folder
+    console.log(bold("\n8. Send to the phone"));
+    if (!adb(serial, ["shell", `mkdir -p ${dir} && rm -f ${dir}/import.json ${dir}/status.json`]).ok) stop(`can't write ${dir} on the phone`);
+    for (const s of sends) {
+      console.log(`  ${s.name} (${gb(s.size)})`);
+      if (!adb(serial, ["push", s.local, `${dir}/${s.name}`], { inherit: true }).ok) stop(`sending ${s.name} failed; run again to resume`);
+      const size = Number(shell(serial, `stat -c %s ${dir}/${s.name}`));
+      if (size !== s.size) stop(`${s.name} is ${size} bytes on the phone, expected ${s.size}`);
+    }
+    const manifest = path.join(WORK, "import.json");
+    mkdirSync(WORK, { recursive: true });
+    writeFileSync(manifest, JSON.stringify({ language, activeModelId: active, models: picked.customs.map((c) => c.entry) }, null, 2));
+    if (!adb(serial, ["push", manifest, `${dir}/import.json`]).ok) stop("sending import.json failed");
+
+    // 9. Start BOAR and follow it
+    console.log(bold("\n9. BOAR takes them in"));
+    adb(serial, ["shell", `monkey -p ${pkg} -c android.intent.category.LAUNCHER 1`]);
+    console.log("  BOAR is open on the phone, moving the files in. Keep the phone unlocked and plugged in.");
+    const started = Date.now();
+    let last = "", ticks = 0;
+    for (;;) {
+      await new Promise((r) => setTimeout(r, 3000));
+      if (++ticks % 10 === 0) adb(serial, ["shell", "input keyevent KEYCODE_WAKEUP"]); // every 30 s: a locked phone slows BOAR down
+      let st = null;
+      try { st = JSON.parse(shell(serial, `cat ${dir}/status.json 2>/dev/null`) || "null"); } catch { /* being written */ }
+      if (!st) { if (Date.now() - started > 120000) stop("BOAR didn't start the import. Open BOAR on the phone; the files are there and it takes them in when it opens."); continue; }
+      const line = st.state === "copying" ? `  copying ${st.file}: ${gb(st.done)} of ${gb(st.total)}` : `  ${st.state}`;
+      if (line !== last) { console.log(line); last = line; }
+      if (st.state === "done") break;
+      if (st.state === "failed") stop(`BOAR stopped: ${st.error ?? "see the phone"}. Run this again to send the files again.`);
+    }
+    console.log(bold("\nDone.") + ` BOAR on ${model} has everything it needs. You can turn on airplane mode: it won't ask for the internet.`);
+  } finally { rl?.close(); }
+}
+
+function installApk(serial, apk) {
+  if (!existsSync(apk)) stop(`${apk}: no such file`);
+  console.log(`  installing ${path.basename(apk)}…`);
+  const before = new Map(installedPackages(serial).map((p) => [p.pkg, p.version]));
+  const r = adb(serial, ["install", "-r", apk]);
+  if (!r.ok) stop(/UPDATE_INCOMPATIBLE/.test(r.err + r.out) ? "a BOAR signed with another key is installed. Build it here instead: it installs beside it, as BOAR Custom." : `install failed: ${r.err || r.out}`);
+  // The app it installed: the one that's new, or else the one whose version changed.
+  const after = installedPackages(serial);
+  const pkg = after.find((p) => !before.has(p.pkg))?.pkg ?? after.find((p) => before.get(p.pkg) !== p.version)?.pkg;
+  if (!pkg) stop("installed, but it isn't a BOAR this script knows (team.sopa.boar, .custom, .debug or .labs)");
+  console.log(`  installed ${pkg}`);
+  return pkg;
+}
+
+/** Builds the release APK from this checkout (signed with your key in ~/.gradle/gradle.properties, else the debug key). */
+function buildAndInstall(serial, suffix) {
+  console.log(suffix ? "  A BOAR is already installed, so this one installs beside it as BOAR Custom (team.sopa.boar.custom)." : "  Building BOAR (team.sopa.boar).");
+  console.log("  This takes several minutes the first time.");
+  if (!existsSync(path.join(AN, "engine/src/main/cpp/llama.cpp/CMakeLists.txt"))) stop("the git submodules are missing: run git submodule update --init, then try again");
+  const g = spawnSync("./gradlew", ["-q", ":app:assembleRelease", "-Pboar.experimentalFeatures=true", ...(suffix ? [`-Pboar.appIdSuffix=${suffix}`] : [])], { cwd: AN, stdio: "inherit" });
+  spawnSync("./gradlew", ["--stop", "-q"], { cwd: AN, stdio: "ignore" });
+  if (g.status !== 0) stop("the build failed");
+  const outDir = path.join(AN, "app/build/outputs/apk/release");
+  const apk = spawnSync("sh", ["-c", `ls -t "${outDir}"/*.apk | head -1`], { encoding: "utf8" }).stdout.trim();
+  if (!apk) stop(`no APK in ${outDir}`);
+  installApk(serial, apk);
+  return "team.sopa.boar" + suffix;
+}
+
+function printList(cat) {
+  const row = (m, extra = "") => console.log(`  ${m.id.padEnd(36)} ${gb(m.sizeBytes).padStart(9)}  ${m.displayName || m.label}${extra}`);
+  console.log("Answer models (--model):"); cat.llms.forEach((m) => row(m));
+  console.log("\nKnowledge packs (--pack):"); cat.packs.forEach((m) => row(m, ` [${m.language ?? "en"}]`));
+  console.log("\nSearch model, always sent:"); cat.search.forEach((m) => row(m));
+  console.log("\nYour own model: --model-file <file.gguf> or --hf <Hugging Face link to a .gguf>");
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  main().catch((e) => { console.error("\n" + (e instanceof Stop ? "Stopped: " : "error: ") + e.message); process.exit(1); });
+}

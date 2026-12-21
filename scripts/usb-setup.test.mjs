@@ -1,0 +1,93 @@
+// node --test scripts/usb-setup.test.mjs
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { checkArchitecture, customEntry, ggufInfo, ggufInfoFromBuffer, loadCatalog, packsFor, parseArgs, parseDfAvailable, parseHfLink,
+  parseMemTotal, parsePicks, recommendedModel, spaceNeeded, supportedArchitectures } from "./usb-setup.mjs";
+
+function gguf(kvs) {
+  const u32 = (n) => { const b = Buffer.alloc(4); b.writeUInt32LE(n); return b; };
+  const u64 = (n) => { const b = Buffer.alloc(8); b.writeBigUInt64LE(BigInt(n)); return b; };
+  const str = (s) => Buffer.concat([u64(Buffer.byteLength(s)), Buffer.from(s)]);
+  const parts = [Buffer.from("GGUF"), u32(3), u64(0), u64(kvs.length)];
+  for (const [k, v] of kvs) { parts.push(str(k)); if (typeof v === "string") parts.push(u32(8), str(v)); else parts.push(u32(4), u32(v)); }
+  return Buffer.concat(parts);
+}
+const tmp = mkdtempSync(path.join(tmpdir(), "usb-setup-"));
+const cat = loadCatalog();
+
+test("a GGUF header gives its architecture and whether it has a chat template", () => {
+  const f = path.join(tmp, "m.gguf");
+  writeFileSync(f, gguf([["general.alignment", 32], ["general.architecture", "qwen3"], ["tokenizer.chat_template", "{{x}}"]]));
+  assert.deepEqual(ggufInfo(f), { architecture: "qwen3", chatTemplate: true });
+  assert.throws(() => ggufInfoFromBuffer(Buffer.from("hello")), /not a GGUF/);
+});
+
+test("a header cut short keeps what it found", () => {
+  const b = gguf([["general.architecture", "llama"], ["tokenizer.chat_template", "x".repeat(1000)]]);
+  assert.equal(ggufInfoFromBuffer(b.subarray(0, b.length - 200)).architecture, "llama");
+});
+
+test("an encoder or an architecture llama.cpp lacks is refused", () => {
+  const archs = new Set(["qwen3", "bert"]);
+  assert.throws(() => checkArchitecture({ architecture: "bert" }, archs, "x"), /isn't a model that writes answers/);
+  assert.throws(() => checkArchitecture({ architecture: "mamba9" }, archs, "x"), /doesn't run mamba9/);
+  checkArchitecture({ architecture: "qwen3" }, archs, "x");
+});
+
+test("architectures come from llama-arch.cpp", () => {
+  const f = path.join(tmp, "arch.cpp");
+  writeFileSync(f, '{ LLM_ARCH_LLAMA,  "llama" },\n { LLM_ARCH_QWEN3, "qwen3" }, // x');
+  assert.deepEqual([...supportedArchitectures(f)], ["llama", "qwen3"]);
+  assert.equal(supportedArchitectures(path.join(tmp, "none.cpp")), null);
+});
+
+test("Hugging Face links: a repo, a tree, and a file", () => {
+  assert.deepEqual(parseHfLink("hf.co/unsloth/Qwen3-1.7B-GGUF"), { repo: "unsloth/Qwen3-1.7B-GGUF", rev: "main", file: null });
+  assert.deepEqual(parseHfLink("https://huggingface.co/a/b/tree/v2"), { repo: "a/b", rev: "v2", file: null });
+  assert.deepEqual(parseHfLink("https://huggingface.co/a/b/resolve/main/dir/M%20Q4.gguf"), { repo: "a/b", rev: "main", file: "dir/M Q4.gguf" });
+  assert.throws(() => parseHfLink("https://example.com/a/b"), /not a Hugging Face link/);
+});
+
+test("picks: lists and ranges, nothing outside the list", () => {
+  assert.deepEqual(parsePicks("3, 1 5-6", 6), [1, 3, 5, 6]);
+  assert.throws(() => parsePicks("7", 6), /isn't in the list/);
+  assert.throws(() => parsePicks("x", 6), /isn't a number/);
+});
+
+test("phone facts from df and meminfo", () => {
+  assert.equal(parseDfAvailable("Filesystem 1K-blocks Used Available Use% Mounted on\n/dev/fuse 100 40 60 40% /storage/emulated\n"), 60 * 1024);
+  assert.equal(parseMemTotal("MemTotal:        7654321 kB\nMemFree: 1 kB"), 7654321 * 1024);
+});
+
+test("the phone needs everything sent, one more copy of the biggest file, and a margin", () => {
+  assert.equal(spaceNeeded([10, 30]), 10 + 30 + 30 + 500 * 1024 * 1024);
+});
+
+test("the suggestion follows setup: LFM3-BR in Portuguese, the 4B from 10 GiB of RAM", () => {
+  assert.equal(recommendedModel(cat, "pt", 8e9), "lfm3-1.7b-br-q4km");
+  assert.equal(recommendedModel(cat, "en", 12 * 1024 ** 3), "qwen3-4b-instruct-2507-q4km");
+  assert.equal(recommendedModel(cat, "en", 8 * 1024 ** 3), "qwen3-1.7b-q4km");
+});
+
+test("packs for a language: Wikipedia sizes first, smallest first, then topics", () => {
+  const en = packsFor(cat, "en");
+  assert.equal(en[0].id, "wiki-vital5-en-5500c-r2");
+  assert.ok(en.every((p) => (p.language ?? "en") === "en"));
+  assert.ok(packsFor(cat, "pt").some((p) => p.id === "wiki-vida-pratica-pt-topic-r2"));
+});
+
+test("your own model is listed like one added from Hugging Face", () => {
+  const e = customEntry("Ling-3.0-Tiny Q4_0.gguf", 5, "a".repeat(64), { chatTemplate: true });
+  assert.equal(e.id, "custom-ling-3.0-tiny-q4-0");
+  assert.equal(e.filename, "models/custom-ling-3.0-tiny-q4-0.gguf");
+  assert.equal(e.kind, "llm");
+});
+
+test("arguments", () => {
+  const o = parseArgs(["--yes", "--language", "pt", "--model", "a", "--pack", "p", "--pack", "q", "--hf", "hf.co/a/b"]);
+  assert.deepEqual([o.yes, o.language, o.models, o.packs, o.hf], [true, "pt", ["a"], ["p", "q"], ["hf.co/a/b"]]);
+  assert.throws(() => parseArgs(["--language", "fr"]), /en or pt/);
+});
