@@ -87,6 +87,8 @@ It walks you through:
    pack: 13.8 GB in English, 4.6 GB in Portuguese. The search model is always included: the packs need it.
 - **Summary.** What will be sent, the total, and whether it fits on the phone. Nothing happens until you say yes.
 - **Download and check** on the computer. Downloads resume if they stop; each file's SHA-256 is checked.
+- **At the end** it asks whether to delete the downloads on the computer (no by default): kept in
+  `build/usb-setup/downloads/`, they set up another phone without downloading again.
 - **Send to the phone** over USB.
 - **BOAR takes them in.** BOAR opens on the phone, moves the files in and checks them again. Keep the phone unlocked
    and plugged in. When the computer says **Done**, turn on airplane mode: BOAR won't ask for the internet.

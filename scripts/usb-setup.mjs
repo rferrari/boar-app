@@ -439,6 +439,16 @@ async function main() {
       if (st.state === "failed") stop(`BOAR stopped: ${st.error ?? "see the phone"}. Run this again to send the files again.`);
     }
     console.log(bold("\nDone.") + ` BOAR on ${model} has everything it needs. You can turn on airplane mode: it won't ask for the internet.`);
+
+    // 10. The downloads stay for another phone unless the user says otherwise (never with --yes)
+    const cached = sends.filter((s) => !s.file && existsSync(s.local));
+    if (cached.length) {
+      const size = cached.reduce((t, s) => t + s.size, 0);
+      if (await yesNo(`Delete the ${gb(size)} downloaded on this computer? Keep them to set up another phone without downloading again.`, false)) {
+        for (const s of cached) rmSync(s.local);
+        console.log("  deleted");
+      } else console.log(`  kept in ${DOWNLOADS}`);
+    }
   } finally { rl?.close(); }
 }
 
