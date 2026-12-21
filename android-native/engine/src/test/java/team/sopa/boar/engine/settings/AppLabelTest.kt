@@ -25,8 +25,9 @@ class AppLabelTest {
         assertTrue(block("create(\"devtest\")").contains("manifestPlaceholders[\"appLabel\"] = \"BOAR Devtest\""))
     }
 
-    @Test fun `the release keeps the app name, a Labs build is BOAR Labs`() {
-        assertTrue(gradle.contains("manifestPlaceholders[\"appLabel\"] = if (appIdSuffix != null) \"BOAR Labs\" else \"@string/app_name\""))
+    @Test fun `the release keeps the app name, a Labs build is BOAR Labs, a custom build is BOAR`() {
+        // The USB setup's second BOAR (team.sopa.boar.custom) is named BOAR too (adam, Dec 21).
+        assertTrue(gradle.contains("manifestPlaceholders[\"appLabel\"] = when (appIdSuffix) { null -> \"@string/app_name\"; \".custom\" -> \"@string/app_name\"; else -> \"BOAR Labs\" }"))
         assertTrue(!block("release").contains("appLabel"))
         val manifest = java.io.File("../app/src/main/AndroidManifest.xml").readText()
         assertTrue(manifest.contains("android:label=\"\${appLabel}\""))
