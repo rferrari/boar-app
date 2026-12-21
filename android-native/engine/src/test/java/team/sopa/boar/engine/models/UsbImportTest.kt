@@ -59,4 +59,36 @@ class UsbImportTest {
         val plan = UsbImport.plan(mapOf("qwen3-1.7b-q4km.gguf" to 20L, "embedding.gguf" to 10L), catalog, UsbImport.parse(null))
         assertEquals(listOf("granite", "qwen3-1.7b-q4km"), plan.items.map { it.asset.id })
     }
+
+    private fun model(extra: String, filename: String = "models/custom-ling.gguf", id: String = "custom-ling") = """
+        {"models":[{"id":"$id","kind":"llm","label":"Ling","filename":"$filename","sizeBytes":40,
+          "sha256":"$sha","sourceUrl":"","license":"unknown","description":"","required":false$extra}]}
+    """.trimIndent()
+
+    @Test fun `a manifest model can't choose where it lands outside the models folder (PR 206 review)`() {
+        // An absolute path, an engine folder or another kind would let the folder's writer pick BOAR's files.
+        val m = UsbImport.parse(model(",\"externalPath\":\"/data/data/team.sopa.boar/shared_prefs/x.xml\",\"engine\":\"bmoe\"")).models.single()
+        assertNull(m.externalPath)
+        assertNull(m.engine)
+        assertEquals(AssetKind.LLM, UsbImport.parse(model("").replace("\"llm\"", "\"embedding\"")).models.single().kind)
+        for (bad in listOf("models/../integrity.json.gguf", "models/a/b.gguf", "models/.gguf", "corpus/x.gguf", "models/x.sqlite"))
+            assertTrue(bad, UsbImport.parse(model("", filename = bad)).models.isEmpty())
+    }
+
+    @Test fun `a manifest model can't take a catalog file's name, the catalog's sha256 stays the check`() {
+        val m = UsbImport.parse(model("", filename = "models/qwen3-1.7b-q4km.gguf", id = "my-qwen"))
+        val plan = UsbImport.plan(mapOf("qwen3-1.7b-q4km.gguf" to 20L), catalog, m)
+        assertEquals(listOf("qwen3-1.7b-q4km"), plan.items.map { it.asset.id })
+        assertEquals(sha, plan.items.single().asset.sha256)
+        assertTrue(UsbImport.plan(mapOf("qwen3-1.7b-q4km.gguf" to 40L), catalog, m).items.isEmpty())
+    }
+
+    @Test fun `only the files this push lists are imported, and a listed file that isn't there is missing`() {
+        val m = UsbImport.parse("""{"transfer":"t-1","files":["embedding.gguf","wiki-vital5-en-5500c-r2-2026.12.sqlite"]}""")
+        assertEquals("t-1", m.transfer)
+        val plan = UsbImport.plan(mapOf("embedding.gguf" to 10L, "qwen3-1.7b-q4km.gguf" to 20L), catalog, m)
+        assertEquals(listOf("granite"), plan.items.map { it.asset.id })
+        assertEquals(setOf("qwen3-1.7b-q4km.gguf"), plan.refused.keys)
+        assertEquals(listOf("wiki-vital5-en-5500c-r2-2026.12.sqlite"), plan.missing)
+    }
 }
