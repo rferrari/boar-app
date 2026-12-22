@@ -91,10 +91,10 @@ object FollowUp {
      * A name the question brings itself ("Australia", "EIP-1559"): a capitalized word or one starting with a digit. The first
      * word counts too ("Australia capital?"), unless it is one a question usually opens with.
      */
-    private fun namesItsOwnSubject(query: String): Boolean =
+    private fun namesItsOwnSubject(query: String, firstWordCounts: Boolean = true): Boolean =
         Js.trim(query).split(SPACES).withIndex().any { (i, w) ->
             val bare = OPENING_MARK.replaceFirst(w, "")
-            CAPITAL_OR_DIGIT.containsMatchIn(bare) &&
+            (firstWordCounts || i > 0) && CAPITAL_OR_DIGIT.containsMatchIn(bare) &&
                 (i > 0 || AFTER_WORD.replaceFirst(bare.lowercase().replace('\u2019', '\'').replace("'", ""), "") !in OPENERS)
         }
 
@@ -104,7 +104,13 @@ object FollowUp {
         // "Continue", "go on", "prossiga": more on the previous question, whose words are the search (all75 on the F3:
         // Keep going's "Continue" searched the word itself and cited a book's "training should continue").
         if (DeepResearch.isMetaFollowUp(query) && !DeepResearch.isSummaryFollowUp(query)) return Plan(direct = previous)
-        if (POINTS_BACK.containsMatchIn(query) || thereAsPlace(query)) return Plan(direct = combined, previous = previous)
+        // A pronoun after the question's own name points at that name: "Who was Marie Curie and what did she discover?"
+        // after a volcano question was searched with the volcano and found Plate tectonics (BOAR-38, iOS, 16 Nov). It is
+        // searched as written; the previous question only helps when that finds nothing. Only a name after the first word
+        // counts: a capitalized opener like "Contrast" is not a subject (golden: "Contrast how … complicates that picture").
+        val pointsBack = POINTS_BACK.find(query)
+        if (pointsBack != null && namesItsOwnSubject(query.substring(0, pointsBack.groups[1]!!.range.first), firstWordCounts = false)) return Plan(fallback = combined)
+        if (pointsBack != null || thereAsPlace(query)) return Plan(direct = combined, previous = previous)
         if (Compress.tokenizeTerms(query).size <= SHORT_FOLLOW_UP_TERMS && !namesItsOwnSubject(query)) return Plan(fallback = combined)
         return Plan()
     }
