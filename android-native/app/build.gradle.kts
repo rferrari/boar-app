@@ -147,8 +147,8 @@ android {
         minSdk = 26
         targetSdk = 36
         // 2.0.0-rc2 was 5; the X6's Mesh test build used 6. rc3 is 7, 2.0.0 is 8, 2.1.0 is 9. 2.2.0, the .boar cutover
-        // (team.sopa.boar, installed beside 2.1), is 10. 2.3.0 is 11.
-        versionCode = 12
+        // (team.sopa.boar, installed beside 2.1), is 10. 2.3.0 is 11, 2.3.1 is 12, 2.3.2 is 13.
+        versionCode = 13
         // The release name comes from the build (-Pboar.versionName=2.2.0 for a release), the commit and date from git, so
         // About always says exactly which code this APK is. Without it, git names the build from the last release tag:
         // 2.2.0 exactly at v2.2.0, 2.2.0-14-ga85125c 14 commits after it, so a build from source never claims to be a
