@@ -31,7 +31,7 @@ class AboutLayoutTest {
     }
 
     @Test fun `addresses are copy rows, tap and press and hold both copy, nothing opens`() {
-        for (a in listOf("\"boarapp.com\"", "\"github.com/rferrari/boar-app\"", "\"x.com/boar_app\"", "\"farcaster.xyz/boarapp\"", "\"huggingface.co/datasets/r4topunk/boar-packs\""))
+        for (a in listOf("\"boarapp.com\"", "\"github.com/rferrari/boar-app\"", "\"x.com/boar_app\"", "\"farcaster.xyz/boarapp\"", "\"huggingface.co/datasets/BOAR-App/boar-knowledge-packs\""))
             assertTrue(a, Regex("CopyRow\\([^\\n]*$a").containsMatchIn(screen))
         val row = about.substringAfter("private fun CopyRow(").substringBefore("private fun NavRow(")
         assertTrue(row.contains("onClick = { copy(ctx, copyText, copied) }, onLongClick = { copy(ctx, copyText, copied) }"))
