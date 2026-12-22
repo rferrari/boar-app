@@ -56,13 +56,15 @@ released="$ROOT/android-native/app/src/labs/released.txt"
 if [[ -f "$released" ]]; then
   engine_bad() { if [[ "${RELEASE_SKIP_ENGINES:-}" == 1 ]]; then echo "WARN: $* (RELEASE_SKIP_ENGINES=1: not for a release)" >&2; else bad "$*"; fi; }
   libs=$(unzip -Z1 "$apk" 'lib/arm64-v8a/*' 2>/dev/null || true)
-  for id in $(sed -n 's/^\([A-Za-z0-9_]*\):.*/\1/p' "$released"); do
+  # Read as Gradle reads it: a # starts a comment, each line and its id are trimmed (PR 207 review).
+  for id in $(sed -e 's/#.*//' -e 's/^[[:space:]]*//' "$released" | sed -n 's/^\([A-Za-z0-9_]*\)[[:space:]]*:.*/\1/p'); do
     for props in "$ROOT"/android-native/app/src/labs/plugins/*/plugin.properties; do
       # A folder whose name starts with _ is parked: the build skips it (docs/PLUGINS.md).
       [[ "$(basename "$(dirname "$props")")" == _* ]] && continue
-      grep -qx "id=$id" "$props" || continue
-      grep -qx "review=true" "$props" && continue
-      engines=$(sed -n 's/^engines=//p' "$props" | tr ',' ' ')
+      # Spaces around = are allowed, as in Java properties.
+      grep -Eq "^[[:space:]]*id[[:space:]]*=[[:space:]]*$id[[:space:]]*\$" "$props" || continue
+      grep -Eq '^[[:space:]]*review[[:space:]]*=[[:space:]]*true[[:space:]]*$' "$props" && continue
+      engines=$(sed -n 's/^[[:space:]]*engines[[:space:]]*=[[:space:]]*//p' "$props" | tr ',' ' ')
       for e in $engines; do
         grep -qx "lib/arm64-v8a/$e" <<<"$libs" || engine_bad "lab '$id' is released but its engine $e is not in the APK (build it: AGENTS.md, Boar Labs engines)"
       done
