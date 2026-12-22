@@ -269,10 +269,13 @@ object LabHooks {
         if (lab == null) androidx.compose.runtime.LaunchedEffect(route) { go(backFrom(route)) } else LabScaffold(lab, onExit = { go("chat") }) { go(backFrom(route)) }
     }
 
-    /** One 🧩 in the answer's footer; it opens a sheet with every active lab's actions for this answer. */
+    /**
+     * One 🧩 in the answer's footer; it opens a sheet with every active lab's actions for this answer. [onOpenPlugin]
+     * opens a lab's page by its id, for an action that [LabAction.opensPage].
+     */
     @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
     @Composable
-    fun AnswerActions(a: AnswerRef) {
+    fun AnswerActions(a: AnswerRef, onOpenPlugin: (String) -> Unit = {}) {
         Init()
         // Each action with its plugin, so a tap counts as using that plugin.
         val owned = LabRegistry.active.flatMap { lab -> lab.answerActions(a).map { lab.id to it } }
@@ -298,7 +301,7 @@ object LabHooks {
                                         .wrapContentSize(androidx.compose.ui.Alignment.Center))
                             }
                         }) else null) {
-                        LabPrefs.used(labId); act.onClick(); open = false
+                        LabPrefs.used(labId); open = false; if (act.opensPage) onOpenPlugin(labId) else act.onClick()
                     }
                 }
             }

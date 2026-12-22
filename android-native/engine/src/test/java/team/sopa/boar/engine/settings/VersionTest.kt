@@ -10,17 +10,17 @@ import org.junit.Test
  * 2.3.0-dev, so a build from source never claims to be a release.
  */
 class VersionTest {
-    @Test fun `the build is versionCode 11, named by the release flag, git describe or 2_3_0-dev`() {
+    @Test fun `the build is versionCode 12, named by the release flag, git describe or 2_3_0-dev`() {
         val gradle = java.io.File("../app/build.gradle.kts").readText()
-        assertTrue(gradle.contains("        versionCode = 11\n"))
+        assertTrue(gradle.contains("        versionCode = 12\n"))
         assertTrue(gradle.contains("findProperty(\"boar.versionName\")"))
         assertTrue(gradle.contains("\"git\", \"describe\", \"--tags\", \"--match\", \"v[0-9]*\""))
         assertTrue(gradle.contains("?: \"2.3.0-dev\""))
         assertTrue(!gradle.contains("?.takeIf { it.isNotBlank() } ?: \"2.2.0\""))
         val agents = java.io.File("../../AGENTS.md").readText()
-        assertTrue(agents.contains("Without `-Pboar.versionName` git names the build from the last release tag") && agents.contains("2.3.0 has 11"))
+        assertTrue(agents.contains("Without `-Pboar.versionName` git names the build from the last release tag") && agents.contains("2.3.1 has 12"))
         assertTrue(!agents.contains("boar-2.1.0.apk"))
         val releasing = java.io.File("../../docs/RELEASING.md").readText()
-        assertTrue(releasing.contains("2.3.0 is 11") && releasing.contains("(`boar-2.3.0.apk`)"))
+        assertTrue(releasing.contains("2.3.1 is 12") && releasing.contains("(`boar-2.3.0.apk`)"))
     }
 }

@@ -689,7 +689,7 @@ private fun Bubble(m: UiMessage, state: ChatState, onRate: (String, String) -> U
                         m.receipt?.let { r -> if (state.technicalDetails) ReceiptToggle(r, receiptOpen) { receiptOpen = !receiptOpen } else ReceiptShort(r) }
                     }
                     if (split.thinking != null) FooterButton("💭", null, reasoningShown, c.textAccentEmerald, c.emeraldBgSubtle, c.emeraldBorder, t("native.a11y.reasoning")) { reasoningShown = !reasoningShown }
-                    team.sopa.boar.labs.LabHooks.AnswerActions(ref)
+                    team.sopa.boar.labs.LabHooks.AnswerActions(ref, onOpenPlugin)
                     var copied by remember { mutableStateOf(false) }
                     // With 💭 open, the reasoning is copied too: reviewing a thinking model needs both.
                     FooterButton("⧉", null, copied, c.textAccentEmerald, c.emeraldBgSubtle, c.emeraldBorder, t("native.a11y.copyAnswer")) {

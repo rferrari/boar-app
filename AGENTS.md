@@ -116,7 +116,7 @@ adb install -r app/build/outputs/apk/release/boar-*.apk
 Without `-Pboar.versionName` git names the build from the last release tag: `2.3.0` exactly at `v2.3.0`,
 `2.3.0-14-ga85125c` 14 commits after it (`2.3.0-dev` without git or tags), so a build from source never claims to be a
 release. The release APK is named after the version (`boar-<versionName>.apk`). The 2.0.0 releases are built with `-Pboar.experimentalFeatures=true` (Boar Labs
-included); 2.0.0-rc1 has `versionCode` 4, 2.0.0-rc2 has 5, 2.0.0 has 8, 2.1.0 has 9, 2.2.0 has 10, 2.3.0 has 11. About
+included); 2.0.0-rc1 has `versionCode` 4, 2.0.0-rc2 has 5, 2.0.0 has 8, 2.1.0 has 9, 2.2.0 has 10, 2.3.0 has 11, 2.3.1 has 12. About
 shows the version, the git commit and the build date.
 
 Other build types:
@@ -191,7 +191,9 @@ anyway). Big Boar is tested with BOAR's patch series on BigMoeOnEdge; the script
 when it's missing.
 
 Without these files the experimental build still succeeds. The labs that need them still
-show in the grid, and their page says the engine is missing.
+show in the grid, and their page says the engine is missing. The exception is a release signed with the release key:
+it stops when a released lab's engine (`engines=` in its `plugin.properties`) is missing, so a published APK always has
+Designer's (`-Pboar.labs.allowMissingEngines=true` builds one without it on purpose).
 
 ## Tests
 

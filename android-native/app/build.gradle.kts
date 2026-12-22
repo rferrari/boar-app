@@ -8,7 +8,9 @@ plugins {
 
 /** A Boar Labs plugin folder: src/labs/plugins/<folder>/plugin.properties (folders starting with _ are templates). */
 /** [review]: under review (review=true), so its engine (jniLibs) stays out of the APK, whatever the build. */
-class LabPluginDir(val dir: File, val id: String, val obj: String?, val classified: String?, val order: Int, val review: Boolean)
+/** [engines]: its executables' file names (engines=), which a release signed with the release key must carry. */
+class LabPluginDir(val dir: File, val id: String, val obj: String?, val classified: String?, val order: Int, val review: Boolean,
+                   val engines: List<String> = emptyList())
 
 val labPlugins: List<LabPluginDir> = file("src/labs/plugins").listFiles().orEmpty()
     .filter { it.isDirectory && !it.name.startsWith("_") && it.resolve("plugin.properties").isFile }
@@ -21,7 +23,8 @@ val labPlugins: List<LabPluginDir> = file("src/labs/plugins").listFiles().orEmpt
         val classified = p.getProperty("classified")?.trim()
         // Both: a working lab kept as a teaser in normal builds, built as itself with -Pboar.labs.declassify=<id> (Oct 24).
         require(obj != null || classified != null) { "${dir.name}/plugin.properties: set object=, classified=, or both" }
-        LabPluginDir(dir, id, obj, classified, p.getProperty("order")?.trim()?.toInt() ?: 100, p.getProperty("review")?.trim()?.toBoolean() ?: false)
+        LabPluginDir(dir, id, obj, classified, p.getProperty("order")?.trim()?.toInt() ?: 100, p.getProperty("review")?.trim()?.toBoolean() ?: false,
+            p.getProperty("engines")?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty())
     }
     .sortedWith(compareBy({ it.order }, { it.id }))
     .also { l -> l.groupBy { it.id }.filterValues { it.size > 1 }.keys.let { d -> require(d.isEmpty()) { "two plugin folders with the same id: $d" } } }
@@ -143,7 +146,7 @@ android {
         targetSdk = 36
         // 2.0.0-rc2 was 5; the X6's Mesh test build used 6. rc3 is 7, 2.0.0 is 8, 2.1.0 is 9. 2.2.0, the .boar cutover
         // (team.sopa.boar, installed beside 2.1), is 10. 2.3.0 is 11.
-        versionCode = 11
+        versionCode = 12
         // The release name comes from the build (-Pboar.versionName=2.2.0 for a release), the commit and date from git, so
         // About always says exactly which code this APK is. Without it, git names the build from the last release tag:
         // 2.2.0 exactly at v2.2.0, 2.2.0-14-ga85125c 14 commits after it, so a build from source never claims to be a
@@ -231,6 +234,22 @@ android {
         sourceSets["main"].res.srcDir(plugin.dir.resolve("res"))
         // A release build packs only the listed labs' executables (released.txt).
         if (labsExecutables && !plugin.review && plugin.inBuild()) sourceSets["main"].jniLibs.srcDir(plugin.dir.resolve("jniLibs"))
+    }
+    // A release signed with the release key carries every released lab's engine (adam, Dec 21): 2.3.0 shipped without
+    // Designer's, because the engines are gitignored and a checkout without them builds without a word. A build from
+    // source without the key still builds without them (AGENTS.md, "Boar Labs engines"); scripts/check-release-apk.sh
+    // checks the APK too. -Pboar.labs.allowMissingEngines=true builds a signed one without them on purpose.
+    val allowMissingEngines = providers.gradleProperty("boar.labs.allowMissingEngines").orNull?.trim()?.toBoolean() ?: false
+    val missingEngines = if (storeFile != null && labsExecutables && !allowMissingEngines)
+        labPlugins.filter { plugin -> plugin.id in releasedLabs && !plugin.review && plugin.inBuild() }
+            .flatMap { plugin -> plugin.engines.filter { !plugin.dir.resolve("jniLibs/arm64-v8a/$it").isFile }.map { "${plugin.id} (${plugin.dir.name}): $it" } }
+    else emptyList()
+    tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+        doFirst {
+            if (missingEngines.isNotEmpty()) throw GradleException("This release is signed with the release key but a released lab's " +
+                "engine isn't in the checkout: ${missingEngines.joinToString()}. Copy or build it (AGENTS.md, \"Boar Labs engines\"), " +
+                "or pass -Pboar.labs.allowMissingEngines=true to build without it on purpose.")
+        }
     }
 }
 

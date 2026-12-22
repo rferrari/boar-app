@@ -3,7 +3,11 @@
 # - the application id is BOAR's (team.sopa.boar, or team.sopa.boar.offline for the offline variant),
 # - versionCode equals the one in android-native/app/build.gradle.kts (an APK with the same or a lower code
 #   won't install over the previous release),
-# - the APK is signed with v1.0.0's key: a different signer can't update an installed BOAR.
+# - the APK is signed with v1.0.0's key: a different signer can't update an installed BOAR,
+# - every lab in android-native/app/src/labs/released.txt that names its executables (engines= in its plugin.properties)
+#   has them in the APK: they are gitignored, so a build from a fresh checkout leaves them out without a word (2.3.0
+#   shipped Designer without its drawing engine). RELEASE_SKIP_ENGINES=1 turns that check into a warning, for a build
+#   that is not going to be published (the Release APK workflow without a tag: it doesn't build the engines).
 #
 #   scripts/check-release-apk.sh dist/boar-downloader-1.1.0-arm64.apk
 #   RELEASE_VARIANT=offline scripts/check-release-apk.sh dist/boar-offline-1.1.0-arm64.apk
@@ -46,6 +50,27 @@ name=$(sed -n "s/.*versionName='\([^']*\)'.*/\1/p" <<<"$badging")
 signers=$("$tools/apksigner" verify --print-certs "$apk" 2>&1) || bad "apksigner verify failed: $signers"
 signer=$(grep -m1 "certificate SHA-256 digest" <<<"$signers" | awk '{print $NF}' || true)
 [[ "$signer" == "$RELEASE_SIGNER" ]] || bad "signer is '${signer:-none}', expected v1.0.0's $RELEASE_SIGNER"
+
+# The released labs' engines (skipped for the offline variant's own checks only if it has no labs list).
+released="$ROOT/android-native/app/src/labs/released.txt"
+if [[ -f "$released" ]]; then
+  engine_bad() { if [[ "${RELEASE_SKIP_ENGINES:-}" == 1 ]]; then echo "WARN: $* (RELEASE_SKIP_ENGINES=1: not for a release)" >&2; else bad "$*"; fi; }
+  libs=$(unzip -Z1 "$apk" 'lib/arm64-v8a/*' 2>/dev/null || true)
+  # Read as Gradle reads it: a # starts a comment, each line and its id are trimmed (PR 207 review).
+  for id in $(sed -e 's/#.*//' -e 's/^[[:space:]]*//' "$released" | sed -n 's/^\([A-Za-z0-9_]*\)[[:space:]]*:.*/\1/p'); do
+    for props in "$ROOT"/android-native/app/src/labs/plugins/*/plugin.properties; do
+      # A folder whose name starts with _ is parked: the build skips it (docs/PLUGINS.md).
+      [[ "$(basename "$(dirname "$props")")" == _* ]] && continue
+      # Spaces around = are allowed, as in Java properties.
+      grep -Eq "^[[:space:]]*id[[:space:]]*=[[:space:]]*$id[[:space:]]*\$" "$props" || continue
+      grep -Eq '^[[:space:]]*review[[:space:]]*=[[:space:]]*true[[:space:]]*$' "$props" && continue
+      engines=$(sed -n 's/^[[:space:]]*engines[[:space:]]*=[[:space:]]*//p' "$props" | tr ',' ' ')
+      for e in $engines; do
+        grep -qx "lib/arm64-v8a/$e" <<<"$libs" || engine_bad "lab '$id' is released but its engine $e is not in the APK (build it: AGENTS.md, Boar Labs engines)"
+      done
+    done
+  done
+fi
 
 if [[ $fail == 0 ]]; then
   echo "OK: $apk ($package $name, versionCode $code, signed with the release key)"

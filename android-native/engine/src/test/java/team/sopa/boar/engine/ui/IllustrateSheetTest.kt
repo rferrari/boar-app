@@ -10,7 +10,7 @@ class IllustrateSheetTest {
     private val sheet = screen.substringAfter("private fun IllustrateSheet(")
 
     @Test fun `the row draws with the defaults, the edit button opens the sheet, in every profile`() {
-        assertTrue(screen.contains("onEdit = { Illustrator.asking = a.id }) { Illustrator.start(ctx, a, notReady) }"))
+        assertTrue(screen.contains("onEdit = if (ready) ({ Illustrator.asking = a.id }) else null") && screen.contains("DesignerReady.opensPage(missing)) { Illustrator.start(ctx, a, notReady) }"))
         assertTrue(!screen.contains("LabPrefs.proProfile) Illustrator.asking"))
         val hooks = java.io.File("../app/src/labs/java/team/sopa/boar/labs/LabHooks.kt").readText()
         assertTrue(hooks.contains("if (edit != null) androidx.compose.material3.Text(\"✎\""))
