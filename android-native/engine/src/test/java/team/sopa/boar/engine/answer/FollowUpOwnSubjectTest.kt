@@ -19,6 +19,11 @@ class FollowUpOwnSubjectTest {
         assertEquals("How do volcanoes form? Who was Marie Curie and what did she discover?", p.fallback)
     }
 
+    @Test fun `an acronym that is also a question word is a name (CodeRabbit)`() {
+        val p = FollowUp.plan("What is WHO and what does it do?", after("How do volcanoes form?"))
+        assertEquals(FollowUp.Plan(fallback = "How do volcanoes form? What is WHO and what does it do?"), p)
+    }
+
     @Test fun `the same in Portuguese`() {
         val p = FollowUp.plan("Quem foi Santos Dumont e o que ele inventou?", after("Como se formam os vulcões?"))
         assertNull(p.direct)

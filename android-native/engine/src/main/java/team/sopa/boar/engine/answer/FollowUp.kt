@@ -110,8 +110,10 @@ object FollowUp {
         val brk = CLAUSE_BREAK.findAll(before).lastOrNull() ?: return false
         return Js.trim(before.substring(0, brk.range.first)).split(SPACES).withIndex().any { (i, w) ->
             val bare = OPENING_MARK.replaceFirst(w, "")
-            i > 0 && bare.firstOrNull()?.isUpperCase() == true &&
-                AFTER_WORD.replaceFirst(bare.lowercase().replace('\u2019', '\'').replace("'", ""), "") !in OPENERS
+            val word = AFTER_WORD.replaceFirst(bare, "")
+            // An acronym is a name even when it spells a question word ("What is WHO and what does it do?").
+            i > 0 && word.firstOrNull()?.isUpperCase() == true &&
+                ((word.length > 1 && word == word.uppercase()) || word.lowercase().replace('\u2019', '\'').replace("'", "") !in OPENERS)
         }
     }
 
