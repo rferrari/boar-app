@@ -31,6 +31,24 @@ class CardRulesTest {
         assertEquals(listOf(Shape.BARS, Shape.TABLE), c.shapes)
     }
 
+    @Test fun `a name with of keeps its words, and a sentence's The is not part of the label`() {
+        // The phone's answer, Dec 22: the chart read "The Bell Rock Lighthouse", "Hercules", "Jeddah Light".
+        val a = "The Bell Rock Lighthouse is 35 metres (115 ft) tall [1], the Tower of Hercules is 55 metres (180 ft) tall [2], " +
+            "and the Jeddah Light is 131.4 metres (431 ft) tall [4]."
+        val c = CardRules.find("How tall are the Bell Rock Lighthouse, the Tower of Hercules and the Jeddah Light, in metres?", a).first() as Card.Chart
+        assertEquals(listOf("Bell Rock Lighthouse", "Tower of Hercules", "Jeddah Light"), c.points.map { it.label })
+        assertEquals(listOf("35 metres", "55 metres", "131.4 metres"), c.points.map { it.written })
+        // Portuguese names keep their "de" too.
+        val pt = "A Torre de Hércules tem 55 metros, o Farol de Alexandria tem 100 metros e o Farol do Cabo tem 30 metros."
+        val p = CardRules.find("Qual a altura dos faróis?", pt).first() as Card.Chart
+        assertEquals(listOf("A Torre de Hércules", "Farol de Alexandria", "Farol do Cabo"), p.points.map { it.label })
+        // A one-word name keeps its article: "The Hague", "A Coruña".
+        val cities = "The Hague is 60 km from the sea, A Coruña is 2 km from it and Madrid is 300 km from it."
+        assertEquals(listOf("The Hague", "A Coruña", "Madrid"), (CardRules.find("How far?", cities).first() as Card.Chart).points.map { it.label })
+        val airports = "A Coruña Airport is 10 km away, Madrid Airport is 20 km away and Lisbon Airport is 30 km away."
+        assertEquals(listOf("A Coruña Airport", "Madrid Airport", "Lisbon Airport"), (CardRules.find("How far?", airports).first() as Card.Chart).points.map { it.label })
+    }
+
     @Test fun `a list of values in one unit is a chart, mixed units are not`() {
         val a = "- Water: 100 °C\n- Ethanol: 78 °C\n- Mercury: 357 °C"
         val c = CardRules.find("What are the boiling points of water, ethanol and mercury?", a).first() as Card.Chart
