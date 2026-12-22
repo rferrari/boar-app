@@ -204,7 +204,8 @@ private fun App(services: BoarServices, prefs: DisplayPrefs, vm: ChatViewModel =
             if (firstSetup) setup.finishUsbImport() else true
         }, onNotNow = {
             if (!firstSetup) setup.resumeAfterUsbImport()
-            screen = if (setup.ready() && !setup.unfinished) "chat" else "setup"
+            // A first setup whose index didn't finish goes back to setup, which builds it; a later push only closes.
+            screen = if (!firstSetup && setup.ready() && !setup.unfinished) "chat" else "setup"
             importing = false
         }) {
             // The chat read its model before the import: read it again.

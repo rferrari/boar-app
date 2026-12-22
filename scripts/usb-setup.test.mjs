@@ -171,3 +171,9 @@ test("--model takes only answer models and --pack only packs", () => {
 test("a file already on the phone still counts for BOAR's biggest copy", () => {
   assert.equal(spaceNeeded([10], [4000]), 10 + 4000 + 500 * 1024 * 1024);
 });
+
+test("a model name with dots in a row gets an id BOAR accepts (no ..)", () => {
+  const e = customEntry("Qwen..Q4...K.gguf", 5, "b".repeat(64), { chatTemplate: true });
+  assert.ok(!e.filename.includes(".."), e.filename);
+  assert.match(e.filename, /^models\/[A-Za-z0-9][A-Za-z0-9._-]*\.gguf$/);
+});

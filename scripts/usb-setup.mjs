@@ -207,8 +207,9 @@ export function ggufInfo(file) {
 /** A model the catalog doesn't have, as the app lists models added from Hugging Face (BoarServices.addDiscovered). */
 export function customEntry(name, sizeBytes, sha256, info, sourceUrl = "") {
   const base = name.replace(/\.gguf$/i, "");
-  // The first 8 of its SHA-256 keep two files with the same name apart; the same file twice stays one.
-  const id = "custom-" + base.toLowerCase().replace(/[^a-z0-9.]+/g, "-").replace(/^-|-$/g, "") + "-" + sha256.slice(0, 8).toLowerCase();
+  // The first 8 of its SHA-256 keep two files with the same name apart; the same file twice stays one. Dots in a row
+  // become one: BOAR refuses a name with ".." (PR 206 review).
+  const id = "custom-" + base.toLowerCase().replace(/[^a-z0-9.]+/g, "-").replace(/\.{2,}/g, ".").replace(/^[-.]+|[-.]+$/g, "") + "-" + sha256.slice(0, 8).toLowerCase();
   return {
     id, kind: "llm", label: base, displayName: base, filename: `models/${id}.gguf`, sizeBytes, sha256, sourceUrl,
     license: "unknown", description: "Added over USB from a computer. Not vetted by BOAR.", required: false,

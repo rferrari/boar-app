@@ -229,6 +229,8 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
     fun forget() {
         progressFile.delete()
         running = false
+        // Setup is over: a later push has no setup download to restart (PR 206 review).
+        stoppedForUsb = false
         // Picked files still waiting go in now; the folder goes once nothing is left to import.
         if (importJob?.isActive != true && SetupGuide.pending(pickedNames(), imported().second).isEmpty()) importDir.deleteRecursively() else importQueued()
     }

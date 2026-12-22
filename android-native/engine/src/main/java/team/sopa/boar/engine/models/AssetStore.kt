@@ -295,22 +295,22 @@ class AssetStore(
         json.decodeFromString<Map<String, VerifiedRecord>>(integrityFile.readText()).toMutableMap()
     }.getOrElse { mutableMapOf() }
 
-    private fun saveVerified(records: Map<String, VerifiedRecord>) {
-        runCatching { integrityFile.writeText(json.encodeToString(records)) }
-    }
+    private fun saveVerified(records: Map<String, VerifiedRecord>): Boolean =
+        runCatching { integrityFile.writeText(json.encodeToString(records)) }.isSuccess
 
     /**
      * A file checked against [asset]'s SHA-256 somewhere else (a USB import hashes it while copying): recorded as verified,
      * as a download is, so a later catalog with a newer edition still falls back to it (PR 206 review).
      */
-    fun adoptVerified(asset: CatalogAsset) = recordVerified(asset)
+    /** False when the record couldn't be saved: the file then isn't known as verified, and its source must stay (PR 206 review). */
+    fun adoptVerified(asset: CatalogAsset): Boolean = recordVerified(asset)
 
-    private fun recordVerified(asset: CatalogAsset) {
+    private fun recordVerified(asset: CatalogAsset): Boolean {
         val f = fileOf(asset)
-        if (!f.exists()) return
+        if (!f.exists()) return false
         val records = loadVerified()
         records[asset.filename] = VerifiedRecord(f.length(), f.lastModified() / 1000.0, asset.sha256)
-        saveVerified(records)
+        return saveVerified(records)
     }
 
     private fun forgetVerified(asset: CatalogAsset) {

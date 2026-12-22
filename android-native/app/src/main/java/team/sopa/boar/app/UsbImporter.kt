@@ -29,7 +29,8 @@ class UsbImporter(private val services: BoarServices, context: Context) {
     fun plan(): UsbImport.Plan {
         val d = dir ?: return UsbImport.Plan(emptyList(), emptyMap())
         val names = d.listFiles { f -> f.isFile }.orEmpty().associate { it.name to it.length() }
-        return UsbImport.plan(names, services.catalog.models, manifest()) { services.fileOf(it).isFile }
+        // A whole file, not a download stopped half way (PR 206 review).
+        return UsbImport.plan(names, services.catalog.models, manifest()) { services.isInstalled(it) }
     }
 
     /**
@@ -53,7 +54,7 @@ class UsbImporter(private val services: BoarServices, context: Context) {
         val m = manifestFile()
         runCatching { deferMarker.writeText(m?.let { UsbImport.parse(runCatching { it.readText() }.getOrNull()).transfer }.orEmpty()) }
         status("failed", error = "put off on the phone (Not now)")
-        setupMarker.delete()
+        // The first-setup marker stays: the next push still finishes the index (PR 206 review).
     }
 
     /** A first setup over USB that hasn't finished its index: kept in BOAR's files, so a restart still finishes setup. */
@@ -142,7 +143,11 @@ class UsbImporter(private val services: BoarServices, context: Context) {
             // file gets the verified record a download gets. Only then does the pushed copy go, so a stop before this
             // point leaves it for the next start (PR 206 review).
             if (manifest.models.any { it.id == item.asset.id }) services.addDiscovered(item.asset)
-            else team.sopa.boar.engine.models.AssetStore(files, services.catalog).adoptVerified(item.asset)
+            // A record that couldn't be saved keeps the pushed copy, for the next start to try again (PR 206 review).
+            else if (!team.sopa.boar.engine.models.AssetStore(files, services.catalog).adoptVerified(item.asset)) {
+                status("failed", item.asset.id, done, total, "couldn't record ${item.asset.filename} as checked")
+                throw java.io.IOException("couldn't record ${item.asset.filename} as checked")
+            }
             src.delete()
         }
         services.reloadPacks()

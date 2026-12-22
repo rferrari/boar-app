@@ -171,4 +171,15 @@ class AssetStoreTest {
         f.setLastModified(f.lastModified() + 5_000)
         assertNull(s.status(a).checksumOk)
     }
+
+    @Test fun `adopting a copied file says whether its verified record was saved (PR 206 review)`() {
+        val a = asset()
+        val st = store(a)
+        st.fileOf(a).apply { parentFile?.mkdirs(); writeBytes(payload) }
+        assertTrue(st.adoptVerified(a))
+        assertEquals(true, st.status(a).checksumOk)
+        // integrity.json can't be written (a folder in its place): the record isn't saved, and adopting says so.
+        File(dir, "integrity.json").apply { delete(); mkdirs() }
+        assertFalse(st.adoptVerified(a))
+    }
 }
