@@ -107,7 +107,8 @@
     <string name="native_about_creditHuggingFace" formatted="false">Hugging Face (de onde os modelos do BOAR são baixados)</string>
     <string name="native_about_creditFaq" formatted="false">O FAQ do BOAR, escrito pela Amandita (@AAmandita_) a partir da entrevista dela no Zebra Talks</string>
     <string name="native_about_packsTitle" formatted="false">Pacotes de conhecimento</string>
-    <string name="native_about_packsBody" formatted="false">Pacotes feitos pelo R&amp;D Labs, de R4to</string>
+    <string name="native_about_packsBody" formatted="false">Pacotes de conhecimento do BOAR no Hugging Face</string>
+    <string name="native_about_creditPacks" formatted="false">Pacotes de conhecimento ({{n}})</string>
     <string name="native_eval_answersTitle" formatted="false">Respostas ({{count}})</string>
     <string name="native_eval_score_title" formatted="false">Nota</string>
     <string name="native_eval_score_running" formatted="false">Rodando · {{done}}/{{total}} respostas</string>

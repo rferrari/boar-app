@@ -26,6 +26,11 @@ object AboutCredits {
         "native.about.creditFaq" to "MIT",
     )
 
+    private val SHARE_ALIKE_ONLY = Regex("""CC BY-SA 4\.0(?: \(Wikipedia\))?""")
+
+    /** A pack licensed CC BY-SA 4.0 and nothing else ("CC BY-SA 4.0", "CC BY-SA 4.0 (Wikipedia)"): one credit line for all of them. */
+    fun onlyShareAlike(license: String): Boolean = SHARE_ALIKE_ONLY.matches(license.trim())
+
     /** Set at start by a build that ships more (Boar Labs: its engines and models). */
     @Volatile var extra: () -> List<Pair<String, String>> = { emptyList() }
 }

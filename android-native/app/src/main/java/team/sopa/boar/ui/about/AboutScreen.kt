@@ -101,7 +101,7 @@ fun AboutScreen(onLicences: () -> Unit = {}, onClose: () -> Unit) {
             }
             AboutSection(R.drawable.ic_settings_experimental, t("native.about.section.plugins")) { PluginsRow() }
             AboutSection(R.drawable.ic_settings_knowledge, t("native.about.packsTitle")) {
-                CopyRow(t("native.about.packsBody"), "huggingface.co/datasets/r4topunk/boar-packs", first = true)
+                CopyRow(t("native.about.packsBody"), "huggingface.co/datasets/BOAR-App/boar-knowledge-packs", first = true)
                 // Each installed pack's licence, sources and notice (licence audit, Dec 5).
                 NavRow(t("native.licences.title"), t("native.about.licencesNote")) { onLicences() }
             }
@@ -240,14 +240,17 @@ private fun copy(ctx: android.content.Context, text: String, copied: String) {
 private fun Credits() {
     val c = Boar.colors
     val ctx = LocalContext.current
-    val models = remember {
-        team.sopa.boar.app.BoarServices.get(ctx).catalog.models
+    val (shareAlikePacks, models) = remember {
+        val listed = team.sopa.boar.app.BoarServices.get(ctx).catalog.models
             // Hidden models (no longer offered, such as Phi-3.5) aren't credited.
             .filter { !it.hidden && !it.license.startsWith("Unknown") && it.license.isNotBlank() }
-            .map { it.label to it.license }
-            .distinct()
+        // The packs that are only CC BY-SA 4.0 are one line with their count, not one line each (adam, 22 Dec: "a lot of
+        // Wikipedia"); a pack with another licence (public domain, CC BY, official texts) keeps its own line.
+        val (shareAlike, rest) = listed.partition { it.kind == team.sopa.boar.engine.models.AssetKind.CORPUS && AboutCredits.onlyShareAlike(it.license) }
+        shareAlike.size to rest.map { it.label to it.license }.distinct()
     }
-    val all = AboutCredits.libraries + AboutCredits.sources.map { (key, license) -> t(key) to license } + AboutCredits.extra() + models
+    val packs = if (shareAlikePacks == 0) emptyList() else listOf(t("native.about.creditPacks", "n" to shareAlikePacks) to "CC BY-SA 4.0")
+    val all = AboutCredits.libraries + AboutCredits.sources.map { (key, license) -> t(key) to license } + AboutCredits.extra() + packs + models
     // "Built with Llama" (Llama 3.2 Community License 1.b.i) while the catalog offers a Llama model to download: offering it
     // is making it available, installed or not (licence audit, Dec 5).
     val llama = remember {

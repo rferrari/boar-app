@@ -107,7 +107,8 @@
     <string name="native_about_creditHuggingFace" formatted="false">Hugging Face (where BOAR\'s models download from)</string>
     <string name="native_about_creditFaq" formatted="false">The BOAR FAQ, written by Amandita (@AAmandita_) from her Zebra Talks interview</string>
     <string name="native_about_packsTitle" formatted="false">Knowledge packs</string>
-    <string name="native_about_packsBody" formatted="false">Packs from R4to\'s R&amp;D Labs</string>
+    <string name="native_about_packsBody" formatted="false">BOAR\'s knowledge packs on Hugging Face</string>
+    <string name="native_about_creditPacks" formatted="false">Knowledge packs ({{n}})</string>
     <string name="native_eval_answersTitle" formatted="false">Answers ({{count}})</string>
     <string name="native_eval_score_title" formatted="false">Score</string>
     <string name="native_eval_score_running" formatted="false">Running · {{done}}/{{total}} answers</string>
