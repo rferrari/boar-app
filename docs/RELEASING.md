@@ -30,7 +30,7 @@ models.
 
 1. **Version.** `versionCode` in `android-native/app/build.gradle.kts` must be higher than
    the last published release, or the APK won't install over it (2.0.0-rc1 is
-   `versionCode` 4, 2.0.0-rc2 is 5, 2.0.0 is 8, 2.1.0 is 9, 2.2.0 is 10, 2.3.0 is 11, 2.3.1 is 12). The release is built before
+   `versionCode` 4, 2.0.0-rc2 is 5, 2.0.0 is 8, 2.1.0 is 9, 2.2.0 is 10, 2.3.0 is 11, 2.3.1 is 12, 2.3.2 is 13). The release is built before
    its tag exists, so the build command names it (`-Pboar.versionName=2.3.0`, step 3); without it git names the build
    after the last tag (`2.3.0-14-ga85125c`). The release APK is named after it (`boar-2.3.0.apk`).
 
