@@ -41,6 +41,8 @@ data class ModelsState(
     val items: List<CatalogAsset> = emptyList(),
     val rows: Map<String, Row> = emptyMap(),
     val activeLlm: String? = null,
+    /** Answer models whose last load closed the app (LoadGuard): the chat answers with another one, and Use tries it again (BOAR-39). */
+    val blocked: Set<String> = emptySet(),
     val activating: String? = null,
     val totalRamBytes: Long = 0,
     val toast: String? = null,
@@ -181,8 +183,9 @@ class ModelsViewModel(app: Application) : AndroidViewModel(app) {
         val app = getApplication<Application>()
         val plugins = team.sopa.boar.plugins.PluginModels.listed(app)
         team.sopa.boar.plugins.PluginModels.refresh(app, plugins.map { it.asset })
+        val blocked = items.filter { it.kind == AssetKind.LLM && services.loadGuard.isBlocked(it.id) }.map { it.id }.toSet()
         _state.update { s ->
-            s.copy(items = items, pluginModels = plugins, activeLlm = services.activeModel()?.id, lastUsed = lastUsed, added = added, mine = mine, rows = items.associate { a ->
+            s.copy(items = items, pluginModels = plugins, activeLlm = services.activeModel()?.id, blocked = blocked, lastUsed = lastUsed, added = added, mine = mine, rows = items.associate { a ->
                 val prev = s.rows[a.id] ?: Row()
                 // A Labs engine model placed over USB: present when its file or folder is there; the store never touches it.
                 val st = if (a.externalPath != null) null else store.status(a)
