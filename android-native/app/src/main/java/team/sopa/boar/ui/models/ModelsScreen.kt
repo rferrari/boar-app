@@ -115,7 +115,9 @@ fun ModelsScreen(state: ModelsState, vm: ModelsViewModel, onBrowse: () -> Unit =
             }
             if (models.isEmpty() && tooBig.isEmpty()) item { Text(t("native.models.emptyFilter"), style = Boar.type.body, color = c.textMuted, modifier = Modifier.padding(vertical = 8.dp)) }
             items(models, key = { it.id }) { a ->
-                val active = if (a.kind == AssetKind.LLM) a.id == state.activeLlm else state.rows[a.id]?.present == true
+                // Blocked (its last load closed the app): the chat answers with another model, so this one shows Use, which
+                // tries it again, instead of Active with no button (BOAR-39).
+                val active = if (a.kind == AssetKind.LLM) a.id == state.activeLlm && a.id !in state.blocked else state.rows[a.id]?.present == true
                 CatalogCard(a, state.rows[a.id], active, state.totalRamBytes, state.activating == a.id, state.activating != null, vm)
             }
             if (tooBig.isNotEmpty()) {
