@@ -181,6 +181,10 @@ data class ChatState(
     val prefill: String? = null,
     /** A chat just deleted from the menu, still undoable (id to title); really deleted when its time runs out. */
     val pendingDelete: Pair<String, String>? = null,
+    /** Goes up each time a chat is really deleted, so the open menu reads its list again (it came back there, F3, Dec 22). */
+    val chatsChanged: Int = 0,
+    /** Chats whose Undo ran out, hidden in the menu from then on: the delete runs a moment later, and the menu's list still had them (they flickered back, F3, Dec 22). */
+    val deletedChats: Set<String> = emptySet(),
     /** Questions sent while BOAR was answering, waiting their turn (PromptQueue), first to run first. */
     val queued: List<QueuedPrompt> = emptyList(),
 )
@@ -619,7 +623,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     private fun finishPendingDelete() {
         val (id, _) = _state.value.pendingDelete ?: return
         pendingDeleteJob?.cancel(); pendingDeleteJob = null
-        _state.update { it.copy(pendingDelete = null) }
+        _state.update { it.copy(pendingDelete = null, deletedChats = it.deletedChats + id) }
         deleteSession(id)
     }
 
@@ -630,8 +634,8 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
 
     /** The drawer's 🗑️: the chat and its messages; the open one becomes a new chat. */
     fun deleteSession(id: String) {
-        // Not the chat still being answered: its answer would be saved into a deleted session.
-        if (job?.isActive == true && _state.value.sessionId == id) return
+        // Not the chat still being answered: its answer would be saved into a deleted session. It stays, so it shows again.
+        if (job?.isActive == true && _state.value.sessionId == id) { _state.update { it.copy(deletedChats = it.deletedChats - id) }; return }
         // A database error (disk full, a damaged file) is told in a toast; uncaught here it would close the app.
         safeScope.launch(Dispatchers.IO) {
             // What the labs made for this chat's answers goes first, while the answers can still be listed.
@@ -640,7 +644,8 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             // half deleted; a second failure is logged and told (validator M-6).
             runCatching { services.chats.deleteSession(id) }
                 .recoverCatching { kotlinx.coroutines.delay(300); services.chats.deleteSession(id) }
-                .onFailure { e -> android.util.Log.w("BOAR", "chat delete failed after its plugin files were erased", e); showToast("native.chat.dbFailed") }
+                .onSuccess { _state.update { it.copy(chatsChanged = it.chatsChanged + 1) } }
+                .onFailure { e -> _state.update { it.copy(deletedChats = it.deletedChats - id) }; android.util.Log.w("BOAR", "chat delete failed after its plugin files were erased", e); showToast("native.chat.dbFailed") }
         }
         if (_state.value.sessionId == id) { queue.clear(); publishQueue(); newChat() }
     }

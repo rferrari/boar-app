@@ -76,6 +76,8 @@ fun BoarDrawer(
     /** Long-press sheet (adam, Nov 12): rename a chat; plugins' rows (Press: Add to Press); the delete's Undo bar. */
     onRename: (String, String) -> Unit = { _, _ -> },
     pendingDelete: Pair<String, String>? = null,
+    /** Chats already deleted (their Undo ran out), kept out of the list until it is read again. */
+    deleted: Set<String> = emptySet(),
     onUndo: () -> Unit = {},
     /** The BOAR mark and name at the top open About. */
     onAbout: () -> Unit = {},
@@ -115,7 +117,7 @@ fun BoarDrawer(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp).background(c.bgInput, RoundedCornerShape(8.dp)).border(1.dp, c.borderDefault, RoundedCornerShape(8.dp)).padding(10.dp),
                 decorationBox = { inner -> if (query.isEmpty()) Text(t("native.drawer.searchChats"), style = Boar.type.caption, color = c.textMuted); inner() })
             val now = remember { System.currentTimeMillis() }
-            val shown = sessions.filter { it.id != pendingDelete?.first && team.sopa.boar.engine.chat.ChatList.matches(query, it.title) }
+            val shown = sessions.filter { it.id != pendingDelete?.first && it.id !in deleted && team.sopa.boar.engine.chat.ChatList.matches(query, it.title) }
             var sheetFor by remember { mutableStateOf<ChatSession?>(null) }
             LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
                     var lastGroup: team.sopa.boar.engine.chat.ChatList.Group? = null

@@ -377,7 +377,8 @@ private fun App(services: BoarServices, prefs: DisplayPrefs, vm: ChatViewModel =
     // Back with the menu open closes the menu, not BOAR (#93): ModalNavigationDrawer doesn't handle Back itself.
     BackHandler(enabled = drawer.isOpen) { scope.launch { drawer.close() } }
     var sessions by remember { mutableStateOf<List<ChatSession>>(emptyList()) }
-    LaunchedEffect(drawer.isOpen, state.answeringId) {
+    // Read again when a chat is really deleted: a deleted chat came back in the open menu after the Undo window (F3, Dec 22).
+    LaunchedEffect(drawer.isOpen, state.answeringId, state.chatsChanged) {
         if (drawer.isOpen) sessions = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             // Old "<think>" titles (named by a reasoning model before Oct 15) read as the chat's first question.
             services.chats.repairThinkingTitles()
@@ -444,6 +445,7 @@ private fun App(services: BoarServices, prefs: DisplayPrefs, vm: ChatViewModel =
                     onDelete = { id -> vm.deleteWithUndo(id, sessions.firstOrNull { it.id == id }?.title.orEmpty()) },
                     onRename = { id, title -> vm.renameSession(id, title); sessions = sessions.map { if (it.id == id) it.copy(title = title.trim()) else it } },
                     pendingDelete = state.pendingDelete,
+                    deleted = state.deletedChats,
                     onUndo = vm::undoDelete,
                 )
             }
