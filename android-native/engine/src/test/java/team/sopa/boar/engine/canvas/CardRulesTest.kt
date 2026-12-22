@@ -49,6 +49,19 @@ class CardRulesTest {
         assertEquals(listOf("A Coruña Airport", "Madrid Airport", "Lisbon Airport"), (CardRules.find("How far?", airports).first() as Card.Chart).points.map { it.label })
     }
 
+    @Test fun `a measurement before of is not part of the label (CodeRabbit, PR 210)`() {
+        // "Height of Everest" and "Everest" were two bars for one mountain.
+        val twice = "The Height of Everest is 8,849 m, Everest is 8,849 m and K2 is 8,611 m."
+        assertTrue(CardRules.find("How tall are Everest and K2?", twice).none { it is Card.Chart })
+        val c = CardRules.find("How tall are K2 and Kangchenjunga?", "Height of K2 is 8,611 m, Height of Lhotse is 8,516 m and Kangchenjunga is 8,586 m.").first() as Card.Chart
+        assertEquals(listOf("K2", "Lhotse", "Kangchenjunga"), c.points.map { it.label })
+        val pt = CardRules.find("Qual a altura?", "Altura do Monte Branco tem 4.808 m, Altura do Monte Rosa tem 4.634 m e o Matterhorn tem 4.478 m.").first() as Card.Chart
+        assertEquals(listOf("Monte Branco", "Monte Rosa", "Matterhorn"), pt.points.map { it.label })
+        // A name that holds "of" keeps it.
+        val t = CardRules.find("How tall?", "Tower of Hercules is 55 m, Bell Rock is 35 m and Jeddah Light is 131 m.").first() as Card.Chart
+        assertEquals("Tower of Hercules", t.points.first().label)
+    }
+
     @Test fun `a list of values in one unit is a chart, mixed units are not`() {
         val a = "- Water: 100 °C\n- Ethanol: 78 °C\n- Mercury: 357 °C"
         val c = CardRules.find("What are the boiling points of water, ethanol and mercury?", a).first() as Card.Chart

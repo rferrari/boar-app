@@ -147,7 +147,7 @@ object CardRules {
         val series = sameUnit(fromList) ?: answer.split(Regex("""(?<=[.!?])\s+""")).asSequence()
             // A "sentence" past 600 characters is a degenerate run, not prose: ENUM_POINT is quadratic on one (R-E4).
             .filter { it.length <= MAX_SENTENCE }
-            .map { s -> ENUM_POINT.findAll(s).map { m -> point(dropArticle(m.groupValues[1]), m.groupValues[2], m.groupValues[3]) to m.groupValues[3].lowercase() }.toList() }
+            .map { s -> ENUM_POINT.findAll(s).map { m -> point(dropMeasure(dropArticle(m.groupValues[1])), m.groupValues[2], m.groupValues[3]) to m.groupValues[3].lowercase() }.toList() }
             .mapNotNull(::sameUnit).firstOrNull() ?: return null
         val (points, unit) = series
         // Bars draw a length: with a value below zero they would show the coldest place as the hottest. The table keeps the sign.
@@ -210,6 +210,15 @@ object CardRules {
      * Only English "The", before two words or more: "The Hague" stays whole, and Portuguese "A"/"O" are kept, since they also
      * open names ("A Coruña Airport", CodeRabbit).
      */
+    /**
+     * "Height of Everest" is Everest: a measurement before "of" / "de" isn't part of the name, or "Height of Everest" and
+     * "Everest" were two bars for one mountain (CodeRabbit, PR 210). "Tower of Hercules" keeps its "of".
+     */
+    private val MEASURE = Regex(
+        """^(?:Height|Length|Depth|Width|Area|Population|Size|Weight|Elevation|Altitude|Distance|Altura|Comprimento|Profundidade|Largura|Área|População|Tamanho|Peso|Distância)\s+(?:of|de|do|da|dos|das|del)\s+(?:the\s+)?""",
+    )
+    private fun dropMeasure(label: String) = MEASURE.replace(label, "").ifBlank { label }
+
     private fun dropArticle(label: String) = Regex("""^The\s+(?=\p{Lu}\S*\s+\S)""").replace(label, "")
 
     /** Three or more points with one unit and distinct labels; else none. */
