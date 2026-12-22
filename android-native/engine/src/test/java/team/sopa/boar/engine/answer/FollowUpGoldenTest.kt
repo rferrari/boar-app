@@ -16,7 +16,7 @@ import java.io.File
 /**
  * The follow-up search rule, frozen from src/routing/followUp.ts (scripts/export-native-golden-followup.mjs, both on the
  * expo branch). Changed since: a pronoun after the question's own name searches the question first (BOAR-38), which moved
- * the Agricultural/Industrial Revolution and the train questions from direct to fallback. iOS shares this file.
+ * the Agricultural/Industrial Revolution question from direct to fallback. iOS keeps its own copy of this file.
  */
 class FollowUpGoldenTest {
     private val g = Json.parseToJsonElement(File("src/test/resources/golden/followup.json").readText()).jsonObject

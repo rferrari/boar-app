@@ -91,12 +91,29 @@ object FollowUp {
      * A name the question brings itself ("Australia", "EIP-1559"): a capitalized word or one starting with a digit. The first
      * word counts too ("Australia capital?"), unless it is one a question usually opens with.
      */
-    private fun namesItsOwnSubject(query: String, firstWordCounts: Boolean = true): Boolean =
+    private fun namesItsOwnSubject(query: String): Boolean =
         Js.trim(query).split(SPACES).withIndex().any { (i, w) ->
             val bare = OPENING_MARK.replaceFirst(w, "")
-            (firstWordCounts || i > 0) && CAPITAL_OR_DIGIT.containsMatchIn(bare) &&
+            CAPITAL_OR_DIGIT.containsMatchIn(bare) &&
                 (i > 0 || AFTER_WORD.replaceFirst(bare.lowercase().replace('\u2019', '\'').replace("'", ""), "") !in OPENERS)
         }
+
+    /** Where a question's clauses meet: a comma, a semicolon, a sentence's end, "and", "but", "e", "mas". */
+    private val CLAUSE_BREAK = Regex("""(?:[,;]|[.?!]\s|\s(?:and|but|e|mas)\s)""", RegexOption.IGNORE_CASE)
+
+    /**
+     * A name ("Marie", "Revolution") before the last clause break of [before], the text ahead of a pronoun. Not the first
+     * word, which is capitalized because it opens the question ("Contrast how…"), nor a number ("3 of his books") or an
+     * opener such as "I" ("Can I see his…").
+     */
+    private fun namedInEarlierClause(before: String): Boolean {
+        val brk = CLAUSE_BREAK.findAll(before).lastOrNull() ?: return false
+        return Js.trim(before.substring(0, brk.range.first)).split(SPACES).withIndex().any { (i, w) ->
+            val bare = OPENING_MARK.replaceFirst(w, "")
+            i > 0 && bare.firstOrNull()?.isUpperCase() == true &&
+                AFTER_WORD.replaceFirst(bare.lowercase().replace('\u2019', '\'').replace("'", ""), "") !in OPENERS
+        }
+    }
 
     fun plan(query: String, history: ConversationHistory?): Plan {
         val previous = previousQuestion(query, history) ?: return Plan()
@@ -104,12 +121,12 @@ object FollowUp {
         // "Continue", "go on", "prossiga": more on the previous question, whose words are the search (all75 on the F3:
         // Keep going's "Continue" searched the word itself and cited a book's "training should continue").
         if (DeepResearch.isMetaFollowUp(query) && !DeepResearch.isSummaryFollowUp(query)) return Plan(direct = previous)
-        // A pronoun after the question's own name points at that name: "Who was Marie Curie and what did she discover?"
-        // after a volcano question was searched with the volcano and found Plate tectonics (BOAR-38, iOS, 16 Nov). It is
-        // searched as written; the previous question only helps when that finds nothing. Only a name after the first word
-        // counts: a capitalized opener like "Contrast" is not a subject (golden: "Contrast how … complicates that picture").
+        // A pronoun in a later clause than the question's own name points at that name: "Who was Marie Curie and what did
+        // she discover?" after a volcano question was searched with the volcano and found Plate tectonics (BOAR-38, iOS,
+        // 16 Nov). It is searched as written; the previous question only helps when that finds nothing. "Did Einstein agree
+        // with him?" (one clause) still points back.
         val pointsBack = POINTS_BACK.find(query)
-        if (pointsBack != null && namesItsOwnSubject(query.substring(0, pointsBack.groups[1]!!.range.first), firstWordCounts = false)) return Plan(fallback = combined)
+        if (pointsBack != null && namedInEarlierClause(query.substring(0, pointsBack.groups[1]!!.range.first))) return Plan(fallback = combined)
         if (pointsBack != null || thereAsPlace(query)) return Plan(direct = combined, previous = previous)
         if (Compress.tokenizeTerms(query).size <= SHORT_FOLLOW_UP_TERMS && !namesItsOwnSubject(query)) return Plan(fallback = combined)
         return Plan()

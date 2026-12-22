@@ -31,4 +31,11 @@ class FollowUpOwnSubjectTest {
             FollowUp.plan("And what did she think of Darwin?", after(prev)))
         assertEquals(FollowUp.Plan(direct = "$prev He wrote what?", previous = prev), FollowUp.plan("He wrote what?", after(prev)))
     }
+
+    @Test fun `a number, I, or a name in the pronoun's own clause is not the pronoun's subject (CodeRabbit)`() {
+        val prev = "Who was Charles Darwin?"
+        for (q in listOf("What are 3 of his books?", "Can I see his publications?")) assertEquals(q, FollowUp.Plan(direct = "$prev $q", previous = prev), FollowUp.plan(q, after(prev)))
+        val bohr = "Who was Niels Bohr?"
+        assertEquals(FollowUp.Plan(direct = "$bohr Did Einstein agree with him?", previous = bohr), FollowUp.plan("Did Einstein agree with him?", after(bohr)))
+    }
 }
