@@ -16,10 +16,11 @@ class ChatDeleteRefreshTest {
         val marker = "fun deleteSession(id: String)"
         assertTrue(vm.contains(marker))
         val body = vm.substringAfter(marker).substringBefore("\n    }\n")
-        val delete = body.indexOf("services.chats.deleteSession(id)")
-        val bump = body.indexOf("chatsChanged = it.chatsChanged + 1")
-        assertTrue(delete >= 0 && bump > delete)
-        assertTrue(body.contains(".onSuccess"))
+        assertTrue(body.contains("services.chats.deleteSession(id)"))
+        // In the success block itself, not anywhere after the delete (CodeRabbit, PR 209).
+        val success = body.substringAfter(".onSuccess").substringBefore(".onFailure")
+        assertTrue(body.contains(".onSuccess") && success.contains("chatsChanged = it.chatsChanged + 1"))
+        assertTrue(!body.substringAfter(".onFailure").contains("chatsChanged"))
     }
 
     @Test fun `the open menu reads the chats again when one is really deleted`() {
@@ -35,7 +36,8 @@ class ChatDeleteRefreshTest {
         val finish = vm.substringAfter("private fun finishPendingDelete()").substringBefore("\n    }\n")
         assertTrue(finish.contains("deletedChats = it.deletedChats + id"))
         val delete = vm.substringAfter("fun deleteSession(id: String)").substringBefore("\n    }\n")
-        assertTrue(delete.contains("deletedChats = it.deletedChats - id"))
+        // A failed delete shows the chat again: the restore is in the failure block, not only in the guard (CodeRabbit, PR 209).
+        assertTrue(delete.substringAfter(".onFailure").contains("deletedChats = it.deletedChats - id"))
         // A chat that is answering when its Undo runs out isn't deleted: it must not stay hidden (CodeRabbit).
         val guard = delete.lines().first { it.contains("job?.isActive == true") }
         assertTrue(guard.contains("deletedChats - id"))
