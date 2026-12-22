@@ -141,7 +141,9 @@ android {
         // "BOAR Labs", from the same release build.
         val appIdSuffix = (findProperty("boar.appIdSuffix") as String?)?.takeIf { it.isNotBlank() }
         appIdSuffix?.let { applicationIdSuffix = it }
-        manifestPlaceholders["appLabel"] = if (appIdSuffix != null) "BOAR Labs" else "@string/app_name"
+        // .custom: a BOAR built by the USB offline setup (scripts/usb-setup.mjs) beside an installed BOAR, labelled "BOAR" like it
+        // (adam, Dec 21): its own id keeps it apart.
+        manifestPlaceholders["appLabel"] = when (appIdSuffix) { null -> "@string/app_name"; ".custom" -> "@string/app_name"; else -> "BOAR Labs" }
         minSdk = 26
         targetSdk = 36
         // 2.0.0-rc2 was 5; the X6's Mesh test build used 6. rc3 is 7, 2.0.0 is 8, 2.1.0 is 9. 2.2.0, the .boar cutover

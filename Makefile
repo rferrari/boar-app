@@ -5,7 +5,7 @@
 S := scripts/start.sh
 export APK SERIAL PKG AVD PRESET REPORT REQUEST OUT PACK
 
-ACTIONS := build-release build-debug build-labs pack-test pack-full pack-push \
+ACTIONS := usb-setup build-release build-debug build-labs pack-test pack-full pack-push \
            list-devices install mirror logcat pull-eval \
            list-avds start-emulator install-emulator \
            bench-preset eval-summary dashboard desktop-runner \

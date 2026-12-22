@@ -51,11 +51,14 @@ exact passage behind every answer.
    once.
 3. That's it. From then on BOAR works with no connection at all.
 
+**A phone that never goes online, not even for setup?** A computer can download the models and packs, check them,
+and send them over USB: `make start` → "Set up a phone offline over USB" ([docs/USB_SETUP.md](docs/USB_SETUP.md)).
+
 **Coming from BOAR 2.1 or older?** 2.2 is a new app (`team.sopa.boar`). It installs beside the
 old BOAR and starts fresh: it doesn't take over the old one's models or chats, so run setup
 again. Uninstall the old BOAR when you no longer need it, which deletes its models and chats.
 
-What setup downloads, the offline APK and building your own: [docs/USING.md](docs/USING.md).
+What setup downloads, setting up a phone offline and building your own: [docs/USING.md](docs/USING.md).
 
 ## Which branch?
 
@@ -65,7 +68,8 @@ What setup downloads, the offline APK and building your own: [docs/USING.md](doc
 | Send a pull request | a branch off `main` | `feat/…`, `fix/…`, `docs/…`, then a pull request into `main` |
 | Write a Boar Plugin | a branch off `main` | One plugin folder, then a pull request into `main`: [docs/PLUGINS.md](docs/PLUGINS.md) |
 | Use BOAR on iPhone or Mac | [sopa-agency/boar-ios-app](https://github.com/sopa-agency/boar-ios-app) | Its own repository: SwiftUI and llama.cpp, kept in step with the Android work |
-| Ship a phone that never goes online | `feat/offline-bundle` | The offline APK's packaging (`scripts/build-offline-apk.sh`), at 2.0.0-rc2, not updated since |
+| Set up a phone that never goes online | **`main`** | `make start` → "Set up a phone offline over USB": [docs/USB_SETUP.md](docs/USB_SETUP.md) |
+| Build the offline APK | `feat/offline-bundle` | The offline APK's packaging (`scripts/build-offline-apk.sh`): models and the Essential pack inside the APK. Rebased on `main` on 21 Dec 2026; the last published offline APK is 2.0.0-rc2 |
 | Find BOAR 1.x | `expo` | The Expo / React Native app (tag `expo-final`), including the routing and facts work of PR #85. Parked. Its iPhone UI is the tag `archive/ios`. |
 | Try other inference engines | `experimental-engines`, `experimental-laya` | Parked experiments, with their measurements |
 
@@ -89,7 +93,7 @@ Without the release key the APK is debug-signed. That is fine for your own phone
 Exact commands, build flags, signing and tests: [AGENTS.md](AGENTS.md).
 
 Or run `make start` at the repo root: a numbered menu to build the APKs, install on a USB phone or the emulator,
-read BOAR's log, run a benchmark and run the checks. `make help` lists the same actions as plain targets.
+set up a phone offline over USB, read BOAR's log, run a benchmark and run the checks. `make help` lists the same actions as plain targets.
 
 ## Boar Plugins
 
@@ -122,6 +126,7 @@ Want to write one? [docs/PLUGINS.md](docs/PLUGINS.md).
 |---|---|
 | [docs/USING.md](docs/USING.md) | Using BOAR: answer styles, Deep Research, sources, plugins, PIN |
 | [AGENTS.md](AGENTS.md) | Build, install, test and evaluate from the command line |
+| [docs/USB_SETUP.md](docs/USB_SETUP.md) | Set up BOAR on a phone that never goes online: models and packs sent from a computer over USB |
 | [docs/PLUGINS.md](docs/PLUGINS.md) | Boar Plugins: what they do and how to write one |
 | [docs/MODELS.md](docs/MODELS.md) | Models, datasets and indexes |
 | [docs/KNOWLEDGE_PACKS.md](docs/KNOWLEDGE_PACKS.md) | How knowledge packs are built and searched |

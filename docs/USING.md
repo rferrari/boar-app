@@ -183,6 +183,11 @@ Settings → Start over has:
   base, your documents, chats, settings and the PIN), the same as Android's "Clear
   storage", then setup starts again.
 
+## A phone that never goes online
+
+Set it up from a computer over USB: `make start` → "Set up a phone offline over USB" downloads the models and packs
+on the computer, checks them and sends them to BOAR, which opens on the chat with no setup ([USB_SETUP.md](USB_SETUP.md)).
+
 ## The offline APK
 
 For a phone that never goes online, not even once, there are offline APKs. The latest are

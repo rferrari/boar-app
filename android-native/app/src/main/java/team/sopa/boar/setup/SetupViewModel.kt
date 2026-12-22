@@ -229,6 +229,8 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
     fun forget() {
         progressFile.delete()
         running = false
+        // Setup is over: a later push has no setup download to restart (PR 206 review).
+        stoppedForUsb = false
         // Picked files still waiting go in now; the folder goes once nothing is left to import.
         if (importJob?.isActive != true && SetupGuide.pending(pickedNames(), imported().second).isEmpty()) importDir.deleteRecursively() else importQueued()
     }
@@ -607,6 +609,38 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
     private fun update(a: CatalogAsset, change: (AssetProgress) -> AssetProgress) =
         _state.update { s -> s.copy(downloads = s.downloads.map { if (it.asset.id == a.id) change(it) else it }) }
 
+    /**
+     * A USB import (UsbImporter) brought the files setup would download: index the built-in articles and BOAR's guide as
+     * setup does after its downloads, then end setup, so the app opens on the chat. False when the index failed.
+     */
+    /**
+     * Before a USB import copies anything: setup's downloads (also one an early-opened setup restarted at launch) stop and
+     * are waited for, so no download writes a file the import is putting in place (PR 206 review).
+     */
+    suspend fun stopForUsbImport() {
+        // Kept across a Try again: the second stop finds the job already cancelled (PR 206 review).
+        stoppedForUsb = stoppedForUsb || job?.isActive == true
+        job?.let { it.cancel(); it.join() }
+        running = false
+    }
+
+    private var stoppedForUsb = false
+
+    /** Setup's downloads the import stopped go on after it, for a set-up app that opened the chat early (PR 206 review). */
+    fun resumeAfterUsbImport() {
+        if (!stoppedForUsb) return
+        stoppedForUsb = false
+        if (_state.value.openedEarly) install()
+    }
+
+    suspend fun finishUsbImport(): Boolean {
+        job?.cancel()
+        index()
+        val ok = _state.value.indexPhase == IndexPhase.READY
+        if (ok) forget()
+        return ok
+    }
+
     /** Runs the index again after it failed (the embedder didn't load, or seeding stopped). */
     fun retryIndex() {
         if (job?.isActive == true) return
@@ -659,7 +693,8 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
     private fun indexFailed(message: String) = _state.update { it.copy(indexPhase = IndexPhase.ERROR, indexError = message) }
 
     /** Whether the app can answer: everything required and an answer model on disk (requiredModelsPresent). */
-    fun ready(): Boolean = store.requiredPresent()
+    // A fresh store: the catalog read now, so a model added since this setup started (USB import, Discover) counts.
+    fun ready(): Boolean = AssetStore(getApplication<Application>().filesDir, services.catalog).requiredPresent()
 
 
     companion object {

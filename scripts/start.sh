@@ -67,6 +67,11 @@ pick_pkg() {  # sets PKG: release, debug or Labs id
     done
 }
 
+# ---- USB offline setup ------------------------------------------------------------------------------------------
+usb-setup() { say "BOAR offline over USB: pick models and packs here, they go to the phone; the phone never needs the internet"
+              have node || { fail "Node isn't installed (it runs scripts/usb-setup.mjs)."; return 1; }
+              node "$ROOT/scripts/usb-setup.mjs" ${SERIAL:+--serial "$SERIAL"} ${PKG:+--package "$PKG"}; }
+
 # ---- Build -------------------------------------------------------------------------------------------------------
 build-release() { say "BOAR release APK, as published: Plugins in Settings, released labs only (signed with the key in ~/.gradle/gradle.properties, else debug-signed)"
                   gradle assembleRelease -Pboar.experimentalFeatures=true && ls -l "$APK_DIR"/release/*.apk; }
@@ -170,6 +175,7 @@ engine-updates() { say "New commits from llama.cpp, zstd and the labs' engines (
 # ---- Menu --------------------------------------------------------------------------------------------------------
 # "action|label" runs an action; ">NAME|label" opens the submenu NAME.
 MENU=(
+    "usb-setup|Set up a phone offline over USB (models and packs from this computer)"
     ">BUILD|Build ▸"
     ">CHECK|Check ▸"
     ">PACKS|Knowledge packs ▸"

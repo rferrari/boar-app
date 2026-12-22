@@ -186,6 +186,38 @@ private fun App(services: BoarServices, prefs: DisplayPrefs, vm: ChatViewModel =
     val state by vm.state.collectAsState()
     // While setup's install step runs, setup stays: also when this composition was dropped for the lock screen.
     var screen by rememberSaveable { mutableStateOf(if (setup.openedEarlyAtStart || (setup.ready() && !setup.unfinished && !SetupViewModel.running)) "chat" else "setup") }
+    // USB offline setup (scripts/usb-setup.mjs): files a computer pushed are moved in and checked before anything else,
+    // with no network. On a first setup it also indexes what setup would, so the chat opens; later it only adds them.
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val usb = remember { team.sopa.boar.app.UsbImporter(services, context.applicationContext) }
+    var importing by rememberSaveable { mutableStateOf(usb.pending()) }
+    // Files can land while BOAR is already open (the computer then brings it to the front): look again on every resume.
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { if (!importing && usb.pending()) importing = true }
+    if (importing) {
+        // Kept across a rotation: once the files are in, ready() is true even while the index is still being built.
+        // Also after a restart half way: the marker says the index of a first setup hasn't finished (PR 206 review).
+        val firstSetup = rememberSaveable { (usb.firstSetupPending() || !setup.ready()).also { if (it) usb.markFirstSetup() } }
+        // The language picked on the computer is set before the index, so the guide indexed is in that language.
+        val newLanguage = remember { usb.languageToApply(usb.manifest().language) }
+        team.sopa.boar.ui.setup.UsbImportScreen(usb, beforeImport = { setup.stopForUsbImport() }, ready = { setup.ready() }, prepare = {
+            newLanguage?.let { services.settings.languageId = it }
+            if (firstSetup) setup.finishUsbImport() else true
+        }, onNotNow = {
+            if (!firstSetup) setup.resumeAfterUsbImport()
+            // A first setup whose index didn't finish goes back to setup, which builds it; a later push only closes.
+            screen = if (!firstSetup && setup.ready() && !setup.unfinished) "chat" else "setup"
+            importing = false
+        }) {
+            // The chat read its model before the import: read it again.
+            vm.refreshModel()
+            if (!firstSetup) setup.resumeAfterUsbImport()
+            screen = if (setup.ready()) "chat" else "setup"
+            importing = false
+            // The activity restarts in the new language, as it does when Settings changes it.
+            if (newLanguage != null) (context as? android.app.Activity)?.recreate()
+        }
+        return
+    }
     // The source a "Read the whole article" opened (SourceReaderScreen): kept across rotation, as the screen is.
     var readDoc by rememberSaveable { mutableStateOf("") }
     // Where Evaluation was opened from: Back returns there (the Model Catalog's card, or the menu in builder builds).
