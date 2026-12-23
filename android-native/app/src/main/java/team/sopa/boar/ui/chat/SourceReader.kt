@@ -39,10 +39,11 @@ import team.sopa.boar.ui.theme.Boar
 /**
  * A source under an answer, read whole (Oct 24): the article or file as it is on the phone (SourceArticle), with the
  * passage the answer used marked and scrolled into view. Offline: the source's address is shown, not opened.
- * [passage]: the text the model read, to mark.
+ * [passage]: the text the model read, to mark. A source with no [docId] isn't on this phone (a paired computer's): its
+ * passage and [source] line are all there is, and are shown.
  */
 @Composable
-fun SourceReaderScreen(services: BoarServices, docId: String, title: String, passage: String, onBack: () -> Unit) {
+fun SourceReaderScreen(services: BoarServices, docId: String, title: String, passage: String, source: String = "", onBack: () -> Unit) {
     val c = Boar.colors
     var article by remember(docId) { mutableStateOf<SourceArticle.Article?>(null) }
     var loaded by remember(docId) { mutableStateOf(false) }
@@ -55,6 +56,10 @@ fun SourceReaderScreen(services: BoarServices, docId: String, title: String, pas
         val a = article
         when {
             !loaded -> Text(t("native.reader.loading"), style = Boar.type.body, color = c.textMuted, modifier = Modifier.padding(16.dp))
+            a == null && docId.isBlank() && passage.isNotBlank() -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(passage, style = Boar.type.bodyLg, color = c.textPrimary)
+                if (source.isNotBlank()) Text(source, style = Boar.type.subtext, color = c.textMuted)
+            }
             a == null -> Text(t("native.reader.missing"), style = Boar.type.body, color = c.textSecondary, modifier = Modifier.padding(16.dp))
             else -> ArticleBody(a, passage)
         }

@@ -664,6 +664,8 @@ private fun Bubble(m: UiMessage, state: ChatState, onRate: (String, String) -> U
             if (m.text.isNotEmpty() && !streaming) team.sopa.boar.labs.LabHooks.AnswerExtras(ref)
             if (m.text.isNotEmpty() && !streaming) {
                 Box(Modifier.padding(top = 8.dp).fillMaxWidth().height(0.5.dp).background(c.borderSubtle))
+                // Who answered, first: the paired computer or this phone (only while one is paired).
+                m.receipt?.let { r -> answeredBy(r, m.sources.isEmpty()) }?.let { Text(it, style = Boar.type.subtext, color = c.textSecondary, modifier = Modifier.padding(top = 6.dp)) }
                 // Notes about the answer go under the separator, with the receipt, not against its text (adam, Nov 14: "more
                 // near response text then a footer notice"). BOAR answered in another style than the one picked (a health
                 // question under Detailed); "Every number … is in its sources", when there are sources to check against.
@@ -704,6 +706,19 @@ private fun Bubble(m: UiMessage, state: ChatState, onRate: (String, String) -> U
 
 /** A tool's instant answer generated nothing: "0.0 s · instant" instead of a speed. */
 private fun Receipt.instant() = tool != null && tokens == 0
+
+/** "Answered by DeepDen · Qwen3 4B · on your computer" / "Answered by this phone", with why when the computer said (Receipt.by); null: say nothing. */
+@Composable
+private fun answeredBy(r: Receipt, noSources: Boolean): String? = when {
+    r.by == null -> null
+    r.by == Receipt.BY_REMOTE -> t(if (noSources) "native.labs.remote.byComputerAlone" else "native.labs.remote.byComputer", "model" to listOfNotNull(r.model, when (val w = r.byWhere) {
+        null -> null
+        team.sopa.boar.engine.desktop.DesktopClient.LOCAL -> t("native.labs.remote.byComputer.local")
+        else -> w.substringAfter("://")
+    }).joinToString(" · "))
+    ':' in r.by -> t("native.labs.remote.byPhone.${r.by.substringAfter(':')}")
+    else -> t("native.labs.remote.byPhone")
+}
 
 /** "18 s · 10.4 tok/s"; an instant answer only its time (adam, Nov 13: no "shown at typing speed"; "instant" is in the opened receipt). */
 private fun receiptShort(r: Receipt, rate: String?) = listOfNotNull(ReceiptFormat.seconds(r.totalMs), rate).joinToString(" · ")

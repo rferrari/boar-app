@@ -692,6 +692,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         stopRequested = true
         if (_state.value.answeringId != null) _state.update { it.copy(stopping = true) }
         services.host.current()?.cancel()
+        team.sopa.boar.plugins.RemoteAnswers.cancel()
     }
 
     /** Asks the question of [answerId] again (an answer that came back empty). */
@@ -960,9 +961,35 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             val chatArm = team.sopa.boar.engine.answer.SearchArm.forChat(style, totalRamBytes(), services.host.nextContext())
             val deepArm = team.sopa.boar.engine.answer.SearchArm.forDeepResearch(totalRamBytes(), services.host.nextContext())
             var searchArm: String? = null
+            // The remote slot (docs/PLUGINS.md): the paired computer answers the whole question, or the phone does below, as
+            // without it. Null, and nothing changes, unless a computer is paired.
+            val answerer = team.sopa.boar.plugins.RemoteAnswers.current()
+            var remote: team.sopa.boar.engine.desktop.RemoteAsk.Outcome? = null
             try {
+                if (answerer != null && team.sopa.boar.engine.desktop.RemoteRoute.asks(tool?.tool, skipTools, deep, personal, aboutConversation(q, history, conversation))) {
+                    val turns = team.sopa.boar.engine.desktop.RemoteRoute.turns(q, history.turns, prior.filter { it.role == "assistant" }.map { m ->
+                        team.sopa.boar.engine.desktop.RemoteRoute.Earlier(if (m.receipt?.by == Receipt.BY_REMOTE) team.sopa.boar.engine.desktop.RemoteRoute.REMOTE else m.receipt?.style, m.sources.map { it.docId })
+                    })
+                    remote = withContext(Dispatchers.IO) {
+                        answerer.answer(turns, { stopRequested }, { model -> _state.update { it.copy(answeringModel = "DeepDen · $model", activity = Activity.Thinking) } }, ::onPiece)
+                    }
+                    when (val r = remote) {
+                        // The computer numbered them already: kept as they came.
+                        is team.sopa.boar.engine.desktop.RemoteAsk.Outcome.Answered -> reusedSources = r.answer.sources.map { s ->
+                            Source(s.title, listOfNotNull(s.collection ?: s.source, listOfNotNull(s.url, s.license).joinToString(" · ").ifEmpty { null }).joinToString(" — "), null, s.similarity, null, s.text)
+                        }
+                        // The phone starts over: what a broken answer had streamed goes, its time and count too.
+                        is team.sopa.boar.engine.desktop.RemoteAsk.Outcome.Phone -> {
+                            if (text.isNotEmpty()) restartText()
+                            tokens = 0; firstAt = 0L
+                            _state.update { it.copy(answeringModel = null, activity = Activity.Retrieving, liveTokPerSec = null) }
+                        }
+                        else -> Unit
+                    }
+                }
+                val byRemote = remote != null && remote !is team.sopa.boar.engine.desktop.RemoteAsk.Outcome.Phone
                 // An instant answer doesn't load the model.
-                val session = if (instant != null || staged) null else services.activeSession()
+                val session = if (instant != null || staged || byRemote) null else services.activeSession()
                 if (session != null) answeredById = services.host.residentId()
                 // Read after the load: Auto fits the length to the context the model was opened with.
                 val budget = (limit ?: settings.answerTokens(services.host.openedContext)).let {
@@ -977,6 +1004,9 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                     team.sopa.boar.engine.routing.ShortAnswer.isSmallTalk(q))
                 if (stopRequested) {
                     // Stop pressed while the model loaded: the load can't be interrupted, the answer can be skipped.
+                } else if (byRemote) {
+                    // Written by the paired computer: no length limit of ours, no model of ours.
+                    limited = null
                 } else if (instant != null) {
                     limited = null
                     instantAt = System.nanoTime()
@@ -1126,7 +1156,8 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             // that was stopped, timed out or failed part way.
             // The failure line goes with this answer, so it's still there after the next question and when the chat opens again.
             val errorKey = _state.value.error?.takeIf { !stopped }?.let(team.sopa.boar.engine.UserErrors::chatKey)
-            val repair = if (skipTools || personal || !team.sopa.boar.engine.routing.LabTools.checksAnswer(instant != null, stopped, timedOut, _state.value.error != null, path, text.isBlank())) null
+            val fromRemote = (remote as? team.sopa.boar.engine.desktop.RemoteAsk.Outcome.Answered)?.model ?: (remote as? team.sopa.boar.engine.desktop.RemoteAsk.Outcome.Stopped)?.model
+            val repair = if (skipTools || personal || fromRemote != null || !team.sopa.boar.engine.routing.LabTools.checksAnswer(instant != null, stopped, timedOut, _state.value.error != null, path, text.isBlank())) null
             else AnswerChecks.run(q, text.toString())
             if (repair != null) { text.setLength(0); text.append(repair.text) }
             // An instant answer generated nothing: its receipt has the time and the tool, no speed.
@@ -1138,6 +1169,12 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                     // The model's own answer on "Ask BOAR instead": the plugin's result it read isn't its speaker.
                     tool = listOfNotNull(tool?.tool?.takeIf { tool !== bypass }, repair?.tool).joinToString("+").ifEmpty { null },
                     styleNote = shortReason?.takeIf { it != team.sopa.boar.engine.routing.ShortAnswer.SMALL_TALK })
+            }?.let { r ->
+                // Who answered, said under the answer while a computer is paired. The computer has its own style and model.
+                if (fromRemote != null) r.copy(by = Receipt.BY_REMOTE, byWhere = (remote as? team.sopa.boar.engine.desktop.RemoteAsk.Outcome.Answered)?.answer?.where,
+                    model = fromRemote, style = null, styleNote = null)
+                else if (answerer == null) r
+                else r.copy(by = Receipt.byPhone((remote as? team.sopa.boar.engine.desktop.RemoteAsk.Outcome.Phone)?.why?.key))
             }
             val cutAt = limited?.takeIf { !stopped && !timedOut && text.isNotBlank() && AnswerLimit.reached(metrics?.generatedTokens ?: tokens, it) }
             val nextLimit = cutAt?.let { AnswerLimit.next(it, services.personalities.maxTokensOptions, services.host.openedContext) }
@@ -1153,7 +1190,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                 // Boar Polyglot's "doesn't speak it yet" reply isn't an answer.
                 if (text.isNotBlank() && tool?.tool != team.sopa.boar.engine.routing.LanguageGate.TOOL) services.vault.answered(
                     sourced = shown.isNotEmpty(), deep = deep, portuguese = team.sopa.boar.engine.rag.PtLexicon.looksPortuguese(q),
-                    tokPerSec = receipt?.tokPerSec?.takeIf { instant == null }, newChat = isNewSession,
+                    tokPerSec = receipt?.tokPerSec?.takeIf { instant == null && fromRemote == null }, newChat = isNewSession,
                     // The plugin that answered or fed the model; not on "Ask BOAR instead", not Designer's "can't draw" lines.
                     plugin = tool?.takeIf { it !== bypass && toolRead }?.tool?.takeIf { team.sopa.boar.engine.vault.Vault.countsAsPlugin(it) }
                         ?.let { team.sopa.boar.plugins.AnswerTools.speaker(it)?.id },

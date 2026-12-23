@@ -82,12 +82,13 @@ object LabHooks {
                 "Wikidata facts table (Facts)" to "CC0",
                 "r4to's verdict guard, BOAR R&D (Guard)" to "MIT",
                 "r4to's CO hazard check, BOAR R&D (Cohazard)" to "MIT",
-            )
+            ) + LabRegistry.ALL.flatMap { it.credits }
         }
         team.sopa.boar.plugins.PipelineStages.search = { LabRegistry.active.mapNotNull { it.searchStage } }
         // Safety tools first (Boar Cohazard), then grid order.
         team.sopa.boar.plugins.AnswerTools.tools = { LabRegistry.active.sortedBy { team.sopa.boar.engine.routing.LabTools.slotRank(it.id) }.mapNotNull { it.answerTool } }
         team.sopa.boar.plugins.AnswerChecks.checks = { LabRegistry.active.mapNotNull { it.answerCheck } }
+        team.sopa.boar.plugins.RemoteAnswers.answerer = { LabRegistry.active.firstNotNullOfOrNull { it.remoteAnswer } }
         team.sopa.boar.plugins.ChatActions.actions = { LabRegistry.active.flatMap { it.chatActions } }
         // A question for a plugin that's switched off: name it under the answer (only with Plugins on; Nov 12).
         team.sopa.boar.plugins.AnswerTools.offPlugin = { q ->

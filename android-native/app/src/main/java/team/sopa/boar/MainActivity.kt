@@ -228,6 +228,7 @@ private fun App(services: BoarServices, prefs: DisplayPrefs, vm: ChatViewModel =
     var licencesFrom by rememberSaveable { mutableStateOf("about") }
     var readTitle by rememberSaveable { mutableStateOf("") }
     var readBody by rememberSaveable { mutableStateOf("") }
+    var readSource by rememberSaveable { mutableStateOf("") }
     // A plugin page's Try row: a new chat that asks it, or the question in the input box to edit (adam, Nov 12). Set before
     // any screen returns, so a plugin page restored after rotation has it too; cleared with this composition (CodeRabbit).
     androidx.compose.runtime.DisposableEffect(vm) {
@@ -236,7 +237,7 @@ private fun App(services: BoarServices, prefs: DisplayPrefs, vm: ChatViewModel =
     }
     if (screen == "reader") {
         BackHandler { screen = "chat" }
-        team.sopa.boar.ui.chat.SourceReaderScreen(services, readDoc, readTitle, readBody) { screen = "chat" }
+        team.sopa.boar.ui.chat.SourceReaderScreen(services, readDoc, readTitle, readBody, readSource) { screen = "chat" }
         return
     }
     if (screen == "setup") {
@@ -479,7 +480,7 @@ private fun App(services: BoarServices, prefs: DisplayPrefs, vm: ChatViewModel =
             onOpenModels = { vm.openedCatalog(); screen = "models" },
             onReused = { vm.showToast("chatScreen.messageReused") },
             onToastHidden = vm::hideToast,
-            onReadSource = { src -> readDoc = src.docId.orEmpty(); readTitle = src.title; readBody = src.body; screen = "reader" },
+            onReadSource = { src -> readDoc = src.docId.orEmpty(); readTitle = src.title; readBody = src.body; readSource = src.source.orEmpty(); screen = "reader" },
             onPrefilled = vm::prefilled,
             voiceEnabled = services.settings.voiceInputEnabled,
             onOpenRoute = { screen = it },

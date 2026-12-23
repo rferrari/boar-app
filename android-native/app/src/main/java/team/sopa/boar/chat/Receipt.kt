@@ -43,6 +43,13 @@ data class Receipt(
      * routing, Personal Files) or one saved before it was kept.
      */
     val searchArm: String? = null,
+    /**
+     * Who answered, kept only while a computer is paired (the remote slot): [BY_REMOTE], or [byPhone] with why the
+     * computer didn't, when it said. Null: no computer paired, nothing to tell apart.
+     */
+    val by: String? = null,
+    /** With [BY_REMOTE]: where its model ran (boar_model.where), "local" on the computer or a server's address; null: not said. */
+    val byWhere: String? = null,
 ) {
     fun toJson() = JsonObject(listOfNotNull(
         "totalMs" to JsonPrimitive(totalMs), "ttftMs" to JsonPrimitive(ttftMs), "tokPerSec" to JsonPrimitive(tokPerSec), "tokens" to JsonPrimitive(tokens),
@@ -52,17 +59,21 @@ data class Receipt(
         if (checked) "checked" to JsonPrimitive(true) else null, tool?.let { "tool" to JsonPrimitive(it) },
         styleNote?.let { "styleNote" to JsonPrimitive(it) },
         stages?.let { m -> "stages" to JsonObject(m.mapValues { JsonPrimitive(it.value) }) },
-        searchArm?.let { "searchArm" to JsonPrimitive(it) },
+        searchArm?.let { "searchArm" to JsonPrimitive(it) }, by?.let { "by" to JsonPrimitive(it) },
+        byWhere?.let { "byWhere" to JsonPrimitive(it) },
     ).toMap())
 
     companion object {
+        const val BY_REMOTE = "remote"
+        fun byPhone(why: String?): String = if (why == null) "phone" else "phone:$why"
+
         fun fromJson(o: JsonObject): Receipt {
             fun d(k: String) = o[k]?.jsonPrimitive?.content?.toDoubleOrNull()
             fun s(k: String) = o[k]?.jsonPrimitive?.content
             return Receipt(d("totalMs")!!, d("ttftMs")!!, d("tokPerSec")!!, d("tokens")!!.toInt(), s("model"),
                 d("retrievalMs"), d("prefillMs"), d("contextTokens")?.toInt(), s("style"), s("path"), s("task"), s("checked") == "true", s("tool"), s("styleNote"),
                 (o["stages"] as? JsonObject)?.mapNotNull { (k, v) -> v.jsonPrimitive.content.toDoubleOrNull()?.let { k to it } }?.toMap(),
-                searchArm = s("searchArm"))
+                searchArm = s("searchArm"), by = s("by"), byWhere = s("byWhere"))
         }
     }
 }

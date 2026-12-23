@@ -136,6 +136,12 @@ interface LabPlugin {
     /** The check slot: reads a model's finished answer and may repair it (team.sopa.boar.plugins.AnswerChecks). */
     val answerCheck: team.sopa.boar.plugins.AnswerCheck? get() = null
 
+    /** The remote slot: a computer the user paired answers the whole question when it's there (team.sopa.boar.plugins.RemoteAnswers). */
+    val remoteAnswer: team.sopa.boar.plugins.RemoteAnswerer? get() = null
+
+    /** Credits this lab adds to About, name to licence: only in a build that has it. */
+    val credits: List<Pair<String, String>> get() = emptyList()
+
     /** The answer-mode slot: the chat answers in steps, sources first (team.sopa.boar.plugins.AnswerModes). */
     val stagedAnswers: Boolean get() = false
 
