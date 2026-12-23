@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- BOAR Remote: its page, the pairing screen (pair_*) and who answered, under each answer (by*). -->
+<resources>
+    <string name="native_labs_remote_title" formatted="false">BOAR Remote</string>
+    <string name="native_labs_remote_body" formatted="false">Seu computador responde com o modelo e a biblioteca maiores, pelo seu Wi-Fi.</string>
+    <string name="native_labs_remote_summary" formatted="false">Pareie com o DeepDen, o BOAR do seu computador. Ao alcance, ele responde suas perguntas; fora de alcance, este celular responde.</string>
+    <string name="native_labs_remote_how" formatted="false">• No DeepDen, abra o pareamento de celular e leia o QR code aqui. Os dois precisam estar no mesmo Wi-Fi.\n• Sua pergunta e as mensagens anteriores deste chat vão para o seu computador, com criptografia, na sua própria rede. Nada vai para a internet.\n• Arquivos pessoais, Pesquisa profunda, resumos do chat e respostas de outros plugins ficam neste celular. Um chat que usou seus arquivos importados manda só a pergunta nova.\n• O DeepDen responde no estilo dele: o estilo de resposta que você escolheu vale para este celular.\n• Embaixo de cada resposta você vê quem escreveu.\n• Para responder só neste celular, desligue este plugin.</string>
+    <string name="native_labs_remote_scan" formatted="false">Ler o QR code do DeepDen</string>
+    <string name="native_labs_remote_scanAnother" formatted="false">Parear outro computador</string>
+    <string name="native_labs_remote_stopScan" formatted="false">Parar de ler</string>
+    <string name="native_labs_remote_cameraDenied" formatted="false">Sem a câmera aqui, leia o código com o app de câmera do celular: ele abre a tela de pareamento.</string>
+    <string name="native_labs_remote_notACode" formatted="false">Esse não é um código de pareamento do DeepDen.</string>
+    <string name="native_labs_remote_at" formatted="false">DeepDen em {{host}}</string>
+    <string name="native_labs_remote_checking" formatted="false">Procurando…</string>
+    <string name="native_labs_remote_answering" formatted="false">Respondendo com {{model}}</string>
+    <string name="native_labs_remote_status_missing" formatted="false">Fora de alcance agora. Este celular responde.</string>
+    <string name="native_labs_remote_status_unpaired" formatted="false">Ele não reconhece mais este celular. Pareie de novo.</string>
+    <string name="native_labs_remote_status_notReady" formatted="false">Nenhum modelo de resposta carregado nele. Este celular responde.</string>
+    <string name="native_labs_remote_status_failed" formatted="false">Ele recusou a conexão. Este celular responde.</string>
+    <string name="native_labs_remote_check" formatted="false">Conferir</string>
+    <string name="native_labs_remote_pairedOn" formatted="false">Pareado em {{date}}</string>
+    <string name="native_labs_remote_key" formatted="false">Chave {{key}}</string>
+    <string name="native_labs_remote_forget" formatted="false">Esquecer</string>
+    <string name="native_labs_remote_forgetSure" formatted="false">Toque de novo</string>
+    <string name="native_labs_remote_byComputer" formatted="false">Respondido pelo DeepDen · {{model}}</string>
+    <string name="native_labs_remote_byComputerAlone" formatted="false">Respondido pelo DeepDen · {{model}}, só pelo modelo, sem fontes</string>
+    <string name="native_labs_remote_byComputer_local" formatted="false">no seu computador</string>
+    <string name="native_labs_remote_byPhone" formatted="false">Respondido por este celular</string>
+    <string name="native_labs_remote_byPhone_unpaired" formatted="false">Respondido por este celular. O DeepDen não o reconhece mais: pareie de novo em Plugins, BOAR Remote.</string>
+    <string name="native_labs_remote_byPhone_notReady" formatted="false">Respondido por este celular. O DeepDen está sem modelo de resposta carregado.</string>
+    <string name="native_labs_remote_byPhone_failed" formatted="false">Respondido por este celular. A resposta do DeepDen não chegou inteira.</string>
+    <string name="native_labs_remote_pair_title" formatted="false">Conectar ao DeepDen</string>
+    <string name="native_labs_remote_pair_body" formatted="false">O BOAR vai mandar suas perguntas para este computador enquanto ele estiver ao alcance e mostrar as respostas dele aqui. A conexão é criptografada e fica na sua própria rede. Quando o computador não estiver lá, este celular responde.</string>
+    <string name="native_labs_remote_pair_warnTitle" formatted="false">Pareie só com o seu próprio computador.</string>
+    <string name="native_labs_remote_pair_warnBody" formatted="false">Ele vai ver as perguntas que o BOAR mandar. Se não foi você que começou este pareamento, toque em Cancelar.</string>
+    <string name="native_labs_remote_pair_addresses" formatted="false">Endereços</string>
+    <string name="native_labs_remote_pair_key" formatted="false">Chave do computador</string>
+    <string name="native_labs_remote_pair_keyHint" formatted="false">Se o DeepDen mostrar a chave dele, confira se é a mesma.</string>
+    <string name="native_labs_remote_pair_asName" formatted="false">O DeepDen vai mostrar este celular como \"{{name}}\". Parear liga o plugin BOAR Remote.</string>
+    <string name="native_labs_remote_pair_pair" formatted="false">Parear</string>
+    <string name="native_labs_remote_pair_pairing" formatted="false">Pareando…</string>
+    <string name="native_labs_remote_pair_cancel" formatted="false">Cancelar</string>
+    <string name="native_labs_remote_pair_close" formatted="false">Fechar</string>
+    <string name="native_labs_remote_pair_openBoar" formatted="false">Abrir o BOAR</string>
+    <string name="native_labs_remote_pair_paired" formatted="false">Pareado com o DeepDen em {{name}}. Para esquecer, abra Plugins, BOAR Remote.</string>
+    <string name="native_labs_remote_pair_invalid" formatted="false">Este não é um link de pareamento válido. Gere um código novo no DeepDen e tente de novo.</string>
+    <string name="native_labs_remote_pair_newer" formatted="false">Este link vem de um DeepDen mais novo. Atualize o BOAR neste celular e pareie de novo.</string>
+    <string name="native_labs_remote_pair_pluginsOff" formatted="false">Os plugins estão desligados. Ligue em Configurações e pareie de novo.</string>
+    <string name="native_labs_remote_pair_errorCode" formatted="false">O código já foi usado ou venceu (vale 5 minutos). Gere outro no DeepDen.</string>
+    <string name="native_labs_remote_pair_errorKey" formatted="false">O computador que respondeu não tem a chave do link, então o BOAR não pareou. Gere um código novo no DeepDen e leia de novo.</string>
+    <string name="native_labs_remote_pair_errorUnreachable" formatted="false">Não deu para chegar ao computador. Confira se os dois estão no mesmo Wi-Fi e se o firewall do computador deixa o DeepDen receber conexões.</string>
+    <string name="native_labs_remote_pair_errorGeneric" formatted="false">O DeepDen recusou o pareamento. Gere um código novo e tente de novo.</string>
+</resources>

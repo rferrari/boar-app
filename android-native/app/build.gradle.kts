@@ -8,9 +8,13 @@ plugins {
 
 /** A Boar Labs plugin folder: src/labs/plugins/<folder>/plugin.properties (folders starting with _ are templates). */
 /** [review]: under review (review=true), so its engine (jniLibs) stays out of the APK, whatever the build. */
+/**
+ * [unlisted]: not announced (unlisted=true): a build that leaves the lab out leaves its strings and pictures out too, so a
+ * release says nothing of it. A teaser's strings stay, for its tile.
+ */
 /** [engines]: its executables' file names (engines=), which a release signed with the release key must carry. */
 class LabPluginDir(val dir: File, val id: String, val obj: String?, val classified: String?, val order: Int, val review: Boolean,
-                   val engines: List<String> = emptyList())
+                   val engines: List<String> = emptyList(), val unlisted: Boolean = false)
 
 val labPlugins: List<LabPluginDir> = file("src/labs/plugins").listFiles().orEmpty()
     .filter { it.isDirectory && !it.name.startsWith("_") && it.resolve("plugin.properties").isFile }
@@ -24,7 +28,8 @@ val labPlugins: List<LabPluginDir> = file("src/labs/plugins").listFiles().orEmpt
         // Both: a working lab kept as a teaser in normal builds, built as itself with -Pboar.labs.declassify=<id> (Oct 24).
         require(obj != null || classified != null) { "${dir.name}/plugin.properties: set object=, classified=, or both" }
         LabPluginDir(dir, id, obj, classified, p.getProperty("order")?.trim()?.toInt() ?: 100, p.getProperty("review")?.trim()?.toBoolean() ?: false,
-            p.getProperty("engines")?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty())
+            p.getProperty("engines")?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty(),
+            p.getProperty("unlisted")?.trim()?.toBoolean() ?: false)
     }
     .sortedWith(compareBy({ it.order }, { it.id }))
     .also { l -> l.groupBy { it.id }.filterValues { it.size > 1 }.keys.let { d -> require(d.isEmpty()) { "two plugin folders with the same id: $d" } } }
@@ -97,6 +102,10 @@ android {
     // sd-cli from scripts/build-sd-cli.sh, about 31 MB; the bmoe and colibri engines from scripts/build-lab-engines.sh,
     // about 8 MB) ship only with it, unless boar.labs.executables=false (boar.labs.imageEngine=false, its old name).
     val experimental = (providers.gradleProperty("boar.experimentalFeatures").orNull ?: env["EXPERIMENTAL_FEATURES"] ?: System.getenv("EXPERIMENTAL_FEATURES"))?.trim()?.toBoolean() ?: false
+    // A plugin's own AndroidManifest.xml (BOAR Remote: the camera, its pairing screen) is merged only where the plugin is
+    // built in and Labs exist, so no other build asks for what it needs.
+    for (plugin in labPlugins) if (experimental && plugin.inBuild() && plugin.dir.resolve("AndroidManifest.xml").isFile)
+        androidComponents.onVariants { it.sources.manifests.addStaticManifestFile("src/labs/plugins/${plugin.dir.name}/AndroidManifest.xml") }
     val labsExecutables = experimental && ((providers.gradleProperty("boar.labs.executables").orNull ?: providers.gradleProperty("boar.labs.imageEngine").orNull)?.trim()?.toBoolean() ?: true)
     // Uncensored and adult models (HfQuery.uncensored) are hidden from Discover GGUF models unless ALLOW_UNCENSORED_MODELS=true
     // (.env, the environment, or -Pboar.allowUncensoredModels=true).
@@ -233,7 +242,7 @@ android {
     for (plugin in labPlugins) {
         // A lab left out of this build leaves its code out too (validator B-3); its strings stay for a teaser's tile.
         if (plugin.inBuild()) sourceSets["main"].java.srcDir(plugin.dir.resolve("java"))
-        sourceSets["main"].res.srcDir(plugin.dir.resolve("res"))
+        if (plugin.inBuild() || !plugin.unlisted) sourceSets["main"].res.srcDir(plugin.dir.resolve("res"))
         // A release build packs only the listed labs' executables (released.txt).
         if (labsExecutables && !plugin.review && plugin.inBuild()) sourceSets["main"].jniLibs.srcDir(plugin.dir.resolve("jniLibs"))
     }
@@ -284,6 +293,13 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
+    // BOAR Remote's QR scanner, only where that plugin is built in.
+    if (labPlugins.any { it.id == "remote" && it.inBuild() }) {
+        implementation(libs.camera.camera2)
+        implementation(libs.camera.lifecycle)
+        implementation(libs.camera.view)
+        implementation(libs.zxing.core)
+    }
     // On-device checks (the PIN, its Keystore key, the sealed database, the PIN screens), run with adb am instrument.
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- BOAR Remote: its page, the pairing screen (pair_*) and who answered, under each answer (by*). -->
+<resources>
+    <string name="native_labs_remote_title" formatted="false">BOAR Remote</string>
+    <string name="native_labs_remote_body" formatted="false">Your computer answers from its bigger model and library, over your own Wi-Fi.</string>
+    <string name="native_labs_remote_summary" formatted="false">Pair with DeepDen, BOAR on your computer. While it\'s reachable it answers your questions; when it isn\'t, this phone does.</string>
+    <string name="native_labs_remote_how" formatted="false">• In DeepDen, open the phone pairing and scan its QR code here. Both need to be on the same Wi-Fi.\n• Your question and this chat\'s earlier messages go to your computer, encrypted, on your own network. Nothing goes to the internet.\n• Personal Files, Deep Research, chat recaps and answers from other plugins stay on this phone. A chat that used your imported files sends only the new question.\n• DeepDen answers in its own style: the answer style you picked is for this phone.\n• Under each answer you see who wrote it.\n• To answer on this phone only, turn this plugin off.</string>
+    <string name="native_labs_remote_scan" formatted="false">Scan DeepDen\'s QR code</string>
+    <string name="native_labs_remote_scanAnother" formatted="false">Pair another computer</string>
+    <string name="native_labs_remote_stopScan" formatted="false">Stop scanning</string>
+    <string name="native_labs_remote_cameraDenied" formatted="false">Without the camera here, read the code with your phone\'s camera app: it opens the pairing screen.</string>
+    <string name="native_labs_remote_notACode" formatted="false">That isn\'t a DeepDen pairing code.</string>
+    <string name="native_labs_remote_at" formatted="false">DeepDen at {{host}}</string>
+    <string name="native_labs_remote_checking" formatted="false">Looking for it…</string>
+    <string name="native_labs_remote_answering" formatted="false">Answering with {{model}}</string>
+    <string name="native_labs_remote_status_missing" formatted="false">Not reachable now. This phone answers.</string>
+    <string name="native_labs_remote_status_unpaired" formatted="false">It no longer knows this phone. Pair again.</string>
+    <string name="native_labs_remote_status_notReady" formatted="false">No answer model is loaded on it. This phone answers.</string>
+    <string name="native_labs_remote_status_failed" formatted="false">It refused the connection. This phone answers.</string>
+    <string name="native_labs_remote_check" formatted="false">Check</string>
+    <string name="native_labs_remote_pairedOn" formatted="false">Paired {{date}}</string>
+    <string name="native_labs_remote_key" formatted="false">Key {{key}}</string>
+    <string name="native_labs_remote_forget" formatted="false">Forget</string>
+    <string name="native_labs_remote_forgetSure" formatted="false">Tap again</string>
+    <string name="native_labs_remote_byComputer" formatted="false">Answered by DeepDen · {{model}}</string>
+    <string name="native_labs_remote_byComputerAlone" formatted="false">Answered by DeepDen · {{model}}, from the model alone, no sources</string>
+    <string name="native_labs_remote_byComputer_local" formatted="false">on your computer</string>
+    <string name="native_labs_remote_byPhone" formatted="false">Answered by this phone</string>
+    <string name="native_labs_remote_byPhone_unpaired" formatted="false">Answered by this phone. DeepDen no longer knows it: pair again in Plugins, BOAR Remote.</string>
+    <string name="native_labs_remote_byPhone_notReady" formatted="false">Answered by this phone. DeepDen has no answer model loaded.</string>
+    <string name="native_labs_remote_byPhone_failed" formatted="false">Answered by this phone. DeepDen\'s answer didn\'t come through.</string>
+    <string name="native_labs_remote_pair_title" formatted="false">Connect to DeepDen</string>
+    <string name="native_labs_remote_pair_body" formatted="false">BOAR will send your questions to this computer while it\'s reachable, and show its answers here. The connection is encrypted and stays on your own network. When the computer isn\'t there, this phone answers.</string>
+    <string name="native_labs_remote_pair_warnTitle" formatted="false">Pair only with your own computer.</string>
+    <string name="native_labs_remote_pair_warnBody" formatted="false">It will see the questions BOAR sends it. If you didn\'t start this pairing, tap Cancel.</string>
+    <string name="native_labs_remote_pair_addresses" formatted="false">Addresses</string>
+    <string name="native_labs_remote_pair_key" formatted="false">Computer\'s key</string>
+    <string name="native_labs_remote_pair_keyHint" formatted="false">If DeepDen shows its key, check that it matches.</string>
+    <string name="native_labs_remote_pair_asName" formatted="false">DeepDen will list this phone as \"{{name}}\". Pairing turns on the BOAR Remote plugin.</string>
+    <string name="native_labs_remote_pair_pair" formatted="false">Pair</string>
+    <string name="native_labs_remote_pair_pairing" formatted="false">Pairing…</string>
+    <string name="native_labs_remote_pair_cancel" formatted="false">Cancel</string>
+    <string name="native_labs_remote_pair_close" formatted="false">Close</string>
+    <string name="native_labs_remote_pair_openBoar" formatted="false">Open BOAR</string>
+    <string name="native_labs_remote_pair_paired" formatted="false">Paired with DeepDen at {{name}}. To forget it, open Plugins, BOAR Remote.</string>
+    <string name="native_labs_remote_pair_invalid" formatted="false">This isn\'t a valid pairing link. Make a new code in DeepDen and try again.</string>
+    <string name="native_labs_remote_pair_newer" formatted="false">This link comes from a newer DeepDen. Update BOAR on this phone, then pair again.</string>
+    <string name="native_labs_remote_pair_pluginsOff" formatted="false">Plugins are turned off. Turn them on in Settings, then pair again.</string>
+    <string name="native_labs_remote_pair_errorCode" formatted="false">The code was already used or has expired (it lasts 5 minutes). Make a new one in DeepDen.</string>
+    <string name="native_labs_remote_pair_errorKey" formatted="false">The computer that answered doesn\'t have the key in the link, so BOAR didn\'t pair. Make a new code in DeepDen and scan it again.</string>
+    <string name="native_labs_remote_pair_errorUnreachable" formatted="false">Couldn\'t reach the computer. Check that both are on the same Wi-Fi and that the computer\'s firewall lets DeepDen in.</string>
+    <string name="native_labs_remote_pair_errorGeneric" formatted="false">DeepDen refused the pairing. Make a new code and try again.</string>
+</resources>

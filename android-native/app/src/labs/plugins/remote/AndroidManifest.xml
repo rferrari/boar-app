@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Merged only into builds that have BOAR Remote (app/build.gradle.kts). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The pairing QR code, asked the first time the scanner opens. Not required: any camera app can open the link. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <application>
+        <!-- boar://pair links (DeepDen's QR code). Nothing pairs until the user confirms on this screen. -->
+        <activity
+            android:name="team.sopa.boar.labs.remote.PairActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode|density|fontScale|locale|layoutDirection"
+            android:launchMode="singleTop"
+            android:excludeFromRecents="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="boar" android:host="pair" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

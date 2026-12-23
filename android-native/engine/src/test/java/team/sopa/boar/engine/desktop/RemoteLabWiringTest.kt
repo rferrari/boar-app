@@ -1,0 +1,58 @@
+package team.sopa.boar.engine.desktop
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import team.sopa.boar.engine.labs.LabDefaults
+import java.io.File
+
+/** BOAR Remote is for team builds: nothing of it reaches a release, and the chat asks it at the right point. */
+class RemoteLabWiringTest {
+    private fun app(p: String) = File("../app/$p").readText()
+    private fun section(s: String, from: String, to: String): String {
+        assertTrue(from, s.contains(from))
+        return s.substringAfter(from).also { assertTrue(to, it.contains(to)) }.substringBefore(to)
+    }
+
+    @Test fun `not in a release, and off until a computer is paired`() {
+        assertFalse(app("src/labs/released.txt").lines().any { it.substringBefore('#').trim().startsWith("remote") })
+        assertFalse("remote" in LabDefaults.ON || "remote" in LabDefaults.PENDING_ALPHA)
+        assertTrue(app("src/labs/plugins/remote/plugin.properties").lines().contains("unlisted=true"))
+    }
+
+    @Test fun `the camera and the pairing screen are declared only by the plugin`() {
+        val main = app("src/main/AndroidManifest.xml")
+        assertFalse(main.contains("permission.CAMERA") || main.contains("PairActivity") || main.contains("\"boar\""))
+        assertTrue(app("src/labs/plugins/remote/AndroidManifest.xml").contains("permission.CAMERA"))
+        val gradle = app("build.gradle.kts")
+        assertTrue(gradle.contains("if (experimental && plugin.inBuild() && plugin.dir.resolve(\"AndroidManifest.xml\").isFile)"))
+        assertTrue(gradle.contains("if (labPlugins.any { it.id == \"remote\" && it.inBuild() }) {"))
+    }
+
+    @Test fun `no code outside the plugin names its classes`() {
+        val outside = listOf("../app/src/main/java", "../app/src/labs/java").flatMap { File(it).walk().filter { f -> f.extension == "kt" }.toList() }
+        assertTrue(outside.size > 50)
+        assertEquals(emptyList<String>(), outside.filter { "labs.remote." in it.readText().replace("native.labs.remote.", "") }.map { it.name })
+    }
+
+    @Test fun `the chat asks the computer after the plugins and before loading a model`() {
+        val send = section(app("src/main/java/team/sopa/boar/chat/ChatViewModel.kt"), "private fun send(query: String", "job?.invokeOnCompletion")
+        val order = listOf("else AnswerTools.run(", "RemoteRoute.asks(tool?.tool, skipTools, deep, personal,", "RemoteAsk.Outcome.Phone -> {", "val session = if (instant != null || staged || byRemote) null else services.activeSession()")
+        assertEquals(order.map { send.indexOf(it) }, order.map { send.indexOf(it) }.filter { it >= 0 }.sorted())
+        assertTrue(section(send, "is team.sopa.boar.engine.desktop.RemoteAsk.Outcome.Phone -> {", "else -> Unit").contains("restartText()"))
+        assertTrue(send.contains("if (skipTools || personal || fromRemote != null ||"))
+    }
+
+    @Test fun `Stop reaches the computer`() {
+        val stop = section(app("src/main/java/team/sopa/boar/chat/ChatViewModel.kt"), "    fun stop() {", "\n    }")
+        assertTrue(stop.contains("RemoteAnswers.cancel()"))
+    }
+
+    @Test fun `every reason the phone answered has its line, in EN and PT`() {
+        for (d in listOf("values", "values-pt")) {
+            val s = app("src/labs/plugins/remote/res/$d/strings_lab_remote.xml")
+            for (w in RemoteAsk.Why.entries) for (k in listOf("byPhone_${w.key}", "status_${w.key}", "byComputer_local")) assertTrue("$d $k", s.contains("name=\"native_labs_remote_$k\""))
+        }
+    }
+}

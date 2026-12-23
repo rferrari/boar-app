@@ -21,7 +21,7 @@ that starts on isn't listed. A new lab ships once it has tests and a line there;
 
 ## The rules every lab follows
 - Runs on the phone, offline. No network calls except downloading the lab's own model when the user asks (Big Boar,
-  Designer). No uploads, no share buttons: anything that leaves the phone goes through Android's Save-as, where the
+  Designer), and BOAR Remote's calls to a computer the user paired, on their own network only. No uploads, no share buttons: anything that leaves the phone goes through Android's Save-as, where the
   user picks the place.
 - Never touches the chat's model while it's answering (`AnswerRef.chatBusy`).
 - Erases what it made when the user erases their data (see [Erase](#erase)).
@@ -37,10 +37,16 @@ The order in `ChatViewModel.send` (`android-native/app/src/main/java/team/sopa/b
    that answers wins. With Deep Research on, only a safety answer (`safety-*`) is kept.
    - `ToolResult.Instant`: shown as the answer. No model loads, and the rest is skipped.
    - `ToolResult.Context`: the model reads it after the system prompt (on the default and adaptive paths).
-2. **The path.** Small talk ("hi", "thanks") takes the plain pipeline, even with Deep Research or adaptive routing on.
+2. **The remote slot.** Only while a computer is paired (`remoteAnswer`, BOAR Remote). An ordinary question goes to it
+   whole and its answer streams in, numbered sources included: no style, length limit or check of the phone's applies.
+   Never sent: a question a plugin answered or has context for (a CO safety answer is never replaced), "Ask BOAR", Deep
+   Research, Personal Files and a recap of the chat; and the earlier turns stay behind when an earlier answer used the
+   user's own files (`RemoteRoute`). When the computer isn't there, refuses, or its answer breaks off, the question goes
+   on to the path below. The chat says who answered under each answer.
+3. **The path.** Small talk ("hi", "thanks") takes the plain pipeline, even with Deep Research or adaptive routing on.
    Then Deep Research if it is on; then a recap of the chat; then adaptive routing if it is on (and the active model
    runs on BOAR's own engine); else the default path (the plain pipeline: search, then the model).
-3. **The check slot.** After the model, on the default and adaptive paths only, the enabled labs' `answerCheck`s
+4. **The check slot.** After the model, on the default and adaptive paths only, the enabled labs' `answerCheck`s
    (Guard) may repair the answer. Never after an instant answer, Deep Research, a recap, "Ask BOAR instead", or a
    stopped, timed-out, failed or empty answer.
 
@@ -106,6 +112,10 @@ A released lab that runs its own engine names its files in `plugin.properties` (
 for Designer): they are gitignored, so a release built from a fresh checkout would leave them out without a word, and
 `scripts/check-release-apk.sh` fails such an APK. A lab under review (`LabStatus.REVIEW`) that runs its own engine also sets `review=true`. Its `jniLibs` then stay out of every APK. Google Play Protect blocks an APK that bundles executables it doesn't trust, so only the engines of labs in use ship. Example: colibri.
 
+A plugin that needs a permission or a screen of its own keeps an `AndroidManifest.xml` in its folder: it is merged only
+into experimental builds that have the plugin, so no other build asks for it (`plugins/remote`: the camera and the
+pairing screen). `unlisted=true` keeps the strings and pictures of a plugin that isn't announced out of builds without it.
+
 ### Strings
 
 String keys follow `native.labs.<id>.<name>`, written in XML as `native_labs_<id>_<name>`. Every lab needs:
@@ -146,6 +156,8 @@ object MyLab : LabPlugin {
 | `answerTool` | **Before the model** | An `AnswerTool` (`plugins/AnswerTools.kt`): sees the question and the chat's earlier turns first and returns `ToolResult.Instant` (the answer itself, shown and saved with no model call) or `ToolResult.Context` (text the model reads after the system prompt), or null to pass (example: `plugins/calc`). The chat and the device evaluation use it, not Deep Research, except safety tools (`safety-*`, e.g. Cohazard); never for a recap of the chat or after "Ask BOAR instead". The receipt keeps the tool's name. Give it the lab's prefix (`<id>-…`) and map that prefix to the lab in `AnswerTools.speaker` (`LabHooks.kt`), or the instant answer shows as BOAR's own. One that throws is skipped |
 | `answerCheck` | **After the model** | An `AnswerCheck` (`plugins/AnswerChecks.kt`): reads a model's finished answer with its question and returns a `Repair` (the text that replaces it, and a name for the receipt) or null to leave it (example: `plugins/guard`). Only the chat's default and adaptive paths, before the answer is saved; never a tool's instant answer, Deep Research, or a stopped, timed-out or failed answer. One that throws is skipped |
 | `recognizes(query)` | **When off** | True for this lab's questions. With the lab off, the chat says under the model's answer that the lab could have answered it (example: `plugins/lunar`) |
+| `remoteAnswer` | **Instead of the model** | A `RemoteAnswerer` (`plugins/RemoteAnswers.kt`): a computer the user paired answers the whole question, or returns `RemoteAsk.Outcome.Phone` and the phone does (example: `plugins/remote`) |
+| `credits` | **About** | Libraries this lab brings, name to licence, listed only in a build that has it |
 | `searchStage` | **After search** | A `SearchStage` (`plugins/PipelineStages.kt`): reorders or filters the passages for every answer (a reranker). It gets twice the usual number to choose from and returns at most `topK`; one that throws is skipped |
 | `eraseUserData(context, scope)` | **Erase** | Delete what the lab made (see [Erase](#erase)) |
 
