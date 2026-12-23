@@ -38,6 +38,10 @@ class DesktopClient(pin: String) {
      */
     data class Answer(val text: String, val sources: List<Source>, val model: String?, val urls: List<String>, val where: String? = null)
 
+    /** A knowledge pack the computer can hand over. [sha256]: null while it's still hashing the file. [catalogId]: BOAR's own pack. */
+    data class Pack(val id: String, val file: String, val name: String, val language: String?, val articles: Long, val sizeBytes: Long, val sha256: String?,
+                    val catalogId: String?, val formatVersion: Int, val embeddingSha: String?)
+
     /** Where a paired computer answered, the model it runs, and its addresses now. */
     data class Reached(val url: String, val model: String, val urls: List<String>)
 
@@ -137,6 +141,26 @@ class DesktopClient(pin: String) {
         }
     }
 
+    /** The computer's packs this phone can search (format 2, built with the search model [embeddingSha]); others and odd file names are left out. */
+    fun packs(url: String, token: String, embeddingSha: String): List<Pack> =
+        (request(url, "/v1/packs", token, null, CONNECT_MS, PACKS_READ_MS).jsonObject["data"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }.mapNotNull { o ->
+            fun n(k: String) = (o[k] as? JsonPrimitive)?.longOrNull
+            val file = o.str("file")?.takeIf(PACK_FILE::matches) ?: return@mapNotNull null
+            Pack(file.removeSuffix(".sqlite"), file, o.str("name")?.trim()?.take(80)?.ifEmpty { null } ?: file, o.str("language")?.take(8), n("articles") ?: 0, n("size_bytes") ?: 0,
+                o.str("sha256")?.lowercase()?.takeIf(SHA::matches), o.str("catalog_id")?.takeIf { o.str("origin") == "catalog" }, n("format_version")?.toInt() ?: 0, o.str("embedding_model_sha256"))
+                .takeIf { o.str("id") == it.id && it.sizeBytes > 0 && it.formatVersion == 2 && it.embeddingSha.equals(embeddingSha, ignoreCase = true) }
+        }
+
+    /** The bytes of pack [id] from [from] on, if it's still the file [sha] (If-Range); a changed one comes whole, as a 200. */
+    internal fun openPack(url: String, token: String, id: String, from: Long, sha: String): HttpsURLConnection {
+        val c = open(url, "/v1/packs/$id/file", token, CONNECT_MS, ANSWER_READ_MS)
+        c.setRequestProperty("Accept", "*/*")
+        c.setRequestProperty("Accept-Encoding", "identity")
+        if (from > 0) { c.setRequestProperty("Range", "bytes=$from-"); c.setRequestProperty("If-Range", "\"$sha\"") }
+        if (c.responseCode != 200 && c.responseCode != 206) throw failure(c).also { c.disconnect() }
+        return c
+    }
+
     /** Stops the answer being streamed: its read fails, and [chat] throws. */
     fun cancel() { cancelled = true; streaming?.let { c -> runCatching { c.disconnect() } } }
 
@@ -191,6 +215,10 @@ class DesktopClient(pin: String) {
         /** The whole look, however many addresses. */
         private const val REACH_MS = 3_500
         private const val CONNECT_MS = 5_000
+        private const val PACKS_READ_MS = 15_000
+        /** A plain file name: no folder, nothing hidden, nothing a URL would need escaped. */
+        private val PACK_FILE = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,120}\\.sqlite")
+        private val SHA = Regex("[0-9a-f]{64}")
         private const val PAIR_READ_MS = 15_000
         /** Between two lines of an answer: the computer sends a keepalive every 10 s, so silence this long is a lost connection. */
         const val ANSWER_READ_MS = 60_000
