@@ -50,4 +50,15 @@
     <string name="native_labs_remote_pair_errorKey" formatted="false">O computador que respondeu não tem a chave do link, então o BOAR não pareou. Gere um código novo no DeepDen e leia de novo.</string>
     <string name="native_labs_remote_pair_errorUnreachable" formatted="false">Não deu para chegar ao computador. Confira se os dois estão no mesmo Wi-Fi e se o firewall do computador deixa o DeepDen receber conexões.</string>
     <string name="native_labs_remote_pair_errorGeneric" formatted="false">O DeepDen recusou o pareamento. Gere um código novo e tente de novo.</string>
+    <string name="native_labs_remote_packs_title" formatted="false">Pacotes neste computador</string>
+    <string name="native_labs_remote_packs_articles" formatted="false">{{count}} artigos</string>
+    <string name="native_labs_remote_packs_copy" formatted="false">Copiar</string>
+    <string name="native_labs_remote_packs_resume" formatted="false">Retomar</string>
+    <string name="native_labs_remote_packs_cancel" formatted="false">Cancelar</string>
+    <string name="native_labs_remote_packs_copying" formatted="false">Copiando: {{done}} de {{total}}</string>
+    <string name="native_labs_remote_packs_here" formatted="false">Neste celular</string>
+    <string name="native_labs_remote_packs_hashing" formatted="false">O DeepDen ainda está conferindo este arquivo. Toque em Conferir daqui a um minuto.</string>
+    <string name="native_labs_remote_packs_otherEdition" formatted="false">Edição diferente da que este BOAR usa.</string>
+    <string name="native_labs_remote_packs_failed" formatted="false">A cópia parou. Confira se os dois estão no mesmo Wi-Fi e retome.</string>
+    <string name="native_labs_remote_packs_note" formatted="false">Copiados pelo seu próprio Wi-Fi, conferidos e prontos para usar sem o computador. Deixe o BOAR aberto enquanto copia.</string>
 </resources>

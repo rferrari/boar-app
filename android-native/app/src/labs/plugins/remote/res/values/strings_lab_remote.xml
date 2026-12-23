@@ -50,4 +50,15 @@
     <string name="native_labs_remote_pair_errorKey" formatted="false">The computer that answered doesn\'t have the key in the link, so BOAR didn\'t pair. Make a new code in DeepDen and scan it again.</string>
     <string name="native_labs_remote_pair_errorUnreachable" formatted="false">Couldn\'t reach the computer. Check that both are on the same Wi-Fi and that the computer\'s firewall lets DeepDen in.</string>
     <string name="native_labs_remote_pair_errorGeneric" formatted="false">DeepDen refused the pairing. Make a new code and try again.</string>
+    <string name="native_labs_remote_packs_title" formatted="false">Packs on this computer</string>
+    <string name="native_labs_remote_packs_articles" formatted="false">{{count}} articles</string>
+    <string name="native_labs_remote_packs_copy" formatted="false">Copy</string>
+    <string name="native_labs_remote_packs_resume" formatted="false">Resume</string>
+    <string name="native_labs_remote_packs_cancel" formatted="false">Cancel</string>
+    <string name="native_labs_remote_packs_copying" formatted="false">Copying: {{done}} of {{total}}</string>
+    <string name="native_labs_remote_packs_here" formatted="false">On this phone</string>
+    <string name="native_labs_remote_packs_hashing" formatted="false">DeepDen is still checking this file. Tap Check in a minute.</string>
+    <string name="native_labs_remote_packs_otherEdition" formatted="false">Another edition than this BOAR uses.</string>
+    <string name="native_labs_remote_packs_failed" formatted="false">The copy stopped. Check that both are on the same Wi-Fi, then resume.</string>
+    <string name="native_labs_remote_packs_note" formatted="false">Copied over your own Wi-Fi, checked, then ready to use without the computer. Keep BOAR open while it copies.</string>
 </resources>

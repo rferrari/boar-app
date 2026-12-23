@@ -221,7 +221,7 @@ class BoarServices private constructor(private val context: Context) {
      */
     private val testEmbedder: File? = EmbeddingTestSwitch.file(files)
 
-    private val embeddingSha: String by lazy {
+    val embeddingSha: String by lazy {
         testEmbedder?.let { f -> EmbeddingTestSwitch.sha256(f).also { android.util.Log.i("BOAR", "embedding test: ${f.path} sha256 $it") } }
             ?: catalog.models.first { it.kind == AssetKind.EMBEDDING && it.required }.sha256
     }

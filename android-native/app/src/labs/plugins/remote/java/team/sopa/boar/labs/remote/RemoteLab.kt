@@ -91,7 +91,7 @@ object RemoteLab : LabPlugin, RemoteAnswerer {
 
     private sealed interface Look {
         data object Checking : Look
-        data class There(val model: String) : Look
+        data class There(val model: String, val url: String) : Look
         data class Not(val key: String) : Look
     }
 
@@ -140,7 +140,7 @@ object RemoteLab : LabPlugin, RemoteAnswerer {
             look = Look.Checking
             look = withContext(Dispatchers.IO) {
                 try {
-                    DesktopClient(d.pin).reach(d.urls, d.token)?.let { lookAgain(); Look.There(it.model) } ?: Look.Not("missing")
+                    DesktopClient(d.pin).reach(d.urls, d.token)?.let { lookAgain(); Look.There(it.model, it.url) } ?: Look.Not("missing")
                 } catch (e: IOException) {
                     Look.Not(RemoteAsk.whyOf(e).key)
                 }
@@ -157,5 +157,7 @@ object RemoteLab : LabPlugin, RemoteAnswerer {
                 RowButton(t(if (sure) "native.labs.remote.forgetSure" else "native.labs.remote.forget"), danger = true) { if (sure) onForget() else sure = true }
             }
         }
+        // Only while it answers; looked up again with Check (a pack it was still hashing).
+        (look as? Look.There)?.let { ComputerPacks(d, it.url, check) }
     }
 }
