@@ -52,6 +52,15 @@ class AnsweringModelTest {
         assertEquals(qwen4b, StartLoad.answering(qwen4b, listOf(qwen4b), { false }, bigBoar.id))
     }
 
+    @Test fun `the header names the paired computer between answers, and who writes while one is written`() {
+        assertEquals("DeepDen · Nemotron", HeaderModel.label(false, null, "Qwen3-1.7B", "Nemotron"))
+        assertEquals("→ DeepDen · Nemotron", HeaderModel.label(true, HeaderModel.remote("Nemotron"), "Qwen3-1.7B", "Nemotron"))
+        // A question the phone answers itself (Deep Research, the user's own files): never the computer's name.
+        assertEquals("Qwen3-1.7B", HeaderModel.label(true, null, "Qwen3-1.7B", "Nemotron"))
+        // The computer is gone: the phone's again.
+        assertEquals("Qwen3-1.7B", HeaderModel.label(false, null, "Qwen3-1.7B", null))
+    }
+
     @Test fun `the header names the phone's model, an arrow while another one writes`() {
         assertEquals("Qwen3-4B", HeaderModel.label(false, null, "Qwen3-4B"))
         assertEquals("→ Qwen3-1.7B", HeaderModel.label(true, "Qwen3-1.7B", "Qwen3-4B"))

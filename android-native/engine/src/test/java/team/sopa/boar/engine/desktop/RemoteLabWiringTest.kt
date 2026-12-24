@@ -44,6 +44,17 @@ class RemoteLabWiringTest {
         assertTrue(send.contains("if (skipTools || personal || fromRemote != null ||"))
     }
 
+    @Test fun `the header looks for the computer only while the chat is on screen and one is paired`() {
+        val header = section(app("src/main/java/team/sopa/boar/ui/chat/ChatScreen.kt"), "private fun Header(", "ConnectionLine(state.online,")
+        assertTrue(header.contains("repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) { team.sopa.boar.plugins.RemoteAnswers.watch() }"))
+        assertTrue(header.contains("state.modelLabel, remoteModel)"))
+        val watch = section(app("src/main/java/team/sopa/boar/plugins/RemoteAnswers.kt"), "suspend fun watch()", "fun cancel()")
+        assertTrue(watch.contains("val a = current()") && watch.contains("if (a == null) null else"))
+        // The phone answered instead: the header says so at once.
+        val phone = section(app("src/main/java/team/sopa/boar/chat/ChatViewModel.kt"), "is team.sopa.boar.engine.desktop.RemoteAsk.Outcome.Phone -> {", "else -> Unit")
+        assertTrue(phone.contains("RemoteAnswers.here.value = null"))
+    }
+
     @Test fun `Stop reaches the computer`() {
         val stop = section(app("src/main/java/team/sopa/boar/chat/ChatViewModel.kt"), "    fun stop() {", "\n    }")
         assertTrue(stop.contains("RemoteAnswers.cancel()"))

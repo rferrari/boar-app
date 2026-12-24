@@ -60,6 +60,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -292,7 +293,13 @@ private fun Header(state: ChatState, onMenu: () -> Unit, onNewChat: () -> Unit, 
                 Column(Modifier.weight(1f)) {
                     Text("BOAR", style = team.sopa.boar.ui.HeaderMetrics.titleStyle(type).copy(letterSpacing = 0.5.sp), color = c.textHeading, maxLines = 1)
                     // While adaptive routing has another model write the answer: "→ that model", then back to the pick.
-                    val headerModel = team.sopa.boar.engine.chat.HeaderModel.label(state.answeringId != null, state.answeringModel, state.modelLabel)
+                    // Between answers, with a paired computer there: the computer's model. A new network looks again at once.
+                    val remoteModel by team.sopa.boar.plugins.RemoteAnswers.here.collectAsState()
+                    val screen = androidx.lifecycle.compose.LocalLifecycleOwner.current
+                    LaunchedEffect(screen, state.online) {
+                        screen.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) { team.sopa.boar.plugins.RemoteAnswers.watch() }
+                    }
+                    val headerModel = team.sopa.boar.engine.chat.HeaderModel.label(state.answeringId != null, state.answeringModel, state.modelLabel, remoteModel)
                     // The connection lives on the model line (adam picked D of mockup-header-pill.html, Nov 12): its dot before the
                     // model's name, and for 2 s the name gives way to ONLINE or OFFLINE, same line, same size. The title never changes.
                     ConnectionLine(state.online, (headerModel ?: t("chatHeader.localLlmCore")).uppercase(), busy = state.answeringId != null) { onOpenRoute("models") }

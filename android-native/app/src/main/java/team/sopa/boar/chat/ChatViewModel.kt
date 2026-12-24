@@ -971,7 +971,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                         team.sopa.boar.engine.desktop.RemoteRoute.Earlier(if (m.receipt?.by == Receipt.BY_REMOTE) team.sopa.boar.engine.desktop.RemoteRoute.REMOTE else m.receipt?.style, m.sources.map { it.docId })
                     })
                     remote = withContext(Dispatchers.IO) {
-                        answerer.answer(turns, { stopRequested }, { model -> _state.update { it.copy(answeringModel = "DeepDen · $model", activity = Activity.Thinking) } }, ::onPiece)
+                        answerer.answer(turns, { stopRequested }, { model -> _state.update { it.copy(answeringModel = team.sopa.boar.engine.chat.HeaderModel.remote(model), activity = Activity.Thinking) } }, ::onPiece)
                     }
                     when (val r = remote) {
                         // The computer numbered them already: kept as they came.
@@ -982,6 +982,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                         is team.sopa.boar.engine.desktop.RemoteAsk.Outcome.Phone -> {
                             if (text.isNotEmpty()) restartText()
                             tokens = 0; firstAt = 0L
+                            team.sopa.boar.plugins.RemoteAnswers.here.value = null
                             _state.update { it.copy(answeringModel = null, activity = Activity.Retrieving, liveTokPerSec = null) }
                         }
                         else -> Unit

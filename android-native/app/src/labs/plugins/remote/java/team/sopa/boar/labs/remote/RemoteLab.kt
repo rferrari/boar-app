@@ -83,6 +83,17 @@ object RemoteLab : LabPlugin, RemoteAnswerer {
         }
     }
 
+    override fun reachable(stopped: () -> Boolean): String? {
+        for (d in store()?.all().orEmpty()) {
+            if (stopped()) return null
+            // A refusal (unpaired, no model loaded) counts as not there: the phone answers then.
+            val at = runCatching { DesktopClient(d.pin).reach(d.urls, d.token, stopped) }.getOrNull() ?: continue
+            missedAt = null
+            return at.model
+        }
+        return null
+    }
+
     override fun cancel() { asking?.cancel() }
 
     override fun eraseUserData(context: Context, scope: UserData.Scope) {
