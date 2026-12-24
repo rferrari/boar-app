@@ -19,14 +19,17 @@ object RemoteRoute {
 
     /**
      * A question or answer already in the chat. For an answer: its [style] (null: not known), its sources' document ids,
-     * its [path] (Receipt.path: "deep", "chat") and the plugin that wrote or helped it ([tool]).
+     * its [path] (Receipt.path: "deep", "chat"), the plugin that wrote or helped it ([tool]), and whether its question could
+     * have gone to the computer ([mayLeave]: the computer answered it, or it was free to when the phone did).
      */
-    data class Earlier(val role: String, val style: String? = null, val docIds: List<String?> = emptyList(), val path: String? = null, val tool: String? = null)
+    data class Earlier(val role: String, val style: String? = null, val docIds: List<String?> = emptyList(), val path: String? = null, val tool: String? = null, val mayLeave: Boolean = false)
 
     /**
      * The question with the chat's earlier turns; alone once the chat holds something that stays on the phone, since later
      * answers may repeat it: Personal Files, an imported file cited under any style, Deep Research, a recap, a plugin's
-     * answer. A question with no answer (stopped or failed before its first word) counts too: nothing says how it was asked.
+     * answer, or one not known to be free to leave ([Earlier.mayLeave]): kept for the user's files though its answer cited
+     * none, or answered before a computer was paired, when nothing looked. A
+     * question with no answer (stopped or failed before its first word) counts too: nothing says how it was asked.
      */
     fun turns(question: String, history: List<ConversationTurn>, earlier: List<Earlier>): List<DesktopClient.Turn> {
         val unanswered = earlier.indices.any { earlier[it].role == "user" && earlier.getOrNull(it + 1)?.role != "assistant" }
@@ -35,7 +38,7 @@ object RemoteRoute {
     }
 
     private fun staysHere(a: Earlier) =
-        a.style == null || PersonalFiles.isOn(a.style) || a.path == "deep" || a.path == "chat" || a.tool != null || a.docIds.any(::isOwnFile)
+        !a.mayLeave || a.style == null || PersonalFiles.isOn(a.style) || a.path == "deep" || a.path == "chat" || a.tool != null || a.docIds.any(::isOwnFile)
 
     /** An imported file's document id ("<collection>-doc<n>-<name>", DocumentImport.plan); a pack's starts with "pack:". */
     private fun isOwnFile(docId: String?) = docId != null && !docId.startsWith("pack:") && OWN_DOC.containsMatchIn(docId)

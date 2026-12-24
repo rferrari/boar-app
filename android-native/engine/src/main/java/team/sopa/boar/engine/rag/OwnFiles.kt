@@ -68,16 +68,30 @@ object OwnFiles {
      * insurance with the trip plan"); then the search runs on all the files as before. A file that is a list of documents (JSON) is several [File]s with one name: the caller
      * searches all of them ([docsOf]).
      */
-    fun named(question: String, files: List<File>): File? {
+    fun named(question: String, files: List<File>): File? = allNamed(question, files).singleOrNull()
+
+    private fun allNamed(question: String, files: List<File>): List<File> {
         val words = WORD.findAll(fold(question)).map { stem(it.value) }.toSet()
-        val scored = files.distinctBy { it.name }.mapNotNull { f ->
+        return files.distinctBy { it.name }.filter { f ->
             val name = nameWords(f.name)
             val hit = name.count { it in words }
-            val enough = if (name.size <= 2) name.isNotEmpty() && hit == name.size else hit >= 2
-            if (enough) f to hit else null
+            if (name.size <= 2) name.isNotEmpty() && hit == name.size else hit >= 2
         }
-        return scored.singleOrNull()?.first
     }
+
+    /** The user's imports called that ("my imports", "minhas importações", "the text I imported"), not a country's. */
+    private val IMPORTS = Regex(
+        "\\b((my|our)( \\w+)? import(s|ed)?|i( have|'ve)? (just )?imported|did i import|" +
+            "(minhas?|meus?|nossas?|nossos?)( \\w+)? importa(cao|coes|d[oa]s?)|importei)\\b",
+    )
+
+    /**
+     * Whether the question's words alone point at the user's files: about them all, about "my imports", or naming one or
+     * more. Wider than what the search does with them ([named] wants one file), as it only decides that a question stays on
+     * the phone.
+     */
+    fun asksForThem(question: String, files: List<File>): Boolean =
+        aboutTheFiles(question) || IMPORTS.containsMatchIn(fold(question).replace('\u2019', '\'')) || allNamed(question, files).isNotEmpty()
 
     /** Every document of [file]'s file: one, or each of a JSON list's. */
     fun docsOf(file: File, files: List<File>): List<String> = files.filter { it.name == file.name }.map { it.docId }

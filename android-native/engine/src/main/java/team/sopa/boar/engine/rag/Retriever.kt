@@ -159,14 +159,14 @@ class Retriever(
     }
 
     /**
-     * Whether an answer on the phone would use the user's imported files for [query], under any style: it names one, asks
+     * Whether an answer on the phone would use the user's imported files for [query], under any style: it names one or more, asks
      * about them all, or [search] (the answer's own search, whole) brings a part of one. Such a question isn't sent to a
      * paired computer. Without files: false, and nothing is searched.
      */
     fun readsOwnFiles(query: String, search: () -> List<Chunk>): Boolean {
         val files = kb.ownFiles()
         if (files.isEmpty()) return false
-        return OwnFiles.aboutTheFiles(query) || OwnFiles.named(query, files) != null || search().any { it.collectionId != null }
+        return OwnFiles.asksForThem(query, files) || search().any { it.collectionId != null }
     }
 
     /** The user's switched-on files, for the prompt's list of them (OwnFiles.note). */

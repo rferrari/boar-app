@@ -50,6 +50,11 @@ data class Receipt(
     val by: String? = null,
     /** With [BY_REMOTE]: where its model ran (boar_model.where), "local" on the computer or a server's address; null: not said. */
     val byWhere: String? = null,
+    /**
+     * The phone answered a question that was free to go to the paired computer (not a plugin's, not one for the user's
+     * files…: RemoteRoute). False also when nobody looked, with no computer paired: then it doesn't go as history later.
+     */
+    val mayLeave: Boolean = false,
 ) {
     fun toJson() = JsonObject(listOfNotNull(
         "totalMs" to JsonPrimitive(totalMs), "ttftMs" to JsonPrimitive(ttftMs), "tokPerSec" to JsonPrimitive(tokPerSec), "tokens" to JsonPrimitive(tokens),
@@ -60,7 +65,7 @@ data class Receipt(
         styleNote?.let { "styleNote" to JsonPrimitive(it) },
         stages?.let { m -> "stages" to JsonObject(m.mapValues { JsonPrimitive(it.value) }) },
         searchArm?.let { "searchArm" to JsonPrimitive(it) }, by?.let { "by" to JsonPrimitive(it) },
-        byWhere?.let { "byWhere" to JsonPrimitive(it) },
+        byWhere?.let { "byWhere" to JsonPrimitive(it) }, if (mayLeave) "mayLeave" to JsonPrimitive(true) else null,
     ).toMap())
 
     companion object {
@@ -73,7 +78,7 @@ data class Receipt(
             return Receipt(d("totalMs")!!, d("ttftMs")!!, d("tokPerSec")!!, d("tokens")!!.toInt(), s("model"),
                 d("retrievalMs"), d("prefillMs"), d("contextTokens")?.toInt(), s("style"), s("path"), s("task"), s("checked") == "true", s("tool"), s("styleNote"),
                 (o["stages"] as? JsonObject)?.mapNotNull { (k, v) -> v.jsonPrimitive.content.toDoubleOrNull()?.let { k to it } }?.toMap(),
-                searchArm = s("searchArm"), by = s("by"), byWhere = s("byWhere"))
+                searchArm = s("searchArm"), by = s("by"), byWhere = s("byWhere"), mayLeave = s("mayLeave") == "true")
         }
     }
 }

@@ -49,7 +49,13 @@ class RemoteLabWiringTest {
         assertTrue(look.contains("FollowUp.search(q, history,") && look.contains("services.search(it, team.sopa.boar.engine.answer.AnswerPipeline.ANSWER_CONTEXT_CHUNKS)"))
         assertTrue(look.contains("} }.getOrDefault(true) }) {"))
         assertTrue(send.contains(files) && send.indexOf(files) < send.indexOf("answerer.answer(turns,"))
-        assertTrue(send.contains("RemoteRoute.turns(q, history.turns, prior.map { m ->") && send.contains("m.receipt?.path, m.receipt?.tool)"))
+        // Only a question that passed the look is marked free to go, and the mark is kept with the phone's answer.
+        assertTrue(look.contains("} }.getOrDefault(true) }) {\n                    mayLeave = true\n"))
+        assertEquals(1, Regex("mayLeave = true").findAll(send).count())
+        assertTrue(send.contains("?.why?.key), mayLeave = mayLeave)"))
+        val receipt = app("src/main/java/team/sopa/boar/chat/Receipt.kt")
+        assertTrue(receipt.contains("if (mayLeave) \"mayLeave\" to JsonPrimitive(true)") && receipt.contains("mayLeave = s(\"mayLeave\") == \"true\")"))
+        assertTrue(send.contains("RemoteRoute.turns(q, history.turns, prior.map { m ->") && send.contains("m.receipt?.path, m.receipt?.tool, mayLeave = m.receipt?.by == Receipt.BY_REMOTE || m.receipt?.mayLeave == true)"))
     }
 
     @Test fun `the header looks for the computer only while the chat is on screen and one is paired`() {

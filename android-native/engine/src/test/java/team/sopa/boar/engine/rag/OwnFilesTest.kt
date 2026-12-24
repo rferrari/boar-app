@@ -55,6 +55,19 @@ class OwnFilesTest {
         assertNull(OwnFiles.named("Compare my car insurance with the Patagonia trip plan", files))
     }
 
+    // Validator, 24 Dec: two files named, or "my imports", went to the paired computer.
+    @Test fun `naming several files, or calling them imports, asks for the user's files`() {
+        for (q in listOf(
+            "Compare the blood test with the car insurance", "What's in my blood test?", "Summarize my files",
+            "Summarize my imports", "What is in my imports?", "What does my imported contract say?", "What did I import?", "Translate the text I imported",
+            "Resuma minhas importações", "O que dizem meus textos importados?", "Traduza o texto que importei",
+        )) assertTrue(q, OwnFiles.asksForThem(q, files))
+        for (q in listOf(
+            "What are the main imports of Brazil?", "Quais são as importações do Brasil?", "Is a blood donation safe?", "What is a heat pump?",
+            "How do I import a car?",
+        )) assertFalse(q, OwnFiles.asksForThem(q, files))
+    }
+
     // --- The list in the prompt -----------------------------------------------------------------------------------
 
     @Test fun `the prompt lists the files once each, up to twenty`() {

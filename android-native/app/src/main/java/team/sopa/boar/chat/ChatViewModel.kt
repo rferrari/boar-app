@@ -965,15 +965,18 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             // without it. Null, and nothing changes, unless a computer is paired.
             val answerer = team.sopa.boar.plugins.RemoteAnswers.current()
             var remote: team.sopa.boar.engine.desktop.RemoteAsk.Outcome? = null
+            // The question was free to go, whoever answers it: later ones may take it along (RemoteRoute.turns).
+            var mayLeave = false
             try {
                 if (answerer != null && team.sopa.boar.engine.desktop.RemoteRoute.asks(tool?.tool, skipTools, deep, personal, aboutConversation(q, history, conversation)) &&
                     // The user's own files answer it, under any style: the phone's. Also when that can't be told.
                     !withContext(Dispatchers.IO) { runCatching { services.retriever.readsOwnFiles(q) {
                         team.sopa.boar.engine.answer.FollowUp.search(q, history, { c: Chunk -> "${c.title} ${c.body}" }) { services.search(it, team.sopa.boar.engine.answer.AnswerPipeline.ANSWER_CONTEXT_CHUNKS) }.chunks
                     } }.getOrDefault(true) }) {
+                    mayLeave = true
                     val turns = team.sopa.boar.engine.desktop.RemoteRoute.turns(q, history.turns, prior.map { m ->
                         team.sopa.boar.engine.desktop.RemoteRoute.Earlier(m.role, if (m.receipt?.by == Receipt.BY_REMOTE) team.sopa.boar.engine.desktop.RemoteRoute.REMOTE else m.receipt?.style,
-                            m.sources.map { it.docId }, m.receipt?.path, m.receipt?.tool)
+                            m.sources.map { it.docId }, m.receipt?.path, m.receipt?.tool, mayLeave = m.receipt?.by == Receipt.BY_REMOTE || m.receipt?.mayLeave == true)
                     })
                     remote = withContext(Dispatchers.IO) {
                         answerer.answer(turns, { stopRequested }, { model -> _state.update { it.copy(answeringModel = team.sopa.boar.engine.chat.HeaderModel.remote(model), activity = Activity.Thinking) } }, ::onPiece)
@@ -1180,7 +1183,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                 if (fromRemote != null) r.copy(by = Receipt.BY_REMOTE, byWhere = (remote as? team.sopa.boar.engine.desktop.RemoteAsk.Outcome.Answered)?.answer?.where,
                     model = fromRemote, style = null, styleNote = null)
                 else if (answerer == null) r
-                else r.copy(by = Receipt.byPhone((remote as? team.sopa.boar.engine.desktop.RemoteAsk.Outcome.Phone)?.why?.key))
+                else r.copy(by = Receipt.byPhone((remote as? team.sopa.boar.engine.desktop.RemoteAsk.Outcome.Phone)?.why?.key), mayLeave = mayLeave)
             }
             val cutAt = limited?.takeIf { !stopped && !timedOut && text.isNotBlank() && AnswerLimit.reached(metrics?.generatedTokens ?: tokens, it) }
             val nextLimit = cutAt?.let { AnswerLimit.next(it, services.personalities.maxTokensOptions, services.host.openedContext) }

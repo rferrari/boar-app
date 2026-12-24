@@ -30,7 +30,7 @@ class RemoteRouteTest {
     private val turns = listOf(ConversationTurn("user", "What is a heat pump?"), ConversationTurn("assistant", "It moves heat."))
 
     private val asked = RemoteRoute.Earlier("user")
-    private fun phone(style: String?, vararg docs: String?) = RemoteRoute.Earlier("assistant", style, docs.toList())
+    private fun phone(style: String?, vararg docs: String?) = RemoteRoute.Earlier("assistant", style, docs.toList(), mayLeave = true)
     /** The chat's messages: each answer after its question. */
     private fun roles(vararg answers: RemoteRoute.Earlier) = sent(answers.flatMap { listOf(asked, it) })
     private fun sent(earlier: List<RemoteRoute.Earlier>) = RemoteRoute.turns("And in winter?", turns, earlier).map { it.role }
@@ -62,6 +62,14 @@ class RemoteRouteTest {
         assertEquals(alone, sent(listOf(asked, asked, phone("succinct"))))
         assertEquals(alone, sent(listOf(asked, phone("succinct"), asked)))
         assertEquals(listOf("user", "assistant", "user"), sent(listOf(asked, phone("succinct"), asked, phone("detailed"))))
+    }
+
+    // Validator, 24 Dec: "Translate my blood test results into Portuguese" stayed for the user's file, but its answer cites
+    // no source, so both went out with the next question.
+    @Test fun `an answer not known to be free to leave keeps the chat here`() {
+        assertEquals(alone, roles(phone("succinct").copy(mayLeave = false)))
+        assertEquals(alone, roles(phone("succinct").copy(mayLeave = false), phone(RemoteRoute.REMOTE)))
+        assertFalse(RemoteRoute.Earlier("assistant", "succinct").mayLeave)
     }
 
     // Validator, 24 Dec: only the question was kept here; the next one took it and its answer along.

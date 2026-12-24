@@ -252,6 +252,7 @@ class OwnFilePlaceTest {
         val far = retriever(kb(0.10), SearchModelFloors.GRANITE_R2)
         assertTrue(far.readsOwnFiles("What does the blood test say?") { error("searched") })
         assertTrue(far.readsOwnFiles("Summarize my files") { error("searched") })
+        assertTrue(far.readsOwnFiles("Resuma minhas importações") { error("searched") })
         assertEquals(false, far.reads("What is a heat pump?"))
     }
 
