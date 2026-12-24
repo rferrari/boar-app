@@ -11,7 +11,7 @@ import java.io.File
 class BareSumTest {
     @Test fun `a sum alone, with or without its lead-in, in English and Portuguese`() {
         for (q in listOf("20% de 300", "Quanto é 20% de 300?", "15% of 200", "What is 15% of 200?", "2 + 2", "2+2=", "how much is 12 * 7", "calcule 100 ÷ 4",
-            "10 - 3", "1.500,50 + 20", "(2 + 3) * 4", "12 times 7", "12 vezes 7", "100 dividido por 4", "3 x 4"))
+            "10 - 3", "1.500,50 + 20", "(2 + 3) * 4", "12 times 7", "12 vezes 7", "100 dividido por 4", "3 x 4", "-2 + 3", "what is 2 + -3?", "2 * (-3)"))
             assertTrue(q, BareSum.matches(q))
     }
 

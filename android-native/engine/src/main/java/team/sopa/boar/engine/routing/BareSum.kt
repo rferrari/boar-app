@@ -6,7 +6,7 @@ package team.sopa.boar.engine.routing
  * (F3, 25 Nov; BOAR-250).
  */
 object BareSum {
-    private const val NUM = """\(*\d+(?:[.,]\d+)*\)*"""
+    private const val NUM = """(?:\(*[-−])?\(*\d+(?:[.,]\d+)*\)*"""
     // A minus or a slash needs its spaces: "9/11", "24/7" and "1914-1918" are not sums.
     private const val OP = """(?:\s*[+*×÷x]\s*|\s+[-−/]\s+|\s+(?:times|plus|minus|divided by|multiplied by|vezes|mais|menos|dividido por|multiplicado por)\s+)"""
     private const val PERCENT = """\d+(?:[.,]\d+)?\s*(?:%|percent|per cent|por cento)\s*(?:of|de)\s*\d+(?:[.,]\d+)*"""
