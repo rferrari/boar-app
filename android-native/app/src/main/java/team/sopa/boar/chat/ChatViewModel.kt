@@ -895,8 +895,8 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             var firstAt = 0L
             var tokens = 0
             // The mode this question runs in, kept for the Vault even if Deep Research is switched while it answers. It
-            // steps aside in Personal Files.
-            val deep = (deepNow ?: _state.value.deepResearch) && !personal
+            // steps aside in Personal Files, and for a sum: there is nothing to look up (BareSum).
+            val deep = (deepNow ?: _state.value.deepResearch) && !personal && !team.sopa.boar.engine.routing.BareSum.matches(q)
             // Settings › Chats › Creativity: this answer's temperature (AnswerTemperature), read before each answer.
             team.sopa.boar.engine.answer.AnswerTemperature.use(settings.answerCreativity)
             // The limit the answer could hit, set once the model is loaded; the adaptive router picks its own.
