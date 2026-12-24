@@ -699,7 +699,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     fun askModel(answerId: String) {
         // Not queued: the "skip the plugins" flag belongs to this question only, so not while others wait either (it would
         // be taken by the next one in line; CodeRabbit).
-        if (job?.isActive == true || handoff || !queue.isEmpty() || _state.value.loadNote != null) return
+        if (job?.isActive == true || handoff || !queue.isEmpty() || loadHeld != null || _state.value.loadNote != null) return
         val messages = _state.value.messages
         val i = messages.indexOfFirst { it.id == answerId }
         val q = messages.take(i.coerceAtLeast(0)).lastOrNull { it.role == "user" }?.text ?: return
@@ -740,7 +740,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
      * them, as redoWithLimit leaves the limit. Not while BOAR answers or questions wait (the bubbles hide then).
      */
     fun keepGoing(answerId: String, step: team.sopa.boar.engine.chat.KeepGoing.Step) {
-        if (job?.isActive == true || handoff || !queue.isEmpty() || _state.value.loadNote != null) return
+        if (job?.isActive == true || handoff || !queue.isEmpty() || loadHeld != null || _state.value.loadNote != null) return
         val messages = _state.value.messages
         val i = messages.indexOfFirst { it.id == answerId }
         val q = messages.take(i.coerceAtLeast(0)).lastOrNull { it.role == "user" }?.text ?: return
@@ -766,7 +766,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Asks [answerId]'s question again with a higher token limit, for this answer only (the setting stays as it is). */
     fun redoWithLimit(answerId: String, limit: Int) {
-        if (job?.isActive == true) return
+        if (job?.isActive == true || loadHeld != null) return
         val messages = _state.value.messages
         val i = messages.indexOfFirst { it.id == answerId }
         val q = messages.take(i.coerceAtLeast(0)).lastOrNull { it.role == "user" }?.text ?: return

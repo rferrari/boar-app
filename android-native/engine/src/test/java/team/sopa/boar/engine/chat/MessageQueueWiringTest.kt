@@ -95,4 +95,11 @@ class MessageQueueWiringTest {
         val load = vm.substringAfter("private fun userLoad(", "").substringBefore("\n    }\n")
         assertTrue(load.indexOf("loadHeld = null") in 0 until load.indexOf("send(held, null, fromQueue = true"))
     }
+
+    @Test fun `a step or a redo tapped during the load does nothing, so its options never reach the held question (CodeRabbit)`() {
+        for (f in listOf("fun keepGoing(", "fun askModel(", "fun redoWithLimit(")) {
+            assertTrue(f, vm.contains(f))
+            assertTrue(f, vm.substringAfter(f).substringBefore("val messages").contains("loadHeld != null"))
+        }
+    }
 }
