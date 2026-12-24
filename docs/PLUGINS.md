@@ -21,8 +21,9 @@ that starts on isn't listed. A new lab ships once it has tests and a line there;
 
 ## The rules every lab follows
 - Runs on the phone, offline. No network calls except downloading the lab's own model when the user asks (Big Boar,
-  Designer), and BOAR Remote's calls to a computer the user paired (questions, and knowledge packs copied from it), on their own network only. No uploads, no share buttons: anything that leaves the phone goes through Android's Save-as, where the
-  user picks the place.
+  Designer), and BOAR Remote's calls to a computer the user paired, on their own network only: it sends questions with
+  the chat's earlier messages (`RemoteRoute` says which), and copies knowledge packs from it. No other uploads, no share
+  buttons: anything else that leaves the phone goes through Android's Save-as, where the user picks the place.
 - Never touches the chat's model while it's answering (`AnswerRef.chatBusy`).
 - Erases what it made when the user erases their data (see [Erase](#erase)).
 - English and Portuguese strings for everything it shows.
