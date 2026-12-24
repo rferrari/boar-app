@@ -52,9 +52,9 @@ object LunarLab : LabPlugin {
     /** A question about the moon now ("what phase is the moon tonight"): answered here, from the date (adam, Nov 12). */
     override fun recognizes(query: String) = team.sopa.boar.engine.labs.PluginAnswers.isMoonQuestion(query)
 
-    override val answerTool: team.sopa.boar.plugins.AnswerTool = team.sopa.boar.plugins.AnswerTool { query, _ ->
+    override val answerTool: team.sopa.boar.plugins.AnswerTool = team.sopa.boar.plugins.AnswerTool { query, history ->
         if (!team.sopa.boar.engine.labs.PluginAnswers.isMoonQuestion(query)) null
-        else team.sopa.boar.plugins.ToolResult.Instant("lunar-phase", team.sopa.boar.engine.labs.PluginAnswers.moonAnswer(query, System.currentTimeMillis()))
+        else team.sopa.boar.plugins.ToolResult.Instant("lunar-phase", team.sopa.boar.engine.labs.PluginAnswers.moonAnswer(query, System.currentTimeMillis(), earlier = history.filter { it.role == "user" }.map { it.text }))
     }
 
     /**

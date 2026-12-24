@@ -67,10 +67,10 @@ object DevicePulseLab : LabPlugin {
     /** "How hot is my phone?": answered from the battery and memory, read now (adam, Nov 12). */
     override fun recognizes(query: String) = team.sopa.boar.engine.labs.PluginAnswers.isPhoneQuestion(query)
 
-    override val answerTool: team.sopa.boar.plugins.AnswerTool = team.sopa.boar.plugins.AnswerTool { query, _ ->
+    override val answerTool: team.sopa.boar.plugins.AnswerTool = team.sopa.boar.plugins.AnswerTool { query, history ->
         val ctx = team.sopa.boar.labs.LabPrefs.appContext
         if (ctx == null || !team.sopa.boar.engine.labs.PluginAnswers.isPhoneQuestion(query)) null
-        else team.sopa.boar.plugins.ToolResult.Instant("vitals-phone", team.sopa.boar.engine.labs.PluginAnswers.phoneAnswer(query, team.sopa.boar.labs.PhoneReads.phone(ctx)))
+        else team.sopa.boar.plugins.ToolResult.Instant("vitals-phone", team.sopa.boar.engine.labs.PluginAnswers.phoneAnswer(query, team.sopa.boar.labs.PhoneReads.phone(ctx), history.filter { it.role == "user" }.map { it.text }))
     }
 
     private const val HISTORY = 120
