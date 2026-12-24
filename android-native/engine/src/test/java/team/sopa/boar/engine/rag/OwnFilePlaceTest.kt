@@ -234,27 +234,44 @@ class OwnFilePlaceTest {
 
     // Validator, 24 Dec: "What was my LDL in my blood test?" under Detailed went to the paired computer, though the phone
     // would have answered it from the imported file.
+    private fun Retriever.reads(q: String) = readsOwnFiles(q) { retrieve(q, 4) }
+
     @Test fun `a question the user's file would answer is known before any answer`() {
-        val r = retriever(kb(0.83), SearchModelFloors.GRANITE_R2)
-        assertTrue(r.readsOwnFiles(question))
-        assertEquals(false, retriever(kb(0.60), SearchModelFloors.GRANITE_R2).readsOwnFiles(question))
+        assertTrue(retriever(kb(0.83), SearchModelFloors.GRANITE_R2).reads(question))
+        assertEquals(false, retriever(kb(0.60), SearchModelFloors.GRANITE_R2).reads(question))
     }
 
-    @Test fun `the file's name, all the files, or its words are enough`() {
+    @Test fun `a file far by meaning counts when it has the question's words`() {
+        // A keyword hit of the user's files has no similarity floor in the answer's search (X6, Oct 21).
+        val r = retriever(kb(0.50), SearchModelFloors.GRANITE_R2)
+        assertTrue(r.retrieve("What were LDL and HDL?", 4).any { it.collectionId != null })
+        assertTrue(r.reads("What were LDL and HDL?"))
+    }
+
+    @Test fun `the file's name or all the files are enough, without a search`() {
         val far = retriever(kb(0.10), SearchModelFloors.GRANITE_R2)
-        assertTrue(far.readsOwnFiles("What does the blood test say?"))
-        assertTrue(far.readsOwnFiles("Summarize my files"))
-        assertEquals(false, far.readsOwnFiles("What is a heat pump?"))
-        // Under the files' own bar, over the search's, with the question's words.
-        assertTrue(retriever(kb(0.78), SearchModelFloors.GRANITE_R2).readsOwnFiles("What were LDL and HDL?"))
-        assertEquals(false, retriever(kb(0.78), SearchModelFloors.GRANITE_R2).readsOwnFiles("What is a heat pump?"))
+        assertTrue(far.readsOwnFiles("What does the blood test say?") { error("searched") })
+        assertTrue(far.readsOwnFiles("Summarize my files") { error("searched") })
+        assertEquals(false, far.reads("What is a heat pump?"))
     }
 
-    @Test fun `without files nothing is embedded, and a library article isn't the user's`() {
+    @Test fun `without files nothing is searched, and a library article isn't the user's`() {
         val kb = KnowledgeBase(JdbcSqlite()).apply { insertChunk(Chunk("wiki-0", "doc-0", "Cholesterol", "Cholesterol result."), at(0.99)) }
-        assertEquals(false, Retriever(kb, { emptyList() }, { error("embedded") }, { emptyMap() }, SearchModelFloors.GRANITE_R2).readsOwnFiles(question))
+        assertEquals(false, retriever(kb, SearchModelFloors.GRANITE_R2).readsOwnFiles(question) { error("searched") })
+        val far = kb(0.10)
+        assertTrue(retriever(far, SearchModelFloors.GRANITE_R2).retrieve(question, 4).isNotEmpty())
+        assertEquals(false, retriever(far, SearchModelFloors.GRANITE_R2).reads(question))
     }
 
-    @Test fun `a search model without a bar for files uses the search's`() =
-        assertTrue(retriever(kb(0.83), SearchModelFloors.BGE_SMALL).readsOwnFiles(question))
+    @Test fun `a Portuguese question found by the English names of its subject counts`() {
+        // The answer's search looks again with the lexicon's English names: the file is found by those words alone.
+        val kb = kb(0.10).apply {
+            createCollection("custom-2-heart", "heart", "scan.pdf", 1, 1, 9_000, now = 2)
+            insertChunk(Chunk("custom-2-heart-doc0-c0", "custom-2-heart-doc0", "scan (part 1/1)", "Aortic valve: mild stenosis.", source = "scan.pdf", collectionId = "custom-2-heart"), at(0.30))
+        }
+        val r = Retriever(kb, { emptyList() }, { t -> if ("Aortic valve" in t) at(0.30) else questionVec }, { mapOf("válvula aórtica" to "Aortic valve") }, SearchModelFloors.GRANITE_R2)
+        val q = "Como está a minha válvula aórtica?"
+        assertEquals(r.retrieve(q, 4).any { it.collectionId != null }, r.reads(q))
+        assertTrue(r.reads(q))
+    }
 }

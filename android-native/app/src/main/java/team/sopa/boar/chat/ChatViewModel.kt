@@ -968,7 +968,9 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 if (answerer != null && team.sopa.boar.engine.desktop.RemoteRoute.asks(tool?.tool, skipTools, deep, personal, aboutConversation(q, history, conversation)) &&
                     // The user's own files answer it, under any style: the phone's. Also when that can't be told.
-                    !withContext(Dispatchers.IO) { runCatching { services.retriever.readsOwnFiles(q) }.getOrDefault(true) }) {
+                    !withContext(Dispatchers.IO) { runCatching { services.retriever.readsOwnFiles(q) {
+                        team.sopa.boar.engine.answer.FollowUp.search(q, history, { c: Chunk -> "${c.title} ${c.body}" }) { services.search(it, team.sopa.boar.engine.answer.AnswerPipeline.ANSWER_CONTEXT_CHUNKS) }.chunks
+                    } }.getOrDefault(true) }) {
                     val turns = team.sopa.boar.engine.desktop.RemoteRoute.turns(q, history.turns, prior.map { m ->
                         team.sopa.boar.engine.desktop.RemoteRoute.Earlier(m.role, if (m.receipt?.by == Receipt.BY_REMOTE) team.sopa.boar.engine.desktop.RemoteRoute.REMOTE else m.receipt?.style,
                             m.sources.map { it.docId }, m.receipt?.path, m.receipt?.tool)

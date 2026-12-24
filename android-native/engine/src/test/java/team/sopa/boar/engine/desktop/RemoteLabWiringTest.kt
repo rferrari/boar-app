@@ -43,7 +43,11 @@ class RemoteLabWiringTest {
         assertTrue(section(send, "is team.sopa.boar.engine.desktop.RemoteAsk.Outcome.Phone -> {", "else -> Unit").contains("restartText()"))
         assertTrue(send.contains("if (skipTools || personal || fromRemote != null ||"))
         // The files are looked at before the question leaves; a look that fails keeps it here.
-        val files = "!withContext(Dispatchers.IO) { runCatching { services.retriever.readsOwnFiles(q) }.getOrDefault(true) }) {"
+        val files = "!withContext(Dispatchers.IO) { runCatching { services.retriever.readsOwnFiles(q) {"
+        val look = section(send, files, "answerer.answer(turns,")
+        // The answer's own search, follow-ups and plugins' stages included.
+        assertTrue(look.contains("FollowUp.search(q, history,") && look.contains("services.search(it, team.sopa.boar.engine.answer.AnswerPipeline.ANSWER_CONTEXT_CHUNKS)"))
+        assertTrue(look.contains("} }.getOrDefault(true) }) {"))
         assertTrue(send.contains(files) && send.indexOf(files) < send.indexOf("answerer.answer(turns,"))
         assertTrue(send.contains("RemoteRoute.turns(q, history.turns, prior.map { m ->") && send.contains("m.receipt?.path, m.receipt?.tool)"))
     }
