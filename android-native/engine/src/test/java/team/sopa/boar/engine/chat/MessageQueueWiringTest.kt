@@ -12,7 +12,7 @@ class MessageQueueWiringTest {
 
     @Test fun `a question sent while answering waits, at most five`() {
         // Behind the prune note too (BOAR-68).
-        assertTrue(vm.contains("if (job?.isActive == true || (!fromQueue && (handoff || !queue.isEmpty() || prunedQuestion != null))) {\n            if (queue.add(q)) publishQueue() else showToast(\"native.chat.queueFull\")"))
+        assertTrue(vm.contains("if (job?.isActive == true || (!fromQueue && (handoff || !queue.isEmpty() || prunedQuestion != null || loadHeld != null))) {\n            if (queue.add(q)) publishQueue() else showToast(\"native.chat.queueFull\")"))
         assertTrue(vm.contains("private val queue = team.sopa.boar.engine.chat.PromptQueue()"))
     }
 
@@ -85,5 +85,14 @@ class MessageQueueWiringTest {
         assertTrue(strip.contains("R.drawable.ic_close") && strip.contains("R.drawable.ic_delete"))
         for (glyph in listOf("⏳", "⇉", "✕")) assertTrue(glyph, !strip.contains(glyph))
         assertTrue(vm.contains("fun mergeQueue() { if (queue.merge { team.sopa.boar.engine.routing.LabTools.coHazard(it) != null }) publishQueue() }"))
+    }
+
+    @Test fun `a question typed while the model loads waits behind the one the load was for (BOAR-250)`() {
+        // The waiting branch starts nothing while the load holds a question, nor does a queue start; the held one goes first.
+        assertTrue(vm.contains("if (job?.isActive != true && !handoff && _state.value.loadNote == null && prunedQuestion == null && loadHeld == null) runNext(fresh = true)"))
+        assertTrue(vm.substringAfter("private fun runNext(", "").substringBefore("val next = queue.next()").contains("if (loadHeld != null) return"))
+        // The hold ends before the held question is sent, so it isn't queued behind itself.
+        val load = vm.substringAfter("private fun userLoad(", "").substringBefore("\n    }\n")
+        assertTrue(load.indexOf("loadHeld = null") in 0 until load.indexOf("send(held, null, fromQueue = true"))
     }
 }

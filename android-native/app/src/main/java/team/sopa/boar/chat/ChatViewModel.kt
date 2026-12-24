@@ -786,11 +786,12 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         if (q.isEmpty()) return
         // While an answer runs, or between its end and the next waiting question's start, or while questions wait: the
         // question joins the end of the queue, so nothing jumps it (validator Q-2).
-        // Behind the prune note too: the held question goes first once it is answered (BOAR-68).
-        if (job?.isActive == true || (!fromQueue && (handoff || !queue.isEmpty() || prunedQuestion != null))) {
+        // Behind the prune note too: the held question goes first once it is answered (BOAR-68). And behind the question a
+        // model load is under way for ("Load anyway"), which goes first once it is loaded (BOAR-250).
+        if (job?.isActive == true || (!fromQueue && (handoff || !queue.isEmpty() || prunedQuestion != null || loadHeld != null))) {
             if (queue.add(q)) publishQueue() else showToast("native.chat.queueFull")
             // Waiting with nothing running (behind a note the user answered): start the oldest one now.
-            if (job?.isActive != true && !handoff && _state.value.loadNote == null && prunedQuestion == null) runNext(fresh = true)
+            if (job?.isActive != true && !handoff && _state.value.loadNote == null && prunedQuestion == null && loadHeld == null) runNext(fresh = true)
             return
         }
         // The user's model may not fit, or closed the app last time: the note asks first, and the question waits.
@@ -1193,6 +1194,8 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         // The prune note is asking: the queue waits for its answer (resumePruned runs it, pruneCancel drops it), or a
         // waiting question would skip the note and its answer would prune the chats it listed (CodeRabbit on PR 124).
         if (prunedQuestion != null) return
+        // A model load holds a question: userLoad sends it first, then the queue follows.
+        if (loadHeld != null) return
         val next = queue.next()
         if (next == null) { if (!fresh) team.sopa.boar.app.AnswerService.stop(getApplication()); return }
         publishQueue()
