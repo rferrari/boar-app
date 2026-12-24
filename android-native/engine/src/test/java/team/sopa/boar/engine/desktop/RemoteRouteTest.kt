@@ -29,13 +29,16 @@ class RemoteRouteTest {
 
     private val turns = listOf(ConversationTurn("user", "What is a heat pump?"), ConversationTurn("assistant", "It moves heat."))
 
-    private fun phone(style: String?, vararg docs: String?) = RemoteRoute.Earlier(style, docs.toList())
-    private fun roles(vararg earlier: RemoteRoute.Earlier) = RemoteRoute.turns("And in winter?", turns, earlier.toList()).map { it.role }
+    private val asked = RemoteRoute.Earlier("user")
+    private fun phone(style: String?, vararg docs: String?) = RemoteRoute.Earlier("assistant", style, docs.toList())
+    /** The chat's messages: each answer after its question. */
+    private fun roles(vararg answers: RemoteRoute.Earlier) = sent(answers.flatMap { listOf(asked, it) })
+    private fun sent(earlier: List<RemoteRoute.Earlier>) = RemoteRoute.turns("And in winter?", turns, earlier).map { it.role }
     private val alone = listOf("user")
 
     @Test fun `earlier turns go along`() {
         assertEquals(listOf("user", "assistant", "user"), roles(phone("succinct", "pack:wiki-essential-en-5500c-r2:a12", "seed-heat-pump")))
-        assertEquals(listOf("user", "assistant", "user"), roles(RemoteRoute.Earlier(RemoteRoute.REMOTE, listOf(null))))
+        assertEquals(listOf("user", "assistant", "user"), roles(phone(RemoteRoute.REMOTE, null)))
         assertEquals("And in winter?", RemoteRoute.turns("And in winter?", emptyList(), emptyList()).single().text)
     }
 
@@ -51,4 +54,21 @@ class RemoteRouteTest {
     }
 
     @Test fun `and one with an answer whose style isn't known`() = assertEquals(alone, roles(phone("succinct"), phone(null)))
+
+    // Validator, 24 Dec: a Personal Files question stopped before its first word left no answer to tell its style by, and
+    // went out with the next question.
+    @Test fun `a question that got no answer keeps the chat here`() {
+        assertEquals(alone, sent(listOf(asked)))
+        assertEquals(alone, sent(listOf(asked, asked, phone("succinct"))))
+        assertEquals(alone, sent(listOf(asked, phone("succinct"), asked)))
+        assertEquals(listOf("user", "assistant", "user"), sent(listOf(asked, phone("succinct"), asked, phone("detailed"))))
+    }
+
+    // Validator, 24 Dec: only the question was kept here; the next one took it and its answer along.
+    @Test fun `Deep Research, a recap and a plugin's answer don't go as history`() {
+        assertEquals(alone, roles(phone("detailed").copy(path = "deep")))
+        assertEquals(alone, roles(phone("succinct").copy(path = "chat")))
+        assertEquals(alone, roles(phone("succinct").copy(tool = "calculator-battery"), phone("succinct")))
+        assertEquals(listOf("user", "assistant", "user"), roles(phone("succinct").copy(path = "adaptive"), phone("detailed").copy(path = "staged")))
+    }
 }

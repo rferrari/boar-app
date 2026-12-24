@@ -158,6 +158,21 @@ class Retriever(
         return emptyList()
     }
 
+    /**
+     * Whether an answer on the phone could use the user's imported files for [query], under any style: it names one, asks
+     * about them all, or one is close enough to be searched for it. Such a question isn't sent to a paired computer. No
+     * files: false, with nothing embedded. The same bars as [withOwnFilePlace]; a search model without its own bar for
+     * files uses the search's.
+     */
+    fun readsOwnFiles(query: String): Boolean {
+        val files = kb.ownFiles()
+        if (files.isEmpty()) return false
+        if (OwnFiles.aboutTheFiles(query) || OwnFiles.named(query, files) != null) return true
+        val vec = embed(query)
+        return kb.lexicalSearch(query, vec, 1, true, floors.minSemanticSimilarity).isNotEmpty() ||
+            kb.semanticSearch(vec, 1, floors.ownFilePlace ?: floors.minSemanticSimilarity, true).isNotEmpty()
+    }
+
     /** The user's switched-on files, for the prompt's list of them (OwnFiles.note). */
     fun ownFiles(): List<OwnFiles.File> = kb.ownFiles()
 

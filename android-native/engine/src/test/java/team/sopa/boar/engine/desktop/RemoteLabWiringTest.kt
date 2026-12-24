@@ -42,6 +42,10 @@ class RemoteLabWiringTest {
         assertEquals(order.map { send.indexOf(it) }, order.map { send.indexOf(it) }.filter { it >= 0 }.sorted())
         assertTrue(section(send, "is team.sopa.boar.engine.desktop.RemoteAsk.Outcome.Phone -> {", "else -> Unit").contains("restartText()"))
         assertTrue(send.contains("if (skipTools || personal || fromRemote != null ||"))
+        // The files are looked at before the question leaves; a look that fails keeps it here.
+        val files = "!withContext(Dispatchers.IO) { runCatching { services.retriever.readsOwnFiles(q) }.getOrDefault(true) }) {"
+        assertTrue(send.contains(files) && send.indexOf(files) < send.indexOf("answerer.answer(turns,"))
+        assertTrue(send.contains("RemoteRoute.turns(q, history.turns, prior.map { m ->") && send.contains("m.receipt?.path, m.receipt?.tool)"))
     }
 
     @Test fun `the header looks for the computer only while the chat is on screen and one is paired`() {

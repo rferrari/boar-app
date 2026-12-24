@@ -966,9 +966,12 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             val answerer = team.sopa.boar.plugins.RemoteAnswers.current()
             var remote: team.sopa.boar.engine.desktop.RemoteAsk.Outcome? = null
             try {
-                if (answerer != null && team.sopa.boar.engine.desktop.RemoteRoute.asks(tool?.tool, skipTools, deep, personal, aboutConversation(q, history, conversation))) {
-                    val turns = team.sopa.boar.engine.desktop.RemoteRoute.turns(q, history.turns, prior.filter { it.role == "assistant" }.map { m ->
-                        team.sopa.boar.engine.desktop.RemoteRoute.Earlier(if (m.receipt?.by == Receipt.BY_REMOTE) team.sopa.boar.engine.desktop.RemoteRoute.REMOTE else m.receipt?.style, m.sources.map { it.docId })
+                if (answerer != null && team.sopa.boar.engine.desktop.RemoteRoute.asks(tool?.tool, skipTools, deep, personal, aboutConversation(q, history, conversation)) &&
+                    // The user's own files answer it, under any style: the phone's. Also when that can't be told.
+                    !withContext(Dispatchers.IO) { runCatching { services.retriever.readsOwnFiles(q) }.getOrDefault(true) }) {
+                    val turns = team.sopa.boar.engine.desktop.RemoteRoute.turns(q, history.turns, prior.map { m ->
+                        team.sopa.boar.engine.desktop.RemoteRoute.Earlier(m.role, if (m.receipt?.by == Receipt.BY_REMOTE) team.sopa.boar.engine.desktop.RemoteRoute.REMOTE else m.receipt?.style,
+                            m.sources.map { it.docId }, m.receipt?.path, m.receipt?.tool)
                     })
                     remote = withContext(Dispatchers.IO) {
                         answerer.answer(turns, { stopRequested }, { model -> _state.update { it.copy(answeringModel = team.sopa.boar.engine.chat.HeaderModel.remote(model), activity = Activity.Thinking) } }, ::onPiece)

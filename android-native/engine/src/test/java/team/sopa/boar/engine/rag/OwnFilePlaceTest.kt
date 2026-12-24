@@ -23,7 +23,7 @@ class OwnFilePlaceTest {
             insertChunk(Chunk("wiki-$i", "doc-$i", t, "$t is discussed in medicine and biochemistry."), at(0.95 - i * 0.01))
         }
         createCollection("custom-1-labs", "labs", "blood-test.pdf", 1, 1, 9_000, now = 1)
-        insertChunk(Chunk("custom-1-labs-doc0-c0", "custom-1-labs-doc0", "blood-test (part 1/1)", "LDL 162 mg/dL, HDL 48 mg/dL.", collectionId = "custom-1-labs"), at(ownCos))
+        insertChunk(Chunk("custom-1-labs-doc0-c0", "custom-1-labs-doc0", "blood-test (part 1/1)", "LDL 162 mg/dL, HDL 48 mg/dL.", source = "blood-test.pdf", collectionId = "custom-1-labs"), at(ownCos))
     }
 
     private fun retriever(kb: KnowledgeBase, floors: SearchModelFloors) = Retriever(kb, { emptyList() }, { questionVec }, { emptyMap() }, floors)
@@ -231,4 +231,30 @@ class OwnFilePlaceTest {
         assertTrue(found.map { it.chunkId }.toString(), found.any { it.chunkId == "boar-en-guide-imports" })
         assertTrue(found.map { it.chunkId }.toString(), found.any { it.chunkId == "custom-1-labs-doc0-c0" })
     }
+
+    // Validator, 24 Dec: "What was my LDL in my blood test?" under Detailed went to the paired computer, though the phone
+    // would have answered it from the imported file.
+    @Test fun `a question the user's file would answer is known before any answer`() {
+        val r = retriever(kb(0.83), SearchModelFloors.GRANITE_R2)
+        assertTrue(r.readsOwnFiles(question))
+        assertEquals(false, retriever(kb(0.60), SearchModelFloors.GRANITE_R2).readsOwnFiles(question))
+    }
+
+    @Test fun `the file's name, all the files, or its words are enough`() {
+        val far = retriever(kb(0.10), SearchModelFloors.GRANITE_R2)
+        assertTrue(far.readsOwnFiles("What does the blood test say?"))
+        assertTrue(far.readsOwnFiles("Summarize my files"))
+        assertEquals(false, far.readsOwnFiles("What is a heat pump?"))
+        // Under the files' own bar, over the search's, with the question's words.
+        assertTrue(retriever(kb(0.78), SearchModelFloors.GRANITE_R2).readsOwnFiles("What were LDL and HDL?"))
+        assertEquals(false, retriever(kb(0.78), SearchModelFloors.GRANITE_R2).readsOwnFiles("What is a heat pump?"))
+    }
+
+    @Test fun `without files nothing is embedded, and a library article isn't the user's`() {
+        val kb = KnowledgeBase(JdbcSqlite()).apply { insertChunk(Chunk("wiki-0", "doc-0", "Cholesterol", "Cholesterol result."), at(0.99)) }
+        assertEquals(false, Retriever(kb, { emptyList() }, { error("embedded") }, { emptyMap() }, SearchModelFloors.GRANITE_R2).readsOwnFiles(question))
+    }
+
+    @Test fun `a search model without a bar for files uses the search's`() =
+        assertTrue(retriever(kb(0.83), SearchModelFloors.BGE_SMALL).readsOwnFiles(question))
 }
