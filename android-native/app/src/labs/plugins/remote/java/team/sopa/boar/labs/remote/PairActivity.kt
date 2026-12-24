@@ -67,7 +67,7 @@ class PairActivity : ComponentActivity() {
                 // With a PIN, pairing waits for it, as the chat does.
                 var unlocked by remember { mutableStateOf(!services.pinLock.isSet) }
                 if (!unlocked) team.sopa.boar.ui.security.LockScreen(services.pinLock) { unlocked = true }
-                else PairScreen(parsed, DesktopStore(this), ::openBoar, ::finish)
+                else PairScreen(parsed, DesktopStore(this), ::openBoar, ::finish) { isFinishing }
             }
         }
     }
@@ -93,7 +93,7 @@ private sealed interface Step {
 }
 
 @Composable
-private fun PairScreen(parsed: PairLink.Parsed, store: DesktopStore, onOpenBoar: () -> Unit, onClose: () -> Unit) {
+private fun PairScreen(parsed: PairLink.Parsed, store: DesktopStore, onOpenBoar: () -> Unit, onClose: () -> Unit, cancelled: () -> Boolean) {
     val c = Boar.colors
     val type = Boar.type
     val scope = rememberCoroutineScope()
@@ -133,7 +133,7 @@ private fun PairScreen(parsed: PairLink.Parsed, store: DesktopStore, onOpenBoar:
                         Text(t("native.labs.remote.pair.asName", "name" to deviceName), style = type.subtext, color = c.textMuted)
                         team.sopa.boar.ui.setup.PrimaryButton(t(if (s == Step.Pairing) "native.labs.remote.pair.pairing" else "native.labs.remote.pair.pair"), enabled = s == Step.Confirm) {
                             step = Step.Pairing
-                            scope.launch { step = withContext(Dispatchers.IO) { pair(link, deviceName, store) } }
+                            scope.launch { withContext(Dispatchers.IO) { pair(link, deviceName, store, cancelled) }?.let { step = it } }
                         }
                         team.sopa.boar.ui.setup.SecondaryButton(t("native.labs.remote.pair.cancel"), onClick = onClose)
                     }
@@ -175,13 +175,16 @@ private fun deviceName(): String = runCatching {
 
 /**
  * Trades the code at the link's addresses, in order: the first that answers decides. A refusal (wrong or used code,
- * rate limited) or a key that isn't the link's ends it; an address that doesn't answer moves on to the next.
+ * rate limited) or a key that isn't the link's ends it; an address that doesn't answer moves on to the next. Null when
+ * [cancelled]: nothing is saved then, also when the computer had already said yes.
  */
-private fun pair(link: PairLink, deviceName: String, store: DesktopStore): Step {
+private fun pair(link: PairLink, deviceName: String, store: DesktopStore, cancelled: () -> Boolean): Step? {
     val client = DesktopClient(link.pin)
     for (url in link.urls) {
+        if (cancelled()) return null
         try {
             val p = client.pair(url, link.code, deviceName)
+            if (cancelled()) return null
             val label = labelOf(link.urls)
             store.save(DesktopStore.Desktop(link.pin, label, link.urls, p.token, p.tokenId, System.currentTimeMillis(), p.expiresAt))
             LabPrefs.setEnabled(RemoteLab.id, true)

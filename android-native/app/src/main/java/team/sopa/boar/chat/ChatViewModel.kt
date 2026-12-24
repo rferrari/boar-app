@@ -979,7 +979,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                             m.sources.map { it.docId }, m.receipt?.path, m.receipt?.tool, mayLeave = m.receipt?.by == Receipt.BY_REMOTE || m.receipt?.mayLeave == true)
                     })
                     remote = withContext(Dispatchers.IO) {
-                        answerer.answer(turns, { stopRequested }, { model -> _state.update { it.copy(answeringModel = team.sopa.boar.engine.chat.HeaderModel.remote(model), activity = Activity.Thinking) } }, ::onPiece)
+                        team.sopa.boar.plugins.RemoteAnswers.answer(answerer, turns, { stopRequested }, { model -> _state.update { it.copy(answeringModel = team.sopa.boar.engine.chat.HeaderModel.remote(model), activity = Activity.Thinking) } }, ::onPiece)
                     }
                     when (val r = remote) {
                         // The computer numbered them already: kept as they came.

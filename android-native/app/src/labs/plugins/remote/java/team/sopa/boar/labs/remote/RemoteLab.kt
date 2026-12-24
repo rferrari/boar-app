@@ -45,6 +45,7 @@ import team.sopa.boar.ui.theme.Boar
 import java.io.IOException
 import java.text.DateFormat
 import java.util.Date
+import kotlin.concurrent.thread
 
 /**
  * BOAR Remote: while DeepDen (BOAR's desktop app, boar-remote docs/PROTOCOL.md) is reachable on a computer the user
@@ -94,7 +95,8 @@ object RemoteLab : LabPlugin, RemoteAnswerer {
         return null
     }
 
-    override fun cancel() { asking?.cancel() }
+    /** Closing the connection waits on the network, so on its own thread; which question to stop is read before. */
+    override fun cancel() { val a = asking ?: return; thread(isDaemon = true, name = "remote-stop") { runCatching { a.cancel() } } }
 
     override fun eraseUserData(context: Context, scope: UserData.Scope) {
         if (scope == UserData.Scope.EVERYTHING) store(context)?.forgetAll()
@@ -124,7 +126,8 @@ object RemoteLab : LabPlugin, RemoteAnswerer {
             Text(t("native.labs.remote.summary"), style = Boar.type.bodyLg, color = c.textPrimary)
             for (d in computers) Computer(d, version) { store(ctx)?.forget(d.pin); version++ }
             if (scanning) {
-                QrScanner(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp))) { text ->
+                QrScanner(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp)),
+                    onFailed = { scanning = false; note = "native.labs.remote.cameraDenied" }) { text ->
                     scanning = false
                     // The same confirm screen as a link from any camera app; it explains a link it can't use.
                     if (!text.startsWith("boar://pair", ignoreCase = true)) note = "native.labs.remote.notACode"

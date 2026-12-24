@@ -22,7 +22,7 @@ interface RemoteAnswerer {
     /** Blocking (network). The model of the paired computer that is there now, or null: none is, or it can't answer. */
     fun reachable(stopped: () -> Boolean): String?
 
-    /** Ends the answer in progress. Not on the main thread: it closes a connection. */
+    /** Ends the answer in progress when it is called, never a later one. Returns at once: the main thread calls it. */
     fun cancel()
 }
 
@@ -47,5 +47,15 @@ object RemoteAnswers {
         }
     }
 
-    fun cancel() { val a = current() ?: return; kotlin.concurrent.thread(isDaemon = true, name = "remote-stop") { runCatching { a.cancel() } } }
+    /** The answerer that has the chat's question now, whatever happens to its plugin or its computer meanwhile. */
+    @Volatile private var asked: RemoteAnswerer? = null
+
+    /** [RemoteAnswerer.answer], remembered so [cancel] reaches it. */
+    fun answer(a: RemoteAnswerer, turns: List<DesktopClient.Turn>, stopped: () -> Boolean, onReached: (String) -> Unit, onPiece: (String) -> Unit): RemoteAsk.Outcome {
+        asked = a
+        try { return a.answer(turns, stopped, onReached, onPiece) } finally { asked = null }
+    }
+
+    /** Stop: ends the answer in progress, if a computer has it. */
+    fun cancel() { asked?.let { runCatching { it.cancel() } } }
 }

@@ -44,11 +44,11 @@ class RemoteLabWiringTest {
         assertTrue(send.contains("if (skipTools || personal || fromRemote != null ||"))
         // The files are looked at before the question leaves; a look that fails keeps it here.
         val files = "!withContext(Dispatchers.IO) { runCatching { services.retriever.readsOwnFiles(q) {"
-        val look = section(send, files, "answerer.answer(turns,")
+        val look = section(send, files, "RemoteAnswers.answer(answerer, turns,")
         // The answer's own search, follow-ups and plugins' stages included.
         assertTrue(look.contains("FollowUp.search(q, history,") && look.contains("services.search(it, team.sopa.boar.engine.answer.AnswerPipeline.ANSWER_CONTEXT_CHUNKS)"))
         assertTrue(look.contains("} }.getOrDefault(true) }) {"))
-        assertTrue(send.contains(files) && send.indexOf(files) < send.indexOf("answerer.answer(turns,"))
+        assertTrue(send.contains(files) && send.indexOf(files) < send.indexOf("RemoteAnswers.answer(answerer, turns,"))
         // Only a question that passed the look is marked free to go, and the mark is kept with the phone's answer.
         assertTrue(look.contains("} }.getOrDefault(true) }) {\n                    mayLeave = true\n"))
         assertEquals(1, Regex("mayLeave = true").findAll(send).count())
@@ -72,6 +72,35 @@ class RemoteLabWiringTest {
     @Test fun `Stop reaches the computer`() {
         val stop = section(app("src/main/java/team/sopa/boar/chat/ChatViewModel.kt"), "    fun stop() {", "\n    }")
         assertTrue(stop.contains("RemoteAnswers.cancel()"))
+        // The answerer that has the question, also when its plugin was turned off or its computer forgotten meanwhile.
+        val send = section(app("src/main/java/team/sopa/boar/chat/ChatViewModel.kt"), "private fun send(query: String", "job?.invokeOnCompletion")
+        assertTrue(send.contains("RemoteAnswers.answer(answerer, turns,") && !send.contains("answerer.answer("))
+        val slot = app("src/main/java/team/sopa/boar/plugins/RemoteAnswers.kt")
+        assertTrue(slot.contains("fun cancel() { asked?.let { runCatching { it.cancel() } } }"))
+        // The question to stop is read at the tap, not on the thread that closes it: by then the next one may be asked.
+        val lab = app("src/labs/plugins/remote/java/team/sopa/boar/labs/remote/RemoteLab.kt")
+        assertTrue(lab.contains("override fun cancel() { val a = asking ?: return; thread("))
+    }
+
+    @Test fun `a pairing cancelled while it waits saves nothing`() {
+        val f = app("src/labs/plugins/remote/java/team/sopa/boar/labs/remote/PairActivity.kt")
+        val pair = section(f, "private fun pair(", "return Step.Paired(label)")
+        val order = listOf("for (url in link.urls) {", "if (cancelled()) return null", "client.pair(url,", "if (cancelled()) return null", "store.save(", "LabPrefs.setEnabled(")
+        var at = 0
+        for (o in order) { at = pair.indexOf(o, at); assertTrue(o, at >= 0); at += o.length }
+        assertTrue(f.contains("::openBoar, ::finish) { isFinishing }"))
+    }
+
+    @Test fun `two pack copies never count the same free space`() {
+        val copy = section(app("src/labs/plugins/remote/java/team/sopa/boar/labs/remote/PackCopies.kt"), "synchronized(reserved) {", "            }\n")
+        assertTrue(copy.contains("reserved.filterKeys") && copy.contains("StorageBudget.check(") && copy.contains("reserved[pack.file] = pack.sizeBytes"))
+    }
+
+    @Test fun `a camera that can't open shows the other way to scan`() {
+        val s = app("src/labs/plugins/remote/java/team/sopa/boar/labs/remote/QrScanner.kt")
+        assertTrue(section(s, "ProcessCameraProvider.awaitInstance", "DisposableEffect(Unit) {").contains("catch (e: CancellationException) {"))
+        assertTrue(s.contains("failed()"))
+        assertTrue(app("src/labs/plugins/remote/java/team/sopa/boar/labs/remote/RemoteLab.kt").contains("onFailed = { scanning = false; note = \"native.labs.remote.cameraDenied\" }"))
     }
 
     @Test fun `every reason the phone answered has its line, in EN and PT`() {

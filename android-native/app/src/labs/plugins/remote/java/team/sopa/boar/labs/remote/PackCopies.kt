@@ -76,11 +76,14 @@ internal object PackCopies {
             onCancelled = { part.delete(); set(pack.file, null) },
         ) {
             val store = AssetStore(context.applicationContext.filesDir, services.catalog)
-            val others = reserved.filterKeys { it != pack.file }.values.sum()
-            val check = StorageBudget.check(StorageBudget.Input(store.usedBytes(setOf(part)), others, pack.sizeBytes, part.length(),
-                context.applicationContext.filesDir.usableSpace.takeIf { it > 0 }?.let { maxOf(it - others, 0) }, StorageBudget.limit(services.catalog.storageBudgetBytes)))
-            if (check is StorageBudget.Check.Refused) throw AssetStore.DownloadException.Storage(check.message, check)
-            reserved[pack.file] = pack.sizeBytes
+            // One at a time: two copies starting together would both see the space free.
+            synchronized(reserved) {
+                val others = reserved.filterKeys { it != pack.file }.values.sum()
+                val check = StorageBudget.check(StorageBudget.Input(store.usedBytes(setOf(part)), others, pack.sizeBytes, part.length(),
+                    context.applicationContext.filesDir.usableSpace.takeIf { it > 0 }?.let { maxOf(it - others, 0) }, StorageBudget.limit(services.catalog.storageBudgetBytes)))
+                if (check is StorageBudget.Check.Refused) throw AssetStore.DownloadException.Storage(check.message, check)
+                reserved[pack.file] = pack.sizeBytes
+            }
             try {
                 val ctx = coroutineContext
                 var shown = 0L

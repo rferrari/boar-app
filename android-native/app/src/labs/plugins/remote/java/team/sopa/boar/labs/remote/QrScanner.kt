@@ -23,34 +23,44 @@ import com.google.zxing.PlanarYUVLuminanceSource
 import com.google.zxing.ReaderException
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeReader
+import kotlinx.coroutines.CancellationException
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
 /**
  * The back camera, reading QR codes on the phone (CameraX for the frames, ZXing for the code: no Google Play services,
- * nothing sent anywhere). [onCode] gets the first code's text once, on the main thread.
+ * nothing sent anywhere). [onCode] gets the first code's text once, on the main thread; [onFailed]: the camera can't open.
  */
 @Composable
-internal fun QrScanner(modifier: Modifier, onCode: (String) -> Unit) {
+internal fun QrScanner(modifier: Modifier, onFailed: () -> Unit, onCode: (String) -> Unit) {
     val ctx = LocalContext.current
     val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     val report by rememberUpdatedState(onCode)
+    val failed by rememberUpdatedState(onFailed)
     val view = remember { PreviewView(ctx) }
     val worker = remember { Executors.newSingleThreadExecutor() }
     val found = remember { AtomicBoolean(false) }
     val provider = remember { AtomicReference<ProcessCameraProvider?>() }
     LaunchedEffect(Unit) {
-        val p = ProcessCameraProvider.awaitInstance(ctx).also(provider::set)
-        val preview = Preview.Builder().build().also { it.setSurfaceProvider(view.surfaceProvider) }
-        val analysis = ImageAnalysis.Builder().setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
-        val reader = QRCodeReader()
-        analysis.setAnalyzer(worker) { image ->
-            val text = image.use { decode(reader, it) }
-            if (text != null && found.compareAndSet(false, true)) ContextCompat.getMainExecutor(ctx).execute { report(text) }
+        try {
+            val p = ProcessCameraProvider.awaitInstance(ctx).also(provider::set)
+            val preview = Preview.Builder().build().also { it.setSurfaceProvider(view.surfaceProvider) }
+            val analysis = ImageAnalysis.Builder().setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
+            val reader = QRCodeReader()
+            analysis.setAnalyzer(worker) { image ->
+                val text = image.use { decode(reader, it) }
+                if (text != null && found.compareAndSet(false, true)) ContextCompat.getMainExecutor(ctx).execute { report(text) }
+            }
+            p.unbindAll()
+            p.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // No back camera, or another app holds it.
+            android.util.Log.w("BOAR", "qr camera: ${e.javaClass.simpleName}: ${e.message?.take(200)}")
+            failed()
         }
-        p.unbindAll()
-        p.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
     }
     DisposableEffect(Unit) {
         onDispose {
