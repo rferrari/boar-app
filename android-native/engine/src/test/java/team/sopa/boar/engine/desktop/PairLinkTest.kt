@@ -61,6 +61,12 @@ class PairLinkTest {
         assertEquals("https://[::1]:41425", PairLink.normalizeUrl("https://[::1]:41425"))
     }
 
+    @Test fun `no port means 443, a port out of range is dropped`() {
+        assertEquals("https://127.0.0.1:443", PairLink.normalizeUrl("https://127.0.0.1"))
+        assertEquals("https://127.0.0.1:65535", PairLink.normalizeUrl("https://127.0.0.1:65535"))
+        for (p in listOf("0", "65536", "99999")) assertNull(p, PairLink.normalizeUrl("https://127.0.0.1:$p"))
+    }
+
     @Test fun `the private ranges the desktop accepts, and nothing else`() {
         listOf("127.0.0.1", "10.1.2.3", "172.16.0.1", "172.31.255.255", "192.168.0.10", "169.254.1.1", "[::1]").forEach { assertTrue(it, LocalNetwork.isLocal(it)) }
         listOf("172.15.0.1", "172.32.0.1", "8.8.8.8", "192.169.0.1", "localhost", "example.com", "256.1.1.1", "1.2.3", "fe80::1", "").forEach { assertFalse(it, LocalNetwork.isLocal(it)) }

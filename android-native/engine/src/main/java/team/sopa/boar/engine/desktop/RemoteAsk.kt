@@ -54,7 +54,7 @@ class RemoteAsk(private val stopped: () -> Boolean = { false }) {
             // Part of an answer is on screen: the phone starts over, not a second computer after it.
             if (streamed) break
         }
-        return Outcome.Phone(why)
+        return if (over()) Outcome.Stopped(null) else Outcome.Phone(why)
     }
 
     companion object {

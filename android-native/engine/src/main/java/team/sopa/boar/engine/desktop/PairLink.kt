@@ -50,7 +50,7 @@ data class PairLink(val pin: String, val code: String, val urls: List<String>) {
             if (!(u.rawPath.isNullOrEmpty() || u.rawPath == "/")) return null
             val host = u.host ?: return null
             if (!LocalNetwork.isLocal(host)) return null
-            val port = u.port.takeIf { it in 1..65535 } ?: 443
+            val port = if (u.port == -1) 443 else u.port.takeIf { it in 1..65535 } ?: return null
             return "https://$host:$port"
         }
 

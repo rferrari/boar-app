@@ -275,6 +275,10 @@ class DesktopClientTest {
         assertEquals(RemoteAsk.Outcome.Stopped("Qwen3 14B"), r)
     }
 
+    @Test fun `Stop with no computer left to ask is a stop, not a question for the phone`() {
+        assertEquals(RemoteAsk.Outcome.Stopped(null), RemoteAsk().apply { cancel() }.ask(emptyList(), listOf(DesktopClient.Turn("user", "hi")), {}) {})
+    }
+
     @Test fun `Stop before the computer is reached sends no question`() {
         val ask = RemoteAsk().apply { cancel() }
         assertEquals(RemoteAsk.Outcome.Stopped(null), ask.ask(listOf(computer(url)), listOf(DesktopClient.Turn("user", "hi")), {}) {})
