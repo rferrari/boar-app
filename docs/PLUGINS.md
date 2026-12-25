@@ -38,7 +38,7 @@ The order in `ChatViewModel.send` (`android-native/app/src/main/java/team/sopa/b
    - `ToolResult.Instant`: shown as the answer. No model loads, and the rest is skipped.
    - `ToolResult.Context`: the model reads it after the system prompt (on the default and adaptive paths).
 2. **The path.** Small talk ("hi", "thanks") takes the plain pipeline, even with Deep Research or adaptive routing on.
-   Then Deep Research if it is on; then a recap of the chat; then adaptive routing if it is on (and the active model
+   Then Deep Research if it is on (never for a bare sum, "20% of 300", which has nothing to look up); then a recap of the chat; then adaptive routing if it is on (and the active model
    runs on BOAR's own engine); else the default path (the plain pipeline: search, then the model).
 3. **The check slot.** After the model, on the default and adaptive paths only, the enabled labs' `answerCheck`s
    (Guard) may repair the answer. Never after an instant answer, Deep Research, a recap, "Ask BOAR instead", or a

@@ -57,11 +57,11 @@ object CompassLab : LabPlugin {
     /** "Which way is north?": answered from the compass sensor, with "hold the phone flat" when it's tilted (adam, Nov 12). */
     override fun recognizes(query: String) = team.sopa.boar.engine.labs.PluginAnswers.isDirectionQuestion(query)
 
-    override val answerTool: team.sopa.boar.plugins.AnswerTool = team.sopa.boar.plugins.AnswerTool { query, _ ->
+    override val answerTool: team.sopa.boar.plugins.AnswerTool = team.sopa.boar.plugins.AnswerTool { query, history ->
         if (!team.sopa.boar.engine.labs.PluginAnswers.isDirectionQuestion(query)) null
         else {
             val (heading, tilt) = team.sopa.boar.labs.LabPrefs.appContext?.let { team.sopa.boar.labs.PhoneReads.heading(it) } ?: (null to null)
-            team.sopa.boar.plugins.ToolResult.Instant("compass-heading", team.sopa.boar.engine.labs.PluginAnswers.directionAnswer(query, heading, tilt))
+            team.sopa.boar.plugins.ToolResult.Instant("compass-heading", team.sopa.boar.engine.labs.PluginAnswers.directionAnswer(query, heading, tilt, history.filter { it.role == "user" }.map { it.text }))
         }
     }
 

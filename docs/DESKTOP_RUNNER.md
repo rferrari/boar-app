@@ -184,7 +184,7 @@ server tokenized it to the same length.
   cores). The same answers in kind, other speeds: don't quote desktop timings as phone timings.
 - The engine settings are the Auto ones of an 8 GB phone (context 4096, batch 512, F16 KV, repacked weights) whatever
   this computer has. On the GPU path the server's own build (a newer llama.cpp) generates.
-- Temperature 0.7 with a random seed, as on the phone: the wording differs on every run, there too.
+- Temperature 0.3 with a random seed, as on the phone: the wording differs on every run, there too.
 - The knowledge base is built here from the checkout, not copied from a phone: it matches a phone set up with the
   Encyclopedia tier.
 - No Boar Labs: no plugin tools or checks, and no plugins note in the prompt of a question about BOAR itself (a build

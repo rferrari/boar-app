@@ -699,7 +699,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     fun askModel(answerId: String) {
         // Not queued: the "skip the plugins" flag belongs to this question only, so not while others wait either (it would
         // be taken by the next one in line; CodeRabbit).
-        if (job?.isActive == true || handoff || !queue.isEmpty() || _state.value.loadNote != null) return
+        if (job?.isActive == true || handoff || !queue.isEmpty() || loadHeld != null || _state.value.loadNote != null) return
         val messages = _state.value.messages
         val i = messages.indexOfFirst { it.id == answerId }
         val q = messages.take(i.coerceAtLeast(0)).lastOrNull { it.role == "user" }?.text ?: return
@@ -740,7 +740,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
      * them, as redoWithLimit leaves the limit. Not while BOAR answers or questions wait (the bubbles hide then).
      */
     fun keepGoing(answerId: String, step: team.sopa.boar.engine.chat.KeepGoing.Step) {
-        if (job?.isActive == true || handoff || !queue.isEmpty() || _state.value.loadNote != null) return
+        if (job?.isActive == true || handoff || !queue.isEmpty() || loadHeld != null || _state.value.loadNote != null) return
         val messages = _state.value.messages
         val i = messages.indexOfFirst { it.id == answerId }
         val q = messages.take(i.coerceAtLeast(0)).lastOrNull { it.role == "user" }?.text ?: return
@@ -766,7 +766,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Asks [answerId]'s question again with a higher token limit, for this answer only (the setting stays as it is). */
     fun redoWithLimit(answerId: String, limit: Int) {
-        if (job?.isActive == true) return
+        if (job?.isActive == true || loadHeld != null) return
         val messages = _state.value.messages
         val i = messages.indexOfFirst { it.id == answerId }
         val q = messages.take(i.coerceAtLeast(0)).lastOrNull { it.role == "user" }?.text ?: return
@@ -786,11 +786,12 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         if (q.isEmpty()) return
         // While an answer runs, or between its end and the next waiting question's start, or while questions wait: the
         // question joins the end of the queue, so nothing jumps it (validator Q-2).
-        // Behind the prune note too: the held question goes first once it is answered (BOAR-68).
-        if (job?.isActive == true || (!fromQueue && (handoff || !queue.isEmpty() || prunedQuestion != null))) {
+        // Behind the prune note too: the held question goes first once it is answered (BOAR-68). And behind the question a
+        // model load is under way for ("Load anyway"), which goes first once it is loaded (BOAR-250).
+        if (job?.isActive == true || (!fromQueue && (handoff || !queue.isEmpty() || prunedQuestion != null || loadHeld != null))) {
             if (queue.add(q)) publishQueue() else showToast("native.chat.queueFull")
             // Waiting with nothing running (behind a note the user answered): start the oldest one now.
-            if (job?.isActive != true && !handoff && _state.value.loadNote == null && prunedQuestion == null) runNext(fresh = true)
+            if (job?.isActive != true && !handoff && _state.value.loadNote == null && prunedQuestion == null && loadHeld == null) runNext(fresh = true)
             return
         }
         // The user's model may not fit, or closed the app last time: the note asks first, and the question waits.
@@ -894,8 +895,8 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             var firstAt = 0L
             var tokens = 0
             // The mode this question runs in, kept for the Vault even if Deep Research is switched while it answers. It
-            // steps aside in Personal Files.
-            val deep = (deepNow ?: _state.value.deepResearch) && !personal
+            // steps aside in Personal Files, and for a sum: there is nothing to look up (BareSum).
+            val deep = (deepNow ?: _state.value.deepResearch) && !personal && !team.sopa.boar.engine.routing.BareSum.matches(q)
             // Settings › Chats › Creativity: this answer's temperature (AnswerTemperature), read before each answer.
             team.sopa.boar.engine.answer.AnswerTemperature.use(settings.answerCreativity)
             // The limit the answer could hit, set once the model is loaded; the adaptive router picks its own.
@@ -1193,6 +1194,8 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         // The prune note is asking: the queue waits for its answer (resumePruned runs it, pruneCancel drops it), or a
         // waiting question would skip the note and its answer would prune the chats it listed (CodeRabbit on PR 124).
         if (prunedQuestion != null) return
+        // A model load holds a question: userLoad sends it first, then the queue follows.
+        if (loadHeld != null) return
         val next = queue.next()
         if (next == null) { if (!fresh) team.sopa.boar.app.AnswerService.stop(getApplication()); return }
         publishQueue()

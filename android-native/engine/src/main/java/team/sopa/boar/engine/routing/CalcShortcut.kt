@@ -17,7 +17,10 @@ object CalcShortcut {
     fun answer(query: String, userTurns: List<String> = emptyList()): Hit? {
         if ((listOf(query) + userTurns).any(NumGuard::healthLexicon)) return null
         val pt = QueryContext.isPortugueseQuestion(query)
-        Calculators.calculate(query, pt)?.let { return Hit(if (it.kind == "temperature") "temperature-conversion" else "calculator-${it.kind}", it.text) }
+        // The text's language only. The gate below keeps the narrow check, and an unclear question keeps English number
+        // reading whatever the app's language: "1,500" must not become 1.5 (BOAR-250).
+        val ptText = pt || team.sopa.boar.engine.answer.AnswerLanguage.clear(query) == team.sopa.boar.engine.answer.AnswerLanguage.Lang.PT
+        Calculators.calculate(query, ptText)?.let { return Hit(if (it.kind == "temperature") "temperature-conversion" else "calculator-${it.kind}", it.text) }
         if (pt || QueryContext.isSpanishQuestion(query)) return null
         // Miles and kilometres mixed in a rate-and-time question: converted first, the conversion said (UnitBridge).
         val bridged = UnitBridge.prepare(query)

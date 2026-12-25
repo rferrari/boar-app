@@ -1,6 +1,6 @@
 package team.sopa.boar.engine.labs
 
-import team.sopa.boar.engine.routing.QueryContext
+import team.sopa.boar.engine.answer.AnswerLanguage
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -42,11 +42,18 @@ object PluginAnswers {
     private val PHASE_PT = mapOf("new" to "nova", "waxingCrescent" to "crescente", "firstQuarter" to "no quarto crescente",
         "waxingGibbous" to "crescente gibosa", "full" to "cheia", "waningGibbous" to "minguante gibosa", "lastQuarter" to "no quarto minguante", "waningCrescent" to "minguante")
 
-    fun moonAnswer(q: String, nowMs: Long, zone: TimeZone = TimeZone.getDefault()): String {
+    /**
+     * Whether an instant answer is written in Portuguese: as the model's answers choose (AnswerLanguage), the question's
+     * language, else the last clear one of the user's [earlier] turns, else the app's. "De que lado fica o sul?" was
+     * answered in English (BOAR-250).
+     */
+    private fun portuguese(q: String, earlier: List<String>) = AnswerLanguage.of(q, earlier) == AnswerLanguage.Lang.PT
+
+    fun moonAnswer(q: String, nowMs: Long, zone: TimeZone = TimeZone.getDefault(), earlier: List<String> = emptyList()): String {
         val s = MoonPhase.at(nowMs)
         val key = MoonPhase.nameKey(s)
         val pct = (s.illumination * 100).roundToInt()
-        val pt = QueryContext.isPortugueseQuestion(q)
+        val pt = portuguese(q, earlier)
         val day = SimpleDateFormat(if (pt) "d 'de' MMMM, HH:mm" else "MMMM d, HH:mm", if (pt) Locale("pt", "BR") else Locale.US).apply { timeZone = zone }
         return if (pt) "A lua está ${PHASE_PT.getValue(key)} agora, com $pct% iluminada. Próxima lua cheia: ${day.format(Date(s.nextFullMs))}. Próxima lua nova: ${day.format(Date(s.nextNewMs))}. Calculado no celular, sem internet."
         else "The moon is ${PHASE_EN.getValue(key)} now, $pct% lit. Next full moon: ${day.format(Date(s.nextFullMs))}. Next new moon: ${day.format(Date(s.nextNewMs))}. Worked out on this phone, offline."
@@ -78,8 +85,8 @@ object PluginAnswers {
     const val FLAT_DEG = 18f
 
     /** [heading]: degrees from magnetic north the phone's top points at; null without a compass sensor. */
-    fun directionAnswer(q: String, heading: Float?, tiltDeg: Float?): String {
-        val pt = QueryContext.isPortugueseQuestion(q)
+    fun directionAnswer(q: String, heading: Float?, tiltDeg: Float?, earlier: List<String> = emptyList()): String {
+        val pt = portuguese(q, earlier)
         if (heading == null) return if (pt) "Este celular não tem bússola (sensor magnético), então o Nomad não consegue dizer a direção."
         else "This phone has no compass (magnetic sensor), so Nomad can't tell the direction."
         val deg = heading.roundToInt() % 360
@@ -141,8 +148,8 @@ object PluginAnswers {
 
     data class PhoneNow(val batteryPct: Int?, val charging: Boolean?, val batteryTempC: Double?, val ramFreeMb: Long?, val ramTotalMb: Long?, val cores: Int?)
 
-    fun phoneAnswer(q: String, p: PhoneNow): String {
-        val pt = QueryContext.isPortugueseQuestion(q)
+    fun phoneAnswer(q: String, p: PhoneNow, earlier: List<String> = emptyList()): String {
+        val pt = portuguese(q, earlier)
         val parts = ArrayList<String>()
         p.batteryPct?.let { parts += if (pt) "bateria em $it%" + (if (p.charging == true) ", carregando" else "") else "battery at $it%" + (if (p.charging == true) ", charging" else "") }
         val loc = if (pt) Locale("pt", "BR") else Locale.US

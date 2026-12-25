@@ -35,6 +35,8 @@ object KeepGoing {
          * "Continue" under "good morning" had the model ramble about the conversation (BOAR-133, iPhone test Dec 2).
          */
         val smallTalk: Boolean = false,
+        /** The question is only a sum (BareSum): there is nothing to research. */
+        val sum: Boolean = false,
     )
 
     data class Next(val step: Step?, val followUps: List<String>)
@@ -56,7 +58,7 @@ object KeepGoing {
         val step = when {
             a.cut || a.deepResearch || a.keptShort -> null
             a.style == "succinct" -> Step.CONTINUE
-            a.style == "detailed" -> Step.RESEARCH
+            a.style == "detailed" -> Step.RESEARCH.takeIf { !a.sum }
             else -> null // Personal Files, Custom: no ladder.
         }
         val asks = if (a.hasSources) followUps.distinct().take(MAX_FOLLOW_UPS) else emptyList()

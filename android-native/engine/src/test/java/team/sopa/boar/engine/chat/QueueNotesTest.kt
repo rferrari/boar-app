@@ -18,7 +18,7 @@ class QueueNotesTest {
         // Sent while the note asks: it waits in the queue instead of running past the note.
         val send = vm.substringAfter("private fun send(query: String, limit: Int?, fromQueue: Boolean, serviceUp: Boolean)").substringBefore("gateNote()")
         assertTrue(send.contains("prunedQuestion != null"))
-        assertTrue(send.contains("&& prunedQuestion == null) runNext"))
+        assertTrue(send.contains("&& prunedQuestion == null && loadHeld == null) runNext"))
     }
 
     @Test fun `closing the prune note drops the waiting questions and says so, instead of leaving them stalled`() {

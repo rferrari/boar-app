@@ -101,7 +101,7 @@ says whether its timing counts (`timingValid`: false with the screen off or the 
   (`adb shell dumpsys battery`).
 - **A model that fails to load isn't skipped silently.** Every question is recorded as a
   failure with the reason, and the run moves on to the next model.
-- **Answers vary slightly between runs** (temperature 0.7). Timings compare well; for
+- **Answers vary slightly between runs** (temperature 0.3). Timings compare well; for
   quality, look at more than one run.
 
 ## Debug builds only
