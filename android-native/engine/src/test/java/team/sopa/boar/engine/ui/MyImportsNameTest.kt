@@ -28,7 +28,7 @@ class MyImportsNameTest {
 
     @Test fun `My imports is no longer a style, and old answers still say it on their receipt`() {
         assertFalse(read("assets/boar-data/personalities.json").contains("\"personal\""))
-        for (path in listOf("java/team/sopa/boar/ui/setup/SetupGuide.kt", "java/team/sopa/boar/MainActivity.kt")) assertFalse(path, read(path).contains("\"personal\"") && !read(path).contains("focus"))
+        for (path in listOf("java/team/sopa/boar/ui/setup/SetupGuide.kt", "java/team/sopa/boar/MainActivity.kt")) assertFalse(path, Regex("focus[^\\n]*\"personal\"").replace(read(path), "").contains("\"personal\""))
         assertTrue(read("res/values/strings_native.xml").contains("name=\"native_receipt_style_personal\" formatted=\"false\">My imports<"))
         assertTrue(read("res/values-pt/strings_native.xml").contains("name=\"native_receipt_style_personal\" formatted=\"false\">Minhas importações<"))
         for (g in listOf("en", "pt")) assertFalse(g, Regex("(?m)^- (My imports|Minhas importações):").containsMatchIn(read("assets/boar-guide/$g.md")))

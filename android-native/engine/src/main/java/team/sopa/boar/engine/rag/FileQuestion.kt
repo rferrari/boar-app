@@ -45,10 +45,13 @@ sealed interface FileQuestion {
         /** "the housing file": counts only when the words name a file. */
         private val THE = Regex("\\b(?:the|this|that|o|a|os|as|no|na|do|da|ao|este|esse)\\s+($GAP)$NOUN\\b")
         /** Its name after the noun: "meu arquivo de moradia", "the file about housing", "the file called trip". */
-        private val AFTER = Regex("\\b$NOUN\\s+(?:de|do|da|dos|das|sobre|about|on|called|named|chamad[oa])\\s+((?:[a-z0-9._-]+\\s*){1,4})")
+        private val AFTER = Regex("\\b$NOUN\\s+(?:de|do|da|dos|das|sobre|about|on|called|named|chamad[oa])\\s+((?:(?!(?:and|or|e|ou)\\b)[a-z0-9._-]+\\s*){1,4})")
 
         /** "meu arquivo moradia", "my file housing". */
-        private val MINE_AFTER = Regex("\\b$MY\\s+(?:file|document|doc|pdf|arquivo|documento|planilha)\\s+((?:[a-z0-9._-]+\\s*){1,3})")
+        private val MINE_AFTER = Regex("\\b$MY\\s+(?:file|document|doc|pdf|arquivo|documento|planilha)\\s+((?:(?!(?:and|or|e|ou)\\b)[a-z0-9._-]+\\s*){1,3})")
+
+        /** Another file after the first: "my housing file and trip file". */
+        private val AND_FILE = Regex("\\b(?:and|e|or|ou)\\s+(?:(?:the|$MY|o|a)\\s+)?($GAP)$NOUN\\b")
 
         /** What is asked of a file's text. */
         private val ASKS = Regex(
@@ -61,6 +64,9 @@ sealed interface FileQuestion {
 
         /** A question on how to do something with files, not on what they say. */
         private val HOW_TO = Regex("^\\W*(?:(?:how|where) (?:do|can|could|should|would|to)\\b|(?:como|onde) (?:faco|posso|devo|eu|se|importo|adiciono|apago|removo)\\b|can i\\b|can you (?:open|read|delete|import)\\b|posso\\b)")
+        /** "Where do my files mention rent?" asks what they say. */
+        private val WHERE_SAYS = Regex("^\\W*(?:where|onde)\\b.*\\b(?:mentions?|says?|talks? about|mencionam?|falam?|diz|dizem)\\b")
+        private val IN_BOAR = Regex("\\s+(?:in|into|to|no|na|para o|pro)\\s+(?:the\\s+)?boar(?:\\s+app)?\\W*$")
         private val ACCORDING = Regex("\\b(?:according to|segundo|de acordo com)\\b")
 
         /** Asks for the library too: both are searched. */
@@ -90,19 +96,19 @@ sealed interface FileQuestion {
         fun of(question: String, files: List<OwnFiles.File>): FileQuestion {
             val q = fold(question).trim()
             if (q.isEmpty() || q.length > MAX_CHARS || LIBRARY.containsMatchIn(q)) return None
-            if (HOW_TO.containsMatchIn(q) && !ACCORDING.containsMatchIn(q)) return None
+            if (HOW_TO.containsMatchIn(q) && !ACCORDING.containsMatchIn(q) && !WHERE_SAYS.containsMatchIn(q)) return None
             // "Do I have a medical file?": the names answer it. A 1.7B with the file in front of it said "I don't".
-            if (asksForList(q) || ONLY_HAVE.matches(q)) return ListFiles
+            if (asksForList(IN_BOAR.replace(q, "")) || ONLY_HAVE.matches(q)) return ListFiles
             val asks = ASKS.containsMatchIn(q)
             val after = (AFTER.findAll(q) + MINE_AFTER.findAll(q)).map { it.groupValues[1] }.toList()
 
             // A file by its whole name: "housing-summary.txt".
-            files.distinctBy { it.name }.filter { it.name.contains('.') && fold(it.name) in q }.let { if (it.size == 1) return Named(it.single()) else if (it.size > 1) return Files }
+            files.distinctBy { it.name }.filter { it.name.contains('.') && Regex("(?<![a-z0-9._-])${Regex.escape(fold(it.name))}(?![a-z0-9])").containsMatchIn(q) }.let { if (it.size == 1) return Named(it.single()) else if (it.size > 1) return Files }
 
             val mine = MINE.findAll(q).map { it.groupValues[1] }.toList()
             val own = mine.isNotEmpty() || IMPORTED.containsMatchIn(q) || HAVE.containsMatchIn(q)
             if (own || (asks && (after.isNotEmpty() || THE.containsMatchIn(q)))) {
-                val phrases = mine + THE.findAll(q).map { it.groupValues[1] } + after
+                val phrases = mine + THE.findAll(q).map { it.groupValues[1] } + AND_FILE.findAll(q).map { it.groupValues[1] } + after
                 val named = phrases.mapNotNull { OwnFiles.namedBy(it, files) }.distinctBy { it.name }
                 if (named.size == 1) return Named(named.single())
                 if (named.size > 1) return Files

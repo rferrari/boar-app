@@ -61,4 +61,34 @@ class OwnFactTest {
         for (q in listOf("Do I have a medical file?", "Do I have any files?", "Tenho algum arquivo?")) assertEquals(q, FileQuestion.ListFiles, FileQuestion.of(q, files))
         assertEquals(FileQuestion.Files, FileQuestion.of("Do I have a file about taxes?", files))
     }
+
+    @Test fun `two files named together, whole names, and what is asked where`() {
+        fun f(n: String) = OwnFiles.File(n, n, 1)
+        val files = listOf(f("housing.pdf"), f("trip.pdf"), f("report.pdf"), f("annual-report.pdf"))
+        fun of(q: String) = FileQuestion.of(q, files)
+        assertEquals(FileQuestion.Files, of("Summarize my housing file and trip file"))
+        assertEquals(FileQuestion.Files, of("Resuma meu arquivo housing e meu arquivo trip"))
+        assertEquals(FileQuestion.Named(files[0]), of("Summarize my housing file"))
+        assertEquals(FileQuestion.Named(files[3]), of("Summarize annual-report.pdf"))
+        assertEquals(FileQuestion.Files, of("Compare report.pdf with annual-report.pdf"))
+        assertEquals(FileQuestion.Files, of("Where do my files mention rent?"))
+        assertEquals(FileQuestion.None, of("Where do I import my files?"))
+        assertEquals(FileQuestion.ListFiles, of("Which files did I import in BOAR?"))
+    }
+
+    @Test fun `the user's file says whose it is beside the library's articles`() {
+        val sources = listOf(Chunk("a", "d", "policy", "Excess: 400.", collectionId = "c"), Chunk("w", "w", "Deductible", "An amount."))
+        val mixed = RagPure.assembleChatMessages("How much is my deductible?", sources, "x").first().content
+        assertTrue(mixed, mixed.contains("[1] policy (the user's own file)\nExcess") && mixed.contains("[2] Deductible\nAn amount."))
+        assertTrue(RagPure.assemblePrompt("q", sources, "x").contains("[1] policy (the user's own file)\n"))
+        assertTrue(RagPure.assembleChatMessages("q", sources, "x", filesOnly = true).first().content.contains("[1] policy\nExcess"))
+    }
+
+    @Test fun `a fact in another language reads further into a file of short lines`() {
+        val lines = (1..17).joinToString("\n") { "Item number $it: value $it, as written" } + "\nExcess (deductible): 400 per claim"
+        val sources = listOf(Chunk("a", "d", "policy", lines, collectionId = "c"), Chunk("w", "w", "Seguro", "O seguro do carro cobre danos."))
+        fun own(q: String) = Compress.forAnswer(q, sources, "lookup").chunks.first { it.chunkId == "a" }.body
+        assertTrue(own("Qual é a franquia do meu seguro do carro?").contains("400 per claim"))
+        assertTrue(!own("O que é a franquia de um seguro?").contains("400 per claim"))
+    }
 }

@@ -245,7 +245,14 @@ object RagPure {
     private fun promptFor(systemPrompt: String?, lang: team.sopa.boar.engine.answer.AnswerLanguage.Lang) =
         if (lang == team.sopa.boar.engine.answer.AnswerLanguage.Lang.PT && team.sopa.boar.engine.answer.AnswerLanguage.arm >= 3) team.sopa.boar.engine.answer.StylePt.of(systemPrompt) else systemPrompt
 
-    private fun contextOf(chunks: List<Chunk>) = chunks.mapIndexed { i, c -> "[${i + 1}] ${c.title}\n${c.body}" }.joinToString("\n\n")
+    /**
+     * The numbered sources. Beside the library's, the user's own file says so ([filesOnly]: they all are): given the policy
+     * with its deductible, a 1.7B answered "How much is my deductible?" with "check with your insurer" (F3, 31 Dec).
+     */
+    private fun contextOf(chunks: List<Chunk>, filesOnly: Boolean) = chunks.mapIndexed { i, c ->
+        "[${i + 1}] ${c.title}${if (c.collectionId != null && !filesOnly) OWN_FILE_LABEL else ""}\n${c.body}"
+    }.joinToString("\n\n")
+    const val OWN_FILE_LABEL = " (the user's own file)"
 
     /** Personal Files' list of the user's files (OwnFiles.note), right before the context it explains. */
     private fun filesSection(filesNote: String?, sep: String) = filesNote?.trim()?.takeIf { it.isNotEmpty() }?.let { "$it$sep" } ?: ""
@@ -267,7 +274,7 @@ object RagPure {
         } ?: ""
         val hasContext = chunks.isNotEmpty()
         val ctxInstr = if (hasContext) contextInstruction(filesOnly) else nothingFoundInstruction(nothingFound, lang, nothingFoundHealth)
-        val ctx = if (hasContext) "Context:\n${contextOf(chunks)}\n\n" else ""
+        val ctx = if (hasContext) "Context:\n${contextOf(chunks, filesOnly)}\n\n" else ""
         return "$instruction$ctxInstr $GROUNDING_INSTRUCTION\n\n$summary$turns${filesSection(filesNote, "\n\n")}${ctx}Question: $userQuery${styleSection(reminderFor(styleReminder, lang))}${nothingFoundLine(nothingFound && !hasContext, lang, nothingFoundWords, nothingFoundHealth)}${languageSection(languageOf, history, chunks.isNotEmpty(), filesOnly)}\n\nAnswer:"
     }
 
@@ -288,7 +295,7 @@ object RagPure {
         val instruction = instructionOf(promptFor(systemPrompt, lang))
         val hasContext = chunks.isNotEmpty()
         val ctxInstr = if (hasContext) contextInstruction(filesOnly) else nothingFoundInstruction(nothingFound, lang, nothingFoundHealth)
-        val ctx = if (hasContext) "\n\nContext:\n${contextOf(chunks)}" else ""
+        val ctx = if (hasContext) "\n\nContext:\n${contextOf(chunks, filesOnly)}" else ""
         val summary = history?.summary?.trim()?.takeIf { it.isNotEmpty() }?.let { "\n\nSummary of earlier conversation:\n$it" } ?: ""
         // After the fixed start (kept prefilled), so the list costs only its own tokens.
         val files = filesSection(filesNote, "").let { if (it.isEmpty()) "" else "\n\n$it" }

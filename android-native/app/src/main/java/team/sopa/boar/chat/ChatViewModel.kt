@@ -1096,9 +1096,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                     val plain: (String, Int) -> List<Chunk> = if (personal) { s, k -> services.search(s, k, PersonalFiles.retrieval(about = fileQuestion, question = q)) } else services::search
                     // A user's file with results and ranges gets each one marked in code, given to the model with the
                     // passage (t9 2330 b: the 1.7B read 231 against "below 190" as fine).
-                    val search: (String, Int) -> List<Chunk> = { s, k -> plain(s, k).map { c ->
-                        if (c.collectionId == null) c else team.sopa.boar.engine.answer.LabRanges.note(c.body, ptQ)?.let { n -> c.copy(body = c.body + "\n\n" + n) } ?: c
-                    } }
+                    val search: (String, Int) -> List<Chunk> = { s, k -> plain(s, k).map { c -> team.sopa.boar.engine.answer.LabRanges.marked(c, ptQ) } }
                     // A question about the files sends their parts whole (WholePassages): no arm there.
                     if (personal) path = PersonalFiles.PATH else searchArm = chatArm
                     val pipeline = AnswerPipeline(session, search, { Classify.classifyTask(it).value }, { Classify.isRetrievalIrrelevant(TaskType.of(it)) },

@@ -358,7 +358,7 @@ class DesktopRunner {
         // The F3's context (8 GB), as the runner's CPU path opens it.
         val request = if (!about.readsFiles) base else PersonalFiles.request(base, EngineTweaks.contextSizeForRam(8L * 1024 * 1024 * 1024),
             if (pt) PersonalFiles.NOT_FOUND_PT else PersonalFiles.NOT_FOUND, retriever!!.filesNote(about))
-        val pipeline = AnswerPipeline(s, retrieve, classify, retrievalIrrelevant)
+        val pipeline = AnswerPipeline(s, { query, k -> retrieve(query, k).map { team.sopa.boar.engine.answer.LabRanges.marked(it, pt) } }, classify, retrievalIrrelevant)
         val peak = PeakRss().apply { start() }
         val start = System.nanoTime()
         var genStart = 0L

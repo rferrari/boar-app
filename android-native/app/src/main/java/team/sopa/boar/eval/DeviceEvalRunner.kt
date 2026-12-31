@@ -1003,7 +1003,7 @@ class DeviceEvalRunner(
         if (!personal && (runStaged ?: team.sopa.boar.plugins.AnswerModes.staged()))
             return stagedRow(s, { query, k -> retrieval?.search(query, k, params) ?: emptyList() }, runId, config, q, personalityId,
                 AnswerTools.systemPrompt(systemPrompt, tool), styleReminder, maxTokens, residency, loadMs, mode, tool, arm, buildSources)
-        val pipeline = AnswerPipeline(s, { query, k -> retrieval?.search(query, k, params) ?: emptyList() }, classify, retrievalIrrelevant,
+        val pipeline = AnswerPipeline(s, { query, k -> retrieval?.search(query, k, params).orEmpty().map { team.sopa.boar.engine.answer.LabRanges.marked(it, isPt(q.query)) } }, classify, retrievalIrrelevant,
             context = buildSources)
         val peak = PeakRss().apply { start() }
         val start = System.nanoTime()
@@ -1017,7 +1017,7 @@ class DeviceEvalRunner(
             val summaryLine = if (personal && PersonalFiles.asksSummary(q.query)) (if (isPt(q.query)) PersonalFiles.SUMMARY_PT else PersonalFiles.SUMMARY_EN) else null
             val base = AnswerRequest(q.query, AnswerTools.systemPrompt(if (personal) PersonalFiles.stylePrompt(systemPrompt) else systemPrompt, tool), summaryLine ?: styleReminder, maxTokens)
             val filesNote = if (personal) retrieval?.retriever?.filesNote(fileQuestion) else null
-            pipeline.answer(if (filesContext != null) PersonalFiles.request(base, filesContext, filesNote = filesNote) else base).collect { e ->
+            pipeline.answer(if (filesContext != null) PersonalFiles.request(base, filesContext, if (isPt(q.query)) PersonalFiles.NOT_FOUND_PT else PersonalFiles.NOT_FOUND, filesNote) else base).collect { e ->
                 when (e) {
                     is AnswerEvent.Stage -> if (e.stage == team.sopa.boar.engine.answer.AnswerStage.THINKING) genStart = System.nanoTime()
                     is AnswerEvent.Piece -> { tokens++; if (firstToken == 0L) firstToken = System.nanoTime() }

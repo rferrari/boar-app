@@ -22,6 +22,8 @@ object Compress {
      * are already about this long.
      */
     private const val FILE_LINES_TOKENS = 120
+    /** The same for a fact about the user when no word of the question is in the file: "a franquia do meu seguro" against an English policy, whose line came after 120 (F3, 31 Dec). */
+    private const val OWN_FACT_LINES_TOKENS = 240
     /** A file part's heading line with the question's word ("Objectives", "Prepared by:") brings the lines after it, up to this many tokens. */
     private const val HEADING_FOLLOW_TOKENS = 60
     private const val HEADING_WORDS = 3
@@ -139,6 +141,8 @@ object Compress {
         count: (String) -> Int = ::approxTokens, openingMustFitWithMatch: Boolean = true, withRelevance: Boolean = false,
         /** Pinned too, and its sentences without the question's words can be kept, by position after the matching ones. */
         pinnedWhole: Set<String> = emptySet(),
+        /** The most a whole-pinned passage keeps, in tokens. */
+        fileLines: Int = FILE_LINES_TOKENS,
     ): Result {
         val tokensBefore = chunks.sumOf { count("${it.title}\n${it.body}") }
         val scored = scoreSentences(query, chunks)
@@ -174,7 +178,7 @@ object Compress {
         var used = 0
         val usedBy = HashMap<Int, Int>()
         fun cost(s: ScoredSentence) = count(s.text) + 1
-        fun full(ci: Int, set: Set<Int>) = set.size >= maxSentencesPerChunk && (ci !in wholeIdx || (ci !in tableIdx && (usedBy[ci] ?: 0) >= FILE_LINES_TOKENS))
+        fun full(ci: Int, set: Set<Int>) = set.size >= maxSentencesPerChunk && (ci !in wholeIdx || (ci !in tableIdx && (usedBy[ci] ?: 0) >= fileLines))
         fun tryAdd(s: ScoredSentence): Boolean {
             val set = picked[s.chunkIndex] ?: LinkedHashSet()
             if (s.position in set) return true
@@ -241,7 +245,8 @@ object Compress {
     fun forAnswer(query: String, chunks: List<Chunk>, taskType: String): Result =
         if (chunks.isEmpty()) Result(chunks, emptyList(), 0, 0)
         else compress(query, chunks, tokenBudget = if (taskType == "lookup") FAST_LOOKUP_TOKENS else FAST_OTHER_TOKENS,
-            maxSentencesPerChunk = answerSentences, pinned = Comparison.pinnedSides(query, chunks), pinnedWhole = ownBesideLibrary(query, chunks) + tableLines(chunks))
+            maxSentencesPerChunk = answerSentences, pinned = Comparison.pinnedSides(query, chunks), pinnedWhole = ownBesideLibrary(query, chunks) + tableLines(chunks),
+            fileLines = if (OwnFiles.asksOwnFact(query) && noSharedWord(query, chunks.filter { it.collectionId != null })) OWN_FACT_LINES_TOKENS else FILE_LINES_TOKENS)
 
     /**
      * The parts of the user's files among library passages: they stay in the answer. "When does my lease end?" found the
@@ -251,11 +256,13 @@ object Compress {
     /** Facts' table lines (adam, Dec 15): a few short lines the answer and its number check read whole. */
     fun tableLines(chunks: List<Chunk>): Set<String> = chunks.filter { it.docId == Facts.DOC_ID }.map { it.chunkId }.toSet()
 
+    private fun noSharedWord(query: String, chunks: List<Chunk>) = scoreSentences(query, chunks).none { it.score > 0 }
+
     private fun ownBesideLibrary(query: String, chunks: List<Chunk>): Set<String> {
         val (own, library) = chunks.partition { it.collectionId != null }
         if (own.isEmpty()) return emptySet()
         if (library.isNotEmpty()) return own.map { it.chunkId }.toSet()
         // Only the files, and no word of the question in them (asked in another language): each part kept its heading alone.
-        return if (scoreSentences(query, own).none { it.score > 0 }) own.map { it.chunkId }.toSet() else emptySet()
+        return if (noSharedWord(query, own)) own.map { it.chunkId }.toSet() else emptySet()
     }
 }

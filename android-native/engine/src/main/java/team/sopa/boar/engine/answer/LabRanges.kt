@@ -89,6 +89,10 @@ object LabRanges {
         }
     }
 
+    /** [c] with its marks after its text, when it is a part of the user's files that has results: what the chat and the test runners give the model. */
+    fun marked(c: team.sopa.boar.engine.rag.Chunk, pt: Boolean): team.sopa.boar.engine.rag.Chunk =
+        if (c.collectionId == null) c else note(c.body, pt)?.let { c.copy(body = c.body + "\n\n" + it) } ?: c
+
     /**
      * The marks as one block for the model, in [pt] Portuguese or English; null when no row could be marked. Each row
      * names the result, its value and range as written, and the mark in capitals.
@@ -101,8 +105,8 @@ object LabRanges {
             Mark.BELOW -> if (pt) "ABAIXO da faixa" else "BELOW its range"
         }
         // Said as BOAR's, not the file's: it shows in the Sources view with the passage.
-        val head = if (pt) "Calculado pelo BOAR com os números deste arquivo (não está escrito no arquivo); cada resultado e a sua faixa:" else
-            "Computed by BOAR from this file's own numbers (not written in the file); each result against its range:"
+        val head = if (pt) "Calculado pelo BOAR com os números deste arquivo (não está escrito no arquivo); cada resultado e a sua faixa. Diga cada marcação exatamente; nunca compare números você mesmo:" else
+            "Computed by BOAR from this file's own numbers (not written in the file); each result against its range. Say each mark exactly; never compare numbers yourself:"
         // The range as a reference, "(ref. below 190 mg/dL)": "ACIMA da faixa (abaixo de 190)" came back from the model as
         // "ACIMA da faixa de abaixo de 190" (t9 0115 item 5).
         return head + "\n" + rs.joinToString("\n") { "- ${it.name}: ${it.value}, ${word(it.mark)} (ref. ${it.range})" }

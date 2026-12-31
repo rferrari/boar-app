@@ -44,9 +44,11 @@ class LabRangesTest {
         for (q in listOf("hows health blood test? summarize", "summarize my blood test", "resuma meu exame de sangue", "me dá um resumo do exame"))
             assertTrue(q, PersonalFiles.asksSummary(q))
         assertTrue(!PersonalFiles.asksSummary("what is my LDL?"))
-        assertTrue(PersonalFiles.SUMMARY_EN.contains("never copy the file") && PersonalFiles.SUMMARY_EN.contains("say that mark exactly"))
+        assertTrue(PersonalFiles.SUMMARY_EN.contains("never copy the file") && LabRanges.note(blood, pt = false)!!.contains("Say each mark exactly"))
+        // A file without results isn't told about marks: its summary came out tagged with them.
+        for (s in listOf("DENTRO", "ACIMA", "WITHIN", "ABOVE")) assertTrue(s, s !in PersonalFiles.SUMMARY_PT && s !in PersonalFiles.SUMMARY_EN)
         val vm = java.io.File("../app/src/main/java/team/sopa/boar/chat/ChatViewModel.kt").readText()
-        assertTrue(vm.contains("if (personal && PersonalFiles.asksSummary(q))") && vm.contains("team.sopa.boar.engine.answer.LabRanges.note(c.body, ptQ)"))
+        assertTrue(vm.contains("if (personal && PersonalFiles.asksSummary(q))") && vm.contains("team.sopa.boar.engine.answer.LabRanges.marked(c, ptQ)"))
     }
 }
 
