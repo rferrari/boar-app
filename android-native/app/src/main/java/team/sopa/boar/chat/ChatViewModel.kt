@@ -1113,7 +1113,8 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                     pipeline.answer(request).collect { e ->
                         when (e) {
                             is AnswerEvent.Stage -> _state.update { it.copy(activity = when (e.stage) { AnswerStage.RETRIEVING -> Activity.Retrieving; AnswerStage.THINKING -> Activity.Thinking; AnswerStage.GENERATING -> Activity.Generating }) }
-                            is AnswerEvent.Sources -> sources = e.chunks
+                            // The marks on a user's results stay in the Sources view, not what the model was told about them.
+                            is AnswerEvent.Sources -> sources = e.chunks.map { c -> c.copy(body = team.sopa.boar.engine.answer.LabRanges.shown(c.body)) }
                             is AnswerEvent.Piece -> onPiece(e.text)
                             is AnswerEvent.Done -> { metrics = e.metrics; retrievalMs = e.retrievalMs }
                         }

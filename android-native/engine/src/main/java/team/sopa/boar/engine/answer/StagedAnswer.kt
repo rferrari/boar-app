@@ -203,7 +203,12 @@ class StagedAnswer(
          * One source's line for the "+N sources" list (adam, Nov 10): its best answering sentence, or its first sentence
          * when none holds a word of the question; cut like the key facts.
          */
-        fun factOf(query: String, source: Chunk): String {
+        fun factOf(query: String, source: Chunk): String = fact(query, fileOnly(source))
+
+        /** A quote is the source's own words, never BOAR's marks on a user's results (LabRanges). */
+        private fun fileOnly(c: Chunk) = c.copy(body = LabRanges.fileText(c.body))
+
+        private fun fact(query: String, source: Chunk): String {
             val best = Compress.scoreSentences(query, listOf(source)).filter { it.score > 0 }.maxByOrNull { it.score }
             val text = if (Compress.splitSentences(source.body).isEmpty()) source.body.trim() else withHeading(source, best?.position ?: 0)
             return cut(text)
@@ -242,7 +247,9 @@ class StagedAnswer(
         }
 
         /** The best answering sentence of each source, best first, at most [KEY_FACTS]; none when no word of the question is in it. */
-        fun keyFacts(query: String, sources: List<Chunk>): List<KeyFact> =
+        fun keyFacts(query: String, sources: List<Chunk>): List<KeyFact> = facts(query, sources.map(::fileOnly))
+
+        private fun facts(query: String, sources: List<Chunk>): List<KeyFact> =
             Compress.scoreSentences(query, sources).filter { it.score > 0 }
                 .groupBy { it.chunkIndex }.values.map { s -> s.maxBy { it.score } }
                 .sortedByDescending { it.score }.take(KEY_FACTS)

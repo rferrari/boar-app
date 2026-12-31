@@ -93,6 +93,17 @@ object LabRanges {
     fun marked(c: team.sopa.boar.engine.rag.Chunk, pt: Boolean): team.sopa.boar.engine.rag.Chunk =
         if (c.collectionId == null) c else note(c.body, pt)?.let { c.copy(body = c.body + "\n\n" + it) } ?: c
 
+    // What the model is told about the marks. It is not the user's to read, nor the file's to be quoted ([shown], [fileText]).
+    private const val TELL_EN = " Say each mark exactly; never compare numbers yourself"
+    private const val TELL_PT = " Diga cada marcação exatamente; nunca compare números você mesmo"
+    private val BLOCK = Regex("""\n*(?:Computed by BOAR from this file's own numbers|Calculado pelo BOAR com os números deste arquivo)[^\n]*(?:\n- [^\n]*\(ref\. [^\n]*)*""")
+
+    /** [body] as the Sources view shows it: the marks stay, the instruction to the model goes. */
+    fun shown(body: String): String = body.replace(TELL_EN, "").replace(TELL_PT, "")
+
+    /** [body] without BOAR's block: only what the file says, for the quote cards. */
+    fun fileText(body: String): String = BLOCK.replace(body, "")
+
     /**
      * The marks as one block for the model, in [pt] Portuguese or English; null when no row could be marked. Each row
      * names the result, its value and range as written, and the mark in capitals.
@@ -105,8 +116,8 @@ object LabRanges {
             Mark.BELOW -> if (pt) "ABAIXO da faixa" else "BELOW its range"
         }
         // Said as BOAR's, not the file's: it shows in the Sources view with the passage.
-        val head = if (pt) "Calculado pelo BOAR com os números deste arquivo (não está escrito no arquivo); cada resultado e a sua faixa. Diga cada marcação exatamente; nunca compare números você mesmo:" else
-            "Computed by BOAR from this file's own numbers (not written in the file); each result against its range. Say each mark exactly; never compare numbers yourself:"
+        val head = if (pt) "Calculado pelo BOAR com os números deste arquivo (não está escrito no arquivo); cada resultado e a sua faixa.$TELL_PT:" else
+            "Computed by BOAR from this file's own numbers (not written in the file); each result against its range.$TELL_EN:"
         // The range as a reference, "(ref. below 190 mg/dL)": "ACIMA da faixa (abaixo de 190)" came back from the model as
         // "ACIMA da faixa de abaixo de 190" (t9 0115 item 5).
         return head + "\n" + rs.joinToString("\n") { "- ${it.name}: ${it.value}, ${word(it.mark)} (ref. ${it.range})" }
