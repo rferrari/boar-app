@@ -36,11 +36,8 @@ Pick a style with the style button next to where you type:
 - **Thorough & Detailed**, the default: a direct answer in a sentence or two, then only the
   detail the sources support, at most about 150 words, written in one go.
 - **Succinct & Direct**: quick replies.
-- **My imports**: answers only from what you imported (notes, PDFs, spreadsheets), the
-  exact fact first, quoted as the file writes it, then a few sentences. If your files don't
-  hold the answer, it says "I couldn't find this in your imports." instead of
-  answering from memory. Deep Research, adaptive routing and Plugins tools step aside in
-  this style; the safety cards still answer.
+
+Every style searches the knowledge packs and the files you imported together.
 
 Under every answer from the library, BOAR lists the articles it used. Tap one to read
 the passage. The receipt shows the model, the speed and the time.
@@ -119,9 +116,23 @@ PIN?" erases them and removes the PIN, and keeps models, packs and documents.
 
 ## Your own documents
 
-Settings → Knowledge → My imports (BOAR Knowledge, the packs, is the section below it;
-tap a section's title to fold it). Import your own files into the same local search the
-app uses everywhere, and ask about them with the My imports style:
+In the side menu, Knowledge → My imports (BOAR Knowledge, the packs, is the section below
+it; tap a section's title to fold it). Import your own files into the same local search the
+app uses everywhere, and ask in any style: an answer can use a pack and your file together.
+
+To ask about the files themselves, say so. BOAR then reads only your files:
+
+- "Which files did I import?" lists them, without the model.
+- "Summarize my car insurance file" or "What does my trip plan file say about the budget?"
+  reads that file. A word of its name is enough when no other file has it.
+- "Summarize my files" reads how each one starts, as many as fit.
+
+If they don't hold the answer, it says "I couldn't find this in your imports." instead of
+answering from memory. Deep Research, adaptive routing and Plugins tools step aside for these
+questions; the safety cards still answer. Name Wikipedia or your library in the question to
+search everything.
+
+About importing:
 
 - **Formats:** `.txt`, `.md`, `.csv` (a plain comma split, no quoted fields), `.json`
   (a list of `{title, source, body}` documents, or any other JSON imported as text) and

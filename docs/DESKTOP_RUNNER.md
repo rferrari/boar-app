@@ -108,6 +108,8 @@ kill "$(cat "${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/boar-serve-18080.pid")"
 | `BOAR_DESKTOP_EMBEDDING` | `~/.local/share/boar-test-models/embedding.gguf` | The search model; it must be the catalog's search model (checked by sha256). A knowledge base built with another one mixes two models' vectors: start a new `BOAR_DESKTOP_KB` |
 | `BOAR_DESKTOP_KB` | `<out>/aoair_knowledge.db` | The knowledge base file, built on the first run and reused |
 | `BOAR_DESKTOP_PACKS` | none | Pack files, colon-separated, opened read-only, in name order |
+| `BOAR_DESKTOP_IMPORTS` | none | The user's files (.txt, .md, .csv, .json, .pdf through `pdftotext`), colon-separated, imported into the knowledge base as Knowledge → My imports does. They stay in that file: use a copy of `BOAR_DESKTOP_KB` |
+| `BOAR_DESKTOP_FILE_QUESTIONS` | on | `off`: a question about the imported files (`FileQuestion`) searches everything like any other, to compare with the search before BOAR-262 |
 | `BOAR_DESKTOP_THREADS` | every core | Threads for the answer model (the search model uses at most 4) |
 | `BOAR_DESKTOP_STYLE` | the request's, else the app's default (Detailed) | The answer style (`personalities.json` id) |
 | `BOAR_DESKTOP_ARM` | the request's `searchArm`, else `A` | Which answer path and sources, below |
