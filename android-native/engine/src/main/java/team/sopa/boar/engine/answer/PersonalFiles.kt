@@ -52,12 +52,15 @@ object PersonalFiles {
     /** The summary looks for something: "what my file says about rent", "a summary of car theft in my housing file". */
     private val LOOKS_FOR = Regex("""(?<![\p{L}])(?:about|regarding|on|what|says?|said|mentions?|covers?|(?:in|from) (?:my|our|the)|sobre|que|diz|dizem|falam?|mencionam?|(?:em|nos?|nas?) (?:meus?|minhas?))(?![\p{L}])""", RegexOption.IGNORE_CASE)
 
+    /** A part of the file is named: "my files' flood exclusions", "summarize the exclusions of my insurance file". */
+    private val PART_OF = Regex("""\b(?:files?|documents?|docs?|notes?|pdfs?)(?:['’]s|['’])\s+\p{L}|\b(?:summari[sz]e|summary|overview|resum[aeo]|resumir)\s+(?!(?:all|each|both|every)\b)[\p{L}]+\s+(?:.*\s)?(?:of|d[oae]s?) (?:my|our|the|meus?|minhas?)\b""", RegexOption.IGNORE_CASE)
+
     /**
      * A plain summary of the user's files, with nothing to look for ("Summarize my files"). Offered [NOT_FOUND], the 1.7B
      * models said it with all nine files in the prompt (F3, 31 Dec; 23 of 48 on the desktop). In doubt it is false: the
      * line then stays, which is what keeps a missing fact from being made up.
      */
-    fun summaryOfWhole(question: String): Boolean = asksSummary(question) && !LOOKS_FOR.containsMatchIn(WHATS_IN.replace(question, " "))
+    fun summaryOfWhole(question: String): Boolean = asksSummary(question) && !PART_OF.containsMatchIn(question) && !LOOKS_FOR.containsMatchIn(WHATS_IN.replace(question, " "))
 
     /** [prompt] without the line that offers [NOT_FOUND], in either language. */
     fun withoutNotFound(prompt: String): String =

@@ -64,8 +64,8 @@ sealed interface FileQuestion {
 
         /** A question on how to do something with files, not on what they say. */
         private val HOW_TO = Regex("^\\W*(?:(?:how|where) (?:do|can|could|should|would|to)\\b|(?:como|onde) (?:faco|posso|devo|eu|se|importo|adiciono|apago|removo)\\b|can i\\b|can you (?:open|read|delete|import)\\b|posso\\b)")
-        /** "Where do my files mention rent?" asks what they say. */
-        private val WHERE_SAYS = Regex("^\\W*(?:where|onde)\\b.*\\b(?:mentions?|says?|talks? about|mencionam?|falam?|diz|dizem)\\b")
+        /** "Where do my files mention rent?" asks what they say; "Where can I import my files so you can say…" doesn't. */
+        private val WHERE_SAYS = Regex("^\\W*(?:where|onde)\\b(?!.*\\b(?:import|add|put|upload|delete|remove|importar|importo|adicionar|adiciono|colocar|coloco|apagar|remover)\\b).*\\b(?:mentions?|says?|talks? about|mencionam?|falam?|diz|dizem)\\b")
         private val IN_BOAR = Regex("\\s+(?:in|into|to|no|na|para o|pro)\\s+(?:the\\s+)?boar(?:\\s+app)?\\W*$")
         private val ACCORDING = Regex("\\b(?:according to|segundo|de acordo com)\\b")
 

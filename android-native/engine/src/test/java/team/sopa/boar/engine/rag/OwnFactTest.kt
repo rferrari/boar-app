@@ -72,6 +72,7 @@ class OwnFactTest {
         assertEquals(FileQuestion.Named(files[3]), of("Summarize annual-report.pdf"))
         assertEquals(FileQuestion.Files, of("Compare report.pdf with annual-report.pdf"))
         assertEquals(FileQuestion.Files, of("Where do my files mention rent?"))
+        for (q in listOf("Where can I import my files so you can tell me what they say?", "Onde posso importar meus arquivos para você dizer o que eles dizem?")) assertEquals(q, FileQuestion.None, of(q))
         assertEquals(FileQuestion.None, of("Where do I import my files?"))
         assertEquals(FileQuestion.ListFiles, of("Which files did I import in BOAR?"))
     }

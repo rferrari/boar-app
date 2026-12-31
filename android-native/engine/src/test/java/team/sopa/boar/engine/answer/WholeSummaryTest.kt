@@ -44,7 +44,7 @@ class WholeSummaryTest {
     private val offers = listOf("say exactly", "diga exatamente", PersonalFiles.NOT_FOUND, PersonalFiles.NOT_FOUND_PT)
 
     @Test fun `a plain summary is never offered the not-found line`() {
-        for (t in listOf(true, false)) for (q in listOf("Summarize my files", "Give me an overview of my documents", "Summarize my housing file", "Give me an overview of what's in my files", "Resuma meus arquivos", "Faça um resumo dos meus documentos")) {
+        for (t in listOf(true, false)) for (q in listOf("Summarize my files", "Give me an overview of my documents", "Summarize my housing file", "Summarize all of my files", "Give me a summary of my files", "Resumo de todos os meus arquivos", "Give me an overview of what's in my files", "Resuma meus arquivos", "Faça um resumo dos meus documentos")) {
             val p = prompt(q, t)
             for (o in offers) assertFalse("$q, template $t, offers: $o", p.contains(o))
             assertTrue(q, p.contains("Use only the context below, from the user's own files"))
@@ -57,7 +57,7 @@ class WholeSummaryTest {
 
     @Test fun `a question that looks for something keeps the line, also when it says summarize`() {
         for (t in listOf(true, false)) for (q in listOf("What does my housing file say about car theft?", "Summarize what my housing file says about car theft",
-            "Give me a summary of car theft in my housing file", "Resuma o que meu arquivo diz sobre roubo de carro", "According to my health plan file, how much is a dentist visit?")) {
+            "Give me a summary of car theft in my housing file", "Summarize my files' flood exclusions", "Summarize the flood exclusions of my insurance file", "Resuma as exclusões do meu arquivo de seguro", "Resuma o que meu arquivo diz sobre roubo de carro", "According to my health plan file, how much is a dentist visit?")) {
             assertTrue("$q, template $t", prompt(q, t).contains(PersonalFiles.NOT_FOUND))
         }
     }

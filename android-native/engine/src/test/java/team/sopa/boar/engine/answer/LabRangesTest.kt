@@ -57,6 +57,8 @@ class LabRangesShownTest {
     private val file = "Blood test results\n\n| Test | Result | Reference |\n|---|---|---|\n| Vitamin D | 24 ng/mL | 30 to 100 ng/mL |\n\nNote from Dr. Price: LDL above target; repeat in 6 months."
     private fun part(body: String) = team.sopa.boar.engine.rag.Chunk("c", "d", "blood-test-2026", body, collectionId = "x")
 
+    private fun flat(s: String) = s.replace(Regex("[\\s:|…]+"), " ").trim()
+
     @Test fun `a quote card never shows BOAR's own lines, only the file's`() {
         for (pt in listOf(false, true)) {
             val given = LabRanges.marked(part(file), pt)
@@ -65,7 +67,7 @@ class LabRangesShownTest {
             val two = given.copy(body = given.body + "\n…\nThe lab is open on Mondays.")
             for (q in listOf("What does it say about vitamin D?", "never compare numbers yourself, say each mark exactly", "Summarize my blood test", "calculado marcação números", "open Mondays")) for (c in listOf(given, two)) {
                 val (facts, more) = StagedAnswer.cards(q, listOf(c))
-                for (f in (facts + more).map { it.sentence } + StagedAnswer.factOf(q, c)) assertTrue("$q quoted: $f", c.body.replace("\n…\n", "\n").contains(f.removeSuffix("…").take(40)) && listOf("BOAR", "Say each", "never compare", "Diga cada", "nunca compare", "(ref.").none { it in f })
+                for (f in (facts + more).map { it.sentence } + StagedAnswer.factOf(q, c)) assertTrue("$q quoted: $f", flat("$file\nThe lab is open on Mondays.").contains(flat(f.removeSuffix("…"))))
             }
             assertTrue(StagedAnswer.factOf("open Mondays", two).contains("Mondays"))
         }
