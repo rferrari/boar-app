@@ -857,22 +857,26 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             // Health and first aid answer in Succinct even when Detailed is picked: a sentence-level audit of 15 Detailed
             // answers (r4to, Oct 17) found 20 % of claims wrong, 5 of them safety errors ("a first-degree burn is painless").
             val chosenStyle = styleNow ?: settings.personalityId ?: services.personalities.defaultId
-            // Personal Files: only the user's own files, whole; no Deep Research, router, answer check or Labs tools
-            // but the safety cards (PersonalFiles). ShortAnswer already leaves it alone (Detailed only).
-            val personal = PersonalFiles.isOn(chosenStyle)
+            // A question about the user's imported files, in any style (FileQuestion): only the files, whole; no Deep Research,
+            // router, answer check or Labs tools but the safety cards (PersonalFiles). Every other question searches the packs
+            // and the imports together. Without a knowledge base it is a normal question.
+            val fileQuestion = withContext(Dispatchers.IO) { runCatching {
+                team.sopa.boar.engine.rag.FileQuestion.of(q, services.retriever.ownFiles(), prior.filter { it.role == "user" }.map { it.text })
+            }.getOrDefault(team.sopa.boar.engine.rag.FileQuestion.None) }
+            val personal = fileQuestion.readsFiles
             // Health and seed-phrase questions answer short even under Detailed: a padded detail there can hurt (r4to's audits).
             // A follow-up in such a chat too ("and for how long?" after a burn question).
             val shortReason = team.sopa.boar.engine.routing.ShortAnswer.reason(chosenStyle, q, prior.lastOrNull { it.role == "user" }?.text)
-            // Local Files keeps its files-only prompt: kept short by a reminder instead (t9 2200 c).
-            val style = if (shortReason != null && !personal) "succinct" else chosenStyle
+            val style = if (shortReason != null) "succinct" else chosenStyle
             // A small answer model (the 1.5B) gets Detailed without D4's "Always do what the user asks" (r4to, Oct 18).
             val smallModel = (services.answerModel()?.sizeBytes ?: Long.MAX_VALUE) < team.sopa.boar.engine.answer.Personalities.SMALL_MODEL_BYTES
-            val (systemPrompt, baseReminder) = services.personalities.promptFor(style, settings.customSystemPrompt, smallModel)
-            // A Local Files summary: in the model's words, each result with the mark the code gave it (t9 2330 a).
+            val (stylePrompt, baseReminder) = services.personalities.promptFor(style, settings.customSystemPrompt, smallModel)
+            val systemPrompt = if (personal) PersonalFiles.stylePrompt(stylePrompt) else stylePrompt
+            // A summary of the files: in the model's words, each result with the mark the code gave it (t9 2330 a). It sets
+            // its own length, in place of the style's.
             val ptQ = team.sopa.boar.engine.answer.AnswerLanguage.of(q) == team.sopa.boar.engine.answer.AnswerLanguage.Lang.PT
             val summaryLine = if (personal && PersonalFiles.asksSummary(q)) (if (ptQ) PersonalFiles.SUMMARY_PT else PersonalFiles.SUMMARY_EN) else null
-            val styleReminder = listOfNotNull(baseReminder, team.sopa.boar.engine.routing.ShortAnswer.PERSONAL_SHORT.takeIf { personal && shortReason != null }, summaryLine)
-                .joinToString(" ").ifBlank { null }
+            val styleReminder = summaryLine ?: baseReminder
             val history = ConversationHistory(
                 summary = runCatching { chats.listSessions().firstOrNull { it.id == sessionId }?.summary }.getOrNull(),
                 // Within a token budget: earlier answers cut to their opening sentences (HistoryBudget).
@@ -910,8 +914,12 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             var typedAt = false
             val skipTools = skipToolsOnce.also { skipToolsOnce = false }
             val bypass = bypassed.also { bypassed = null }
-            val tool = if (skipTools) bypass?.takeIf { !(deep || personal) }
-            else if (aboutConversation(q, history, conversation)) null
+            val tool = if (fileQuestion == team.sopa.boar.engine.rag.FileQuestion.ListFiles) withContext(Dispatchers.IO) { runCatching {
+                // The list of files is the database's: no model writes it.
+                ToolResult.Instant(PersonalFiles.LIST_TOOL, team.sopa.boar.engine.rag.FileQuestion.listText(services.retriever.ownFiles(), services.retriever.ownFiles(active = false), ptQ))
+            }.getOrNull() }
+            else if (skipTools) bypass?.takeIf { !(deep || personal) }
+            else if (!personal && aboutConversation(q, history, conversation)) null
             else AnswerTools.run(q, prior.map { ConversationTurn(it.role, if (it.role == "assistant") AnswerText.stripThinking(it.text) else it.text) })
                 ?.takeIf { !(deep || personal) || PersonalFiles.keepsTool(it.tool) }
                 // A merged queue goes to the model whole: an instant answer would take one question and drop the rest (validator
@@ -969,11 +977,12 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                 val budget = (limit ?: settings.answerTokens(services.host.openedContext)).let {
                     // A thank-you or greeting: Succinct's length in any style. Not the router's 128: a model that thinks first
                     // (LFM2.5) would spend it all on reasoning.
-                    if (team.sopa.boar.engine.routing.ShortAnswer.isSmallTalk(q)) minOf(it, team.sopa.boar.engine.settings.AppSettings.AUTO_MAX_TOKENS) else it
+                    if (team.sopa.boar.engine.routing.ShortAnswer.isSmallTalk(q)) minOf(it, team.sopa.boar.engine.settings.AppSettings.AUTO_MAX_TOKENS)
+                    else if (personal && limit == null) minOf(it, team.sopa.boar.engine.settings.AppSettings.AUTO_MAX_TOKENS_FILES) else it
                 }
                 limited = budget
                 // Small talk never starts a Deep Research or the router (AnswerPath): "hi" took minutes on a big model.
-                val way = team.sopa.boar.engine.routing.AnswerPath.of(deep, aboutConversation(q, history, conversation),
+                val way = team.sopa.boar.engine.routing.AnswerPath.of(deep, !personal && aboutConversation(q, history, conversation),
                     !personal && settings.adaptiveRoutingEnabled && services.answerModel().let { it == null || services.runsOnBuiltIn(it) },
                     team.sopa.boar.engine.routing.ShortAnswer.isSmallTalk(q))
                 if (stopRequested) {
@@ -1084,14 +1093,14 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                     timedOut = r.second
                     metrics = r.third
                 } else {
-                    val plain: (String, Int) -> List<Chunk> = if (personal) { s, k -> services.search(s, k, PersonalFiles.retrieval()) } else services::search
+                    val plain: (String, Int) -> List<Chunk> = if (personal) { s, k -> services.search(s, k, PersonalFiles.retrieval(about = fileQuestion, question = q)) } else services::search
                     // A user's file with results and ranges gets each one marked in code, given to the model with the
                     // passage (t9 2330 b: the 1.7B read 231 against "below 190" as fine).
                     val search: (String, Int) -> List<Chunk> = { s, k -> plain(s, k).map { c ->
                         if (c.collectionId == null) c else team.sopa.boar.engine.answer.LabRanges.note(c.body, ptQ)?.let { n -> c.copy(body = c.body + "\n\n" + n) } ?: c
                     } }
-                    // Personal Files sends the user's parts whole (WholePassages): no arm there.
-                    if (!personal) searchArm = chatArm
+                    // A question about the files sends their parts whole (WholePassages): no arm there.
+                    if (personal) path = PersonalFiles.PATH else searchArm = chatArm
                     val pipeline = AnswerPipeline(session, search, { Classify.classifyTask(it).value }, { Classify.isRetrievalIrrelevant(TaskType.of(it)) },
                         context = if (personal) null else services.moreOfArticle.contextFor(chatArm))
                     val base = AnswerRequest(q, toolPrompt, styleReminder, budget, history, enableThinking = settings.engineTweaks.thinkingEnabled)
@@ -1102,7 +1111,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                     val request = if (!personal) base else PersonalFiles.request(base,
                         services.host.openedContext ?: team.sopa.boar.engine.EngineTweaks.contextSizeForRam(totalRamBytes()),
                         team.sopa.boar.ui.I18n.t(getApplication(), "native.personal.notFound") + "\n\n" + team.sopa.boar.ui.I18n.t(getApplication(), hint),
-                        team.sopa.boar.engine.rag.OwnFiles.note(ownFiles))
+                        services.retriever.filesNote(fileQuestion))
                     pipeline.answer(request).collect { e ->
                         when (e) {
                             is AnswerEvent.Stage -> _state.update { it.copy(activity = when (e.stage) { AnswerStage.RETRIEVING -> Activity.Retrieving; AnswerStage.THINKING -> Activity.Thinking; AnswerStage.GENERATING -> Activity.Generating }) }
@@ -1146,7 +1155,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                 chats.upsertMessage(sessionId, "assistant", text.toString(), answerId)
                 // Always written: it replaces the interrupted mark of the partial saves.
                 chats.setMessageMeta(answerId, metaOf(shown, receipt, errorKey, stagedView))
-                afterAnswer(sessionId, isNewSession, stopped, prior + UiMessage(userId, "user", q) + UiMessage(answerId, "assistant", text.toString()), systemPrompt, sources.isNotEmpty())
+                afterAnswer(sessionId, isNewSession, stopped, prior + UiMessage(userId, "user", q) + UiMessage(answerId, "assistant", text.toString()), stylePrompt, sources.isNotEmpty())
                 // Older chats over the limit go, and what the plugins made for their answers goes with them (validator P-1).
                 chats.prune(settings.maxSavedSessions) { id ->
                     team.sopa.boar.plugins.UserData.eraseAnswers(chats.messages(id).filter { it.role == "assistant" }.map { it.id })
@@ -1319,9 +1328,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         // Only BOAR's own engine keeps a prompt cache to refill; a Labs engine process manages its own.
         val session = model as? team.sopa.boar.engine.LlamaSession ?: return
         // The variant the last answer used (with or without sources): a follow-up in the same chat most often matches it.
-        // Personal Files answers from the files-only prompt, with its sources.
-        val filesOnly = PersonalFiles.isOn(services.settings.personalityId)
-        val (head, plain) = team.sopa.boar.engine.rag.RagPure.answerPromptPrefix(systemPrompt, withSources || filesOnly, filesOnly)
+        val (head, plain) = team.sopa.boar.engine.rag.RagPure.answerPromptPrefix(systemPrompt, withSources)
         val prompt = if (session.info.optBoolean("hasChatTemplate", false))
             session.formatChat(listOf(team.sopa.boar.engine.ChatMessage("system", head)), services.settings.engineTweaks.thinkingEnabled).prompt
         else plain

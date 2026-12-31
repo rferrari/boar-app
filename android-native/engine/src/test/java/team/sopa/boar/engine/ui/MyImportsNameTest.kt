@@ -9,8 +9,8 @@ import team.sopa.boar.engine.rag.BoarPack
 import java.io.File
 
 /**
- * adam, Dec 12: the files style is "My imports" ("Minhas importações"), never "files" in its name. The id stays
- * "personal" (stored settings, evaluation rows); every name a user sees changes, the line BOAR says when nothing is found too.
+ * adam, Dec 12: the user's files are "My imports" ("Minhas importações") everywhere a user sees them, the line BOAR says
+ * when nothing is found too. The answer style of that name went with BOAR-262: every style reads the imports.
  */
 class MyImportsNameTest {
     private val main = "../app/src/main"
@@ -26,13 +26,12 @@ class MyImportsNameTest {
         assertFalse(File("../../docs/USING.md").readText().contains("Local Files"))
     }
 
-    @Test fun `the style is My imports, its note says only what you imported`() {
-        assertTrue(read("res/values/strings.xml").contains("name=\"personalities_personal_label\" formatted=\"false\">My imports<"))
-        assertTrue(read("res/values-pt/strings.xml").contains("name=\"personalities_personal_label\" formatted=\"false\">Minhas importações<"))
-        assertTrue(read("res/values/strings.xml").contains("Answers only from what you imported"))
-        assertTrue(read("res/values-pt/strings.xml").contains("Responde só com o que você importou"))
-        val styles = read("assets/boar-data/personalities.json")
-        assertTrue(styles.contains("\"id\": \"personal\",\n      \"label\": \"My imports\","))
+    @Test fun `My imports is no longer a style, and old answers still say it on their receipt`() {
+        assertFalse(read("assets/boar-data/personalities.json").contains("\"personal\""))
+        for (path in listOf("java/team/sopa/boar/ui/setup/SetupGuide.kt", "java/team/sopa/boar/MainActivity.kt")) assertFalse(path, read(path).contains("\"personal\"") && !read(path).contains("focus"))
+        assertTrue(read("res/values/strings_native.xml").contains("name=\"native_receipt_style_personal\" formatted=\"false\">My imports<"))
+        assertTrue(read("res/values-pt/strings_native.xml").contains("name=\"native_receipt_style_personal\" formatted=\"false\">Minhas importações<"))
+        for (g in listOf("en", "pt")) assertFalse(g, Regex("(?m)^- (My imports|Minhas importações):").containsMatchIn(read("assets/boar-guide/$g.md")))
     }
 
     @Test fun `the not-found line is one sentence, the same in the prompt, the hedge check and the screen`() {

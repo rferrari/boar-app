@@ -97,9 +97,9 @@ class SetupFlowDeviceTest {
         compose.waitUntil(10_000) { shows("boar-notes.txt") }
         click(t("native.setupGuide.next"), substring = true)
 
-        // The answer modes after the files: Personal Files is offered now that there is one.
+        // The answer styles after the files: both read the files, so there is no style for them (BOAR-262).
         onPage("answers")
-        assertTrue(shows(t("personalities.personal.label")))
+        assertTrue(shows(t("personalities.detailed.label")))
         click(t("personalities.succinct.label"), substring = true)
         click(t("native.setupGuide.next"), substring = true)
 

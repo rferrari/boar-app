@@ -103,11 +103,17 @@ class Retriever(
             val all = (boar + rest).distinctBy { it.chunkId }
             return withOwnFilePlace(run, query, all, minOf(ownPlace, topK)).take(maxOf(topK, 1))
         }
-        // Personal Files: a file the question names is searched alone; a question about all the files brings each one's
+        // A question about the user's files (FileQuestion): a file it names is searched alone; a question about all the files brings each one's
         // opening part after what the search found, since no single passage is close to "summarize my files".
         val files = kb.ownFiles()
         val vec = run.vec(query)
-        OwnFiles.named(query, files)?.let { f -> return OwnFiles.dropCoveredCards(kb.rankWithin(OwnFiles.docsOf(f, files), vec, topK + 1)).take(topK) }
+        params.ownFile?.let { f ->
+            val docs = OwnFiles.docsOf(f, files)
+            val ranked = kb.rankWithin(docs, vec, topK + 1)
+            // No part is close to "summarize my housing file": how the file starts says what it is.
+            val first = if (params.opening) kb.openingParts(docs.take(1)) else emptyList()
+            return (first + ranked).distinctBy { it.chunkId }.take(topK)
+        }
         val found = OwnFiles.dropCoveredCards(retrieveAll(run, query, topK, vec, includeWikiPacks, params))
         if (!OwnFiles.aboutTheFiles(query)) return found
         return OwnFiles.withOpenings(found, kb.openingParts(files.map { it.docId }), topK, maxOf(topK, OwnFiles.OVERVIEW_MAX_FILES))
@@ -134,8 +140,14 @@ class Retriever(
             // No part that close: one with the question's words, from the search floor (the My imports style's own bar). A
             // small PDF is one part, so one line of it is far from its question: 0.816 for the company's phone (F3, Dec 13).
             ?: SearchTiming.time("kb") { kb.lexicalSearch(query, vec, cards + 1, true, floors.minSemanticSimilarity) }.firstOrNull { !OwnFiles.isCard(it) }
-            ?: return found
-        return OwnFiles.place(found, best, topK)
+        val fact = floors.ownFactPlace?.takeIf { OwnFiles.asksOwnFact(query) } ?: return if (best == null) found else OwnFiles.place(found, best, topK)
+        // A fact about the user: two files get a place, since the closest one isn't always the one that has it (the blood
+        // test for "my blood type"), and a lower bar when none is that close.
+        val near = run.semantic(query, vec, cards + OWN_FACT_PARTS, if (best == null) fact else floor, true).filter { !OwnFiles.isCard(it) }
+        val first = best ?: near.firstOrNull() ?: return found
+        val second = near.firstOrNull { OwnFiles.fileOf(it) != OwnFiles.fileOf(first) }
+        val placed = OwnFiles.place(found, first, topK)
+        return if (second == null) placed else OwnFiles.placeSecond(placed, second, topK)
     }
 
     /**
@@ -158,8 +170,15 @@ class Retriever(
         return emptyList()
     }
 
-    /** The user's switched-on files, for the prompt's list of them (OwnFiles.note). */
-    fun ownFiles(): List<OwnFiles.File> = kb.ownFiles()
+    /** The user's switched-on files ([active] false: the switched-off ones), for FileQuestion and the prompt's list (OwnFiles.note). */
+    fun ownFiles(active: Boolean = true): List<OwnFiles.File> = kb.ownFiles(active)
+
+    /** The prompt's note for a question about the files: their names, and the named one's section titles. */
+    fun filesNote(question: FileQuestion): String? {
+        val files = ownFiles()
+        val f = (question as? FileQuestion.Named)?.file ?: return OwnFiles.note(files)
+        return OwnFiles.noteOn(f, kb.card(OwnFiles.docsOf(f, files)))
+    }
 
     private fun retrieveAll(run: SearchRun, query: String, topK: Int, queryVec: FloatArray?, includeWikiPacks: Boolean, params: RetrievalParams): List<Chunk> {
         // Packs in two languages: the question's own language's packs first, the other's fill the places left (PackLanguageOrder).
@@ -297,6 +316,8 @@ class Retriever(
     }
 
     companion object {
+        /** Parts of the user's files read to find a second file for a fact about the user. */
+        private const val OWN_FACT_PARTS = 12
         /** BOAR's own passages an answer about it gets at most, before the rest of the search. */
         const val BOAR_MAX = 3
         /** A self-question looks at all of BOAR's passages (guide and FAQ, a few hundred) to find its pinned sections. */

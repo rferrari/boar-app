@@ -17,10 +17,14 @@ data class RetrievalParams(
     /** Real similarity a knowledge-base or format-1 hit needs before it can reach the model, set by hand; null as above. */
     val answerMinFloor: Double? = null,
     /**
-     * The user's own files only (the Personal Files style): no library, no packs, and a meaning hit passes at
+     * The user's own files only (a question about them, FileQuestion): no library, no packs, and a meaning hit passes at
      * [minSemanticSimilarity] instead of [answerMinSimilarity], since nothing else can come back.
      */
     val ownOnly: Boolean = false,
+    /** With [ownOnly]: this file alone, the one the question names (FileQuestion.Named). */
+    val ownFile: OwnFiles.File? = null,
+    /** With [ownFile]: the question asks for a summary, so the file's opening comes first. */
+    val opening: Boolean = false,
 ) {
     /** The floor in use: the one set by hand or by the search model, else bge-small's. */
     val minSemanticSimilarity: Double get() = minSemanticFloor ?: RagPure.MIN_SEMANTIC_SIMILARITY

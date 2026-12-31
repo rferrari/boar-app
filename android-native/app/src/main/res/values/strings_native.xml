@@ -72,6 +72,7 @@
     <string name="native_staged_checkMissing" formatted="false">Not found in the sources: {{numbers}}. Check them before you rely on them.</string>
     <string name="native_receipt_path_deep" formatted="false">Deep Research</string>
     <string name="native_receipt_path_chat" formatted="false">From this chat</string>
+    <string name="native_receipt_path_files" formatted="false">From your files</string>
     <string name="native_receipt_path_adaptive" formatted="false">Adaptive routing</string>
     <string name="native_receipt_checked" formatted="false">checked</string>
     <string name="native_receipt_tool" formatted="false">Tool</string>
@@ -393,7 +394,6 @@
     <string name="native_chat_errorEmpty" formatted="false">The model stopped without writing an answer.</string>
     <string name="native_chat_errorInterrupted" formatted="false">Interrupted: BOAR was closed while answering.</string>
     <string name="native_chat_deepResearchPlaceholder" formatted="false">Deep Research question…</string>
-    <string name="native_chat_importsPlaceholder" formatted="false">Ask about your imports…</string>
     <string name="native_chat_roleDeepResearch" formatted="false">BOAR · 🔬 DEEP RESEARCH</string>
     <string name="native_answering_channel" formatted="false">Answering</string>
     <string name="native_answering_title" formatted="false">BOAR is answering…</string>
@@ -649,9 +649,6 @@
     <string name="native_setupGuide_first_sub" formatted="false">Pick one, or write your own. It will be waiting in the chat when BOAR opens; you send it.</string>
     <string name="native_setupGuide_files_duplicate" formatted="false">Already added: {{name}}</string>
     <string name="native_setupGuide_files_remove" formatted="false">Remove {{name}}</string>
-    <string name="native_setupGuide_answers_personalLater" formatted="false">Answers only from your own files. Tap to add some first.</string>
-    <string name="native_setupGuide_answers_addFilesTitle" formatted="false">Add your files first?</string>
-    <string name="native_setupGuide_answers_addFilesBody" formatted="false">My imports answers only from what you imported. Add some files on the files page, then come back and pick it here.</string>
     <string name="native_setupGuide_answers_switch" formatted="false">In the chat, the style button next to where you type shows this icon and switches it any time.</string>
     <string name="native_setupGuide_privacy_notifyTitle" formatted="false">“BOAR is answering…”</string>
     <string name="native_setupGuide_privacy_notifyBody" formatted="false">Shows that BOAR is still answering when you switch apps or lock the phone. Tap it to come back. It goes away when the answer is done.</string>

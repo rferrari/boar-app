@@ -672,7 +672,7 @@ private fun Bubble(m: UiMessage, state: ChatState, onRate: (String, String) -> U
                 if (team.sopa.boar.engine.rag.PackLicences.citesLawText(m.sources.map { it.source })) Text(t("native.chat.legalNote"), style = Boar.type.subtext, color = c.textAccentAmber, modifier = Modifier.padding(top = 6.dp))
                 if (m.sources.isNotEmpty()) m.staged?.let { StagedCheck(it) }
                 // Nothing in the library backs it: said, not left to guess (t9 0226 point 4).
-                if (team.sopa.boar.engine.answer.NoSource.shows(m.receipt?.retrievalMs != null, m.sources.size, m.receipt?.tool != null, ref.question, m.text, m.receipt?.style))
+                if (team.sopa.boar.engine.answer.NoSource.shows(m.receipt?.retrievalMs != null, m.sources.size, m.receipt?.tool != null, ref.question, m.text, m.receipt?.style, m.receipt?.path))
                     Text(t("native.chat.noSource"), style = Boar.type.subtext, color = c.textDim, modifier = Modifier.padding(top = 6.dp))
                 // Then the plugins' notes (an error, a refusal), oldest first: a new one is always the last line (adam, Nov 14).
                 team.sopa.boar.labs.LabHooks.AnswerNotes(ref)
@@ -747,6 +747,7 @@ private fun receiptRows(r: Receipt): List<Pair<String, String>> {
                 "chat" -> t("native.receipt.path.chat")
                 "adaptive" -> listOfNotNull(t("native.receipt.path.adaptive"), r.task, if (r.checked) t("native.receipt.checked") else null).joinToString(" · ")
                 "staged" -> t("native.receipt.path.staged")
+                team.sopa.boar.engine.answer.PersonalFiles.PATH -> t("native.receipt.path.files")
                 else -> null
             },
         ).joinToString(" · ")
@@ -762,7 +763,7 @@ private fun receiptRows(r: Receipt): List<Pair<String, String>> {
         r.contextTokens?.let { t("chat.receipt.context") to count(it) },
         t("chat.receipt.start") to ReceiptFormat.seconds(r.ttftMs),
         r.model?.let { t("chat.receipt.model") to it },
-        r.tool?.let { t("native.receipt.tool") to it },
+        r.tool?.takeIf { it != team.sopa.boar.engine.answer.PersonalFiles.LIST_TOOL }?.let { t("native.receipt.tool") to it },
         // An instant answer's speed is "instant", here and not on the short line (adam, Nov 13).
         t("chat.receipt.speedLabel") to (if (r.instant()) t("native.receipt.instant") else t("chat.receipt.speedBoth", "rate" to ReceiptFormat.rate(r.tokPerSec), "words" to "${ReceiptFormat.words(r.tokPerSec)}")),
         if (r.instant()) null else t("chat.receipt.words") to count(r.tokens),
@@ -872,7 +873,7 @@ private fun KeepGoingGroup(last: UiMessage, state: ChatState, onStep: (team.sopa
             instant = r?.tool != null && r.tokens == 0, canBypass = speaker?.canBypass == true,
             style = r?.style, deepResearch = r?.path == "deep", cut = last.cutAt != null, keptShort = r?.styleNote != null,
             hasSources = last.sources.isNotEmpty(), smallTalk = team.sopa.boar.engine.routing.ShortAnswer.isSmallTalk(question),
-            sum = team.sopa.boar.engine.routing.BareSum.matches(question)), follow)
+            sum = team.sopa.boar.engine.routing.BareSum.matches(question), fromFiles = r?.path == team.sopa.boar.engine.answer.PersonalFiles.PATH), follow)
     }
     if (next.step == null && next.followUps.isEmpty()) return
     val shape = RoundedCornerShape(20.dp, 20.dp, 8.dp, 20.dp)
@@ -981,7 +982,7 @@ private fun InputBar(text: String, onText: (String) -> Unit, answering: Boolean,
     val c = Boar.colors
     // Deep Research on: the field's border in the mode's color and its own placeholder, right where you type.
     PromptBar(text, onText, answering, onSend, onStop, voiceEnabled,
-        placeholder = t(when { deepResearch -> "native.chat.deepResearchPlaceholder"; toneId == team.sopa.boar.engine.answer.PersonalFiles.STYLE -> "native.chat.importsPlaceholder"; else -> "chatScreen.inputPlaceholder" }), onLeft = onOpenStyles,
+        placeholder = t(when { deepResearch -> "native.chat.deepResearchPlaceholder"; else -> "chatScreen.inputPlaceholder" }), onLeft = onOpenStyles,
         left = { team.sopa.boar.ui.StyleIcon(toneId, toneIcon, 22.dp, description = t("native.a11y.style")) },
         stopping = stopping, highlight = deepResearch, placeholderColor = if (deepResearch) c.frontierText else null, onVoiceSend = onVoiceSend)
 }

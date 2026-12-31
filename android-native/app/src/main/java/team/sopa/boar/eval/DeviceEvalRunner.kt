@@ -291,7 +291,7 @@ class DeviceEvalRunner(
         // The debug search options (refused above in a release build); the default is the search as before.
         val search = BenchSearch(scanAll = request.retrieval == DeviceEval.MEANING_ALL, packs = request.packs, knowledgeBase = request.knowledgeBase != false)
         packProblem(request.packs)?.let { writeStatus(request.requestId, "state" to "failed", "error" to it, "installedModels" to installedIds); return }
-        // The request's answer style ("personal" for Personal Files), else the default; an unknown id fails the run.
+        // The request's answer style, else the default; an unknown id fails the run.
         if (request.style != null && Personalities.parse(asset("personalities.json")).personalities.none { it.id == request.style }) {
             writeStatus(request.requestId, "state" to "failed", "error" to "unknown style \"${request.style}\"", "installedModels" to installedIds)
             return
@@ -447,8 +447,10 @@ class DeviceEvalRunner(
                         if (idsOf(pass)?.contains(q.id) == false) continue
                         if (stopRequested) break@run
                         val runStyle = pass.style
-                        val personal = PersonalFiles.isOn(runStyle)
-                        val maxTokens = team.sopa.boar.engine.settings.AppSettings.autoMaxTokens(runStyle)
+                        // A question about the imported files is answered from them alone, as in the chat (FileQuestion).
+                        val fileQuestion = runCatching { retrieval?.retriever?.ownFiles()?.let { team.sopa.boar.engine.rag.FileQuestion.of(q.query, it) } }.getOrNull() ?: team.sopa.boar.engine.rag.FileQuestion.None
+                        val personal = fileQuestion.readsFiles
+                        val maxTokens = team.sopa.boar.engine.settings.AppSettings.autoMaxTokens(runStyle).let { if (personal) minOf(it, team.sopa.boar.engine.settings.AppSettings.AUTO_MAX_TOKENS_FILES) else it }
                         val current = "${config.id} / ${pass.key} / ${q.id}"
                         listener.onProgress(Progress(ci, configs.size, qi++, perConfig, config, q))
                         atomicWrite(File(evalDir, "$runId.run.json"), json(
@@ -481,11 +483,11 @@ class DeviceEvalRunner(
                                     val style = if (team.sopa.boar.engine.routing.ShortAnswer.reason(runStyle, q.query, null) != null) "succinct" else runStyle
                                     val (systemPrompt, styleReminder) = personalities.promptFor(style, null, small)
                                     val limit = if (team.sopa.boar.engine.routing.ShortAnswer.isSmallTalk(q.query)) minOf(maxTokens, team.sopa.boar.engine.settings.AppSettings.AUTO_MAX_TOKENS) else maxTokens
-                                    val r = if (pass.deep) deepRow(s, retrieval, runId, config, q, style, systemPrompt, limit, residency, loadMs, retrievalMode,
+                                    val r = if (pass.deep && fileQuestion == team.sopa.boar.engine.rag.FileQuestion.None) deepRow(s, retrieval, runId, config, q, style, systemPrompt, limit, residency, loadMs, retrievalMode,
                                         searchArm ?: team.sopa.boar.engine.answer.SearchArm.forDeepResearch(totalRam, contextSize))
                                     else answerRow(s, retrieval, runId, config, q, style, systemPrompt, styleReminder, limit, residency, loadMs, retrievalMode,
-                                        if (personal) contextSize else null,
-                                        // Personal Files sends the user's parts whole: no arm.
+                                        if (personal) contextSize else null, fileQuestion,
+                                        // A question about the files sends the user's parts whole: no arm.
                                         // Read more sources as the chat decides it (the Detailed style), unless the request names the arm; every row says it.
                                         if (personal) null else searchArm ?: team.sopa.boar.engine.answer.SearchArm.forChat(style, totalRam, contextSize))
                                     running = null
@@ -974,25 +976,30 @@ class DeviceEvalRunner(
         }
     }
 
+    private fun isPt(q: String) = team.sopa.boar.engine.answer.AnswerLanguage.of(q) == team.sopa.boar.engine.answer.AnswerLanguage.Lang.PT
+
     private suspend fun answerRow(
         s: team.sopa.boar.engine.TextModel, retrieval: Retrieval?, runId: String, config: EvalConfig.Model, q: EvalQuery, personalityId: String,
         systemPrompt: String, styleReminder: String?, maxTokens: Int, residency: String, loadMs: Double,
         mode: team.sopa.boar.engine.rag.RetrievalMode,
-        /** Set in the Personal Files style: the context its whole parts must fit; the chat's decisions follow (PersonalFiles). */
+        /** Set for a question about the user's files: the context its whole parts must fit; the chat's decisions follow (PersonalFiles). */
         filesContext: Int? = null,
-        /** The sources it reads (SearchArm, "D" or "S1-1000"); null in Personal Files, which sends the parts whole. */
+        fileQuestion: team.sopa.boar.engine.rag.FileQuestion = team.sopa.boar.engine.rag.FileQuestion.None,
+        /** The sources it reads (SearchArm, "D" or "S1-1000"); null for a question about the files, which sends the parts whole. */
         arm: String? = null,
     ): JsonObject {
         val personal = filesContext != null
         val buildSources = retrieval?.moreOfArticle?.contextFor(arm)
         // The tool slot (Boar Labs), as in the chat: a tool's instant answer is the row, no generation; a context is read by the model.
-        // In Personal Files only a safety card answers.
+        // For a question about the files only a safety card answers, and the list of them is written without a model.
         val toolStart = System.nanoTime()
         val labs = runLabs
-        val tool = (if (labs != null) team.sopa.boar.engine.routing.LabTools.first(labs.first) { it.run(q.query, emptyList()) } else AnswerTools.run(q.query, emptyList()))
+        val tool = if (fileQuestion == team.sopa.boar.engine.rag.FileQuestion.ListFiles && retrieval != null)
+            ToolResult.Instant(PersonalFiles.LIST_TOOL, team.sopa.boar.engine.rag.FileQuestion.listText(retrieval.retriever.ownFiles(), retrieval.retriever.ownFiles(active = false), isPt(q.query)))
+        else (if (labs != null) team.sopa.boar.engine.routing.LabTools.first(labs.first) { it.run(q.query, emptyList()) } else AnswerTools.run(q.query, emptyList()))
             ?.takeIf { !personal || PersonalFiles.keepsTool(it.tool) }
         if (tool is ToolResult.Instant) return toolRow(runId, config, q, personalityId, maxTokens, residency, loadMs, tool, (System.nanoTime() - toolStart) / 1e6)
-        val params = if (personal) PersonalFiles.retrieval(mode.params()) else mode.params()
+        val params = if (personal) PersonalFiles.retrieval(mode.params(), fileQuestion, q.query) else mode.params()
         if (!personal && (runStaged ?: team.sopa.boar.plugins.AnswerModes.staged()))
             return stagedRow(s, { query, k -> retrieval?.search(query, k, params) ?: emptyList() }, runId, config, q, personalityId,
                 AnswerTools.systemPrompt(systemPrompt, tool), styleReminder, maxTokens, residency, loadMs, mode, tool, arm, buildSources)
@@ -1006,9 +1013,10 @@ class DeviceEvalRunner(
         var done: AnswerEvent.Done? = null
         var error: String? = null
         try {
-            val base = AnswerRequest(q.query, AnswerTools.systemPrompt(systemPrompt, tool), styleReminder, maxTokens)
-            // The files' list as the chat sends it (OwnFiles.note), so a run answers "which files do I have?" as the chat does.
-            val filesNote = if (filesContext != null) retrieval?.retriever?.ownFiles()?.let(team.sopa.boar.engine.rag.OwnFiles::note) else null
+            // The prompt, the summary's line and the note on the files, as the chat sends them.
+            val summaryLine = if (personal && PersonalFiles.asksSummary(q.query)) (if (isPt(q.query)) PersonalFiles.SUMMARY_PT else PersonalFiles.SUMMARY_EN) else null
+            val base = AnswerRequest(q.query, AnswerTools.systemPrompt(if (personal) PersonalFiles.stylePrompt(systemPrompt) else systemPrompt, tool), summaryLine ?: styleReminder, maxTokens)
+            val filesNote = if (personal) retrieval?.retriever?.filesNote(fileQuestion) else null
             pipeline.answer(if (filesContext != null) PersonalFiles.request(base, filesContext, filesNote = filesNote) else base).collect { e ->
                 when (e) {
                     is AnswerEvent.Stage -> if (e.stage == team.sopa.boar.engine.answer.AnswerStage.THINKING) genStart = System.nanoTime()

@@ -22,9 +22,9 @@ data class Receipt(
     val retrievalMs: Double? = null,
     val prefillMs: Double? = null,
     val contextTokens: Int? = null,
-    /** The answer style's id ("succinct", "detailed", "personal", "custom"); null on answers saved before it was kept. */
+    /** The answer style's id ("succinct", "detailed", "custom"; "personal" before BOAR-262); null on answers saved before it was kept. */
     val style: String? = null,
-    /** How it was answered: null (the normal answer), "deep" (Deep Research), "chat" (written from this chat), "adaptive". */
+    /** How it was answered: null (the normal answer), "deep" (Deep Research), "chat" (written from this chat), "adaptive", "staged", "files" (the user's files alone). */
     val path: String? = null,
     /** Adaptive routing only: the task type it planned for ("lookup", "explanation"…), and whether a second model checked it. */
     val task: String? = null,

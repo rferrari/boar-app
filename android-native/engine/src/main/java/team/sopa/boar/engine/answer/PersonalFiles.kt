@@ -1,15 +1,23 @@
 package team.sopa.boar.engine.answer
 
+import team.sopa.boar.engine.rag.FileQuestion
 import team.sopa.boar.engine.rag.RetrievalParams
 
 /**
- * The Personal Files answer style ("personal"): answers only from the user's own files (Knowledge → Personal Files).
- * The one place the chat (ChatViewModel) and the device runner (DeviceEvalRunner) decide what the style changes, so a
- * benchmark run answers as the chat does. The owner's choices (Oct 21): nothing found means the fixed line, never an
- * answer from memory; Labs tools step aside except the safety cards; no Deep Research, adaptive routing or answer check.
+ * A question about the user's imported files (FileQuestion), in any answer style: answered only from them. It was the My
+ * imports style ("personal") until BOAR-262: now the question decides, not a switch. The one place the chat
+ * (ChatViewModel) and the device runner (DeviceEvalRunner) decide what such a question changes, so a benchmark run answers
+ * as the chat does. The owner's choices (Oct 21): nothing found means the fixed line, never an answer from memory; Labs
+ * tools step aside except the safety cards; no Deep Research, adaptive routing or answer check.
  */
 object PersonalFiles {
+    /** The retired My imports style's id, on answers saved before BOAR-262. */
     const val STYLE = "personal"
+
+    /** Receipt.path of an answer from the files alone. */
+    const val PATH = "files"
+    /** The receipt's tool on the list of files, which no model writes. */
+    const val LIST_TOOL = "my-imports"
 
     /** The answer when nothing in the user's files matched (the chat shows its own language's line). */
     const val NOT_FOUND = "I couldn't find this in your imports."
@@ -17,7 +25,12 @@ object PersonalFiles {
     /** The same line in Portuguese (t9 0420), as the chat's own native.personal.notFound says it. */
     const val NOT_FOUND_PT = "Não encontrei isso nas suas importações."
 
-    fun isOn(style: String?): Boolean = style == STYLE
+    /** The answer came from the files alone: a question about them, or the retired style. */
+    fun answered(style: String?, path: String?): Boolean = path == PATH || style == STYLE
+
+    /** Detailed's line that lets an answer go on from general knowledge: it contradicts the files-only instruction. */
+    const val GENERAL_KNOWLEDGE_LINE = "- If the sources don't cover the question, say what is missing first, then answer briefly from general knowledge without citations.\n"
+    fun stylePrompt(systemPrompt: String): String = systemPrompt.replace(GENERAL_KNOWLEDGE_LINE, "")
 
     /** The question asks for a summary (t9 2330 a): "summarize", "summary", "overview", "resuma", "resumo", "em resumo". */
     private val SUMMARY = Regex("""(?<![\p{L}])(?:summari[sz]e|summary|overview|sum up|resum[aeo]|resumir|em resumo|sintetize|panorama)(?![\p{L}])""", RegexOption.IGNORE_CASE)
@@ -36,11 +49,12 @@ object PersonalFiles {
     /** A Labs tool's answer is kept only from a safety card (`safety-*`), as under Deep Research. */
     fun keepsTool(toolId: String): Boolean = toolId.startsWith("safety-")
 
-    /** [base] (the user's or the run's ranking) kept to the user's own files. */
-    fun retrieval(base: RetrievalParams = RetrievalParams.DEFAULT): RetrievalParams = base.copy(ownOnly = true)
+    /** [base] (the user's or the run's ranking) kept to the user's own files, or to the one [about] names. */
+    fun retrieval(base: RetrievalParams = RetrievalParams.DEFAULT, about: FileQuestion = FileQuestion.Files, question: String = ""): RetrievalParams =
+        base.copy(ownOnly = true, ownFile = (about as? FileQuestion.Named)?.file, opening = asksSummary(question))
 
     /**
-     * [base] as this style sends it: whole parts within [contextSize] (the context the model was opened with), the
+     * [base] as such a question is sent: whole parts within [contextSize] (the context the model was opened with), the
      * files-only instruction, [notFound] written without the model when nothing is found, and [filesNote], the list of
      * the user's switched-on files (OwnFiles.note).
      */

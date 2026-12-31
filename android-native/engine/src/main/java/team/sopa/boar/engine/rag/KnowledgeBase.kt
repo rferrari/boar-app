@@ -289,12 +289,17 @@ class KnowledgeBase(private val db: SqlDatabase) {
      * The documents of the switched-on collections, oldest collection first, with their file's name (the part's source)
      * and their part count, cards left out (OwnFiles).
      */
-    fun ownFiles(): List<OwnFiles.File> = db.query(
+    fun ownFiles(active: Boolean = true): List<OwnFiles.File> = db.query(
         """SELECT c.doc_id, MIN(c.source) AS name, SUM(CASE WHEN c.chunk_id LIKE '%${OwnFiles.CARD_SUFFIX}' THEN 0 ELSE 1 END) AS parts
            FROM chunks c JOIN custom_collections cc ON cc.id = c.collection_id
-           WHERE cc.active = 1
+           WHERE cc.active = ${if (active) 1 else 0}
            GROUP BY c.doc_id ORDER BY MIN(cc.created_at), c.doc_id""",
     ) { OwnFiles.File(it.string("doc_id")!!, it.string("name") ?: it.string("doc_id")!!, it.long("parts").toInt()) }
+
+    /** The card made of a file when it was imported (OwnFiles.card), of the first of [docIds] that has one. */
+    fun card(docIds: List<String>): String? = docIds.firstNotNullOfOrNull { id ->
+        db.query("SELECT body FROM chunks WHERE chunk_id = ?", listOf(id + OwnFiles.CARD_SUFFIX)) { it.string("body") }.firstOrNull()
+    }
 
     /** Each document's opening part ("<doc>-c0"), in [docIds]' order. */
     fun openingParts(docIds: List<String>): List<Chunk> {

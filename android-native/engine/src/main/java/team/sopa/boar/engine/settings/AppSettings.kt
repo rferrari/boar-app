@@ -42,6 +42,8 @@ class AppSettings(private val file: File) {
         // Executive Summary became Personal Files (rc1): a saved Summary opens in Detailed, the default, not in a style
         // that answers only from the user's files.
         if (str("personalityId") == RETIRED_SUMMARY_STYLE) update { put("personalityId", JsonPrimitive("detailed")) }
+        // My imports went (BOAR-262): every style reads the user's files now. Its users go to Succinct, the closest in length.
+        if (str("personalityId") == team.sopa.boar.engine.answer.PersonalFiles.STYLE) update { put("personalityId", JsonPrimitive("succinct")) }
     }
 
     /** The one-time 2.1.0 migration ran ([retireProfiles]): profiles no longer gate any value. */
@@ -163,8 +165,8 @@ class AppSettings(private val file: File) {
         const val AUTO_MAX_TOKENS = 512
         /** Detailed answers ran past 512 tokens and stopped mid-sentence (X6, Oct 11). */
         const val AUTO_MAX_TOKENS_DETAILED = 1024
-        /** Personal Files: the fact first, then two to four sentences; between Succinct's and Detailed's lengths. */
-        const val AUTO_MAX_TOKENS_PERSONAL = 768
+        /** An answer from the user's files alone (FileQuestion), at most: its whole parts need the room Detailed's 1,024 would take. */
+        const val AUTO_MAX_TOKENS_FILES = 768
         /** The retired Executive Summary style's id, moved to Detailed when settings load. */
         const val RETIRED_SUMMARY_STYLE = "summary"
         /**
@@ -186,11 +188,9 @@ class AppSettings(private val file: File) {
             if (openedContext == null) cap else minOf(cap, maxOf(MIN_AUTO_TOKENS, openedContext - PROMPT_RESERVE))
 
         /**
-         * No style set means Detailed, the native app's default (BoarServices.DEFAULT_PERSONALITY_ID). Personal Files
-         * comes first: Deep Research steps aside in that style.
+         * No style set means Detailed, the native app's default (BoarServices.DEFAULT_PERSONALITY_ID).
          */
         fun autoMaxTokens(personalityId: String?, deepResearch: Boolean = false): Int = when {
-            personalityId == "personal" -> AUTO_MAX_TOKENS_PERSONAL
             deepResearch -> AUTO_MAX_TOKENS_RESEARCH
             (personalityId ?: "detailed") == "detailed" -> AUTO_MAX_TOKENS_DETAILED
             else -> AUTO_MAX_TOKENS

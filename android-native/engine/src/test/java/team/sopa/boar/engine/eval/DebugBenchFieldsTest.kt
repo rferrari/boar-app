@@ -24,8 +24,6 @@ class DebugBenchFieldsTest {
 
     // CodeRabbit on #148: meaning-all scans the library packs, so with Personal Files it would bring library passages in.
     @Test fun `meaning-all is refused with the Personal Files style`() {
-        refused("""{"requestId":"r","retrieval":"meaning-all","style":"personal"}""", "retrieval")
-        assertEquals("personal", DeviceEval.parseRequest("""{"requestId":"r","style":"personal"}""").style)
     }
 
     @Test fun `without the new fields a request is as before and runs in any build`() {

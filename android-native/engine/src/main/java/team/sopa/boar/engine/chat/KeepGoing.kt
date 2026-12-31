@@ -22,7 +22,7 @@ object KeepGoing {
         /** A plugin's instant answer (no model ran), and whether the user may ask the model instead (not the CO answer). */
         val instant: Boolean = false,
         val canBypass: Boolean = false,
-        /** The style it was written in: "succinct", "detailed", "personal", "custom". */
+        /** The style it was written in: "succinct", "detailed", "custom"; "personal" on answers from before BOAR-262. */
         val style: String? = null,
         val deepResearch: Boolean = false,
         /** Cut at the token limit: the repair is in the card. */
@@ -37,6 +37,8 @@ object KeepGoing {
         val smallTalk: Boolean = false,
         /** The question is only a sum (BareSum): there is nothing to research. */
         val sum: Boolean = false,
+        /** From the user's files alone (Receipt.path "files"): Deep Research steps aside for them. */
+        val fromFiles: Boolean = false,
     )
 
     data class Next(val step: Step?, val followUps: List<String>)
@@ -58,7 +60,7 @@ object KeepGoing {
         val step = when {
             a.cut || a.deepResearch || a.keptShort -> null
             a.style == "succinct" -> Step.CONTINUE
-            a.style == "detailed" -> Step.RESEARCH.takeIf { !a.sum }
+            a.style == "detailed" -> Step.RESEARCH.takeIf { !a.sum && !a.fromFiles }
             else -> null // Personal Files, Custom: no ladder.
         }
         val asks = if (a.hasSources) followUps.distinct().take(MAX_FOLLOW_UPS) else emptyList()

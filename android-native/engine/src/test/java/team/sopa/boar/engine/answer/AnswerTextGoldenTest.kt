@@ -9,6 +9,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
@@ -41,11 +42,19 @@ class AnswerTextGoldenTest {
 
     @Test fun `personalities from the exported data`() {
         val p = Personalities.parse(File("../app/src/main/assets/boar-data/personalities.json").readText())
-        assertEquals(listOf("succinct", "detailed", "personal", "custom"), p.personalities.map { it.id })
+        assertEquals(listOf("succinct", "detailed", "custom"), p.personalities.map { it.id })
         assertEquals("detailed", p.defaultId)
         assertEquals(512, p.defaultMaxTokens)
         assertEquals(p.get("detailed").systemPrompt, p.promptFor(null, null).first)
         assertEquals("Mine." to null, p.promptFor("custom", "Mine."))
         assertEquals(p.personalities.first(), p.get("unknown"))
+        // A question about the user's files leaves out Detailed's general-knowledge line, and only that (PersonalFiles).
+        for (small in listOf(false, true)) {
+            val detailed = p.promptFor("detailed", null, small).first
+            assertTrue(detailed.contains(PersonalFiles.GENERAL_KNOWLEDGE_LINE))
+            val forFiles = PersonalFiles.stylePrompt(detailed)
+            assertEquals(detailed.length - PersonalFiles.GENERAL_KNOWLEDGE_LINE.length, forFiles.length)
+            assertTrue(!forFiles.contains("general knowledge"))
+        }
     }
 }

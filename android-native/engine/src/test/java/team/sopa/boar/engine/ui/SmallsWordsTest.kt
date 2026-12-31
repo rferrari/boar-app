@@ -14,7 +14,7 @@ class SmallsWordsTest {
             val s = res(d, f)
             assertTrue("$d/$f", !s.contains("Personal Files", ignoreCase = true) && !s.contains("Arquivos pessoais", ignoreCase = true))
         }
-        assertTrue(res("values", "strings.xml").contains(">My imports<") && res("values-pt", "strings.xml").contains(">Minhas importações<"))
+        assertTrue(res("values", "strings_native.xml").contains(">My imports<") && res("values-pt", "strings_native.xml").contains(">Minhas importações<"))
     }
 
     @Test fun `one name for a new chat`() {

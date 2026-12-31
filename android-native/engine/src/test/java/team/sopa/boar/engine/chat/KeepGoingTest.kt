@@ -57,6 +57,7 @@ class KeepGoingTest {
     @Test fun `kept short on purpose, Personal Files and Custom - no step`() {
         assertNull(KeepGoing.of(Answer(style = "succinct", keptShort = true), emptyList()).step)
         assertNull(KeepGoing.of(Answer(style = "personal"), emptyList()).step)
+        assertNull(KeepGoing.of(Answer(style = "detailed", fromFiles = true), emptyList()).step)
         assertNull(KeepGoing.of(Answer(style = "custom"), emptyList()).step)
     }
 

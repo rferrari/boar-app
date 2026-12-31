@@ -22,7 +22,7 @@ data class AnswerRequest(
     val history: ConversationHistory? = null,
     /** Advanced tweak; off by default (EngineTweaks.thinking). */
     val enableThinking: Boolean = false,
-    /** The Personal Files style ([PersonalFiles.request]): whole parts, the files-only instruction, [notFoundText]. */
+    /** A question about the user's files ([PersonalFiles.request]): whole parts, the files-only instruction, [notFoundText]. */
     val filesOnly: Boolean = false,
     /** The context the model was opened with (n_ctx), which whole parts must fit next to the prompt and the answer. */
     val contextSize: Int? = null,
@@ -86,7 +86,9 @@ class AnswerPipeline(
         // The search itself came back empty (not a passage Compress then left out for the prompt's budget).
         var foundNone = false
         // A question to BOAR about itself searches its guide even as a "conversation" (X6, 1 Dec).
-        val retrieved = !retrievalIrrelevant(task) || team.sopa.boar.engine.rag.BoarPack.searchesAnyway(req.query)
+        // A question on the user's files always reads them: "According to my health plan, how much is a dentist visit?" was
+        // taken as a sum and answered without the file, with an invented price (desktop, 31 Dec).
+        val retrieved = req.filesOnly || !retrievalIrrelevant(task) || team.sopa.boar.engine.rag.BoarPack.searchesAnyway(req.query)
         if (retrieved) {
             emit(AnswerEvent.Stage(AnswerStage.RETRIEVING))
             val t0 = clock()

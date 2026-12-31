@@ -18,7 +18,7 @@ class Wave2Test {
     @Test fun `Ask BOAR instead gives the model the plugin's result to explain, and the answer is BOAR's`() {
         val vm = read("main/java/team/sopa/boar/chat/ChatViewModel.kt")
         assertTrue(vm.contains("bypassed = instant?.receipt?.tool?.let { tool -> ToolResult.Context(tool, AskModelContext.of(instant.text)) }"))
-        assertTrue(vm.contains("val tool = if (skipTools) bypass?.takeIf { !(deep || personal) }"))
+        assertTrue(vm.contains("else if (skipTools) bypass?.takeIf { !(deep || personal) }"))
         assertTrue(vm.contains("tool?.tool?.takeIf { tool !== bypass }"))
         assertTrue(team.sopa.boar.engine.chat.AskModelContext.of("About 2 hours.").contains("Keep its numbers as they are"))
     }

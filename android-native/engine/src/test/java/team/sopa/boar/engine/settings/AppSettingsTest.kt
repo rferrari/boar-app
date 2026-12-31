@@ -122,16 +122,14 @@ class AppSettingsTest {
     }
 
     @Test fun `other saved styles are kept as they are`() {
-        for (id in listOf("succinct", "detailed", "personal", "custom")) assertEquals(id, AppSettings(file("""{"personalityId":"$id"}""")).personalityId)
+        for (id in listOf("succinct", "detailed", "custom")) assertEquals(id, AppSettings(file("""{"personalityId":"$id"}""")).personalityId)
         assertNull(AppSettings(file(null)).personalityId)
     }
 
-    @Test fun `Personal Files answers at 768, between Succinct and Detailed, even with Deep Research on`() {
-        val s = AppSettings(file(null))
-        s.personalityId = "personal"
-        assertEquals(768, s.maxTokens)
-        s.deepResearchMode = true
-        assertEquals(768, s.maxTokens)
-        assertEquals(548, s.answerTokens(2048))
+    @Test fun `a saved My imports style opens in Succinct, written back`() {
+        val f = file("""{"personalityId":"personal","themeId":"moonlight"}""")
+        assertEquals("succinct", AppSettings(f).personalityId)
+        assertTrue(f.readText().contains("\"personalityId\":\"succinct\""))
+        assertEquals("moonlight", AppSettings(f).themeId)
     }
 }

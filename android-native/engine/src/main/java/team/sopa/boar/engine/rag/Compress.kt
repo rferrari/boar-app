@@ -241,7 +241,7 @@ object Compress {
     fun forAnswer(query: String, chunks: List<Chunk>, taskType: String): Result =
         if (chunks.isEmpty()) Result(chunks, emptyList(), 0, 0)
         else compress(query, chunks, tokenBudget = if (taskType == "lookup") FAST_LOOKUP_TOKENS else FAST_OTHER_TOKENS,
-            maxSentencesPerChunk = answerSentences, pinned = Comparison.pinnedSides(query, chunks), pinnedWhole = ownBesideLibrary(chunks) + tableLines(chunks))
+            maxSentencesPerChunk = answerSentences, pinned = Comparison.pinnedSides(query, chunks), pinnedWhole = ownBesideLibrary(query, chunks) + tableLines(chunks))
 
     /**
      * The parts of the user's files among library passages: they stay in the answer. "When does my lease end?" found the
@@ -251,8 +251,11 @@ object Compress {
     /** Facts' table lines (adam, Dec 15): a few short lines the answer and its number check read whole. */
     fun tableLines(chunks: List<Chunk>): Set<String> = chunks.filter { it.docId == Facts.DOC_ID }.map { it.chunkId }.toSet()
 
-    private fun ownBesideLibrary(chunks: List<Chunk>): Set<String> {
+    private fun ownBesideLibrary(query: String, chunks: List<Chunk>): Set<String> {
         val (own, library) = chunks.partition { it.collectionId != null }
-        return if (own.isEmpty() || library.isEmpty()) emptySet() else own.map { it.chunkId }.toSet()
+        if (own.isEmpty()) return emptySet()
+        if (library.isNotEmpty()) return own.map { it.chunkId }.toSet()
+        // Only the files, and no word of the question in them (asked in another language): each part kept its heading alone.
+        return if (scoreSentences(query, own).none { it.score > 0 }) own.map { it.chunkId }.toSet() else emptySet()
     }
 }

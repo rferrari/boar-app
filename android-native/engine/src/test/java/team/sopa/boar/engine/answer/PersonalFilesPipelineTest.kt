@@ -53,6 +53,13 @@ class PersonalFilesPipelineTest {
         assertTrue(model.prompts.single().contains("I couldn't find this in your imports."))
     }
 
+    @Test fun `a question on the files reads them whatever its task type`() = runBlocking {
+        val model = Model()
+        val p = AnswerPipeline(model, { _, _ -> listOf(part) }, { "calculate" }, { true })
+        val done = p.answer(request()).toList().filterIsInstance<AnswerEvent.Done>().single()
+        assertEquals(listOf(part), done.sources)
+    }
+
     // F3, Oct 22: "How is my blood?" opened with the not-found line, then answered from the blood test.
     @Test fun `the not-found line goes when an answer from the files follows it`() {
         val a = PersonalFiles.NOT_FOUND + " However, according to your blood test from March, your cholesterol was 231 [1]."

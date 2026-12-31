@@ -28,6 +28,11 @@ data class SearchModelFloors(
      * every style (Retriever), next to the library. Null: no place kept (a model it was never measured for).
      */
     val ownFilePlace: Double? = null,
+    /**
+     * The same for a fact about the user (OwnFiles.asksOwnFact) when no part reaches [ownFilePlace]. Questions the files
+     * have nothing on score this high too, so never for the others.
+     */
+    val ownFactPlace: Double? = null,
 ) {
     companion object {
         /** bge-small-en-v1.5 Q8_0, the app's search model: today's floors, unchanged. */
@@ -62,6 +67,8 @@ data class SearchModelFloors(
             // answer scored 0.826 to 0.930. Library questions' best file part: 2 of the 60 English ones and none of the
             // 60 ENEM ones reach 0.82; questions on the files' own topics reached 0.858, so the ranges overlap.
             ownFilePlace = 0.82,
+            // 31 Dec 2026 (desktop, 13 files): "What am I allergic to?" 0.785 with the record that says it, "When was I born?" 0.795.
+            ownFactPlace = 0.78,
         )
 
         private val BY_SHA = mapOf(BGE_SMALL_SHA256 to BGE_SMALL, GRANITE_R2_SHA256 to GRANITE_R2)

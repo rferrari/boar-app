@@ -128,6 +128,8 @@ class OwnFilesTest {
     @Test fun `the switched-on files, with their part counts and no cards`() {
         assertEquals(listOf(OwnFiles.File("c-doc0-festival-notes", "festival-notes.txt", 1), OwnFiles.File("c-doc1-blood-test-2026", "blood-test-2026.txt", 2)), kb().ownFiles())
         assertEquals(emptyList<OwnFiles.File>(), kb(active = false).ownFiles())
+        assertEquals(listOf("festival-notes.txt", "blood-test-2026.txt"), kb(active = false).ownFiles(active = false).map { it.name })
+        assertEquals(emptyList<OwnFiles.File>(), kb().ownFiles(active = false))
     }
 
     @Test fun `"main points of my files" brings each file's opening part, where search alone found nothing`() {
@@ -139,7 +141,8 @@ class OwnFilesTest {
     }
 
     @Test fun `a named file is searched alone and without the floor`() {
-        val found = retriever(kb()).retrieve("What does my blood test say?", 4, params = ownOnly)
+        val k = kb()
+        val found = retriever(k).retrieve("What does my blood test say?", 4, params = ownOnly.copy(ownFile = OwnFiles.named("What does my blood test say?", k.ownFiles())))
         assertEquals(listOf("c-doc1-blood-test-2026-c1", "c-doc1-blood-test-2026-c0"), found.map { it.chunkId })
     }
 
@@ -163,7 +166,7 @@ class OwnFilesTest {
             insertChunk(Chunk("j-doc0-soup-c0", "j-doc0-soup", "Soup", "Onion soup.", source = "recipes.json", collectionId = "j"), farVec)
             insertChunk(Chunk("j-doc1-bread-c0", "j-doc1-bread", "Bread", "Sourdough bread.", source = "recipes.json", collectionId = "j"), questionVec)
         }
-        val found = retriever(k).retrieve("What's in my recipes?", 4, params = ownOnly).map { it.chunkId }
+        val found = retriever(k).retrieve("What's in my recipes?", 4, params = ownOnly.copy(ownFile = OwnFiles.named("What's in my recipes?", k.ownFiles()))).map { it.chunkId }
         assertEquals(listOf("j-doc1-bread-c0", "j-doc0-soup-c0"), found)
     }
 

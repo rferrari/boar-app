@@ -197,19 +197,8 @@ private fun AnswersPage(services: BoarServices, state: SetupState, onAddFiles: (
     val c = Boar.colors
     val s = services.settings
     var style by remember { mutableStateOf(s.personalityId ?: services.personalities.defaultId) }
-    // The styles BOAR can start with; Personal Files only once there are files to answer from.
-    val ids = listOfNotNull("succinct", "detailed", if (state.files.isNotEmpty()) "personal" else null)
+    val ids = listOf("succinct", "detailed")
     for (id in ids) ModeCard(services.personalities.get(id).icon, t("personalities.$id.label"), t("personalities.$id.description"), style == id, id) { style = id; s.personalityId = id }
-    // Without files, Personal Files is explained, not picked: there would be nothing to answer from. A tap offers the
-    // files page, one page back, to add some.
-    var askFiles by rememberSaveable { mutableStateOf(false) }
-    if (state.files.isEmpty()) ModeCard(services.personalities.get("personal").icon, t("personalities.personal.label"), t("native.setupGuide.answers.personalLater"), false, "personal") { askFiles = true }
-    if (askFiles) AlertDialog({ askFiles = false },
-        confirmButton = { TextButton({ askFiles = false; onAddFiles() }) { Text(t("native.setupGuide.files.add")) } },
-        dismissButton = { TextButton({ askFiles = false }) { Text(t("native.setupGuide.skip")) } },
-        title = { Text(t("native.setupGuide.answers.addFilesTitle")) },
-        text = { Text(t("native.setupGuide.answers.addFilesBody") + "\n\n" + t("native.setupGuide.files.types")) },
-        containerColor = Boar.colors.bgCard, titleContentColor = Boar.colors.textHeading, textContentColor = Boar.colors.textSecondary)
     var deep by remember { mutableStateOf(s.deepResearchMode) }
     ModeCard("🔬", t("personalitySettings.deepResearchTitle"), t("native.setupGuide.answers.deepNote"), deep, "deep") { deep = !deep; s.deepResearchMode = deep }
     // Deep Research writes longer answers in several steps: on the light model that's minutes per answer.
