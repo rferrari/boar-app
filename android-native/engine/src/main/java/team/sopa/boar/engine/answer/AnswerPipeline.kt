@@ -119,14 +119,17 @@ class AnswerPipeline(
         // A health or first-aid question: the note asks for well-established guidance and medical help instead.
         val healthNote = nothingFound && team.sopa.boar.engine.rag.NothingRelevant.healthNote(req.query, searchedFor ?: req.query)
         val useTemplate = session.hasChatTemplate
+        // A plain summary of the files has nothing to look for: it isn't offered the not-found line.
+        val whole = req.filesOnly && PersonalFiles.summaryOfWhole(req.query)
+        fun sent(text: String) = if (whole) PersonalFiles.withoutNotFound(text) else text
         val (prompt, stops) = if (useTemplate) {
-            val messages = RagPure.assembleChatMessages(req.query, sources, req.systemPrompt, req.history, req.styleReminder, req.filesOnly, req.filesNote, nothingFound = nothingFound, nothingFoundWords = missing, nothingFoundHealth = healthNote).map { ChatMessage(it.role, it.content) }
+            val messages = RagPure.assembleChatMessages(req.query, sources, req.systemPrompt, req.history, req.styleReminder, req.filesOnly, req.filesNote, nothingFound = nothingFound, nothingFoundWords = missing, nothingFoundHealth = healthNote).map { ChatMessage(it.role, sent(it.content)) }
             // llama.rn left enable_thinking at the template's default (on); here it's the user's tweak, off by default,
             // so a thinking model doesn't spend the answer's token cap reasoning.
             val f = session.formatChat(messages, enableThinking = req.enableThinking)
             f.prompt to f.stops
         } else {
-            RagPure.assemblePrompt(req.query, sources, req.systemPrompt, req.history, req.styleReminder, req.filesOnly, req.filesNote, nothingFound = nothingFound, nothingFoundWords = missing, nothingFoundHealth = healthNote) to DEFAULT_STOP_SEQUENCES
+            sent(RagPure.assemblePrompt(req.query, sources, req.systemPrompt, req.history, req.styleReminder, req.filesOnly, req.filesNote, nothingFound = nothingFound, nothingFoundWords = missing, nothingFoundHealth = healthNote)) to DEFAULT_STOP_SEQUENCES
         }
         val text = StringBuilder()
         var metrics: GenerationMetrics? = null

@@ -1,6 +1,7 @@
 package team.sopa.boar.engine.answer
 
 import team.sopa.boar.engine.rag.FileQuestion
+import team.sopa.boar.engine.rag.RagPure
 import team.sopa.boar.engine.rag.RetrievalParams
 
 /**
@@ -45,6 +46,22 @@ object PersonalFiles {
         "Give the file's numbers as it writes them."
     const val SUMMARY_PT = "Isto é um pedido de resumo: escreva de 3 a 5 frases com suas palavras; nunca copie o arquivo ou a tabela. " +
         "Dê os números como o arquivo escreve."
+
+    /** "What's in my files": the files as a whole, not something in them. */
+    private val WHATS_IN = Regex("""\b(?:what(?:'s|’s| is| are) in|o que (?:tem|há|ha|está|esta)(?: em| nos?| nas?)?)(?![\p{L}])""", RegexOption.IGNORE_CASE)
+    /** The summary looks for something: "what my file says about rent", "a summary of car theft in my housing file". */
+    private val LOOKS_FOR = Regex("""(?<![\p{L}])(?:about|regarding|on|what|says?|said|mentions?|covers?|(?:in|from) (?:my|our|the)|sobre|que|diz|dizem|falam?|mencionam?|(?:em|nos?|nas?) (?:meus?|minhas?))(?![\p{L}])""", RegexOption.IGNORE_CASE)
+
+    /**
+     * A plain summary of the user's files, with nothing to look for ("Summarize my files"). Offered [NOT_FOUND], the 1.7B
+     * models said it with all nine files in the prompt (F3, 31 Dec; 23 of 48 on the desktop). In doubt it is false: the
+     * line then stays, which is what keeps a missing fact from being made up.
+     */
+    fun summaryOfWhole(question: String): Boolean = asksSummary(question) && !LOOKS_FOR.containsMatchIn(WHATS_IN.replace(question, " "))
+
+    /** [prompt] without the line that offers [NOT_FOUND], in either language. */
+    fun withoutNotFound(prompt: String): String =
+        prompt.replace(RagPure.FILES_ONLY_NOT_FOUND, "").replace(AnswerLanguage.PT_FILES_ONLY_NOT_FOUND, "")
 
     /** A Labs tool's answer is kept only from a safety card (`safety-*`), as under Deep Research. */
     fun keepsTool(toolId: String): Boolean = toolId.startsWith("safety-")

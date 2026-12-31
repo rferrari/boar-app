@@ -33,7 +33,8 @@ object AnswerLanguage {
     const val PT_NO_SOURCES = "Responda em Português."
 
     /** Personal Files' fixed line, in Portuguese (PersonalFiles.NOT_FOUND_PT), said exactly when the files don't hold it. */
-    const val PT_FILES_ONLY = "Responda em Português e cite o arquivo pelo número, como [1]. Se o contexto não tiver a resposta, diga exatamente: " + PersonalFiles.NOT_FOUND_PT
+    const val PT_FILES_ONLY_NOT_FOUND = " Se o contexto não tiver a resposta, diga exatamente: " + PersonalFiles.NOT_FOUND_PT
+    const val PT_FILES_ONLY = "Responda em Português e cite o arquivo pelo número, como [1]." + PT_FILES_ONLY_NOT_FOUND
 
     // Words a Portuguese question doesn't use; one is enough once the Portuguese checks above said no (40 short questions,
     // Nov 14: two missed "What causes tides?" and "is it dangerous?").

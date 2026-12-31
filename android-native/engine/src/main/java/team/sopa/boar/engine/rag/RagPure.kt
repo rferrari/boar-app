@@ -190,14 +190,17 @@ object RagPure {
         " Use the context below when relevant, and cite a source you used by its number, like [1] or [2]. " +
             "If the context doesn't cover it, say so, then answer briefly from general knowledge, without specific figures or names you're unsure of."
 
+    /** The end of [FILES_ONLY_INSTRUCTION], left out of a plain summary (PersonalFiles.summaryOfWhole). */
+    const val FILES_ONLY_NOT_FOUND =
+        " If the context doesn't contain the answer, say exactly: " + team.sopa.boar.engine.answer.PersonalFiles.NOT_FOUND
+
     /**
      * The Personal Files style's context instruction: the user's own files only, quoted as written, and a fixed line
      * when they don't hold the answer, never an answer from general knowledge.
      */
     const val FILES_ONLY_INSTRUCTION =
         " Use only the context below, from the user's own files, and cite it by its number, like [1]. " +
-            "Quote numbers, names and dates exactly as the file writes them. " +
-            "If the context doesn't contain the answer, say exactly: " + team.sopa.boar.engine.answer.PersonalFiles.NOT_FOUND
+            "Quote numbers, names and dates exactly as the file writes them." + FILES_ONLY_NOT_FOUND
 
     private fun contextInstruction(filesOnly: Boolean) = if (filesOnly) FILES_ONLY_INSTRUCTION else CONTEXT_INSTRUCTION
 
