@@ -72,6 +72,7 @@
     <string name="native_staged_checkMissing" formatted="false">Not found in the sources: {{numbers}}. Check them before you rely on them.</string>
     <string name="native_receipt_path_deep" formatted="false">Deep Research</string>
     <string name="native_receipt_path_chat" formatted="false">From this chat</string>
+    <string name="native_receipt_path_files" formatted="false">From your files</string>
     <string name="native_receipt_path_adaptive" formatted="false">Adaptive routing</string>
     <string name="native_receipt_checked" formatted="false">checked</string>
     <string name="native_receipt_tool" formatted="false">Tool</string>
@@ -393,7 +394,6 @@
     <string name="native_chat_errorEmpty" formatted="false">The model stopped without writing an answer.</string>
     <string name="native_chat_errorInterrupted" formatted="false">Interrupted: BOAR was closed while answering.</string>
     <string name="native_chat_deepResearchPlaceholder" formatted="false">Deep Research question…</string>
-    <string name="native_chat_importsPlaceholder" formatted="false">Ask about your imports…</string>
     <string name="native_chat_roleDeepResearch" formatted="false">BOAR · 🔬 DEEP RESEARCH</string>
     <string name="native_answering_channel" formatted="false">Answering</string>
     <string name="native_answering_title" formatted="false">BOAR is answering…</string>
@@ -521,7 +521,7 @@
     <string name="native_documents_passagesNote_other" formatted="false">{{count}} passages. This is the text BOAR stored from the file, and what it searches.</string>
     <string name="native_documents_passagesFailed" formatted="false">BOAR couldn\'t read this import\'s text. Go back and open it again.</string>
     <string name="native_documents_noPassages" formatted="false">No text is stored for this import.</string>
-    <string name="native_documents_importedHint" formatted="false">Imported \"{{name}}\". To ask about your files, switch the answer style to My imports.</string>
+    <string name="native_documents_importedHint" formatted="false">Imported \"{{name}}\". Just ask: BOAR searches it together with the knowledge packs. Name the file to ask about it alone.</string>
     <string name="native_documents_askAboutThem" formatted="false">Ask about them</string>
     <string name="native_settings_confirmChatDelete" formatted="false">Ask before deleting a chat</string>
     <string name="native_settings_confirmChatDeleteNote" formatted="false">Deleting a chat from the menu asks first. Off: one tap deletes it.</string>
@@ -562,7 +562,7 @@
     <string name="native_personal_notFoundHint" formatted="false">Import your files in Knowledge → My imports.</string>
     <string name="native_personal_notFoundAskHint" formatted="false">Try asking about something your files say, in their words, or ask for a summary of your files.</string>
     <string name="native_documents_personalTitle" formatted="false">My imports</string>
-    <string name="native_documents_personalNote" formatted="false">Ask about them with the My imports style.</string>
+    <string name="native_documents_personalNote" formatted="false">Just ask: BOAR searches them together with the knowledge packs.</string>
     <string name="native_documents_personalFolded_one" formatted="false">My imports · {{count}} file</string>
     <string name="native_documents_personalFolded_other" formatted="false">My imports · {{count}} files</string>
     <!-- A source read whole (ui/chat/SourceReader.kt) -->
@@ -610,11 +610,10 @@
     <string name="native_setupGuide_ask_tip1" formatted="false">Ask a whole question: \"How do I make water safe to drink?\" finds more than \"water\".</string>
     <string name="native_setupGuide_ask_tip2" formatted="false">Follow up as you would with a person: \"and if I can\'t boil it?\" keeps the subject.</string>
     <string name="native_setupGuide_ask_tip3" formatted="false">The articles an answer used are listed under it: tap one to read it. Hold your question to copy it back.</string>
-    <string name="native_setupGuide_ask_tipFiles" formatted="false">To answer only from what you imported, pick the My imports style with the style button.</string>
     <string name="native_setupGuide_ask_pick" formatted="false">Your first question</string>
     <string name="native_setupGuide_ask_pickNote" formatted="false">It\'ll be waiting in the chat when BOAR opens. You send it when you want.</string>
     <string name="native_setupGuide_ask_own" formatted="false">Or write your own…</string>
-    <string name="native_setupGuide_files_howToAsk" formatted="false">To ask about them, switch the chat\'s style to My imports (the style button beside the text box). BOAR then answers only from what you imported.</string>
+    <string name="native_setupGuide_files_howToAsk" formatted="false">Just ask, in any answer style: BOAR searches them together with the knowledge packs. To ask about one file alone, name it: \"Summarize my insurance file\".</string>
     <string name="native_setupGuide_pin_title" formatted="false">Lock BOAR with a PIN?</string>
     <string name="native_setupGuide_pin_sub" formatted="false">Only for BOAR: your phone\'s own screen lock doesn\'t change.</string>
     <string name="native_setupGuide_pin_on" formatted="false">PIN set. BOAR asks for it from now on.</string>
@@ -649,9 +648,6 @@
     <string name="native_setupGuide_first_sub" formatted="false">Pick one, or write your own. It will be waiting in the chat when BOAR opens; you send it.</string>
     <string name="native_setupGuide_files_duplicate" formatted="false">Already added: {{name}}</string>
     <string name="native_setupGuide_files_remove" formatted="false">Remove {{name}}</string>
-    <string name="native_setupGuide_answers_personalLater" formatted="false">Answers only from your own files. Tap to add some first.</string>
-    <string name="native_setupGuide_answers_addFilesTitle" formatted="false">Add your files first?</string>
-    <string name="native_setupGuide_answers_addFilesBody" formatted="false">My imports answers only from what you imported. Add some files on the files page, then come back and pick it here.</string>
     <string name="native_setupGuide_answers_switch" formatted="false">In the chat, the style button next to where you type shows this icon and switches it any time.</string>
     <string name="native_setupGuide_privacy_notifyTitle" formatted="false">“BOAR is answering…”</string>
     <string name="native_setupGuide_privacy_notifyBody" formatted="false">Shows that BOAR is still answering when you switch apps or lock the phone. Tap it to come back. It goes away when the answer is done.</string>

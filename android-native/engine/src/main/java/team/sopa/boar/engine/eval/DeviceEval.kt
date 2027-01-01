@@ -51,7 +51,7 @@ data class EvalRequest(
     /** The Boar Labs plugins (lab ids) that answer or check, as in the chat with only those on; null is none. Native only. */
     val labs: List<String>? = null,
     /**
-     * The answer style for the whole run (a personality id, "personal" for Personal Files), checked against the app's
+     * The answer style for the whole run (a personality id), checked against the app's
      * styles by the runner; null is the default style. Native only.
      */
     val style: String? = null,
@@ -198,9 +198,8 @@ object DeviceEval {
             (v as? JsonPrimitive)?.takeIf { it.isString && !it.content.isBlankJs() }?.content?.let(::jsTrim)
                 ?: throw EvalRequestException("\"style\" must be a style id")
         }
-        // meaning-all scans the library packs: with Personal Files (the user's files only) it would bring library passages in.
-        if (retrieval == MEANING_ALL && style == team.sopa.boar.engine.answer.PersonalFiles.STYLE) {
-            throw EvalRequestException("\"retrieval\": \"$MEANING_ALL\" searches the library packs, not with \"style\": \"${team.sopa.boar.engine.answer.PersonalFiles.STYLE}\"")
+        if (style == team.sopa.boar.engine.answer.PersonalFiles.STYLE) {
+            throw EvalRequestException("\"style\": \"$style\" (My imports) was removed: ask about the files in \"succinct\" or \"detailed\"")
         }
         // adam, Nov 14: presets by level and topic. "preset": "fast-plugins", or "level" with "topics".
         val preset = raw["preset"]?.let { v ->

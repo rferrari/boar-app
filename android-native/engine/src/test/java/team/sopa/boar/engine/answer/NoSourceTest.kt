@@ -23,7 +23,7 @@ class NoSourceTest {
 
     @Test fun `the chat shows it under the separator, in EN and PT`() {
         val chat = java.io.File("../app/src/main/java/team/sopa/boar/ui/chat/ChatScreen.kt").readText()
-        assertTrue(chat.contains("NoSource.shows(m.receipt?.retrievalMs != null, m.sources.size, m.receipt?.tool != null, ref.question, m.text, m.receipt?.style)"))
+        assertTrue(chat.contains("NoSource.shows(m.receipt?.retrievalMs != null, m.sources.size, m.receipt?.tool != null, ref.question, m.text, m.receipt?.style, m.receipt?.path)"))
         val en = java.io.File("../app/src/main/res/values/strings_native.xml").readText()
         val pt = java.io.File("../app/src/main/res/values-pt/strings_native.xml").readText()
         assertTrue(en.contains("No source in this phone\\'s library covers this; the answer is from the model alone."))
@@ -33,6 +33,8 @@ class NoSourceTest {
     @Test fun `not under Personal Files' own not-found line, which no model wrote (validator R-C11)`() {
         val notFound = "I couldn't find this in your imports.\n\nTry asking about something your files say."
         assertFalse(NoSource.shows(true, 0, false, "what did my landlord say?", notFound, style = "personal"))
+        // Since BOAR-262 the question decides, in any style: the receipt's path says it.
+        assertFalse(NoSource.shows(true, 0, false, "what does my rent file say?", notFound, style = "succinct", path = PersonalFiles.PATH))
         assertTrue(NoSource.shows(true, 0, false, "what did my landlord say?", "He said the rent goes up.", style = "detailed"))
     }
 }

@@ -13,7 +13,7 @@ class WholePassagesTest {
     private fun part(i: Int) = Chunk("p$i", "d", "notes (part $i/4)", "Line $i of the notes with a figure 1,250 EUR. ".repeat(44).trim())
     private val parts = (1..4).map(::part)
     private fun fit(context: Int) =
-        WholePassages.fit("figure", parts, context, 300, AppSettings.fitToContext(AppSettings.AUTO_MAX_TOKENS_PERSONAL, context))
+        WholePassages.fit("figure", parts, context, 300, AppSettings.fitToContext(AppSettings.AUTO_MAX_TOKENS_FILES, context))
 
     @Test fun `a 2048 context keeps the two best parts whole`() {
         val r = fit(2048)

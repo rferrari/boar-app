@@ -35,7 +35,8 @@ class OwnFilePlaceTest {
     }
 
     @Test fun `a file part under 0 82 doesn't take a place`() {
-        val found = retriever(kb(0.81), SearchModelFloors.GRANITE_R2).retrieve(question, 4, questionVec)
+        // Not a fact about the user, which has a lower bar (OwnFactTest).
+        val found = retriever(kb(0.81), SearchModelFloors.GRANITE_R2).retrieve("Is cholesterol dangerous?", 4, questionVec)
         assertTrue(found.map { it.chunkId }.toString(), found.none { it.collectionId != null })
     }
 

@@ -113,8 +113,6 @@
     <string name="processingIndicator_generating" formatted="false">⚡ Streaming tokens…</string>
     <string name="personalities_succinct_label" formatted="false">Succinct &amp; Direct</string>
     <string name="personalities_detailed_label" formatted="false">Thorough &amp; Detailed</string>
-    <string name="personalities_personal_label" formatted="false">My imports</string>
-    <string name="personalities_personal_description" formatted="false">Answers only from what you imported: notes, PDFs, spreadsheets.</string>
     <string name="personalities_custom_label" formatted="false">Custom</string>
     <string name="personalities_custom_description" formatted="false">Write your own system prompt.</string>
     <string name="evaluation_title" formatted="false">Evaluation</string>

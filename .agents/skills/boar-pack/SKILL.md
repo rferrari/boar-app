@@ -72,4 +72,4 @@ It copies the pack into the app's `corpus/` folder and verifies it. BOAR uses it
   - The places builders (`docs/POI_PACKS.md`) make packs the 2.x app doesn't search yet.
   - Any other source isn't supported.
 - **Your own documents don't need a pack.** In the app, import them into a collection (the Knowledge screen) and ask
-  about them with the Local Files style. They're indexed on the phone.
+  about them in any answer style. They're indexed on the phone.

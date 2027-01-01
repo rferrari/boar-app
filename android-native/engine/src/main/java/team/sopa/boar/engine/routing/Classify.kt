@@ -37,7 +37,8 @@ object Classify {
         TaskType.SUMMARIZE to """\b(summarize|summarise|summary of|tl;?dr)\b""",
         TaskType.TRANSLATE to """\btranslate\b""",
         TaskType.CODE to """```|\b(write (a |some )?code|debug this|refactor|fix this function|regex for)\b""",
-        TaskType.CALCULATE to """\b(calculate|compute|how much is)\b|\d+\s*[+\-*/×÷]\s*\d""",
+        // "How much is my deductible?" is a question, not a sum: only with a number.
+        TaskType.CALCULATE to """\b(calculate|compute)\b|\bhow much is\b(?=.*(?:\d|\b(?:plus|minus|times|divided by|multiplied by|percent)\b))|\d+\s*[+\-*/×÷]\s*\d""",
         // "15 percent of 240", "15% of 240", "what is 12 times 7": no library page helps (Oct 18, X6: "15 percent of 240"
         // brought "240 (number)", Montana and Jimmy Carter as sources).
         TaskType.CALCULATE to """\d+(?:[.,]\d+)?\s*(?:%|percent\b|per cent\b|por cento\b)\s*(?:of|de)\s+\d|\b\d+(?:[.,]\d+)?\s+(?:times|plus|minus|divided by|multiplied by|vezes|mais|menos|dividido por)\s+\d""",

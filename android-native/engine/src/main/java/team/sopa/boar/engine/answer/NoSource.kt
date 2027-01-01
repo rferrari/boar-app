@@ -9,10 +9,10 @@ import team.sopa.boar.engine.routing.ShortAnswer
  */
 object NoSource {
     /**
-     * [style]: the receipt's answer style. Personal Files with nothing found writes its own fixed line, no model ran, so
+     * [style], [path]: the receipt's. A question about the user's files with nothing found writes its own fixed line, no model ran, so
      * "the answer is from the model alone" would be false under it (validator R-C11). With 0 sources a [1] in the
      * answer is made up (or code like items[1]): it no longer hides the line (R-C12).
      */
-    fun shows(searched: Boolean, sources: Int, instant: Boolean, question: String, answer: String, style: String? = null): Boolean =
-        searched && sources == 0 && !instant && answer.isNotBlank() && !PersonalFiles.isOn(style) && !ShortAnswer.isSmallTalk(question)
+    fun shows(searched: Boolean, sources: Int, instant: Boolean, question: String, answer: String, style: String? = null, path: String? = null): Boolean =
+        searched && sources == 0 && !instant && answer.isNotBlank() && !PersonalFiles.answered(style, path) && !ShortAnswer.isSmallTalk(question)
 }

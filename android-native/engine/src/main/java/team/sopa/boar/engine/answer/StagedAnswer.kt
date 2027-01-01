@@ -111,6 +111,8 @@ class StagedAnswer(
         var times = StageTimes()
         val task = classify(req.query)
         var sources: List<Chunk> = emptyList()
+        /** [sources] as the model reads them. */
+        var given: List<Chunk> = emptyList()
         var keyFacts: List<KeyFact> = emptyList()
         var retrievalMs: Double? = null
         var searchedFor: String? = null
@@ -123,7 +125,9 @@ class StagedAnswer(
             val found = FollowUp.search(req.query, req.history, { c: Chunk -> "${c.title} ${c.body}" }) { retrieve(it, AnswerPipeline.ANSWER_CONTEXT_CHUNKS) }
             searchedFor = found.searchedFor
             foundNone = found.chunks.isEmpty()
-            sources = (context?.invoke(found.searchedFor, found.chunks, task) ?: Compress.forAnswer(found.searchedFor, found.chunks, task)).chunks
+            // A user's results come with BOAR's marks against their ranges; the sources shown leave out what the model is told.
+            given = LabRanges.shortened(found.chunks, AnswerLanguage.of(req.query) == AnswerLanguage.Lang.PT) { context?.invoke(found.searchedFor, it, task) ?: Compress.forAnswer(found.searchedFor, it, task) }.chunks
+            sources = given.map { it.copy(body = LabRanges.shown(it.body)) }
             keyFacts = keyFacts(found.searchedFor, sources)
             retrievalMs = now()
             times = times.copy(sourcesMs = retrievalMs)
@@ -146,7 +150,7 @@ class StagedAnswer(
         // A health or first-aid question: the note asks for well-established guidance and medical help instead.
         val healthNote = nothingFound && team.sopa.boar.engine.rag.NothingRelevant.healthNote(req.query, searchedFor ?: req.query)
         val written = StringBuilder()
-        var metrics = generate(session, prompt(session, req.query, sources, req.systemPrompt, req.history, req.styleReminder ?: req.shortReminder, req.enableThinking, note = req.note, nothingFound = nothingFound, missing = missing, health = healthNote), budget) { piece ->
+        var metrics = generate(session, prompt(session, req.query, given, req.systemPrompt, req.history, req.styleReminder ?: req.shortReminder, req.enableThinking, note = req.note, nothingFound = nothingFound, missing = missing, health = healthNote), budget) { piece ->
             if (times.introFirstMs == null) times = times.copy(introFirstMs = now())
             written.append(piece)
             emit(StagedEvent.Piece(StagedStep.ANSWER, piece))
@@ -157,7 +161,7 @@ class StagedAnswer(
         if (text.isEmpty() && written.isNotBlank() && budget < req.maxTokens && !shouldStop()) {
             emit(StagedEvent.Restart)
             written.setLength(0)
-            metrics = generate(session, prompt(session, req.query, sources, req.systemPrompt, req.history, req.shortReminder, req.enableThinking, note = req.note, nothingFound = nothingFound, missing = missing, health = healthNote), req.maxTokens) { piece ->
+            metrics = generate(session, prompt(session, req.query, given, req.systemPrompt, req.history, req.shortReminder, req.enableThinking, note = req.note, nothingFound = nothingFound, missing = missing, health = healthNote), req.maxTokens) { piece ->
                 written.append(piece)
                 emit(StagedEvent.Piece(StagedStep.ANSWER, piece))
             }
@@ -203,7 +207,12 @@ class StagedAnswer(
          * One source's line for the "+N sources" list (adam, Nov 10): its best answering sentence, or its first sentence
          * when none holds a word of the question; cut like the key facts.
          */
-        fun factOf(query: String, source: Chunk): String {
+        fun factOf(query: String, source: Chunk): String = fact(query, fileOnly(source))
+
+        /** A quote is the source's own words, never BOAR's marks on a user's results (LabRanges). */
+        private fun fileOnly(c: Chunk) = c.copy(body = LabRanges.fileText(c.body))
+
+        private fun fact(query: String, source: Chunk): String {
             val best = Compress.scoreSentences(query, listOf(source)).filter { it.score > 0 }.maxByOrNull { it.score }
             val text = if (Compress.splitSentences(source.body).isEmpty()) source.body.trim() else withHeading(source, best?.position ?: 0)
             return cut(text)
@@ -242,7 +251,9 @@ class StagedAnswer(
         }
 
         /** The best answering sentence of each source, best first, at most [KEY_FACTS]; none when no word of the question is in it. */
-        fun keyFacts(query: String, sources: List<Chunk>): List<KeyFact> =
+        fun keyFacts(query: String, sources: List<Chunk>): List<KeyFact> = facts(query, sources.map(::fileOnly))
+
+        private fun facts(query: String, sources: List<Chunk>): List<KeyFact> =
             Compress.scoreSentences(query, sources).filter { it.score > 0 }
                 .groupBy { it.chunkIndex }.values.map { s -> s.maxBy { it.score } }
                 .sortedByDescending { it.score }.take(KEY_FACTS)

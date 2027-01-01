@@ -28,6 +28,9 @@ import team.sopa.boar.engine.answer.StagedRequest
 import team.sopa.boar.engine.db.NativeSqlite
 import team.sopa.boar.engine.rag.BoarPack
 import team.sopa.boar.engine.rag.Chunk
+import team.sopa.boar.engine.answer.PersonalFiles
+import team.sopa.boar.engine.rag.DocumentImport
+import team.sopa.boar.engine.rag.FileQuestion
 import team.sopa.boar.engine.rag.Compress
 import team.sopa.boar.engine.rag.KnowledgeBase
 import team.sopa.boar.engine.rag.MoreOfArticle
@@ -167,6 +170,7 @@ class DesktopRunner {
             closeables += kbDb
             val kb = KnowledgeBase(kbDb)
             seedKnowledgeBase(kb, embedder, ::say)
+            env("BOAR_DESKTOP_IMPORTS")?.split(':')?.filter { it.isNotBlank() }?.let { importFiles(kb, embedder, it.map(::File), ::say) }
 
             // Local pack files in name order, read-only, as DeviceEvalRunner.openRetrieval opens files/corpus/*.sqlite.
             val packs = packFiles.sortedBy { it.name }.mapNotNull { f ->
@@ -252,7 +256,14 @@ class DesktopRunner {
                 val style = if (ShortAnswer.reason(runStyle, q.query, null) != null) "succinct" else runStyle
                 val (systemPrompt, styleReminder) = personalities.promptFor(style, null, small)
                 val rowLimit = if (ShortAnswer.isSmallTalk(q.query)) minOf(maxTokens, AppSettings.AUTO_MAX_TOKENS) else maxTokens
-                val row = if (arm == ONE_ANSWER)
+                // A question about the imported files, as the chat takes it: the list without a model, the rest from the files alone.
+                // BOAR_DESKTOP_FILE_QUESTIONS=off: every question searches everything, as before BOAR-262.
+                val about = if (env("BOAR_DESKTOP_FILE_QUESTIONS")?.lowercase() == "off") FileQuestion.None else FileQuestion.of(q.query, retriever.ownFiles())
+                val row = if (about != FileQuestion.None)
+                    answerRow(session, { query, k -> retriever.retrieve(query, k, params = PersonalFiles.retrieval(retrievalParams, about, q.query)) }, runId, modelId, modelLabel, q, style,
+                        PersonalFiles.stylePrompt(systemPrompt), styleReminder, minOf(rowLimit, AppSettings.AUTO_MAX_TOKENS_FILES), residency, loadMs, retrievalMode, classify, irrelevant, appVersion,
+                        about, retriever)
+                else if (arm == ONE_ANSWER)
                     answerRow(session, retrieve, runId, modelId, modelLabel, q, style, systemPrompt, styleReminder, rowLimit, residency, loadMs,
                         retrievalMode, classify, irrelevant, appVersion)
                 else
@@ -313,6 +324,18 @@ class DesktopRunner {
         say("knowledge base: embedded $embedded corpus documents and $boar BOAR passages in ${"%.1f".format((System.nanoTime() - t0) / 1e9)} s")
     }
 
+    /** The user's files as Knowledge → My imports takes them (DocumentImport), one import each; a PDF's text comes from pdftotext. Skips one already in. */
+    private suspend fun importFiles(kb: KnowledgeBase, embedder: LlamaSession, files: List<File>, say: (String) -> Unit) {
+        val there = kb.ownFiles().map { it.name }.toSet()
+        for (f in files.filter { it.name !in there }) {
+            val text = if (!f.name.endsWith(".pdf", ignoreCase = true)) f.readText()
+                else ProcessBuilder("pdftotext", "-layout", f.path, "-").redirectError(ProcessBuilder.Redirect.to(File("/dev/null"))).start().inputStream.bufferedReader().readText()
+            check(text.isNotBlank()) { "no text in ${f.path}" }
+            DocumentImport.import(kb, { embedder.embed(it) }, listOf(DocumentImport.File(f.name, f.length(), text)), f.name.substringBeforeLast('.'))
+        }
+        say("imports: ${kb.ownFiles().joinToString { "${it.name} (${it.parts} parts)" }}")
+    }
+
     /** Each source as the prompt has it (desktop only, so an arm's sources can be checked) and their size in tokens. */
     private fun sent(sources: List<Chunk>?): Map<String, Any?> = mapOf(
         "sourcesSent" to JsonArray(sources.orEmpty().map { c -> JsonObject(mapOf("title" to JsonPrimitive(c.title), "body" to JsonPrimitive(c.body))) }),
@@ -324,8 +347,18 @@ class DesktopRunner {
         s: TextModel, retrieve: (String, Int) -> List<Chunk>, runId: String, modelId: String, modelLabel: String, q: EvalQuery,
         personalityId: String, systemPrompt: String, styleReminder: String?, maxTokens: Int, residency: String, loadMs: Double,
         mode: RetrievalMode, classify: (String) -> String, retrievalIrrelevant: (String) -> Boolean, appVersion: String,
+        about: FileQuestion = FileQuestion.None, retriever: Retriever? = null,
     ): JsonObject {
-        val pipeline = AnswerPipeline(s, retrieve, classify, retrievalIrrelevant)
+        val pt = team.sopa.boar.engine.answer.AnswerLanguage.of(q.query) == team.sopa.boar.engine.answer.AnswerLanguage.Lang.PT
+        if (about == FileQuestion.ListFiles) return json(
+            "modelId" to modelId, "configId" to "model:$modelId", "outcome" to "success", "runId" to runId, "personalityId" to personalityId, "queryId" to q.id, "query" to q.query,
+            "answer" to FileQuestion.listText(retriever!!.ownFiles(), retriever.ownFiles(active = false), pt), "totalLatencyMs" to 0.0, "tokensGenerated" to 0, "path" to PersonalFiles.LIST_TOOL)
+        val summaryLine = if (about.readsFiles && PersonalFiles.asksSummary(q.query)) (if (pt) PersonalFiles.SUMMARY_PT else PersonalFiles.SUMMARY_EN) else null
+        val base = AnswerRequest(q.query, systemPrompt, summaryLine ?: styleReminder, maxTokens)
+        // The F3's context (8 GB), as the runner's CPU path opens it.
+        val request = if (!about.readsFiles) base else PersonalFiles.request(base, EngineTweaks.contextSizeForRam(8L * 1024 * 1024 * 1024),
+            if (pt) PersonalFiles.NOT_FOUND_PT else PersonalFiles.NOT_FOUND, retriever!!.filesNote(about))
+        val pipeline = AnswerPipeline(s, { query, k -> retrieve(query, k).map { team.sopa.boar.engine.answer.LabRanges.marked(it, pt) } }, classify, retrievalIrrelevant)
         val peak = PeakRss().apply { start() }
         val start = System.nanoTime()
         var genStart = 0L
@@ -334,7 +367,7 @@ class DesktopRunner {
         var done: AnswerEvent.Done? = null
         var error: String? = null
         try {
-            pipeline.answer(AnswerRequest(q.query, systemPrompt, styleReminder, maxTokens)).collect { e ->
+            pipeline.answer(request).collect { e ->
                 when (e) {
                     is AnswerEvent.Stage -> if (e.stage == AnswerStage.THINKING) genStart = System.nanoTime()
                     is AnswerEvent.Piece -> { tokens++; if (firstToken == 0L) firstToken = System.nanoTime() }
@@ -348,7 +381,7 @@ class DesktopRunner {
         val end = System.nanoTime()
         val peakRss = peak.stop()
         val d = done
-        val answer = d?.text ?: ""
+        val answer = (d?.text ?: "").let { if (about.readsFiles) PersonalFiles.dropHedge(it) else it }
         val ttftMs = if (genStart > 0) ((if (firstToken > 0) firstToken else end) - genStart) / 1e6 else null
         val genLatency = if (genStart > 0 && ttftMs != null) (end - genStart) / 1e6 - ttftMs else null
         val outcome = if (error != null) "failure" else if (answer.isNotBlank()) "success" else "failure"
@@ -373,7 +406,7 @@ class DesktopRunner {
             // The answer's numbers that no source (nor the question) has, as the staged path checks them.
             "unsupportedNumbers" to StagedAnswer.unsupportedNumbers(answer, d?.sources.orEmpty().map { "${it.title}\n${it.body}" } + q.query),
             "timedOut" to false, "createdAt" to System.currentTimeMillis(), "engine" to "native", "appVersion" to appVersion,
-            "inferenceEngine" to "builtin", "retrievalMode" to mode.name.lowercase(), "path" to "single",
+            "inferenceEngine" to "builtin", "retrievalMode" to mode.name.lowercase(), "path" to if (about.readsFiles) PersonalFiles.PATH else "single",
         ).let { JsonObject(it + json(*sent(d?.sources).toList().toTypedArray())) }
     }
 

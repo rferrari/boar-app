@@ -16,6 +16,7 @@ import team.sopa.boar.engine.Sampling
 import team.sopa.boar.engine.TextModel
 import team.sopa.boar.engine.db.JdbcSqlite
 import team.sopa.boar.engine.rag.DocumentImport
+import team.sopa.boar.engine.rag.FileQuestion
 import team.sopa.boar.engine.rag.KnowledgeBase
 import team.sopa.boar.engine.rag.OwnFiles
 import team.sopa.boar.engine.rag.Retriever
@@ -60,8 +61,10 @@ class PersonalFilesMetadataTest {
     /** The chat's Personal Files request (ChatViewModel): files-only, the not-found line, and the files' list. */
     private fun ask(r: Retriever, question: String): Pair<AnswerEvent.Done, Model> = runBlocking {
         val model = Model()
-        val pipeline = AnswerPipeline(model, { q, k -> r.retrieve(q, k, params = PersonalFiles.retrieval(RetrievalParams.DEFAULT)) }, { "lookup" }, { false })
-        val request = PersonalFiles.request(AnswerRequest(question, "Answer only from the files.", maxTokens = 512), 4096, filesNote = OwnFiles.note(r.ownFiles()))
+        val about = FileQuestion.of(question, r.ownFiles())
+        assertTrue("$question: $about", about.readsFiles || r.ownFiles().isEmpty())
+        val pipeline = AnswerPipeline(model, { q, k -> r.retrieve(q, k, params = PersonalFiles.retrieval(RetrievalParams.DEFAULT, about, question)) }, { "lookup" }, { false })
+        val request = PersonalFiles.request(AnswerRequest(question, "Answer only from the files.", maxTokens = 512), 4096, filesNote = r.filesNote(about))
         pipeline.answer(request).toList().filterIsInstance<AnswerEvent.Done>().single() to model
     }
 
@@ -93,22 +96,29 @@ class PersonalFilesMetadataTest {
 
     @Test fun `a named file - only its parts, no floor`() {
         val (_, r) = setUp()
-        val (done, model) = ask(r, "What did I plan for the Patagonia trip?")
+        val (done, model) = ask(r, "What does my Patagonia trip plan say about the budget?")
         assertFalse(done.notFound)
         assertTrue(done.sources.map { it.source }.toString(), done.sources.isNotEmpty() && done.sources.all { it.source == "patagonia-trip-plan.md" })
-        assertTrue(model.prompts.single().contains("## Budget") || model.prompts.single().contains("Budget"))
+        assertTrue(model.prompts.single(), model.prompts.single().contains("The question is about the user's imported file patagonia-trip-plan.md. Its sections: Patagonia trip; Budget; Packing; Route."))
     }
 
-    @Test fun `do I have a medical file - the model sees the list and every file to say no`() {
+    @Test fun `a summary of a named file starts with the file's opening`() {
         val (_, r) = setUp()
-        val (done, model) = ask(r, "Do I have a medical file?")
+        val (done, _) = ask(r, "Summarize my Patagonia file")
+        assertTrue(done.sources.first().chunkId, done.sources.first().chunkId.endsWith("-c0"))
+        assertTrue(done.sources.map { it.source }.toString(), done.sources.all { it.source == "patagonia-trip-plan.md" })
+    }
+
+    @Test fun `do I have a file about my health - the model sees the list and every file to say no`() {
+        val (_, r) = setUp()
+        val (done, model) = ask(r, "Do I have a file about my health?")
         assertFalse(done.notFound)
         assertTrue(model.prompts.single().contains("The user's imported files (2):"))
     }
 
     @Test fun `a question nothing in the files answers - the fixed line, and the model never runs`() {
         val (_, r) = setUp()
-        val (done, model) = ask(r, "What is my blood type?")
+        val (done, model) = ask(r, "According to my notes, how old is the bridge?")
         assertTrue(done.notFound)
         assertEquals(PersonalFiles.NOT_FOUND, done.text)
         assertTrue(model.prompts.isEmpty())

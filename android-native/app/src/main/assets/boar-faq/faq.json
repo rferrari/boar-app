@@ -117,11 +117,11 @@
    "id": "styles",
    "en": {
     "q": "How do I control the way BOAR answers?",
-    "a": "Pick an answer style in Settings → How BOAR answers: Thorough & Detailed explains in depth and is the default, Succinct & Direct is the fastest, My imports answers only from what you imported, and Custom lets you write your own. Deep Research is a separate switch: it researches in several passes over the knowledge packs, offline, and works with any style."
+    "a": "Pick an answer style in Settings → How BOAR answers: Thorough & Detailed explains in depth and is the default, Succinct & Direct is the fastest, and Custom lets you write your own. Every style searches the knowledge packs and the files you imported. Deep Research is a separate switch: it researches in several passes over the knowledge packs, offline, and works with any style."
    },
    "pt": {
     "q": "Como eu controlo o jeito de o BOAR responder?",
-    "a": "Escolha um estilo de resposta em Configurações → Como o BOAR responde: Completo e detalhado explica com mais profundidade e é o padrão, Sucinto e direto é o mais rápido, Minhas importações responde só com o que você importou, e Personalizado deixa você escrever o seu. A Pesquisa Profunda é um botão à parte: pesquisa em várias etapas nos pacotes de conhecimento, offline, e funciona com qualquer estilo."
+    "a": "Escolha um estilo de resposta em Configurações → Como o BOAR responde: Completo e detalhado explica com mais profundidade e é o padrão, Sucinto e direto é o mais rápido, e Personalizado deixa você escrever o seu. Todos os estilos pesquisam os pacotes de conhecimento e os arquivos que você importou. A Pesquisa Profunda é um botão à parte: pesquisa em várias etapas nos pacotes de conhecimento, offline, e funciona com qualquer estilo."
    },
    "checked": "corrected for rc3"
   }

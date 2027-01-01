@@ -327,7 +327,7 @@ private fun App(services: BoarServices, prefs: DisplayPrefs, vm: ChatViewModel =
         BackHandler { screen = "chat" }
         DocumentsScreen(docsState, docs, focus = focus, packs = { KnowledgePacks(modelsState, models, startOpen = focus == "packs", onLicence = { id -> licencesFrom = "documents:packs"; screen = "licences:$id" }) },
             // "Ask about them": a new chat in Personal Files, the style that answers from the user's files.
-            onAskFiles = { vm.setTone("personal"); vm.newChat(); screen = "chat" }) { screen = "chat" }
+            onAskFiles = { vm.newChat(); screen = "chat" }) { screen = "chat" }
         return
     }
     if (screen == "evaluation") {

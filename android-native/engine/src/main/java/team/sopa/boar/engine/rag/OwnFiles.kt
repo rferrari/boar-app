@@ -79,6 +79,17 @@ object OwnFiles {
         return scored.singleOrNull()?.first
     }
 
+    /**
+     * The one file [phrase] names, when the question already says it is about a file ("my housing file"): the file with the
+     * most of its name's words, one being enough ("housing-summary-plain-text.txt"). None on a tie.
+     */
+    fun namedBy(phrase: String, files: List<File>): File? {
+        val words = WORD.findAll(fold(phrase)).map { stem(it.value) }.toSet()
+        val hits = files.distinctBy { it.name }.map { f -> f to nameWords(f.name).count { it in words } }.filter { it.second > 0 }
+        val most = hits.maxOfOrNull { it.second } ?: return null
+        return hits.filter { it.second == most }.singleOrNull()?.first
+    }
+
     /** Every document of [file]'s file: one, or each of a JSON list's. */
     fun docsOf(file: File, files: List<File>): List<String> = files.filter { it.name == file.name }.map { it.docId }
 
@@ -89,6 +100,19 @@ object OwnFiles {
         val shown = names.take(NOTE_MAX_FILES).joinToString("; ")
         val more = if (names.size > NOTE_MAX_FILES) "; and ${names.size - NOTE_MAX_FILES} more" else ""
         return "The user's imported files (${names.size}): $shown$more."
+    }
+
+    /** Section titles in the prompt's note: this many characters at most. */
+    private const val NOTE_SECTION_CHARS = 500
+    private val SECTIONS = Regex("^Sections: (.+)\\.$", RegexOption.MULTILINE)
+
+    /** The prompt's line for a question on one [file]: its name, and its section titles from its [card] when it has them. */
+    fun noteOn(file: File, card: String?): String {
+        val titles = card?.let { SECTIONS.find(it)?.groupValues?.get(1) }?.split("; ").orEmpty()
+        var used = 0
+        val shown = titles.takeWhile { used += it.length + 2; used <= NOTE_SECTION_CHARS }
+        val sections = if (shown.isEmpty()) "" else " Its sections: ${shown.joinToString("; ")}."
+        return "The question is about the user's imported file ${file.name}.$sections"
     }
 
     private val HEADING = Regex("^#{1,3} +(.+)$")
@@ -155,6 +179,32 @@ object OwnFiles {
         if (weaker >= 0) return rest.toMutableList().also { it[weaker] = best }
         return withPlace(rest, best, topK)
     }
+
+    /** A fact about the user, which no library has: "What am I allergic to?", "When was I born?", "Qual é o meu tipo sanguíneo?". */
+    private val OWN_FACT = Regex(
+        "^\\W*(?:(?:what|which|who|when|where|how much|how many)(?:'s|s)?\\b.{0,40}?\\b(?:my|am i|was i|were we|do i have|did i)\\b|" +
+            "(?:a |de |em |com )?(?:que|qual|quais|quem|quando|onde|quanto|quantos|quantas)\\b.{0,40}?\\b(?:meus?|minhas?|eu (?:sou|tenho|tomo|nasci|fiz|paguei|pago)|nasci)\\b)",
+    )
+    /** Asks what to do, not what is. */
+    private val ADVICE = Regex("\\b(?:should|can|could|would|do about|devo|posso|deveria|o que (?:eu )?faco|fazer)\\b")
+
+    fun asksOwnFact(question: String): Boolean = fold(question).let { OWN_FACT.containsMatchIn(it) && !ADVICE.containsMatchIn(it) }
+
+    /** [found] with [second], a part of another file than the one [place] put in, in the last library passage's place. */
+    fun placeSecond(found: List<Chunk>, second: Chunk, topK: Int): List<Chunk> {
+        if (found.take(topK).any { fileOf(it) == fileOf(second) && !isCard(it) }) return found
+        val rest = found.filter { it.chunkId != second.chunkId }
+        // Its own file's card says only which file it is: the part takes its place, as in [place].
+        val card = rest.take(topK).indexOfFirst { isCard(it) && it.docId == second.docId }
+        if (card >= 0) return rest.toMutableList().also { it[card] = second }
+        if (rest.size < topK) return rest + second
+        val at = rest.take(topK).indexOfLast { it.collectionId == null }
+        return if (at < 0) found else rest.toMutableList().also { it[at] = second }
+    }
+
+    private val PART = Regex(" \\((?:part \\d+/\\d+|about this file)\\)$")
+    /** The file a part is from: its import and its title without the part's number. */
+    fun fileOf(c: Chunk): Pair<String?, String> = c.collectionId to c.title.replace(PART, "")
 
     fun dropCoveredCards(chunks: List<Chunk>): List<Chunk> {
         val withPart = chunks.filter { !isCard(it) }.map { it.docId }.toHashSet()

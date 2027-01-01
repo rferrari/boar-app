@@ -44,9 +44,44 @@ class LabRangesTest {
         for (q in listOf("hows health blood test? summarize", "summarize my blood test", "resuma meu exame de sangue", "me dá um resumo do exame"))
             assertTrue(q, PersonalFiles.asksSummary(q))
         assertTrue(!PersonalFiles.asksSummary("what is my LDL?"))
-        assertTrue(PersonalFiles.SUMMARY_EN.contains("never copy the file") && PersonalFiles.SUMMARY_EN.contains("say that mark exactly"))
+        assertTrue(PersonalFiles.SUMMARY_EN.contains("never copy the file") && LabRanges.note(blood, pt = false)!!.contains("Say each mark exactly"))
+        // A file without results isn't told about marks: its summary came out tagged with them.
+        for (s in listOf("DENTRO", "ACIMA", "WITHIN", "ABOVE")) assertTrue(s, s !in PersonalFiles.SUMMARY_PT && s !in PersonalFiles.SUMMARY_EN)
         val vm = java.io.File("../app/src/main/java/team/sopa/boar/chat/ChatViewModel.kt").readText()
-        assertTrue(vm.contains("if (personal && PersonalFiles.asksSummary(q))") && vm.contains("team.sopa.boar.engine.answer.LabRanges.note(c.body, ptQ)"))
+        assertTrue(vm.contains("if (personal && PersonalFiles.asksSummary(q))") && vm.contains("team.sopa.boar.engine.answer.LabRanges.marked(c, ptQ)"))
+    }
+}
+
+/** F3, 31 Dec: "What does it say about vitamin D?" quoted "Say each mark exactly; never compare numbers yourself" as the file's words. */
+class LabRangesShownTest {
+    private val file = "Blood test results\n\n| Test | Result | Reference |\n|---|---|---|\n| Vitamin D | 24 ng/mL | 30 to 100 ng/mL |\n\nNote from Dr. Price: LDL above target; repeat in 6 months."
+    private fun part(body: String) = team.sopa.boar.engine.rag.Chunk("c", "d", "blood-test-2026", body, collectionId = "x")
+
+    private fun flat(s: String) = s.replace(Regex("[\\s:|…]+"), " ").trim()
+
+    @Test fun `a quote card never shows BOAR's own lines, only the file's`() {
+        for (pt in listOf(false, true)) {
+            val given = LabRanges.marked(part(file), pt)
+            assertTrue(given.body.length > file.length)
+            // Two parts of a file are shown as one source.
+            val two = given.copy(body = given.body + "\n…\nThe lab is open on Mondays.")
+            for (q in listOf("What does it say about vitamin D?", "never compare numbers yourself, say each mark exactly", "Summarize my blood test", "calculado marcação números", "open Mondays")) for (c in listOf(given, two)) {
+                val (facts, more) = StagedAnswer.cards(q, listOf(c))
+                for (f in (facts + more).map { it.sentence } + StagedAnswer.factOf(q, c)) assertTrue("$q quoted: $f", flat("$file\nThe lab is open on Mondays.").contains(flat(f.removeSuffix("…"))))
+            }
+            assertTrue(StagedAnswer.factOf("open Mondays", two).contains("Mondays"))
+        }
+    }
+
+    @Test fun `the Sources view keeps the marks and drops the instruction to the model`() {
+        for (pt in listOf(false, true)) {
+            val shown = LabRanges.shown(LabRanges.marked(part(file), pt).body)
+            assertTrue(shown, shown.startsWith(file) && shown.contains("24 ng/mL, ") && shown.contains(if (pt) "Calculado pelo BOAR" else "Computed by BOAR"))
+            for (s in listOf("Say each mark", "never compare", "Diga cada", "nunca compare")) assertTrue(shown, s !in shown)
+        }
+        assertEquals(file, LabRanges.shown(file))
+        val vm = java.io.File("../app/src/main/java/team/sopa/boar/chat/ChatViewModel.kt").readText()
+        assertTrue(vm.contains("is AnswerEvent.Sources -> sources = e.chunks.map { c -> c.copy(body = team.sopa.boar.engine.answer.LabRanges.shown(c.body)) }"))
     }
 }
 

@@ -1,15 +1,24 @@
 package team.sopa.boar.engine.answer
 
+import team.sopa.boar.engine.rag.FileQuestion
+import team.sopa.boar.engine.rag.RagPure
 import team.sopa.boar.engine.rag.RetrievalParams
 
 /**
- * The Personal Files answer style ("personal"): answers only from the user's own files (Knowledge → Personal Files).
- * The one place the chat (ChatViewModel) and the device runner (DeviceEvalRunner) decide what the style changes, so a
- * benchmark run answers as the chat does. The owner's choices (Oct 21): nothing found means the fixed line, never an
- * answer from memory; Labs tools step aside except the safety cards; no Deep Research, adaptive routing or answer check.
+ * A question about the user's imported files (FileQuestion), in any answer style: answered only from them. It was the My
+ * imports style ("personal") until BOAR-262: now the question decides, not a switch. The one place the chat
+ * (ChatViewModel) and the device runner (DeviceEvalRunner) decide what such a question changes, so a benchmark run answers
+ * as the chat does. The owner's choices (Oct 21): nothing found means the fixed line, never an answer from memory; Labs
+ * tools step aside except the safety cards; no Deep Research, adaptive routing or answer check.
  */
 object PersonalFiles {
+    /** The retired My imports style's id, on answers saved before BOAR-262. */
     const val STYLE = "personal"
+
+    /** Receipt.path of an answer from the files alone. */
+    const val PATH = "files"
+    /** The receipt's tool on the list of files, which no model writes. */
+    const val LIST_TOOL = "my-imports"
 
     /** The answer when nothing in the user's files matched (the chat shows its own language's line). */
     const val NOT_FOUND = "I couldn't find this in your imports."
@@ -17,7 +26,12 @@ object PersonalFiles {
     /** The same line in Portuguese (t9 0420), as the chat's own native.personal.notFound says it. */
     const val NOT_FOUND_PT = "Não encontrei isso nas suas importações."
 
-    fun isOn(style: String?): Boolean = style == STYLE
+    /** The answer came from the files alone: a question about them, or the retired style. */
+    fun answered(style: String?, path: String?): Boolean = path == PATH || style == STYLE
+
+    /** Detailed's line that lets an answer go on from general knowledge: it contradicts the files-only instruction. */
+    const val GENERAL_KNOWLEDGE_LINE = "- If the sources don't cover the question, say what is missing first, then answer briefly from general knowledge without citations.\n"
+    fun stylePrompt(systemPrompt: String): String = systemPrompt.replace(GENERAL_KNOWLEDGE_LINE, "")
 
     /** The question asks for a summary (t9 2330 a): "summarize", "summary", "overview", "resuma", "resumo", "em resumo". */
     private val SUMMARY = Regex("""(?<![\p{L}])(?:summari[sz]e|summary|overview|sum up|resum[aeo]|resumir|em resumo|sintetize|panorama)(?![\p{L}])""", RegexOption.IGNORE_CASE)
@@ -25,22 +39,42 @@ object PersonalFiles {
 
     /**
      * What a summary of the user's file asks of the model (t9 2330 a): its own words, never the file copied (the F3:
-     * "summarize" pasted the blood test, table and all), the file's numbers as written, and each result with the mark the
-     * code gave it (LabRanges), never its own comparison.
+     * "summarize" pasted the blood test, table and all) and the file's numbers as written. What to do with a result's mark
+     * is said with the marks (LabRanges.note): said here, a health plan's summary came out tagged "[DENTRO] [ACIMA]" (F3, 31 Dec).
      */
     const val SUMMARY_EN = "This is a request for a summary: write 3 to 5 sentences in your own words; never copy the file or its table. " +
-        "Give the file's numbers as it writes them. For each result that has a mark (WITHIN, ABOVE or BELOW its range), say that mark exactly; never compare numbers yourself."
+        "Give the file's numbers as it writes them."
     const val SUMMARY_PT = "Isto é um pedido de resumo: escreva de 3 a 5 frases com suas palavras; nunca copie o arquivo ou a tabela. " +
-        "Dê os números como o arquivo escreve. Para cada resultado com marcação (DENTRO, ACIMA ou ABAIXO da faixa), diga essa marcação exatamente; nunca compare números você mesmo."
+        "Dê os números como o arquivo escreve."
+
+    /** "What's in my files": the files as a whole, not something in them. */
+    private val WHATS_IN = Regex("""\b(?:what(?:'s|’s| is| are) in|o que (?:tem|há|ha|está|esta)(?: em| nos?| nas?)?)(?![\p{L}])""", RegexOption.IGNORE_CASE)
+    /** The summary looks for something: "what my file says about rent", "a summary of car theft in my housing file", "the exclusions in car.pdf". */
+    private val LOOKS_FOR = Regex("""(?<![\p{L}])(?:about|regarding|on|what|says?|said|mentions?|covers?|(?:in|from) (?:my|our|the)|sobre|que|diz|dizem|falam?|mencionam?|(?:em|nos?|nas?) (?:meus?|minhas?)|(?:in|from|em|nos?|nas?) [^\s?]+\.[a-z]{2,8})(?![\p{L}])""", RegexOption.IGNORE_CASE)
+
+    /** A part of the file is named: "my files' flood exclusions", "summarize the exclusions of my insurance file". */
+    private val PART_OF = Regex("""\b(?:files?|documents?|docs?|notes?|pdfs?)(?:['’]s|['’])\s+\p{L}|\b(?:summari[sz]e|summary|overview|resum[aeo]|resumir)\s+(?!(?:all|each|both|every)\b)[\p{L}]+\s+(?:.*\s)?(?:of|d[oae]s?) (?:my|our|the|meus?|minhas?)\b""", RegexOption.IGNORE_CASE)
+
+    /**
+     * A plain summary of the user's files, with nothing to look for ("Summarize my files"). Offered [NOT_FOUND], the 1.7B
+     * models said it with all nine files in the prompt (F3, 31 Dec; 23 of 48 on the desktop). In doubt it is false: the
+     * line then stays, which is what keeps a missing fact from being made up.
+     */
+    fun summaryOfWhole(question: String): Boolean = asksSummary(question) && !PART_OF.containsMatchIn(question) && !LOOKS_FOR.containsMatchIn(WHATS_IN.replace(question, " "))
+
+    /** [prompt] without the line that offers [NOT_FOUND], in either language. */
+    fun withoutNotFound(prompt: String): String =
+        prompt.replace(RagPure.FILES_ONLY_NOT_FOUND, "").replace(AnswerLanguage.PT_FILES_ONLY_NOT_FOUND, "")
 
     /** A Labs tool's answer is kept only from a safety card (`safety-*`), as under Deep Research. */
     fun keepsTool(toolId: String): Boolean = toolId.startsWith("safety-")
 
-    /** [base] (the user's or the run's ranking) kept to the user's own files. */
-    fun retrieval(base: RetrievalParams = RetrievalParams.DEFAULT): RetrievalParams = base.copy(ownOnly = true)
+    /** [base] (the user's or the run's ranking) kept to the user's own files, or to the one [about] names. */
+    fun retrieval(base: RetrievalParams = RetrievalParams.DEFAULT, about: FileQuestion = FileQuestion.Files, question: String = ""): RetrievalParams =
+        base.copy(ownOnly = true, ownFile = (about as? FileQuestion.Named)?.file, opening = asksSummary(question))
 
     /**
-     * [base] as this style sends it: whole parts within [contextSize] (the context the model was opened with), the
+     * [base] as such a question is sent: whole parts within [contextSize] (the context the model was opened with), the
      * files-only instruction, [notFound] written without the model when nothing is found, and [filesNote], the list of
      * the user's switched-on files (OwnFiles.note).
      */
