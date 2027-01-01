@@ -99,7 +99,7 @@ class AnswerPipeline(
             // Only the sentences that answer: a shorter prompt brings the first word sooner. Personal Files sends the
             // user's parts whole while they fit (WholePassages).
             val c = if (req.filesOnly) WholePassages.fit(found.searchedFor, found.chunks, req.contextSize ?: FALLBACK_CONTEXT, promptTokens(req), req.maxTokens)
-            else context?.invoke(found.searchedFor, found.chunks, task) ?: Compress.forAnswer(found.searchedFor, found.chunks, task)
+            else LabRanges.shortened(found.chunks, AnswerLanguage.of(req.query) == AnswerLanguage.Lang.PT) { context?.invoke(found.searchedFor, it, task) ?: Compress.forAnswer(found.searchedFor, it, task) }
             retrievalMs = clock() - t0
             sources = c.chunks
             before = c.tokensBefore

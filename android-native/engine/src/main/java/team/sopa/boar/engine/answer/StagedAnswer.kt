@@ -111,6 +111,8 @@ class StagedAnswer(
         var times = StageTimes()
         val task = classify(req.query)
         var sources: List<Chunk> = emptyList()
+        /** [sources] as the model reads them. */
+        var given: List<Chunk> = emptyList()
         var keyFacts: List<KeyFact> = emptyList()
         var retrievalMs: Double? = null
         var searchedFor: String? = null
@@ -123,7 +125,9 @@ class StagedAnswer(
             val found = FollowUp.search(req.query, req.history, { c: Chunk -> "${c.title} ${c.body}" }) { retrieve(it, AnswerPipeline.ANSWER_CONTEXT_CHUNKS) }
             searchedFor = found.searchedFor
             foundNone = found.chunks.isEmpty()
-            sources = (context?.invoke(found.searchedFor, found.chunks, task) ?: Compress.forAnswer(found.searchedFor, found.chunks, task)).chunks
+            // A user's results come with BOAR's marks against their ranges; the sources shown leave out what the model is told.
+            given = LabRanges.shortened(found.chunks, AnswerLanguage.of(req.query) == AnswerLanguage.Lang.PT) { context?.invoke(found.searchedFor, it, task) ?: Compress.forAnswer(found.searchedFor, it, task) }.chunks
+            sources = given.map { it.copy(body = LabRanges.shown(it.body)) }
             keyFacts = keyFacts(found.searchedFor, sources)
             retrievalMs = now()
             times = times.copy(sourcesMs = retrievalMs)
@@ -146,7 +150,7 @@ class StagedAnswer(
         // A health or first-aid question: the note asks for well-established guidance and medical help instead.
         val healthNote = nothingFound && team.sopa.boar.engine.rag.NothingRelevant.healthNote(req.query, searchedFor ?: req.query)
         val written = StringBuilder()
-        var metrics = generate(session, prompt(session, req.query, sources, req.systemPrompt, req.history, req.styleReminder ?: req.shortReminder, req.enableThinking, note = req.note, nothingFound = nothingFound, missing = missing, health = healthNote), budget) { piece ->
+        var metrics = generate(session, prompt(session, req.query, given, req.systemPrompt, req.history, req.styleReminder ?: req.shortReminder, req.enableThinking, note = req.note, nothingFound = nothingFound, missing = missing, health = healthNote), budget) { piece ->
             if (times.introFirstMs == null) times = times.copy(introFirstMs = now())
             written.append(piece)
             emit(StagedEvent.Piece(StagedStep.ANSWER, piece))
@@ -157,7 +161,7 @@ class StagedAnswer(
         if (text.isEmpty() && written.isNotBlank() && budget < req.maxTokens && !shouldStop()) {
             emit(StagedEvent.Restart)
             written.setLength(0)
-            metrics = generate(session, prompt(session, req.query, sources, req.systemPrompt, req.history, req.shortReminder, req.enableThinking, note = req.note, nothingFound = nothingFound, missing = missing, health = healthNote), req.maxTokens) { piece ->
+            metrics = generate(session, prompt(session, req.query, given, req.systemPrompt, req.history, req.shortReminder, req.enableThinking, note = req.note, nothingFound = nothingFound, missing = missing, health = healthNote), req.maxTokens) { piece ->
                 written.append(piece)
                 emit(StagedEvent.Piece(StagedStep.ANSWER, piece))
             }
