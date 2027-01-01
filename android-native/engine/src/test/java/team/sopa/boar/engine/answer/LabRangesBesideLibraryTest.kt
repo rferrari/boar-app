@@ -67,6 +67,14 @@ class LabRangesBesideLibraryTest {
         }
     }
 
+    @Test fun `a result written twice has one mark each time`() {
+        val twice = file.copy(body = table + "\n\nSummary\n\n| Test | Result | Reference |\n|---|---|---|\n| ${rows[2]} |")
+        val prompt = staged("What is my vitamin D level?", listOf(article, twice)).first
+        val parts = prompt.split("| ${rows[2]} |").drop(1)
+        assertEquals(prompt, 2, parts.size)
+        for (p in parts) assertTrue(prompt, p.startsWith(" (BOAR: BELOW its range)") && !p.removePrefix(" (BOAR: BELOW its range)").startsWith(" (BOAR:"))
+    }
+
     @Test fun `the sources shown keep the marks, the quote cards only the file's words`() {
         val (prompt, done) = staged("What is my vitamin D level?", listOf(article, file))
         assertTrue(prompt.contains("(BOAR: BELOW its range)"))

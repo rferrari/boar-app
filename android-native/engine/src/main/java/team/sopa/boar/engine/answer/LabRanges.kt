@@ -119,10 +119,8 @@ object LabRanges {
         var added = 0
         val chunks = r.chunks.map { c ->
             var body = c.body
-            if (c.collectionId != null) for ((row, mark) in results[c.chunkId].orEmpty()) {
-                val at = body.indexOf(row)
-                if (at >= 0) body = body.substring(0, at + row.length) + tag(mark, pt) + body.substring(at + row.length)
-            }
+            // Each time the file writes it: a summary may repeat a result.
+            if (c.collectionId != null) for ((row, mark) in results[c.chunkId].orEmpty().distinct()) body = body.replace(row, row + tag(mark, pt))
             added += team.sopa.boar.engine.rag.Compress.approxTokens(body) - team.sopa.boar.engine.rag.Compress.approxTokens(c.body)
             c.copy(body = body)
         }
