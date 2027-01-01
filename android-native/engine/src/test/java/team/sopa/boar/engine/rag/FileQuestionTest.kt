@@ -50,6 +50,18 @@ class FileQuestionTest {
         assertEquals(FileQuestion.None, FileQuestion.of("Summarize my notes: " + "milk and eggs, ".repeat(30), files))
     }
 
+    @Test fun `a file by its whole name and another by words are both read`() {
+        for (q in listOf("Compare housing-summary-plain-text.txt with my car insurance document", "Compare my car insurance file with housing-summary-plain-text.txt"))
+            assertEquals(q, FileQuestion.Files, FileQuestion.of(q, files))
+        assertEquals(FileQuestion.Named(housing), FileQuestion.of("Summarize my file housing-summary-plain-text.txt", files))
+    }
+
+    @Test fun `text given with the question is not looked for in the files`() {
+        for (q in listOf("Summarize my notes: milk and eggs", "Resuma minhas notas: leite e ovos"))
+            for (f in listOf(files, emptyList())) assertEquals(q, FileQuestion.None, FileQuestion.of(q, f))
+        for (q in listOf("Summarize my notes", "Tell me about my files: what do they say on rent?")) assertEquals(q, FileQuestion.Files, FileQuestion.of(q, files))
+    }
+
     @Test fun `a follow-up stays on the file`() {
         val asked = listOf("Summarize my housing file")
         assertEquals(FileQuestion.Named(housing), FileQuestion.of("What does it say about limits?", files, asked))

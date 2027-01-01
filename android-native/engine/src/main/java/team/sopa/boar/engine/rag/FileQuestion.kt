@@ -97,19 +97,22 @@ sealed interface FileQuestion {
             val q = fold(question).trim()
             if (q.isEmpty() || q.length > MAX_CHARS || LIBRARY.containsMatchIn(q)) return None
             if (HOW_TO.containsMatchIn(q) && !ACCORDING.containsMatchIn(q) && !WHERE_SAYS.containsMatchIn(q)) return None
+            // "Summarize my notes: milk and eggs" brings its text; "my files: what do they say?" goes on asking.
+            val given = q.substringAfter(": ", "")
+            if (given.isNotBlank() && '?' !in given && ASKS.containsMatchIn(q.substringBefore(": ")) && !ASKS.containsMatchIn(given)) return None
             // "Do I have a medical file?": the names answer it. A 1.7B with the file in front of it said "I don't".
             if (asksForList(IN_BOAR.replace(q, "")) || ONLY_HAVE.matches(q)) return ListFiles
             val asks = ASKS.containsMatchIn(q)
             val after = (AFTER.findAll(q) + MINE_AFTER.findAll(q)).map { it.groupValues[1] }.toList()
 
-            // A file by its whole name: "housing-summary.txt".
-            files.distinctBy { it.name }.filter { it.name.contains('.') && Regex("(?<![a-z0-9._-])${Regex.escape(fold(it.name))}(?![a-z0-9])").containsMatchIn(q) }.let { if (it.size == 1) return Named(it.single()) else if (it.size > 1) return Files }
+            // Files by their whole names: "housing-summary.txt".
+            val whole = files.distinctBy { it.name }.filter { it.name.contains('.') && Regex("(?<![a-z0-9._-])${Regex.escape(fold(it.name))}(?![a-z0-9])").containsMatchIn(q) }
 
             val mine = MINE.findAll(q).map { it.groupValues[1] }.toList()
             val own = mine.isNotEmpty() || IMPORTED.containsMatchIn(q) || HAVE.containsMatchIn(q)
-            if (own || (asks && (after.isNotEmpty() || THE.containsMatchIn(q)))) {
+            if (own || whole.isNotEmpty() || (asks && (after.isNotEmpty() || THE.containsMatchIn(q)))) {
                 val phrases = mine + THE.findAll(q).map { it.groupValues[1] } + AND_FILE.findAll(q).map { it.groupValues[1] } + after
-                val named = phrases.mapNotNull { OwnFiles.namedBy(it, files) }.distinctBy { it.name }
+                val named = (whole + phrases.filter { p -> whole.none { fold(it.name) in p } }.mapNotNull { OwnFiles.namedBy(it, files) }).distinctBy { it.name }
                 if (named.size == 1) return Named(named.single())
                 if (named.size > 1) return Files
             }

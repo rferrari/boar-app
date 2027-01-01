@@ -69,4 +69,9 @@ class WholeSummaryTest {
         assertEquals(PersonalFiles.NOT_FOUND, done.text)
         assertTrue(m.prompts.isEmpty())
     }
+
+    @Test fun `a summary of something in a file called by its name keeps the line`() {
+        for (q in listOf("Summarize the exclusions in car-insurance.pdf", "Resuma as exclusões em seguro.pdf")) assertFalse(q, PersonalFiles.summaryOfWhole(q))
+        for (q in listOf("Summarize car-insurance.pdf", "Give me a summary of car-insurance.pdf")) assertTrue(q, PersonalFiles.summaryOfWhole(q))
+    }
 }

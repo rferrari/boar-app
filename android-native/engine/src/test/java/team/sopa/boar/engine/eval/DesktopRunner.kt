@@ -351,7 +351,7 @@ class DesktopRunner {
     ): JsonObject {
         val pt = team.sopa.boar.engine.answer.AnswerLanguage.of(q.query) == team.sopa.boar.engine.answer.AnswerLanguage.Lang.PT
         if (about == FileQuestion.ListFiles) return json(
-            "modelId" to modelId, "outcome" to "success", "runId" to runId, "personalityId" to personalityId, "queryId" to q.id, "query" to q.query,
+            "modelId" to modelId, "configId" to "model:$modelId", "outcome" to "success", "runId" to runId, "personalityId" to personalityId, "queryId" to q.id, "query" to q.query,
             "answer" to FileQuestion.listText(retriever!!.ownFiles(), retriever.ownFiles(active = false), pt), "totalLatencyMs" to 0.0, "tokensGenerated" to 0, "path" to PersonalFiles.LIST_TOOL)
         val summaryLine = if (about.readsFiles && PersonalFiles.asksSummary(q.query)) (if (pt) PersonalFiles.SUMMARY_PT else PersonalFiles.SUMMARY_EN) else null
         val base = AnswerRequest(q.query, systemPrompt, summaryLine ?: styleReminder, maxTokens)

@@ -192,8 +192,11 @@ object OwnFiles {
 
     /** [found] with [second], a part of another file than the one [place] put in, in the last library passage's place. */
     fun placeSecond(found: List<Chunk>, second: Chunk, topK: Int): List<Chunk> {
-        if (found.take(topK).any { fileOf(it) == fileOf(second) }) return found
+        if (found.take(topK).any { fileOf(it) == fileOf(second) && !isCard(it) }) return found
         val rest = found.filter { it.chunkId != second.chunkId }
+        // Its own file's card says only which file it is: the part takes its place, as in [place].
+        val card = rest.take(topK).indexOfFirst { isCard(it) && it.docId == second.docId }
+        if (card >= 0) return rest.toMutableList().also { it[card] = second }
         if (rest.size < topK) return rest + second
         val at = rest.take(topK).indexOfLast { it.collectionId == null }
         return if (at < 0) found else rest.toMutableList().also { it[at] = second }

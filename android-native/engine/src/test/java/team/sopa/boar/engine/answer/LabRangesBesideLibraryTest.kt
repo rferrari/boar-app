@@ -75,6 +75,18 @@ class LabRangesBesideLibraryTest {
         for (p in parts) assertTrue(prompt, p.startsWith(" (BOAR: BELOW its range)") && !p.removePrefix(" (BOAR: BELOW its range)").startsWith(" (BOAR:"))
     }
 
+    @Test fun `a result written as a line and as a bullet has one mark each time`() {
+        val line = "Vitamin D: 24 ng/mL (30 to 100 ng/mL)"
+        val prompt = staged("What is my vitamin D level?", listOf(article, file.copy(body = "$line\n\nSummary\n\n- $line"))).first
+        assertEquals(prompt, 2, Regex("\\(BOAR: ").findAll(prompt).count())
+    }
+
+    @Test fun `a part of the file added after the search has its marks too`() {
+        val more = file.copy(chunkId = "f2", body = table)
+        val r = LabRanges.shortened(listOf(article, file.copy(body = "Blood test results, page 1.")), false) { team.sopa.boar.engine.rag.Compress.Result(it + more, it.indices.toList(), 0, 0) }
+        assertEquals(3, Regex("\\(BOAR: ").findAll(r.chunks.last().body).count())
+    }
+
     @Test fun `the sources shown keep the marks, the quote cards only the file's words`() {
         val (prompt, done) = staged("What is my vitamin D level?", listOf(article, file))
         assertTrue(prompt.contains("(BOAR: BELOW its range)"))

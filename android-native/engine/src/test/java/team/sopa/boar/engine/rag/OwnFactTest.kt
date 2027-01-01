@@ -92,4 +92,15 @@ class OwnFactTest {
         assertTrue(own("Qual é a franquia do meu seguro do carro?").contains("400 per claim"))
         assertTrue(!own("O que é a franquia de um seguro?").contains("400 per claim"))
     }
+
+    @Test fun `the second file's part takes its own card's place`() {
+        fun c(id: String, doc: String, title: String, own: Boolean = true) = Chunk(id, doc, title, "text", collectionId = if (own) "mine-$doc" else null)
+        val card = c("b${OwnFiles.CARD_SUFFIX}", "b", "record (about this file)")
+        val part = c("b-c1", "b", "record (part 2/4)")
+        val found = listOf(c("a-c0", "a", "blood"), card, c("w", "w", "Blood type", own = false))
+        assertEquals(listOf("a-c0", "b-c1", "w"), OwnFiles.placeSecond(found, part, 3).map { it.chunkId })
+        // A part of it is there already: nothing moves.
+        val there = listOf(found[0], c("b-c0", "b", "record (part 1/4)"), found[2])
+        assertEquals(there, OwnFiles.placeSecond(there, part, 3))
+    }
 }

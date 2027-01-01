@@ -44,4 +44,16 @@ class MyImportsNameTest {
     @Test fun `a question about My imports is a question about BOAR`() {
         for (q in listOf("What is My imports?", "Como funciona Minhas importações?")) assertTrue(q, BoarPack.aboutBoar(q))
     }
+
+    @Test fun `no text in the app sends the user to the retired style`() {
+        for (v in listOf("values", "values-pt")) for (f in listOf("strings.xml", "strings_native.xml")) {
+            val bad = java.io.File("../app/src/main/res/$v/$f").readLines().filter { Regex("My imports|Minhas importações").containsMatchIn(it) && Regex(">.*\\b(?:style|estilo)\\b").containsMatchIn(it) }
+            assertEquals("$v/$f", emptyList<String>(), bad)
+        }
+    }
+
+    @Test fun `the length picked in Settings is kept for answers from the files`() {
+        val vm = java.io.File("../app/src/main/java/team/sopa/boar/chat/ChatViewModel.kt").readText()
+        assertTrue(vm.contains("personal && limit == null && settings.maxTokensChoice == null"))
+    }
 }

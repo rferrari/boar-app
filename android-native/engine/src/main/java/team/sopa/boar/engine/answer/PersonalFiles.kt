@@ -49,8 +49,8 @@ object PersonalFiles {
 
     /** "What's in my files": the files as a whole, not something in them. */
     private val WHATS_IN = Regex("""\b(?:what(?:'s|’s| is| are) in|o que (?:tem|há|ha|está|esta)(?: em| nos?| nas?)?)(?![\p{L}])""", RegexOption.IGNORE_CASE)
-    /** The summary looks for something: "what my file says about rent", "a summary of car theft in my housing file". */
-    private val LOOKS_FOR = Regex("""(?<![\p{L}])(?:about|regarding|on|what|says?|said|mentions?|covers?|(?:in|from) (?:my|our|the)|sobre|que|diz|dizem|falam?|mencionam?|(?:em|nos?|nas?) (?:meus?|minhas?))(?![\p{L}])""", RegexOption.IGNORE_CASE)
+    /** The summary looks for something: "what my file says about rent", "a summary of car theft in my housing file", "the exclusions in car.pdf". */
+    private val LOOKS_FOR = Regex("""(?<![\p{L}])(?:about|regarding|on|what|says?|said|mentions?|covers?|(?:in|from) (?:my|our|the)|sobre|que|diz|dizem|falam?|mencionam?|(?:em|nos?|nas?) (?:meus?|minhas?)|(?:in|from|em|nos?|nas?) [^\s?]+\.[a-z]{2,8})(?![\p{L}])""", RegexOption.IGNORE_CASE)
 
     /** A part of the file is named: "my files' flood exclusions", "summarize the exclusions of my insurance file". */
     private val PART_OF = Regex("""\b(?:files?|documents?|docs?|notes?|pdfs?)(?:['’]s|['’])\s+\p{L}|\b(?:summari[sz]e|summary|overview|resum[aeo]|resumir)\s+(?!(?:all|each|both|every)\b)[\p{L}]+\s+(?:.*\s)?(?:of|d[oae]s?) (?:my|our|the|meus?|minhas?)\b""", RegexOption.IGNORE_CASE)

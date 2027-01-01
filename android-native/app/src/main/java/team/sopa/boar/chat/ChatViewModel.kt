@@ -978,7 +978,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                     // A thank-you or greeting: Succinct's length in any style. Not the router's 128: a model that thinks first
                     // (LFM2.5) would spend it all on reasoning.
                     if (team.sopa.boar.engine.routing.ShortAnswer.isSmallTalk(q)) minOf(it, team.sopa.boar.engine.settings.AppSettings.AUTO_MAX_TOKENS)
-                    else if (personal && limit == null) minOf(it, team.sopa.boar.engine.settings.AppSettings.AUTO_MAX_TOKENS_FILES) else it
+                    else if (personal && limit == null && settings.maxTokensChoice == null) minOf(it, team.sopa.boar.engine.settings.AppSettings.AUTO_MAX_TOKENS_FILES) else it
                 }
                 limited = budget
                 // Small talk never starts a Deep Research or the router (AnswerPath): "hi" took minutes on a big model.

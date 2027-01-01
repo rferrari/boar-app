@@ -118,9 +118,11 @@ object LabRanges {
         val results = files.filter { it.collectionId != null }.associate { it.chunkId to rowTexts(it.body) }
         var added = 0
         val chunks = r.chunks.map { c ->
-            var body = c.body
-            // Each time the file writes it: a summary may repeat a result.
-            if (c.collectionId != null) for ((row, mark) in results[c.chunkId].orEmpty().distinct()) body = body.replace(row, row + tag(mark, pt))
+            // A part [shorten] added itself (MoreOfArticle) comes whole, so its own rows are read.
+            val rows = if (c.collectionId == null) emptyMap() else (results[c.chunkId] ?: rowTexts(c.body)).toMap()
+            // Each time the file writes it, in one pass: "- Zinc: 90 (…)" holds "Zinc: 90 (…)", the longer one first.
+            val body = if (rows.isEmpty()) c.body else Regex(rows.keys.sortedByDescending { it.length }.joinToString("|") { Regex.escape(it) })
+                .replace(c.body) { m -> m.value + tag(rows.getValue(m.value), pt) }
             added += team.sopa.boar.engine.rag.Compress.approxTokens(body) - team.sopa.boar.engine.rag.Compress.approxTokens(c.body)
             c.copy(body = body)
         }
